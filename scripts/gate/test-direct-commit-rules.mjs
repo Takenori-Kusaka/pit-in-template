@@ -7,7 +7,8 @@
 // 置いた構成で、PR を経ないコミットを積んで集約を実行します。次を確かめます。
 //   - 下限より低い区分のトレーラ Risk を持つコミットを、記載の欠落にする。下限以上なら出さない
 //   - 規則に当たりトレーラ ADR が無い(または指す判断記録がそのコミットに無い)コミットを、記載の欠落にする。実在する判断記録を指せば出さない
-//   - 規則と製品のコードを同じコミットで変えたら、記載の欠落にする
+//   - 判断記録の要否の規則(decisionRules)と製品のコードを同じコミットで変えたら、記載の欠落にする
+//   - 規則を変える・消すコミットの区分の下限は R2(規則の当たりに依らない。3つの規則に同じ)
 //   - 事業ステージ S0 では、判断記録の要否の当たりを欠落にせず、品質レポートの注意に出す
 // 欠落の件数そのもの(ほかの記録の欠落)は確かめません。GitHub へ問い合わせません。リポジトリの状態を変えません。
 
@@ -128,6 +129,44 @@ const linesOf = (out, id) => out.split('\n').filter((l) => l.includes(`コミッ
   // 規則が無い構成では、何も出さない(警告もしない)
   check('記録された選択を読む対象から外す規則: 規則が無い構成では、保証の開示にも警告にも出さない', !/読む対象から外す規則/.test(r.report + r.out) && !JSON.stringify(JSON.parse(w.read('evidence/evidence.json')).assurance?.tailoring ?? []).includes('読む対象から外す規則'), r.out);
   check('S0: 品質レポートに注意として出す', /注意: コミット [0-9a-f]{8}: .*判断記録の要否の規則に当たります.*S0 のため欠落にしない/.test(r.report), r.report.split('\n').filter((l) => /注意/.test(l)).join('\n') || r.out.slice(-800));
+  w.done();
+}
+
+// 規則を変えるコミットの区分の下限は R2(第3章 3.8.1 の要求事項6、第2章 2.6 の要求事項6)。規則が直前の版にあってコミットの版に無い場合を含む。
+// 規則の当たりに依らず、値の変化だけで決まる
+for (const [key, label] of [['riskFloor', '区分の下限'], ['decisionRules', '判断記録の要否']]) {
+  const w = workspace('growth');
+  const commitRules = (subject, risk, edit, extra = {}) => {
+    const c = JSON.parse(w.read('process.config.json'));
+    edit(c);
+    return w.commit(subject, `Risk: ${risk}`, { 'process.config.json': JSON.stringify(c, null, 2) + '\n', ...extra });
+  };
+  const drop = (c) => delete c[key];
+  const put = (c) => (c[key] = RULES[key]);
+  const code = (n) => ({ 'src/a.js': `export const x = ${n};\n` });
+  const low = commitRules('chore: drop rules', 'R3', drop);
+  const lowAdd = commitRules('chore: put rules', 'R3', put);
+  const fine = commitRules('chore: drop rules again', 'R2', drop);
+  const fineAdd = commitRules('chore: put rules again', 'R2', put);
+  const lowCode = commitRules('chore: empty rules and code', 'R3', (c) => (c[key] = { rules: [] }), code(1));
+  commitRules('chore: restore', 'R2', put);
+  // 値の変わらない書き直し(鍵の順)と、ほかの鍵の変更には掛けない
+  const other = commitRules('chore: reorder', 'R3', (c) => (c[key] = { rules: c[key].rules.map((r) => Object.fromEntries(Object.entries(r).reverse())) }));
+  const text = w.read('process.config.json');
+  const broken = w.commit('chore: break config', 'Risk: R3', { 'process.config.json': '{\n' });
+  w.commit('chore: fix config', 'Risk: R2', { 'process.config.json': text });
+  const r = w.run();
+  const floored = (id) => linesOf(r.out, id).some((l) => l.includes('区分 R3 は、変更の対象から導いた下限 R2 より低い') && l.includes(`${key} の変更`));
+  const none = (id) => !linesOf(r.out, id).some((l) => /下限/.test(l));
+  const why = (id) => linesOf(r.out, id).join('\n') || r.out;
+  // IMPL-0391:ng IMPL-0389:ng(違反と適合の対。標準の実装マーク)
+  check(`${label}の規則の変更: 規則を消すコミット(規則が直前の版にあって、コミットの版に無い)を R3 のまま入れたら欠落にする`, floored(low), why(low));
+  check(`${label}の規則の変更: 規則を置くコミットを R3 のまま入れたら欠落にする`, floored(lowAdd), why(lowAdd));
+  check(`${label}の規則の変更: 規則を空にし、製品のコードも変えるコミットを R3 のまま入れたら欠落にする`, floored(lowCode), why(lowCode));
+  check(`${label}の規則の変更: 構成のファイルを読めない形にするコミットも、規則を消したものとして欠落にする`, floored(broken), why(broken));
+  // IMPL-0391:ok IMPL-0389:ok(違反と適合の対。標準の実装マーク)
+  check(`${label}の規則の変更: 規則を消す・置くコミットが R2 なら、下限の欠落を出さない`, none(fine) && none(fineAdd), why(fine) + why(fineAdd));
+  check(`${label}の規則の変更: 規則の値が変わらない構成の変更には、下限の欠落を出さない`, none(other), why(other));
   w.done();
 }
 

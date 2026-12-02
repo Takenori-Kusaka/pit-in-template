@@ -37,6 +37,7 @@ import {
   END_REASONS,
   findInitCommit,
   initRecordProblem,
+  preflightMissingNote,
   preflightRecordProblem,
   modeRank,
   qualificationProblems,
@@ -765,7 +766,10 @@ if (!Array.isArray(config.seats)) {
     const init = findInitCommit(ROOT);
     const initProblem = init ? initRecordProblem(init.config) : null;
     if (initProblem) notes.push(`${initProblem}(${init.hash.slice(0, 12)})。適用の開始の境は動かしません(第1章 1.10.1)。既存の統制の資産の一覧を残したかは、人が確かめてください`);
-    // 適用の開始の記録の事前点検の結果(#315 突合 X-2)。記録の欠落として表示し、失敗にはしない(ADR-0083 決定3 と同じ扱い)
+    // 適用の開始の記録の事前点検の結果(#315 突合 X-2)。欄が無いことは注記だけにする(見本の道具の記録)。
+    // 止める項目が残る・資産の一覧が無いことは、記録の欠落として表示し、失敗にはしない(ADR-0083 決定3 と同じ扱い)
+    const pfMissing = init ? preflightMissingNote(init.config) : null;
+    if (pfMissing) notes.push(`${pfMissing}(${init.hash.slice(0, 12)})。欠落には数えません。既存の統制の資産の一覧を残したかは、人が確かめてください(第1章 1.10.1)`);
     const pfProblem = init ? preflightRecordProblem(init.config, { root: ROOT, initHash: init.hash }) : null;
     if (pfProblem) notes.push(`${pfProblem}(${init.hash.slice(0, 12)})。記録の欠落です。出荷の証跡の集約は、適用の開始のコミットを範囲に含む出荷で記録の欠落として扱います`);
     // 即時通知(第3章 3.13.6)の記録が済んでいない変化点。出荷判定の証跡の集約が、記録の欠落として扱う

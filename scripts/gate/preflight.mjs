@@ -201,7 +201,7 @@ export function preflight(root = ROOT) {
     stop('codeowners-places', co.places.join(' / '), `CODEOWNERS が ${co.places.length} か所にある。GitHub は決まった順に探して最初に見つけた1つ(${co.effective})を使い、ほかは使われない。PR の失敗としては出ない`, `1か所(${CODEOWNERS_PLACES[0]} を推奨)へまとめ、ほかを消す`);
   }
   // 既存の CODEOWNERS(テンプレートの置き場でない、またはパスの並びがテンプレートと違う)は、資産「コードオーナーの定め」として
-  // 一覧へ載せる(1.10.1 の要求事項1。#315 突合 X-14)。テンプレートの CODEOWNERS の所有者を置き換えただけのものは載せない
+  // 一覧へ載せる(1.10.1「既存のリポジトリで適用を始める場合」。#315 突合 X-14)。テンプレートの CODEOWNERS の所有者を置き換えただけのものは載せない
   if (co.places.length === 1) {
     const text = readText(root, co.effective) ?? '';
     const patterns = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/)[0]);

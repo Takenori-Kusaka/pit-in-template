@@ -785,6 +785,18 @@ const withChoiceRules = (rules) => {
   advanceBase('choice-rules');
 };
 const R2_BODY = BODY('Spec: F-001 / Task-1', RISK('R2\n\n確定した者: 佐藤 花子'));
+// IMPL-0062:ng(違反と適合の対。標準の実装マーク)
+scenario('区分の下限の規則: 規則を消す PR の下限は R2(R3 の記載は失敗。規則が基底にあって先端に無い)', {}, () => {
+  const cfg = JSON.parse(read('process.config.json'));
+  delete cfg.riskFloor;
+  write('process.config.json', cfg);
+}, failsWith(/区分の下限: 記載された区分 R3 は、変更の対象から導いた下限 R2 より低い.*riskFloor の変更/));
+// IMPL-0062:ok(違反と適合の対。標準の実装マーク)
+scenario('区分の下限の規則: 規則を消す PR は、区分 R2 の記載で下限を満たす', { body: R2_BODY }, () => {
+  const cfg = JSON.parse(read('process.config.json'));
+  delete cfg.riskFloor;
+  write('process.config.json', cfg);
+}, (r) => [...(has(r, /区分の下限/) ? ['R2 の記載を下限より低いとして失敗にしている'] : []), ...(r.riskFloor?.hits.some((h) => h.id === 'riskFloor の変更' && h.floor === 'R2') ? [] : ['下限 R2 が出ていない'])]);
 // IMPL-1081:ng(違反と適合の対。標準の実装マーク)
 scenario('作業上の選択を読む対象から外す規則: 規則を置く PR の下限は R2(R3 の記載は失敗)', {}, () => {
   const cfg = JSON.parse(read('process.config.json'));

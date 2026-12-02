@@ -317,19 +317,27 @@ export function initRecordProblem(configAtInit) {
 }
 
 /**
- * 適用の開始のコミットの構成が、事前点検の結果の記録(changeLog[0].preflight)を持つか(#315 突合 X-2。1.10.1 の要求事項1〜3 は
- * 適用の開始の記録の内容)。初期化を経ない経路(設定済みの構成の複製、--dry-run の出力の流用)で記録が欠けたものを見つける。
- * 資産を1件以上検出したのに、適用の開始のコミットに一覧が無い場合も問題とする。記録の欠落であり、合否に使うかは呼び出す側が決める
+ * 適用の開始のコミットの構成が、事前点検の結果の記録(changeLog[0].preflight)を持つか。初期化を経ない経路(設定済みの構成の複製、
+ * --dry-run の出力の流用)で欠ける。この欄は見本の道具のもので、標準の要求ではない。持たなければ注意の文を返す(欠落に数えない。
+ * initRecordProblem と同じ扱い)。標準が求めるのは、既存の統制の資産の一覧である(第1章 1.10.1)
+ */
+export function preflightMissingNote(configAtInit) {
+  const first = Array.isArray(configAtInit?.changeLog) ? configAtInit.changeLog[0] : undefined;
+  if (first?.kind !== 'init') return null; // 初期化の記録そのものの欠けは initRecordProblem が出す
+  if (first.preflight && typeof first.preflight === 'object') return null;
+  return '適用の開始の記録(changeLog[0])に、事前点検の結果(preflight)がありません。初期化を経ずに構成を置いた(複製・--dry-run の出力の流用)か、#315 より前の初期化です';
+}
+
+/**
+ * 事前点検の結果の記録(changeLog[0].preflight)に、止める項目が残っているか、資産を1件以上検出したのに適用の開始のコミットに
+ * 一覧が無いか(#315 突合 X-2。第1章 1.10.1「既存のリポジトリで適用を始める場合」)。記録の欠落であり、合否に使うかは呼び出す側が決める
  * (契約検査は注記、出荷の証跡の集約は適用の開始のコミットを範囲に含む場合に記録の欠落。ADR-0083 決定3 と同じ扱い)。
  * initHash を渡すと、一覧の有無をそのコミットで確かめる。問題が無ければ null
  */
 export function preflightRecordProblem(configAtInit, { root = ROOT, initHash = null } = {}) {
   const first = Array.isArray(configAtInit?.changeLog) ? configAtInit.changeLog[0] : undefined;
-  if (first?.kind !== 'init') return null; // 初期化の記録そのものの欠けは initRecordProblem が出す
-  const pf = first.preflight;
-  if (!pf || typeof pf !== 'object') {
-    return '適用の開始の記録(changeLog[0])に、事前点検の結果(preflight)がありません。初期化を経ずに構成を置いた(複製・--dry-run の出力の流用)か、#315 より前の初期化です';
-  }
+  const pf = first?.kind === 'init' ? first.preflight : null;
+  if (!pf || typeof pf !== 'object') return null; // 記録そのものの欠けは initRecordProblem・preflightMissingNote が出す
   if (Number(pf.stops) > 0) return `適用の開始の記録の事前点検に、止める項目が ${pf.stops} 件あります`;
   if (Number(pf.assets) > 0) {
     const rel = pf.inventory?.path ?? 'docs/adoption-inventory.md';
@@ -1566,7 +1574,7 @@ export function enforcedApprovalFindings(config, ruleset) {
   else if (enforced > counted) {
     notes.push(
       `ルールセット ${ruleset?.name ?? config?.ruleset} は承認 ${enforced} 件を強制しますが、構成の承認者は ${counted} 名です。上回る構成は不適合ではありません。` +
-        `上回る承認は保証の主張に数えません(独立した人の確認として数えるのは、第4章 G-6 の4条件を満たす承認者で ${counted} 名まで)。保証の開示の項目1 に並べて出します(標準 第8章 軸E。ADR-0067 決定5・ADR-0088 決定6)`
+        `上回る承認は保証の主張に数えません(独立した人の確認として数えるのは、第4章 G-6 の4条件を満たす承認者で ${counted} 名まで。標準 第8章 軸E。ADR-0067 決定5・ADR-0088 決定6)。保証の開示の項目1 に並べて出すのは、この見本の選択です`
     );
   }
   return { enforced, required, counted, problems, notes };

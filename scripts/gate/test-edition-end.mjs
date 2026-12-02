@@ -255,6 +255,22 @@ const base = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer
   w.done();
 }
 
+for (const [label, preflight] of [['preflight が無い', undefined], ['資産を検出したのに一覧が無い', { stops: 0, assets: 2 }], ['止める項目がある', { stops: 1, assets: 0 }]]) {
+  // init の記録はあり、事前点検の結果だけが違う履歴。欄が無いことは init が無いことと同じ注意で、一覧の欠けと止める項目は欠落のまま
+  const w = workspace();
+  w.commit('chore: template');
+  const c = JSON.parse(JSON.stringify(base));
+  delete c.changeLog[0].preflight;
+  if (preflight) c.changeLog[0].preflight = preflight;
+  w.writeJson('process.config.json', sealed(c));
+  w.commit('chore: init');
+  const a = w.node('scripts/gate/aggregate-evidence.mjs');
+  const gap = /適用の開始\([0-9a-f]{12}\): .*記録の欠落です/.test(a.out);
+  if (preflight) check(`集約が、適用の開始の記録に${label}ことを欠落に数える`, gap, a.out);
+  else check(`集約が、適用の開始の記録に${label}ことを注意に出し、欠落に数えない`, !gap && /適用の開始\([0-9a-f]{12}\): .*事前点検の結果.*欠落に数えません/.test(a.out), a.out);
+  w.done();
+}
+
 {
   // 手で書いた不正な end・edition の記録を、契約検査が不整合にする(X-14)
   const w = workspace();

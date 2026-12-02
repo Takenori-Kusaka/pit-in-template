@@ -128,6 +128,7 @@ import {
   aiAccountCheck,
   findInitCommit,
   initRecordProblem,
+  preflightMissingNote,
   preflightRecordProblem,
   claimStatus,
   statementFactsLine,
@@ -2989,6 +2990,16 @@ if (isMain) {
     });
   const directProduct = directChanges.filter((d) => !d.exempt);
 
+  /** その版の process.config.json。無い・JSON として読めないときは null(今の構成で代えない) */
+  function configFileAt(rev) {
+    try {
+      const c = JSON.parse(git(['show', `${rev}:process.config.json`]));
+      return c && typeof c === 'object' ? c : null;
+    } catch {
+      return null;
+    }
+  }
+
   function configBefore(hash) {
     try {
       return JSON.parse(git(['show', `${hash}^:process.config.json`]));
@@ -3202,9 +3213,12 @@ if (isMain) {
   if (initFound && commits.some((c) => c.hash === initFound.hash)) {
     const p = initRecordProblem(initFound.config);
     if (p) warn(`適用の開始(${initFound.hash.slice(0, 12)}): ${p}。手で configured を先に入れた履歴などで生じます。欠落に数えず、境も動かしません(第1章 1.10.1)。既存の統制の資産の一覧を残したかは、人が確かめてください`);
-    // 事前点検の結果の記録(#315 突合 X-2)。初期化を経ない経路で欠けた記録を、適用の開始の記録の欠落として扱う
+    // 事前点検の結果の欄(preflight)も見本の道具の記録である。無いことは、init が無いことと同じ注意にする
+    const missing = preflightMissingNote(initFound.config);
+    if (missing) warn(`適用の開始(${initFound.hash.slice(0, 12)}): ${missing}。欠落に数えません。既存の統制の資産の一覧を残したかは、人が確かめてください(第1章 1.10.1)`);
+    // 事前点検の記録があり、止める項目が残る場合と、資産を検出したのに一覧が無い場合は、記録の欠落とする(#315 突合 X-2)
     const pf = preflightRecordProblem(initFound.config, { root: ROOT, initHash: initFound.hash });
-    if (pf) gaps.push(`適用の開始(${initFound.hash.slice(0, 12)}): ${pf}。記録の欠落です(第1章 1.10.1 の要求事項1〜3)`);
+    if (pf) gaps.push(`適用の開始(${initFound.hash.slice(0, 12)}): ${pf}。記録の欠落です(第1章 1.10.1「既存のリポジトリで適用を始める場合」)`);
   }
   if (exceptionDayArg !== null && !validDay(exceptionDayArg)) {
     gaps.push(`--exception-day の値 "${exceptionDayArg}" が実在する日付(YYYY-MM-DD)として読めません。回収の期限との比較に使わず、範囲の終点の日(${exceptionDay})で比べました`);
@@ -3532,16 +3546,17 @@ if (isMain) {
         }, { list: [], skip: 0 }).list;
       const RANK = { R3: 1, R2: 2, R1: 3 };
       const floor = riskFloorOf(before.riskFloor?.rules, changes);
-      // 記録された作業上の選択を読む対象から外す規則(choiceReviewExclusions)を変えるコミットの下限は R2(第5章 5.5.1。PR の検査と同じ線)
-      if (changes.some((c) => c.path === 'process.config.json' || c.from === 'process.config.json')) {
-        let afterCfg = null;
-        try {
-          afterCfg = JSON.parse(git(['show', `${d.hash}:process.config.json`]));
-        } catch {
-          afterCfg = null;
-        }
-        if (afterCfg && JSON.stringify(before?.choiceReviewExclusions ?? null) !== JSON.stringify(afterCfg.choiceReviewExclusions ?? null)) {
-          floor.hits.push({ id: 'choiceReviewExclusions の変更', floor: 'R2', files: ['process.config.json'] });
+      // 規則を変えるコミットの下限は R2(PR の検査 check-pr.mjs の 7 と同じ線)。区分の下限の規則(第3章 3.8.1 の要求事項6)、
+      // 判断記録の要否の規則(第2章 2.6 の要求事項6)、作業上の選択を読む対象から外す規則(第5章 5.5.1)。
+      // 規則の当たりに依らず、直前の版とコミットの版の値だけを比べる。規則を全部消す・構成のファイルを消す・読めない形にするコミットも、規則を変えたものとする。
+      // 直前の版に設定済みの構成が無いコミット(初期化など)には掛けない
+      const touchesConfig = changes.some((c) => c.path === 'process.config.json' || c.from === 'process.config.json');
+      const parentConfig = touchesConfig ? configFileAt(`${d.hash}^`) : null;
+      const afterConfig = touchesConfig ? (configFileAt(d.hash) ?? {}) : null;
+      if (parentConfig && parentConfig.configured !== false) {
+        for (const key of ['riskFloor', 'decisionRules', 'choiceReviewExclusions']) {
+          if (canonicalJson(parentConfig[key] ?? null) === canonicalJson(afterConfig[key] ?? null)) continue;
+          floor.hits.push({ id: `${key} の変更`, floor: 'R2', files: ['process.config.json'] });
           if (RANK.R2 > RANK[floor.floor]) floor.floor = 'R2';
         }
       }
@@ -3557,15 +3572,9 @@ if (isMain) {
       const touched = changes.flatMap((c) => (c.from ? [c.path, c.from] : [c.path]));
       const product = touched.filter((f) => f !== 'process.config.json' && notRecordReasons(d.hash, [f]).length);
       if (touched.includes('process.config.json') && product.length) {
-        let after = null;
-        try {
-          after = JSON.parse(git(['show', `${d.hash}:process.config.json`]));
-        } catch {
-          after = null;
-        }
-        const same = (key) => JSON.stringify(before?.[key] ?? null) === JSON.stringify(after?.[key] ?? null);
+        const same = (key) => canonicalJson(before?.[key] ?? null) === canonicalJson(afterConfig[key] ?? null);
         // 同時の変更を認めないのは、判断記録の要否の規則だけである(区分の下限の規則と、読む対象から外す規則には掛けない)
-        if (after && !same('decisionRules')) {
+        if (!same('decisionRules')) {
           gaps.push(`コミット ${d.commit}: ${claimed}判断記録の要否の規則(process.config.json の decisionRules)と製品のコード(${product.slice(0, 3).join(', ')})が同じコミットで変わっています(第2章 2.6 の要求事項6)。規則の変更は別のコミットに分けます`);
         }
       }
@@ -4454,7 +4463,7 @@ if (isMain) {
   const objectionSelfAccepted = Boolean(whoKey('qa-gatekeeper')) && whoKey('qa-gatekeeper') === whoKey('biz-approver');
 
   // ルールセットが強制する承認の数(.github/rulesets/<config.ruleset>.json)。構成の承認者の数を上回る強制は不適合ではないが、
-  // 上回る承認は保証の主張に数えない。その旨を項目1 に並べて出す(標準 第8章 軸E の読み方。process-compass #318 / ADR-0088 決定6)
+  // 上回る承認は保証の主張に数えない。(標準 第8章 軸E の読み方。process-compass #318 / ADR-0088 決定6)。その旨を項目1 に並べて出すのは、この見本の選択である
   const enforcedApprovals = (() => {
     if (!config.ruleset) return null;
     const dir = path.join(ROOT, '.github/rulesets');
