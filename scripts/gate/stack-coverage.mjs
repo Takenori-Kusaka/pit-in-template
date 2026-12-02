@@ -12,8 +12,8 @@
 //     区分は「製品でない」(non-product)だけ。パス(ファイルかディレクトリ。ワイルドカードを使わない)・理由・人の記名を要し、
 //     AI の名義を受け付けない。宣言した作業の場所を覆う除外は受けない(製品のスタックは除外できない)
 //   - 除外は基準7(秘匿情報の検査)に効かない。secretScan はこのファイルを読まず、リポジトリの直下から全体を検査する
-//   - 複数のアダプタ・スタックごとの並列の段・スタックごとのカバレッジ(第2段)は、この準拠テンプレートに無い。
-//     宣言の外のスタックは、第2段が降りるまでの間も失敗にする(未実施は失敗に数える)
+//   - 複数のアダプタ・スタックごとの並列の段・スタックごとのカバレッジは、この準拠テンプレートに無い(構成が持てるアダプタは1つ)。
+//     宣言の外のスタックは失敗にする(未実施は失敗に数える)
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -116,7 +116,7 @@ export function declaredStacks(adapter, { dirExists = () => true } = {}) {
     if (adapter.id !== 'none') {
       problems.push(
         `アダプタ ${adapter.id} に stacks(手書きの要素の宣言)があります。stacks を持てるのは、コマンドを人が書く adapters/none.json だけです。` +
-          '1つの構成で複数のアダプタを回す形(第2段)は、この準拠テンプレートにありません(process-compass #363 / ADR-0121)'
+          '1つの構成で複数のアダプタを回す形は、この準拠テンプレートにありません(process-compass #363 / ADR-0121)'
       );
     } else if (!Array.isArray(raw)) {
       problems.push('adapters/none.json の stacks は、{ "stack": "<スタック>", "path": "<作業の場所>" } の配列で書きます');
