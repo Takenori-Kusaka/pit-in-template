@@ -79,7 +79,7 @@ const OPTIONAL = new Set(['lint', 'audit', 'licenses', 'coverage', 'install']);
 
 const stage = STAGE_PHASES.has(phase) ? decideStage({ phase, config }) : null;
 
-// 週次の型(附属書H H.1 の R2 の週次の定期実行。IMPL-1036)。schedule・workflow_dispatch のときだけ有効。必須の判定をせず、合否にしない
+// 週次の型(標準の要求ではない。この見本の選択)。schedule・workflow_dispatch のときだけ有効。必須の判定をせず、合否にしない
 const weekly = phase === 'mutation' && weeklyModeOf();
 
 // 週次のジョブの要約(GITHUB_STEP_SUMMARY)へ1行足す。書けなくても段は止めない
@@ -173,7 +173,7 @@ const env = {
 if (adapter.runtime === 'python' && adapter.runtimeVersion && !process.env.UV_PYTHON) env.UV_PYTHON = String(adapter.runtimeVersion);
 
 // 段 mutation は、必須でない変更(案件の条件にも R1 にも当たらない)ではコマンドを走らせず、注意で通す。
-// 附属書H H.1: R2 は週次の定期実行で合否条件にしない、R3 は任意。コマンドを書いたことで全ての PR の合否条件にしない(束 B28 の突合 H-1)
+// 附属書H H.1: R2 には求めず、行う場合も合否条件にしない。R3 は任意。コマンドを書いたことで全ての PR の合否条件にしない(束 B28 の突合 H-1)
 if (phase === 'mutation' && stage && !stage.required && !weekly) {
   notice(`アダプタ ${adapter.id}: "mutation" のコマンドはこの変更では必須ではありません。走らせません(R1 の変更の PR と、案件の条件に当たる構成では走らせます)。この事実は証跡へ残ります`);
   if (stage.q1Unreadable) notice('附属書F F.2 の Q1 の記録を読めないため、案件の条件では必須にしていません(D-0 の記入は check-d0 と出荷の集約が止めます)');

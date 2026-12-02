@@ -21,8 +21,8 @@ const check = (name, ok, detail = '') => {
 const pr = (number, size, extra = {}) => ({ number, size, riskClass: 'R2', reviewMinutes: 30, ...extra });
 const prs = [
   pr(3, { lines: 50, files: 2, testLines: 10, over: false, overReasons: { lines: false, files: false, test: false }, testRatio: 0.03 }),
-  pr(1, { lines: 500, files: 3, testLines: 900, over: true, overReasons: { lines: true, files: false, test: false }, testRatio: 2.25 }, { sizeAttestation: { readAll: 'yes' } }),
-  pr(2, { lines: 100, files: 20, testLines: 0, over: true, overReasons: { lines: false, files: true, test: false }, testRatio: 0 }, { sizeAttestation: { readAll: 'no' } }),
+  pr(1, { lines: 500, files: 3, testLines: 900, over: true, overReasons: { lines: true, files: false, test: false }, testRatio: 2.25 }),
+  pr(2, { lines: 100, files: 20, testLines: 0, over: true, overReasons: { lines: false, files: true, test: false }, testRatio: 0 }),
   pr(5, { lines: 10, files: 1, testLines: 2100, over: true, overReasons: { lines: false, files: false, test: true }, testRatio: 5.25 }),
   pr(4, { lines: 410, files: 1, over: true }),
   pr(6, null),
@@ -44,7 +44,7 @@ check('表: 超過の理由の内訳と倍率を出す', /ファイル/.test(tex
 // IMPL-0270:ng(違反と適合の対。標準の実装マーク。process-compass #314)
 check('表: 前回との比較を出さない', !/前回/.test(text.replace(/前回の集約との比較は出さない[^\n]*/g, '')), text.slice(0, 800));
 
-// 承認までの時間と規模の比(IMPL-0159)と、文書だけの変更の承認までの時間(IMPL-0136 の観測)。純関数の確認。通しは test-approval-pace.mjs
+// 承認までの時間と規模の比と、文書だけの変更の承認までの時間(IMPL-0136 の観測)。純関数の確認。通しは test-approval-pace.mjs
 {
   const sz = (lines) => ({ lines, files: 1, testLines: 0, over: false, overReasons: { lines: false, files: false, test: false }, testRatio: 0 });
   const set = [
@@ -62,7 +62,7 @@ check('表: 前回との比較を出さない', !/前回/.test(text.replace(/前
   const s = summarizeSizeObservation(set);
   const ap = s.approvalPace;
   const small = ap.byLines[0];
-  // IMPL-0159:ok(区間ごとの値。100 行以下は 4 件で昇順 50, 100, 200, 400)
+  // 区間ごとの値。100 行以下は 4 件で昇順 50, 100, 200, 400
   check('比: 100 行以下の区間は件数 4(#1〜#4)で、最小 50・下位四分位 50・中央値 100(分 / 100 行)', small.count === 4 && small.minPer100 === 50 && small.q1Per100 === 50 && small.medianPer100 === 100, JSON.stringify(small));
   check('比: 101〜400 行の区間は #5 だけ(10 分 / 100 行)', ap.byLines[1].count === 1 && ap.byLines[1].medianPer100 === 10, JSON.stringify(ap.byLines[1]));
   check('比: 承認なしは unmeasured、算定行数 0 は noDenominator(文書だけの変更は入らない)', ap.unmeasured === 1 && ap.noDenominator === 1, JSON.stringify(ap));
@@ -73,7 +73,7 @@ check('表: 前回との比較を出さない', !/前回/.test(text.replace(/前
   const lost = summarizeSizeObservation(set, { notObserved: [12, 11] });
   check('観測に入らなかったもの: 番号を昇順で持ち、表に件数と番号を出す', JSON.stringify(lost.notObserved) === '[11,12]' && /取得できず、観測に入らなかったもの 2 件\(#11, #12。/.test(renderSizeObservation(lost).join('\n')), JSON.stringify(lost.notObserved));
   check('観測に入らなかったものが無ければ、その行を出さない', !/観測に入らなかったもの/.test(renderSizeObservation(s).join('\n')));
-  // IMPL-0159:ng(承認者を特定する値を出さない。入力に login があっても、出力に持ち越さない)
+  // 承認者を特定する値を出さない。入力に login があっても、出力に持ち越さない
   const leak = summarizeSizeObservation([pr(1, sz(50), { reviewMinutes: 100, approvers: ['alice'], g6: { approver: 'alice' } })]);
   check('比: 出力のどこにも login が無い', !/alice/.test(JSON.stringify(leak)) && !/alice/.test(renderSizeObservation(leak).join('\n')));
   check('比: 同じ入力から同じ出力・入力の並びに依らない', JSON.stringify(summarizeSizeObservation([...set].reverse())) === JSON.stringify(s));

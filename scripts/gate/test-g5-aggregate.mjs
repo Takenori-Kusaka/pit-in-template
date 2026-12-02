@@ -30,7 +30,7 @@ check('テンプレートのワークフローに、集約の needs の行があ
   // IMPL-0142:ok(違反と適合の対。標準の実装マーク。process-compass #314)
   check('テンプレートの gate-g5.yml は不備 0 件', f.problems.length === 0, f.problems.join(' / '));
   check('集約の needs を 11 件読む(段 mutation・regulatory を含む)', f.needs.length === 11 && f.needs.includes('mutation') && f.needs.includes('regulatory'), JSON.stringify(f.needs));
-  check('基準6 のうち確かめていない部分(アンカー・逆引用符・分量の上限)を注意として出す', f.notes.some((n) => /基準6.*分量の上限/.test(n)));
+  check('基準6 のうち確かめていない部分(アンカー・逆引用符)を注意として出す', f.notes.some((n) => /基準6.*見出しのアンカー/.test(n)));
 }
 
 // 2. needs から 5 つのジョブを外す(秘匿情報の検査を含む。品質保証の委員が実行して確かめた場面)

@@ -175,7 +175,7 @@ import {
 } from './org-assurance.mjs';
 import { readBriefQuality, traceVerification, readDefectLedger, readDefectStages, DEFECT_FILE, stageOf } from './verification-trace.mjs';
 import { briefScopeRowState, BRIEF_SCOPE_GAP_TEXT } from './coverage-check.mjs';
-import { stopFindings, riskConfirmerOf, measureCommitSize, sizeAttestationOf, riskFloorOf, decisionRuleHits, resolveInstructorToken, ghUserLookup, controlTouchedBetween, isProseDocument, preReadRangeOf, deployWorkflowsOf, changeListBetween, PRE_READ_ROWS } from './check-pr.mjs';
+import { stopFindings, riskConfirmerOf, measureCommitSize, riskFloorOf, decisionRuleHits, resolveInstructorToken, ghUserLookup, controlTouchedBetween, isProseDocument, preReadRangeOf, deployWorkflowsOf, changeListBetween, PRE_READ_ROWS } from './check-pr.mjs';
 import { baseJudgeLayers } from './base-judge.mjs';
 import {
   exceptionReviewBacking,
@@ -215,7 +215,7 @@ import { readClJudgment, clJudgmentText, clStopText, gateRecordsForCl, readF2Q1 
 // 出荷の PR の上で同じ集約を再実行し、人の書き換えを検出する経路)。記録用ブランチが無い構成では、理由を保証の開示の
 // 項目1 に出して、従来どおり基底ブランチの記録だけで動く。
 //
-// 写しから機械が出す欄(第4章「機械が出す欄と人が書く欄」)は、推定を含まない写しに限り、欄ごとに出所を併記する。
+// 写しから機械が出す欄(第4章「強制層の記録から写す欄と人が書く欄」)は、推定を含まない写しに限り、欄ごとに出所を併記する。
 // 人が書く欄(挙動要約・確認した項目・確認していない事項・差し戻し理由・決断の記録)は、写しの本文の所在だけを示し、
 // 要約も評価もしない。
 //
@@ -339,7 +339,7 @@ export function reviewsOfCopy(copy, { apiReviews = null, stateById = null } = {}
 /**
  * PR の記録を gh で取得できないときの後退経路。写しが持つマージ時の題名・本文・作成者から、PR の記録(gh pr view --json)と同じ形の
  * 最小の組を起こす(推定を含まない写し。record-copy.yml はマージの時点の題名と本文を写す)。本文の欄(検証方法と結果・リスク区分・
- * 作成を指示した者・規模の確認)はこれで読める。gate-g5 の結果(statusCheckRollup)・ラベル・作成日時は写しに無く、null のまま
+ * 作成を指示した者)はこれで読める。gate-g5 の結果(statusCheckRollup)・ラベル・作成日時は写しに無く、null のまま
  * (呼び出し側が「記録なし」として出す)。写しに本文が無ければ null
  */
 export function prRecordFromCopy(copy) {
@@ -845,7 +845,7 @@ export function unbackedSignerForms(forms, attributionOf) {
   return (forms ?? []).map((g) => ({ g, a: attributionOf(g.file) })).filter((x) => !x.a?.backed).map((x) => ({ file: x.g.file, note: x.a?.note ?? '帰属を確かめられない' }));
 }
 
-/** 出荷の範囲のマージと写しの件数の一致(第4章 G-7 基準5「写しの件数は、出荷の範囲の変更の件数と一致する」) */
+/** 出荷の範囲のマージと写しの件数の一致(第4章 G-7 基準5。件数で照らすのはこの見本の作り) */
 export function copyCoverage(prNumbers, copies) {
   const nums = [...new Set(prNumbers)].sort((a, b) => a - b);
   const missing = nums.filter((n) => !copies?.has(n));
@@ -2534,7 +2534,7 @@ if (isMain) {
   /**
    * 作成から最後の人の承認まで(分)。レビューの開始日時は記録に無いため、判定完了時間の上側の近似である(承認者が掛けた時間の上限)。
    * 数える承認は、人の承認者(humanApprovers。isAiLogin で AI 名義を除いた G-6 と同じ集合)のものだけ。AI 名義の承認は判定でない。
-   * 人の承認が無い、または記録が無ければ null(#355 束4 / IMPL-0159)。承認者の名は返さない
+   * 人の承認が無い、または記録が無ければ null(#355 束4)。承認者の名は返さない
    */
   function approvalMinutes(d, humanLogins) {
     const t0 = Date.parse(d?.createdAt ?? '');
@@ -2680,10 +2680,8 @@ if (isMain) {
     const own = [...commitPr].filter(([, x]) => x.number === n).map(([h]) => h);
     // 規模の観測(#295 / ADR-0058)。マージコミットの差分を、PR の検査と同じ読み方で測る。測れなければ null(黙って 0 にしない)
     const sizeMeasured = measureMergedSize(hash, own, riskClassOf(d?.body));
-    const sizeAtt = sizeAttestationOf(d?.body);
     (recordOnly ? recordPrs : prs).push({
       size: sizeMeasured,
-      sizeAttestation: sizeAtt.present ? { readAll: sizeAtt.readAll, performerPresent: filled(sizeAtt.performer), reasonPresent: filled(sizeAtt.reason), assurancePresent: filled(sizeAtt.assurance) } : null,
       reviewMinutes: approvalMinutes(api, humanApprovers),
       // 変更の全パスが散文の文書(文書の置き場・直下の *.md)に当たる変更。強制層・構成・ロックファイル・生成物は当たらない(isProseDocument)。承認までの時間の観測で、比を持たない側に分ける
       docOnly: prFiles.length > 0 && prFiles.every((f) => isProseDocument(f)),
@@ -2936,10 +2934,10 @@ if (isMain) {
 
   // --- 規模の観測(#295 / ADR-0058。保証の開示の観測。上限へは自動で反映しない) --------------
   //
-  // 規模の基準値の超過は、失敗でなく規模の確認と区分の下限 R2 で扱う。その根拠(基準値が妥当か)は、超過の分布と、
-  // 超過した変更の確認の実態でしか較正できない。ここでは出荷の範囲の PR について、規模の分布・size:over の件数・
-  // 「読み切れたか」の内訳・超過 PR の判定完了時間を、生の値で出す。基準値は各 PR の変更の起点の構成で判定している
-  // 件名の番号で PR の記録を取得できず(gh の失敗・壊れた応答)観測に入らなかったもの。母数から黙って消さず、番号で出す(IMPL-0159)。
+  // 規模の基準値の超過は、失敗でなく区分の下限 R2 と G-6 の確認で扱う。その根拠(基準値が妥当か)は、超過の分布と、
+  // 超過した変更の判定完了時間でしか較正できない。ここでは出荷の範囲の PR について、規模の分布・size:over の件数・
+  // 超過 PR の判定完了時間を、生の値で出す。基準値は各 PR の変更の起点の構成で判定している
+  // 件名の番号で PR の記録を取得できず(gh の失敗・壊れた応答)観測に入らなかったもの。母数から黙って消さず、番号で出す。
   // gh で記録を読めた番号(前の出荷の PR の Revert など、マージコミットが範囲に無いもの)は含めない。
   // Issue の番号は gh の失敗と区別できないので含みうる。件名に番号の無い PR は拾えない(PR を経ていないコミットの節に出る)
   const sizeObservation = summarizeSizeObservation(prs, { notObserved: [...candidateNumbers].filter((n) => prFetchError.has(n)) });
@@ -3198,12 +3196,12 @@ if (isMain) {
   // (CL1 以上は未達のまま出荷しない)。ほかの差は保証の開示に出す
   const tightenings = pendingTightenings(config);
   for (const t of tightenings.filter((x) => x.blocking)) gaps.push(t.text);
-  // 適用の開始のコミットが、構成の初期化の記録(changeLog[0] の init)を持つか(標準 第1章 1.10.1。ADR-0083)。
-  // 持たなければ記録の欠落とする。境(configured が true になった最初のコミット)は動かさない。
-  // 欠落の範囲は適用の開始のコミットなので、そのコミットを集約の範囲に含む場合に限って出す
+  // 適用の開始のコミットが、構成の初期化の記録(changeLog[0] の init)を持つか。この記録は見本の道具のもので、標準の要求ではない。
+  // 無ければ注意に出し、欠落に数えない。境(configured が true になった最初のコミット)は動かさない。
+  // 見るのは適用の開始のコミットなので、そのコミットを集約の範囲に含む場合に限って出す
   if (initFound && commits.some((c) => c.hash === initFound.hash)) {
     const p = initRecordProblem(initFound.config);
-    if (p) gaps.push(`適用の開始(${initFound.hash.slice(0, 12)}): ${p}。手で configured を先に入れた履歴などで生じます。記録の欠落です。境は動かしません(第1章 1.10.1)`);
+    if (p) warn(`適用の開始(${initFound.hash.slice(0, 12)}): ${p}。手で configured を先に入れた履歴などで生じます。欠落に数えず、境も動かしません(第1章 1.10.1)。既存の統制の資産の一覧を残したかは、人が確かめてください`);
     // 事前点検の結果の記録(#315 突合 X-2)。初期化を経ない経路で欠けた記録を、適用の開始の記録の欠落として扱う
     const pf = preflightRecordProblem(initFound.config, { root: ROOT, initHash: initFound.hash });
     if (pf) gaps.push(`適用の開始(${initFound.hash.slice(0, 12)}): ${pf}。記録の欠落です(第1章 1.10.1 の要求事項1〜3)`);
@@ -3466,22 +3464,14 @@ if (isMain) {
     );
   }
 
-  // 規模の基準値を超えてマージされた PR(#295 / ADR-0058)。超過した変更の区分の下限は R2 で、規模の確認(読み切れた旨、保証の所在)を要する。
-  // R3 の記載のまま、規模の確認が無い、「読み切れたか」が「いいえ」のままマージされたものは、記載の欠落である。
+  // 規模の基準値を超えてマージされた PR(#295 / ADR-0058)。超過した変更の区分の下限は R2 である。
+  // R3 の記載のままマージされたものは、記載の欠落である。
   // 基底の台帳に有効な例外承認の行がある PR は、従来どおり対象外とする。基準値は変更の起点(マージ時点)の構成で判定している
   for (const p of prs) {
     if (!p.size?.over) continue;
     const exs = exceptionMatch((text) => refersToPr(text, p.number), { known: new Map(p.g6.independent.instructors.map((n) => [personKey(config, n), n])), unresolved: p.g6.independent.unresolvedInstructors }, p.material);
     if (exs.matched.length) continue;
-    const a = p.sizeAttestation;
-    const why = [];
-    if (!a) why.push('PR の本文に「規模の確認」の節が無い');
-    else {
-      if (a.readAll === 'no') why.push('「読み切れたか」が「いいえ」のまま');
-      if (!a.assurancePresent) why.push('保証の所在が未記入');
-    }
-    if (p.riskClass !== 'R1' && p.riskClass !== 'R2') why.push(`リスク区分が ${p.riskClass ?? '未記入'}(超過した変更の下限は R2)`);
-    if (why.length) gaps.push(`PR #${p.number}: 規模の基準値を超えてマージされましたが、${why.join('、')}。記載の欠落です(第4章「基準値を超えた変更の扱い」)`);
+    if (p.riskClass !== 'R1' && p.riskClass !== 'R2') gaps.push(`PR #${p.number}: 規模の基準値を超えてマージされましたが、リスク区分が ${p.riskClass ?? '未記入'}(超過した変更の下限は R2)です。記載の欠落です(第4章「基準値を超えた変更の扱い」)`);
   }
 
   // PR を経ていないコミット。区分はトレーラ Risk から読む
@@ -3574,10 +3564,9 @@ if (isMain) {
           after = null;
         }
         const same = (key) => JSON.stringify(before?.[key] ?? null) === JSON.stringify(after?.[key] ?? null);
-        for (const [key, label, where] of [['riskFloor', '区分の下限の規則', '第3章 3.8.1 の要求事項6'], ['decisionRules', '判断記録の要否の規則', '第2章 2.6 の要求事項6'], ['choiceReviewExclusions', '記録された作業上の選択を読む対象から外す規則', '第5章 5.5.1']]) {
-          if (after && !same(key)) {
-            gaps.push(`コミット ${d.commit}: ${claimed}${label}(process.config.json の ${key})と製品のコード(${product.slice(0, 3).join(', ')})が同じコミットで変わっています(${where})。規則の変更は別のコミットに分けます`);
-          }
+        // 同時の変更を認めないのは、判断記録の要否の規則だけである(区分の下限の規則と、読む対象から外す規則には掛けない)
+        if (after && !same('decisionRules')) {
+          gaps.push(`コミット ${d.commit}: ${claimed}判断記録の要否の規則(process.config.json の decisionRules)と製品のコード(${product.slice(0, 3).join(', ')})が同じコミットで変わっています(第2章 2.6 の要求事項6)。規則の変更は別のコミットに分けます`);
         }
       }
       const dr = decisionRuleHits(before.decisionRules?.rules, changes);
@@ -4757,28 +4746,6 @@ if (isMain) {
       state: `一時緩和(期限 ${config.guard.reviewBy ?? '未記入'})`,
       why: [config.guard.reason ?? '理由は未記入'],
     });
-  }
-  // 指示資産の分量の上限(G-5 基準6)が未設定の間は、宣言の表に1行を出す(#337 項目4)。gaps には入れない:
-  // 入れると上限を置いていない全採用者の G-7 が落ちる(ADR-0126 が G-5 で避けた帰結)。数えるかは未決(IMPL-1001)
-  {
-    let rawLimit;
-    try {
-      rawLimit = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/guard.json'), 'utf8'))?.instructionAssetLimit?.maxLinesPerFile;
-    } catch {
-      rawLimit = undefined;
-    }
-    const valid = Number.isInteger(rawLimit) && rawLimit > 0;
-    if (!valid) {
-      const unset = rawLimit === null || rawLimit === undefined;
-      tailoring.push({
-        label: '指示資産の分量の上限(G-5 基準6)',
-        state: unset ? '未設定(組織が定める値)' : '不正(check-pr が失敗させる)',
-        why: [
-          '未設定の間、基準6 の分量の項を満たしたと記録しない。未設定を G-5 の失敗にしない(ADR-0126)',
-          '第1章 1.7.7 では記録の無い値はテーラリングの宣言の欠落に当たる。準拠テンプレートの集約は、欠落の件数に数えていない(IMPL-1001)',
-        ],
-      });
-    }
   }
 
   // 3. リスク区分ごとの変更の件数と、確定の形態の内訳
@@ -7086,7 +7053,7 @@ if (isMain) {
     R.push(`| 依存の追加・更新の識別 | ${A.machineChecks.dependencyDiff} |`);
     // 集約が合否に使う検査の不備。「実施」の出所は集約の needs であり、構成にコマンドが書かれていることではない(#290)
     const aggP = A.machineChecks.aggregateProblems ?? [];
-    R.push(`| 集約 gate-g5 が合否に使う検査(G-5 の基準を実装するジョブ) | ${aggP.length ? `**不備 ${aggP.length} 件**: ${aggP.join(' / ')}` : '基準を実装するジョブはすべて集約の needs にある(基準6 は参照切れだけを確かめる。見出しのアンカー・逆引用符の中の .claude/・scripts/ 以外で始まるパス・分量の上限は確かめていない)'}。過去の時点の定義は読みません(現在の gate-g5.yml を見ます)。期間中の gate-g5.yml の変更は項目1(統制の設定の変更)を見てください |`);
+    R.push(`| 集約 gate-g5 が合否に使う検査(G-5 の基準を実装するジョブ) | ${aggP.length ? `**不備 ${aggP.length} 件**: ${aggP.join(' / ')}` : '基準を実装するジョブはすべて集約の needs にある(基準6 は参照切れだけを確かめる。見出しのアンカー・逆引用符の中の .claude/・scripts/ 以外で始まるパスは確かめていない)'}。過去の時点の定義は読みません(現在の gate-g5.yml を見ます)。期間中の gate-g5.yml の変更は項目1(統制の設定の変更)を見てください |`);
     if (A.machineChecks.mutationThresholdNote) R.push(`| 段 mutation の閾値(構成の ci.mutationThreshold) | ${A.machineChecks.mutationThresholdNote} |`);
     // 実環境の統制の確認(附属書I I.11 要件⑦)。gate-g5 の結論は実環境の実行の記録だが、ブランチ保護が効いていなければ失敗した PR もマージできる。
     // 採用者が実環境の gh で確かめた記録(env-check)を写す。未確認は出し続ける(欠落にはしない。未達のゲートと同じ扱い。#288 第6巡)
@@ -7524,7 +7491,7 @@ if (isMain) {
   R.push('## 承認レビューの写しから機械が出した欄');
   R.push('');
   R.push(
-    `写し(記録用ブランチ ${recordsBranch.ref}、または基底ブランチの複製 ${BASE_COPIES_DIR})にある宣言行つきのレビューを判定として読み、機械が出す欄を推定を含まずに写したものです(第4章「機械が出す欄と人が書く欄」)。` +
+    `写し(記録用ブランチ ${recordsBranch.ref}、または基底ブランチの複製 ${BASE_COPIES_DIR})にある宣言行つきのレビューを判定として読み、機械が出す欄を推定を含まずに写したものです(第4章「強制層の記録から写す欄と人が書く欄」)。` +
       '欄ごとに出所を併記します。人が書く欄(挙動要約・確認した項目・確認していない事項・差し戻し理由)は本文の所在だけを示し、写さず、要約も評価もしません。'
   );
   R.push('');

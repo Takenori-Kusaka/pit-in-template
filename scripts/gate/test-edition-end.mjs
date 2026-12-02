@@ -243,7 +243,7 @@ const base = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer
   w.writeJson('process.config.json', sealed(hand));
   const handHash = w.commit('chore: 手で configured を入れた');
   const vInit = w.node('scripts/gate/verify-gate-contract.mjs');
-  check('適用の開始のコミットが検査の範囲にあれば、初期化の記録の欠けで契約検査が失敗する', contractErrors(vInit.out).some((l) => /構成の初期化の記録/.test(l)), vInit.out);
+  check('適用の開始のコミットが検査の範囲にあっても、初期化の記録の欠けで契約検査を失敗にせず、注記する', !contractErrors(vInit.out).some((l) => /構成の初期化の記録/.test(l)) && /構成の初期化の記録/.test(vInit.out), vInit.out);
   w.writeJson('process.config.json', sealed(base));
   w.commit('chore: init');
   check('境は、changeLog に依らず configured が true になった最初のコミット', findInitCommit(w.dir)?.hash === handHash);
@@ -251,7 +251,7 @@ const base = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer
   check('契約検査が、初期化の記録の無いことを注記する', /構成の初期化の記録/.test(v.out), v.out);
   const a = w.node('scripts/gate/aggregate-evidence.mjs');
   // IMPL-0304:ng(違反と適合の対。標準の実装マーク。process-compass #314)
-  check('集約が、適用の開始のコミットの初期化の記録の欠落を出す', /適用の開始\([0-9a-f]{12}\): .*記録の欠落です/.test(a.out), a.out);
+  check('集約が、適用の開始のコミットに初期化の記録が無いことを注意に出し、欠落に数えない', /適用の開始\([0-9a-f]{12}\): .*欠落に数えず、境も動かしません/.test(a.out) && !/適用の開始\([0-9a-f]{12}\): .*記録の欠落です/.test(a.out), a.out);
   w.done();
 }
 

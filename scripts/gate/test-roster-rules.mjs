@@ -19,7 +19,7 @@
 //   - カバレッジの下限は由来(導出・代償措置・較正)と基準値を持つ。未達の代償措置の 90 は未達の記録に属し、未達が解けると
 //     同じ差分に緩める向きの行(AI維持管理者の席)として出る。較正の値は動かない。由来の記録の無い旧い構成は黙って下げない
 //     (process-compass #318 / ADR-0088 決定5。IMPL-0346・IMPL-0348)
-//   - 強制する承認が構成の承認者の数を上回るのは注記(不適合ではない)、下回るのは失敗(ADR-0088 決定6。IMPL-0347)
+//   - 強制する承認が構成の承認者の数を上回るのは注記(不適合ではない)、下回るのは失敗(ADR-0088 決定6)
 //   - 安全重要度 CL1 以上は、どの事業ステージでも G-6 を全変更に、G-7 を適用する(ADR-0088 決定4)
 
 import fs from 'node:fs';
@@ -591,12 +591,12 @@ check('qm-blocked は独立レビュアと出荷判定者が付ける(第3章 3.
 {
   const cfg = { ruleset: 'regulated', review: { requiredApprovals: 1, reviewerCount: 1 } };
   const rs = (count) => ({ name: 'regulated', rules: [{ type: 'pull_request', parameters: { required_approving_review_count: count } }] });
-  // IMPL-0347:ng(違反と適合の対。標準の実装マーク。process-compass #318)
+  // 違反と適合の対。標準の実装マーク。process-compass #318
   const under = enforcedApprovalFindings({ ...cfg, review: { requiredApprovals: 2, reviewerCount: 2 } }, rs(1));
   check('承認の数: 強制する承認が要求を下回れば失敗', under.problems.length === 1 && under.notes.length === 0, JSON.stringify(under));
   const handWritten = enforcedApprovalFindings({ ...cfg, review: { requiredApprovals: 1, reviewerCount: 2 } }, rs(1));
   check('承認の数: 手で書いた構成で承認者 2 名・要求 1 件なら、強制 1 件は下回りとして失敗(大きいほうと比べる)', handWritten.problems.length === 1, JSON.stringify(handWritten));
-  // IMPL-0347:ok(違反と適合の対。標準の実装マーク。process-compass #318)
+  // 違反と適合の対。標準の実装マーク。process-compass #318
   const over = enforcedApprovalFindings(cfg, rs(2));
   check('承認の数: 強制する承認が構成の承認者を上回れば、失敗ではなく注記(保証の主張に数えない)', over.problems.length === 0 && over.notes.length === 1 && /保証の主張に数えません/.test(over.notes[0]), JSON.stringify(over));
   const equal = enforcedApprovalFindings(cfg, rs(1));

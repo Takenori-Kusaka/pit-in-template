@@ -306,7 +306,7 @@ export function claimStatus(config, { kbSource = null, ignoreEnd = false } = {})
 
 /**
  * 適用の開始のコミット(configured が true になった最初のコミット)の構成が、構成の初期化の記録
- * (changeLog[0] の init)を持つか(標準 第1章 1.10.1)。持たなければ問題の文を返す。境は動かさない
+ * (changeLog[0] の init)を持つか。この記録は見本の道具のもので、標準の要求ではない。持たなければ注意の文を返す。境は動かさない(標準 第1章 1.10.1)
  */
 export function initRecordProblem(configAtInit) {
   const first = Array.isArray(configAtInit?.changeLog) ? configAtInit.changeLog[0] : undefined;
@@ -2683,7 +2683,7 @@ export function touchesCore(config, files, { tracked = null } = {}) {
 
 // ---------------------------------------------------------------- 規模の基準値と担保水準の宣言(#295 / ADR-0058)
 //
-// task.maxChangedLines / maxChangedFiles は「超過で規模の確認を要する基準」であり、遮断の上限ではない。
+// task.maxChangedLines / maxChangedFiles は「超過で区分の下限を R2 へ上げる基準」であり、遮断の上限ではない。
 // 値の域に null(基準なし)を持つ。null は、担保水準 L2 の宣言と根拠が実在し、R1・R2 の変更・確約範囲・コア指定の
 // パスに触れない変更だけに効く。それ以外は既定値を使う。
 export const DEFAULT_MAX_CHANGED_LINES = 400;
@@ -2756,7 +2756,7 @@ export function classifyDelegation(config, files, ruleId = null, changedLines = 
     };
   }
   // 委任は変更単位の規模の上限を緩めない(第8章「対象にできる変更の境界」)
-  // 委任は自動マージのため、規模の基準値の超過に規模の確認を要する形に代えられない。null(基準なし)でも既定値で縛る(#295)
+  // 委任は自動マージのため、規模の基準値の超過を人の確認で扱う形に代えられない。null(基準なし)でも既定値で縛る(#295)
   const maxFiles = Number.isInteger(config.task?.maxChangedFiles) ? config.task.maxChangedFiles : DEFAULT_MAX_CHANGED_FILES;
   const maxLines = Number.isInteger(config.task?.maxChangedLines) ? config.task.maxChangedLines : DEFAULT_MAX_CHANGED_LINES;
   if (maxFiles && files.length > maxFiles) {

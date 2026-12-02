@@ -374,13 +374,13 @@ function workspace({ keepOwner = false } = {}) {
   w.git('reset', '-q', '--hard', 'HEAD~1');
   w.git('checkout', '-q', '--', '.');
   v = w.node('scripts/gate/verify-gate-contract.mjs');
-  // IMPL-0323:ok(適合の入力: 記録の直後の強制層のファイル。要約値が一致する)
+  // 適合の入力: 記録の直後の強制層のファイル。要約値が一致する
   check('移行の後、契約検査が不整合を出さず、要約値が一致すると注記する', !contractErrors(v.out).length && /一致しています/.test(v.out), contractErrors(v.out).join('\n') || v.out.slice(-800));
 
   // 不一致は表示だけ
   fs.appendFileSync(path.join(w.dir, 'scripts/gate/next.mjs'), '\n// 採用者の手の変更\n');
   v = w.node('scripts/gate/verify-gate-contract.mjs');
-  // IMPL-0323:ng(違反の入力: 記録の後に変えた強制層のファイル。注記に出し、合否には使わない)
+  // 違反の入力: 記録の後に変えた強制層のファイル。注記に出し、合否には使わない
   check('強制層のファイルが記録と一致しなければ注記するが、失敗にしない', !contractErrors(v.out).length && /scripts\/gate\/next\.mjs/.test(v.out) && /証明ではありません/.test(v.out), contractErrors(v.out).join('\n') || v.out.slice(-800));
   w.git('checkout', '-q', '--', 'scripts/gate/next.mjs');
 

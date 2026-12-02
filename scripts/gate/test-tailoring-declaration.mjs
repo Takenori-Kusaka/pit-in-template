@@ -134,26 +134,8 @@ const gapLines = (r) => `${r.report}\n${r.out}`.split('\n').filter((l) => /未�
   check('未達の表: 注記が無ければ ci-strict のままで、括弧を足さない', unmetLines(r).some((l) => /\| ci-strict \/ post-release-audit \|/.test(l)), unmetLines(r).join('\n') || r.out.slice(-800));
 }
 
-// ---------------------------------------------------------------- 指示資産の分量の上限の未設定: 宣言の表に出し、欠落に数えない(#337 項目4)
-{
-  const withLimit = (v, drop = false) => (dir) => {
-    const p = path.join(dir, '.claude/guard.json');
-    const g = JSON.parse(fs.readFileSync(p, 'utf8'));
-    if (drop) delete g.instructionAssetLimit;
-    else g.instructionAssetLimit = { ...g.instructionAssetLimit, maxLinesPerFile: v };
-    fs.writeFileSync(p, JSON.stringify(g, null, 2) + '\n');
-  };
-  const limitRow = (r) => item2(r.report).find((l) => /^\| 指示資産の分量の上限/.test(l)) ?? '';
-  const gaps = (r) => `${r.report}\n${r.out}`.split('\n').filter((l) => /指示資産の分量の上限/.test(l) && /欠落として数える|::error::/.test(l)).length;
-  const base = run();
-  check('上限が null の間は、項目2 に「未設定(組織が定める値)」の行を出す', /未設定\(組織が定める値\)/.test(limitRow(base)), item2(base.report).join('\n'));
-  check('上限の行は、欠落に数えない', gaps(base) === 0, base.out.slice(-600));
-  const set = run((c) => c, withLimit(200));
-  check('上限が正の整数なら、行を出さない', limitRow(set) === '', limitRow(set));
-  const dropped = run((c) => c, withLimit(null, true));
-  check('上限の欄が欠落していても、行を出す', /未設定\(組織が定める値\)/.test(limitRow(dropped)), item2(dropped.report).join('\n'));
-  check('上限の有無で、欠落の件数は変わらない', gaps(set) === gaps(base) && gaps(dropped) === gaps(base));
-}
+// ---------------------------------------------------------------- 標準が定めない指示資産の分量の上限は、宣言の表にも欠落にも出さない
+check('指示資産の分量の上限を、宣言の表にも欠落にも出さない', (() => { const r = run(); return !/分量の上限/.test(`${r.report}\n${r.out}`); })());
 
 // ---------------------------------------------------------------- G-6 の範囲(コア機能)を集約が読む(process-compass #435)
 // S1 の期間の PR の変更は、コア機能に当たらなければ独立した人の確認の欠落に数えない。歯止めの4点(パスの未宣言、親の版と HEAD の版の

@@ -134,7 +134,7 @@ export function normalizeReason(text) {
 }
 
 /**
- * テストの出力から、失敗したテストと失敗の理由の要約を読む(標準 第3章 3.12.10 の「同一の検査が同一の理由で落ち続ける」)。
+ * テストの出力から、失敗したテストと失敗の理由の要約を読む(標準 第3章 3.12.10 の無進捗)。
  * 戻り値は { id, reason } の配列(reason は読めなければ null)。識別で並べ、重複を除く。
  * 対応する形: node --test(TAP の `not ok` と YAML の error、spec の `✖`)、jest(`●`。`● Console` を除く)、
  * vitest(`FAIL`・`×`)、pytest(`FAILED id - 理由`)、go(`--- FAIL:` と続く `file.go:N:` の行)

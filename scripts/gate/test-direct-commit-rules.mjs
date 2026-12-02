@@ -117,7 +117,7 @@ const linesOf = (out, id) => out.split('\n').filter((l) => l.includes(`コミッ
     check('マージの後の検出: 写しの置き場が無ければ evidence.json に「未確認」を出す', od?.status === 'unconfirmed' && /読めない/.test(od?.reason ?? ''), JSON.stringify(od));
     check('マージの後の検出: 保証の開示に3値の行と、PR を経ない push を拾わない定型の文を出す', /\| 既定ブランチ以外へ取り込んだマージ\(写しの base\.ref。検出あり \/ 0 件 \/ 未確認。合否・出荷の失敗に使わない\) \| \*\*未確認\*\*.*PR を経ない push による取り込み/.test(r.report), r.report.split('\n').filter((l) => /既定ブランチ以外/.test(l)).join('\n') || r.report.slice(0, 400));
   }
-  check('規則と製品のコードを同じコミットで変えたら欠落にする', linesOf(r.out, both).some((l) => /区分の下限の規則\(process\.config\.json の riskFloor\)と製品のコード/.test(l)), linesOf(r.out, both).join('\n') || r.out);
+  check('区分の下限の規則と製品のコードを同じコミットで変えても、同時の変更を理由に欠落にしない', !linesOf(r.out, both).some((l) => /同じコミットで変わっています/.test(l)), linesOf(r.out, both).join('\n') || r.out);
   w.done();
 }
 {
@@ -155,9 +155,9 @@ const rowOf = (w, id) => {
   // IMPL-1082:ng(違反と適合の対。標準の実装マーク)
   check('作業上の選択を読む対象から外す規則: R1(記載の区分 R1)の変更には当てず、当てなかった件数を並べる', Boolean(row) && /うち R1 のため当てなかった 2 件/.test(row.why), JSON.stringify(row));
   check('作業上の選択を読む対象から外す規則: 品質レポートの保証の開示にも載る', /記録された作業上の選択と理由を確定の場で読む対象から外す規則/.test(r.report), r.report.split('\n').filter((l) => /読む対象/.test(l)).join('\n'));
-  // 件数は開示で、合否にも記載の欠落にも数えない。規則を理由にした欠落の行が出ない(規則と製品のコードの同時変更を除く)
-  check('作業上の選択を読む対象から外す規則: 件数を記載の欠落に数えない', !r.out.split('\n').some((l) => /コミット [0-9a-f]{8}: .*読む対象から外す/.test(l) && !/同じコミットで変わっています/.test(l)), r.out.split('\n').slice(-12).join('\n'));
-  check('作業上の選択を読む対象から外す規則: 規則と製品のコードを同じコミットで変えたら欠落にする', linesOf(r.out, both).some((l) => /記録された作業上の選択を読む対象から外す規則\(process\.config\.json の choiceReviewExclusions\)と製品のコード/.test(l)), linesOf(r.out, both).join('\n') || r.out);
+  // 件数は開示で、合否にも記載の欠落にも数えない。規則を理由にした欠落の行が出ない
+  check('作業上の選択を読む対象から外す規則: 件数を記載の欠落に数えない', !r.out.split('\n').some((l) => /コミット [0-9a-f]{8}: .*読む対象から外す/.test(l)), r.out.split('\n').slice(-12).join('\n'));
+  check('作業上の選択を読む対象から外す規則: 規則と製品のコードを同じコミットで変えても、同時の変更を理由に欠落にしない', !linesOf(r.out, both).some((l) => /同じコミットで変わっています/.test(l)), linesOf(r.out, both).join('\n') || r.out);
   w.done();
 }
 {

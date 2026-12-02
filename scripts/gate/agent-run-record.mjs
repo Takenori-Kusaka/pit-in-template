@@ -1,7 +1,7 @@
 // 実行の記録(実装の例。標準 第5章 5.8.2 が変更ごとに求めるのは指示資産の版で、実行の識別子は求めない。IMPL-0207・IMPL-1019・IMPL-0743・IMPL-0828。ADR-0222)
 //
 //   node scripts/gate/agent-run-record.mjs record          SessionStart のフック。標準入力の JSON(session_id・source)を読み、記録を書く
-//   node scripts/gate/agent-run-record.mjs read             PostToolUse(Read)のフック。指示資産の Read だけを .claude/agent-runs/<id>.reads.jsonl へ追記する(IMPL-0225)
+//   node scripts/gate/agent-run-record.mjs read             PostToolUse(Read)のフック。指示資産の Read だけを .claude/agent-runs/<id>.reads.jsonl へ追記する(標準の要求ではない。この見本の選択)
 //   node scripts/gate/agent-run-record.mjs assets <id>      commit-msg のフックが、トレーラ Agent-Assets の値を得る
 //
 // 観測の記録とフックのトレーラで運ぶ(ADR-0126 決定5)。道具の入力を書き換える形と、履歴からの導出は採らない。
@@ -144,7 +144,7 @@ export function assetsTrailerValue(id, cwd = ROOT) {
   }
 }
 
-// ---------------------------------------------------------------- 読み込みの記録(IMPL-0225。標準 5.8 の要求事項6)
+// ---------------------------------------------------------------- 読み込みの記録(標準の要求ではない。この見本の選択)
 //   PostToolUse(matcher: Read)のフックが呼ぶ。指示資産(ASSET_ROOTS)のパスの Read だけを、実行の識別子ごとの
 //   .claude/agent-runs/<id>.reads.jsonl へ 1 行ずつ追記する。指示資産の外の Read は記録しない(全ての Read は採らない)。
 //   記録は書き換えを防げない。「監査できる状態」の証明ではなく、棚卸しの入力(確かめる者: プロセス内部監査)。

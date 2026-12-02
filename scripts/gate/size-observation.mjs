@@ -1,8 +1,8 @@
 // 規模の観測(#295 / ADR-0058。保証の開示の観測。上限へは自動で反映しない)。
 //
-// 規模の基準値の超過は、失敗でなく規模の確認と区分の下限 R2 で扱う。その根拠(基準値が妥当か)は、超過の分布と、
-// 超過した変更の確認の実態でしか較正できない。出荷の範囲の PR について、規模の分布・size:over の件数・
-// 超過の理由の内訳(行・ファイル・別集計)・別集計の基準行数に対する倍率の分布・「読み切れたか」の内訳・
+// 規模の基準値の超過は、失敗でなく区分の下限 R2 と G-6 の確認で扱う。その根拠(基準値が妥当か)は、超過の分布と、
+// 超過した変更の判定完了時間でしか較正できない。出荷の範囲の PR について、規模の分布・size:over の件数・
+// 超過の理由の内訳(行・ファイル・別集計)・別集計の基準行数に対する倍率の分布・
 // 超過 PR の判定完了時間を、生の値で出す。基準値は各 PR の変更の起点の構成で判定している。
 //
 // 倍率の分布(1 倍超・2 倍超・5 倍超の件数)は、標準 第4章「基準値を超えた変更の扱い」の EV-0084 の差し替え条件
@@ -26,7 +26,7 @@ const round1 = (v) => Math.round(v * 10) / 10;
 const quantile = (sorted, q) => sorted[Math.floor((sorted.length - 1) * q)];
 
 /**
- * 承認までの時間と規模の比(IMPL-0159。標準 運用メトリクス「レビュー所要時間の分布」)と、文書だけの変更の承認までの時間(IMPL-0136 の観測)。
+ * 承認までの時間と規模の比(標準の要求ではない。この見本の選択)と、文書だけの変更の承認までの時間(IMPL-0136 の観測)。
  * 承認の時間 reviewMinutes は、作成から最後の人の承認までの時計時間(承認者が掛けた時間の上限)。AI 名義の承認は数えない(集約が除く)。
  * 比は規模の区間(LINE_LABELS)ごとに、100 行あたりの分の最小・下位四分位・中央値と件数で出す。閾値とは比べない。前回との比較は出さない。
  * 承認者を特定する値は持たない(points は PR の番号・算定行数・分だけ)。文書だけの変更(docOnly。文書の置き場の文書・データの拡張子のファイルと直下の *.md。担い手への指示の文書(CLAUDE.md など)・PROCESS-PROFILE.md は標準の定義により文書に数える。強制層のスクリプト・ワークフロー・設定ファイル・ロックファイルは含まない。記録だけの PR は数えない)は算定行数が無く、比を持たない(ADR-0072)。強制層・構成・ロックファイルだけの変更は算定行数が 0 として noDenominator に数える
@@ -72,11 +72,10 @@ function summarizeApprovalPace(sorted) {
   };
 }
 
-/** prs は aggregate-evidence の PR の記録(size・sizeAttestation・reviewMinutes・docOnly・number・riskClass)。純関数 */
+/** prs は aggregate-evidence の PR の記録(size・reviewMinutes・docOnly・number・riskClass)。純関数 */
 export function summarizeSizeObservation(prs, { notObserved = [] } = {}) {
   const lineDist = [0, 0, 0, 0];
   const fileDist = [0, 0, 0, 0];
-  const att = { yes: 0, no: 0, unanswered: 0, absent: 0 };
   const reasons = { lines: 0, files: 0, test: 0, filesOnly: 0, unknown: 0 };
   const ratio = Object.fromEntries(TEST_RATIO_EDGES.map((e) => [e, 0]));
   let ratioMeasured = 0;
@@ -111,10 +110,6 @@ export function summarizeSizeObservation(prs, { notObserved = [] } = {}) {
       if (r.test) reasons.test++;
       if (r.files && !r.lines && !r.test) reasons.filesOnly++;
     }
-    if (!p.sizeAttestation) att.absent++;
-    else if (p.sizeAttestation.readAll === 'yes') att.yes++;
-    else if (p.sizeAttestation.readAll === 'no') att.no++;
-    else att.unanswered++;
   }
   const pace = summarizeApprovalPace(sorted);
   const minutes = overPrs.map((p) => p.reviewMinutes).filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
@@ -135,12 +130,9 @@ export function summarizeSizeObservation(prs, { notObserved = [] } = {}) {
       files: p.size.files,
       testRatio: p.size.testRatio ?? null,
       reasons: p.size.overReasons ? Object.entries(p.size.overReasons).filter(([, v]) => v).map(([k]) => k) : null,
-      readAll: p.sizeAttestation?.readAll ?? null,
-      attested: Boolean(p.sizeAttestation),
       riskClass: p.riskClass,
       reviewMinutes: p.reviewMinutes,
     })),
-    attestation: att,
     reviewMinutes: { n: minutes.length, median, max: minutes.length ? minutes.at(-1) : null },
     approvalPace: pace.approvalPace,
     docOnly: pace.docOnly,
@@ -152,7 +144,7 @@ export function summarizeSizeObservation(prs, { notObserved = [] } = {}) {
 const REASON_LABEL = { lines: '行数', files: 'ファイル数', test: '別集計' };
 
 export function renderSizeObservation(o) {
-  const R = ['### 観測: 変更規模と規模の確認(7項目に数えない。基準値へは自動で反映しない)', ''];
+  const R = ['### 観測: 変更規模(7項目に数えない。基準値へは自動で反映しない)', ''];
   if (!o.total) {
     R.push('出荷の範囲に PR を経た変更はありません。');
     R.push('');
@@ -168,7 +160,6 @@ export function renderSizeObservation(o) {
   R.push('| --- | --- | --- | --- |');
   for (let i = 0; i < o.lineDist.length; i++) R.push(`| ${o.lineDist[i].range} | ${o.lineDist[i].count} | ${o.fileDist[i].range} | ${o.fileDist[i].count} |`);
   R.push('');
-  const a = o.attestation;
   const rs = o.overReasons ?? { lines: 0, files: 0, test: 0, filesOnly: 0, unknown: 0 };
   R.push(`- size:over の件数: ${o.over}`);
   R.push(
@@ -182,14 +173,13 @@ export function renderSizeObservation(o) {
         '。5 倍超が別集計の size:over に当たる(標準 第4章 EV-0084 の差し替え条件の観測)'
     );
   }
-  R.push(`- 規模の確認の「読み切れたか」: はい ${a.yes} / いいえ ${a.no} / 欄なしまたは未回答(担保水準の宣言で保証の所在だけを記入したものを含む) ${a.unanswered} / 規模の確認の節なし ${a.absent}`);
   R.push(
     `- 超過 PR の判定完了時間(作成から最後の人の承認まで。上側の近似): ${o.reviewMinutes.n ? `${o.reviewMinutes.n} 件で中央値 ${o.reviewMinutes.median} 分、最大 ${o.reviewMinutes.max} 分` : '取れなかった(PR の作成日時、または人の承認の日時が記録に無い。AI 名義だけの承認を含む)'}`
   );
   if (o.approvalPace) {
     const ap = o.approvalPace;
     R.push('');
-    R.push('#### 承認までの時間と規模の比(観測。作成から最後の人の承認までの時計時間で、承認者が掛けた時間の上限。合否にも警戒の条件にも使わない)');
+    R.push('#### 承認までの時間と規模の比(観測。標準の要求ではなく、この見本の選択。作成から最後の人の承認までの時計時間で、承認者が掛けた時間の上限。合否にも警戒の条件にも使わない)');
     R.push('');
     R.push('| 区間(算定行数) | 件数 | 100 行あたりの分(最小) | 同(下位四分位) | 同(中央値) |');
     R.push('| --- | --- | --- | --- | --- |');

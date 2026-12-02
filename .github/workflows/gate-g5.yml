@@ -217,7 +217,7 @@ jobs:
       - run: node scripts/gate/test-self-heal.mjs
       # 規模の観測の決定性と、超過の理由の内訳・別集計の倍率の分布(標準 第4章「基準値を超えた変更の扱い」。process-compass #296)
       - run: node scripts/gate/test-size-observation.mjs
-      # 承認までの時間と規模の比・文書だけの変更の承認までの時間を、偽の gh の通しで試験する(Linux だけ。process-compass #355 束4 / IMPL-0159・IMPL-0136)
+      # 承認までの時間と規模の比・文書だけの変更の承認までの時間を、偽の gh の通しで試験する(Linux だけ。process-compass #355 束4 / IMPL-0136)
       - run: node scripts/gate/test-approval-pace.mjs
       # 文脈ファイルの参照切れの検査(G-5 基準6。相対リンク・取り込み @path・逆引用符の中の .claude/ と scripts/ のパス。process-compass #314 / ADR-0084)
       - run: node scripts/gate/test-context-refs.mjs
@@ -350,7 +350,7 @@ jobs:
       - run: node scripts/gate/spec-lint.mjs
 
   # 基準6 文脈ファイルの形式検査のうち、リポジトリ内の参照切れ(相対リンクと取り込み @path)。構成に依存しないため常に走らせる。
-  # 見出しのアンカー、逆引用符の中の .claude/・scripts/ 以外で始まるパス、1ファイルの分量の上限は確かめない(process-compass #314 / ADR-0084 決定3)
+  # 見出しのアンカー、逆引用符の中の .claude/・scripts/ 以外で始まるパスは確かめない
   context-format:
     name: context-format
     runs-on: ubuntu-latest
@@ -539,7 +539,7 @@ jobs:
   # PR 単位の検査(#286): トレーラ Spec、変更規模の上限、閾値・除外設定と製品のコードの同時変更(禁止事項6)。
   # 既存のテストの変更(削除・期待値の変更)は、G-6 の材料として PR へ一覧を出す(失敗にはしない)。
   # 規模の基準値と、台帳の既存の例外承認の行は、基底ブランチの構成と台帳から読む。同じ PR で足した例外承認の行は、承認した者本人の
-  # レビュー(宣言行 例外承認: 行の ID)で帰属を裏づけたものだけを数える(#380)。超過は失敗にせず、規模の確認を要する(#295)。
+  # レビュー(宣言行 例外承認: 行の ID)で帰属を裏づけたものだけを数える(#380)。超過は失敗にせず、区分の下限を R2 へ上げる(#295)。
   # 停止の申し立て(ラベル state:stop-requested)が付いた PR は、権限者本人の解除のレビューか、基底ブランチの解除の記録(権限者本人の
   # 操作で帰属を裏づけたもの)があるまで失敗させる(#288・#380)。
   # PR の題名と本文は環境変数で渡す(シェルへ展開しない)

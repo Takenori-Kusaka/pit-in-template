@@ -9,7 +9,7 @@
       "capabilityDependent": true,
       "configKey": "task.maxChangedLines / task.maxChangedFiles",
       "assumption": "1レビュー単位を人が読み切れる大きさ",
-      "guarantee": "超過は規模の確認と区分の下限 R2 で扱う",
+      "guarantee": "超過は人の確認と区分の下限 R2 で扱う",
       "noRelaxByCapability": true
     },
     {
@@ -18,7 +18,7 @@
       "capabilityDependent": true,
       "configKey": null,
       "assumption": "人が 30分で読み切れる量",
-      "guarantee": "規模の確認の「読み切れたか」",
+      "guarantee": "読み切れない変更の差し戻し",
       "noRelaxByCapability": true
     },
     {
@@ -54,14 +54,6 @@
       "configKey": "ci.coverageThreshold",
       "assumption": "テストの網羅の代理指標",
       "guarantee": "受入基準ごとのテスト(G-5)"
-    },
-    {
-      "id": "RC-07",
-      "name": "コンテキストの目安(CLAUDE.md 200行・6,000トークン)",
-      "capabilityDependent": true,
-      "configKey": null,
-      "assumption": "指示文の長さと遵守率の関係",
-      "guarantee": "規則の索引と所在の分離"
     },
     {
       "id": "RC-08",

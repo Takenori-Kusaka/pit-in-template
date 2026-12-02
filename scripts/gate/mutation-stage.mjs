@@ -17,7 +17,7 @@
 //     帰属 = 承認した者本人の宣言行のレビューが PR の先頭と一致)は exception-expiry.mjs の mutationBreachExceptionFor。
 //     受けたときは終了 0 で、出力の1行(スコア・閾値・行の ID・承認した者)を証跡とする。受けないものは従来どおり失敗:
 //     段が空・閾値が未設定か数値でない・出力の行が無いか壊れている・コマンドの終了コードが 0 でない・規制要件の段・手動の実行・PR の記録が取れない
-//   - 週次の型(PIT_IN_MUTATION_MODE=weekly。附属書H H.1 の R2 の週次の定期実行。IMPL-1036)。イベントが schedule か workflow_dispatch の
+//   - 週次の型(PIT_IN_MUTATION_MODE=weekly。標準の要求ではない。この見本の選択)。イベントが schedule か workflow_dispatch の
 //     ときだけ有効で、pull_request・push では無視して通常の判定に戻る(weeklyModeOf)。必須の判定をせず、コマンドが空なら注意で終了 0、
 //     閾値割れも終了 0 で段の出力の1行とジョブの要約(GITHUB_STEP_SUMMARY)へ出す(合否にしない)。比較の起点は置かない(範囲は段のコマンドが決める)。
 //     コマンドの終了コードが 0 でない・出力の行が壊れているときだけ失敗(実行できなかった事実の表示)
@@ -270,7 +270,7 @@ export function evaluateMutation({ out, stage, exceptionOf = null }) {
 
 /**
  * 週次の型(PIT_IN_MUTATION_MODE=weekly)が有効か。イベントが schedule か workflow_dispatch のときだけ有効にする。
- * pull_request・push・読めないイベントでは無視して通常の判定に戻す(PR の必須の判定を週次の型で緩められないため。IMPL-1036)
+ * pull_request・push・読めないイベントでは無視して通常の判定に戻す(PR の必須の判定を週次の型で緩められないため)
  */
 export function weeklyModeOf(env = process.env) {
   return env.PIT_IN_MUTATION_MODE === 'weekly' && (env.PIT_IN_EVENT === 'schedule' || env.PIT_IN_EVENT === 'workflow_dispatch');

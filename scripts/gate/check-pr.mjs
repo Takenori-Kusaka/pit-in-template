@@ -30,11 +30,10 @@
 //      置き場の外の *.md は数える。#289 D-10 / ADR-0072)、ロックファイル、生成物(基底ブランチの .gitattributes の linguist-generated、または
 //      基底で生成の印を持つファイル)、空白だけの変更(一括整形)、内容の変わらない名前の変更。
 //      **基準値の超過は失敗にしない**(遮断として運用しない)。超過した PR は、(a) size:over を結果に出し、(b) 区分の下限を
-//      R2 へ引き上げ(7)、(c) PR の本文の「規模の確認」(実施者・読み切れたか・分割しなかった理由・保証の所在)を要する。
-//      欄が無い、実施者が AI の名義、「読み切れたか」が「いいえ」のときだけ失敗させる。担保水準 L1 以上の宣言(task.assurance)に
-//      根拠が実在すれば、保証の所在の記入だけでよい。基準値は null(基準なし)を取れる。null が効くのは、L2 の宣言と根拠が
+//      R2 へ引き上げる(7)。読み切れるかは G-6 のレビュアが確かめ、読み切れない変更は差し戻して分け直す(機械は判定しない)。
+//      本文に専用の欄は求めない(以前の様式の「規模の確認」の節が残っていても読まない)。基準値は null(基準なし)を取れる。null が効くのは、L2 の宣言と根拠が
 //      実在し、R3 で、確約範囲・コア指定のパスに触れない変更だけである。基底の構成が未設定の初回(chore/process-init)は判定しない。
-//      基底ブランチの台帳に有効な例外承認の行がある PR は、従来どおり規模の確認を要さない(過去の記録を壊さない)
+//      基底ブランチの台帳に有効な例外承認の行がある PR は、従来どおり区分の下限を上げない(過去の記録を壊さない)
 //   3. 閾値・除外設定と製品のコードの同時変更(第4章 G-5「基準値と除外設定の変更」): 基底に既にある閾値・除外設定のファイルと、製品の
 //      コードが、同じ PR でともに変わった場合だけ失敗させる。閾値だけの PR と、初回の設定(基底に無いファイル、
 //      基底の構成が未設定)は通す
@@ -64,7 +63,7 @@
 //      判定を、マージの前へ移す。区分の妥当性は見ない(下限と確定者は 7 で見る)
 //   7. 区分の下限と確定者(標準 第3章 3.8.1「区分の下限と確定者」): 基底ブランチの構成の riskFloor.rules(パスと
 //      変更の種類から R1・R2 の下限を導く規則)に当たる変更で、記載された区分が下限より低ければ失敗させる。
-//      riskFloor を変える PR の下限は R2 とし、riskFloor と製品のコードを同じ PR で変えたら失敗させる。
+//      riskFloor を変える PR の下限は R2 とする。riskFloor と製品のコードを同じ PR で変えても失敗させず、分ける勧めを注意に出す(標準の要求ではない)。
 //      R1・R2 の区分は、「リスク区分」の節の「確定した者: <氏名>」に、作成を指示した者以外の名簿の人(AI の名義でない)の
 //      記名が要る。指示した者以外の人が名簿にいない体制(1名体制など)では失敗させず、確定していない区分として出す
 //   7b. 判断記録の要否の規則(標準 第2章 2.6「判断記録の要否の規則」。process-compass #422 / ADR-0101): 基底ブランチの
@@ -76,7 +75,7 @@
 //      IMPL-0972 が確かめる(基底ブランチ・記録用ブランチの様式、または宣言行 G-3: 通過 を持つ名簿の人のレビュー)。
 //      判断記録の中身は確かめない
 //   7d. 記録された作業上の選択を読む対象から外す規則(標準 第5章 5.5.1): 構成の choiceReviewExclusions を変える PR の下限は R2 とし、
-//      choiceReviewExclusions と製品のコードを同じ PR で変えたら失敗させる(規則に当たるかの判定と件数は、出荷の証跡の集約が行う)
+//      製品のコードを同じ PR で変えても失敗させず、分ける勧めを注意に出す(規則に当たるかの判定と件数は、出荷の証跡の集約が行う)
 //   6. 停止の申し立て(標準 第7章 7.11): 受信箱のラベル `state:stop-requested` が付いた PR(付けた履歴のある PR を
 //      含む)は、基底ブランチに成立した解除の記録(テンプレ4 のゲート欄「停止の申し立ての解除」)が無い限り失敗させる。
 //      解除は層1 の項目4 の権限者の記名と理由を要し、AI の名義を受け付けない。見解を退けた解除は上申先と日付を要する。
@@ -109,8 +108,7 @@
 //     TEST_OVER_FACTOR 倍の上限を置いて、無制限の抜け道にしない。それでも、5 倍までは製品のコードを別集計へ置ける)。
 //     文書の置き場(docs・specs・context・templates・evidence・profiles)に置いたコードの拡張子のファイルは製品として数えるが、
 //     拡張子のないスクリプトや、強制層・構成のパス(.claude・.github・scripts/gate など)へ置いたコードは数えない
-//   - 規模の確認は、欄の有無・実施者の名義・読み切れたかの答えだけを確かめる。理由が1語や定型文でも通る。333 行の変更を 3 つの
-//     PR に分けても、検出しない(改訂前も同じ)。実施者が実際に読んだか、保証の所在の内容が正しいかは確かめない
+//   - レビュアが超過した変更を読み切れたかは確かめない。333 行の変更を 3 つの PR に分けても、検出しない
 //   - 担保水準 L1・L2 の宣言は、根拠のパスの実在と見直し日だけを確かめる。根拠の中身(条件の充足)は確かめない
 //   - 生成物・機械的な変換のうち、上の印で識別できないものは算定に入る。例外承認か、先に印を基底へ入れる
 //   - package.json のように依存と設定を兼ねるファイルの中の閾値は、閾値のファイルとして扱わない。python のアダプタは、
@@ -1811,48 +1809,6 @@ export function changesRequestedFindings(config, pr) {
 }
 
 /**
- * 「規模の確認」の節(#295 / ADR-0058)。規模の基準値を超えた PR が、同じ PR の中で人の確認を記録する欄。
- * 実施者・読み切れたか(はい / いいえ)・分割しなかった理由・保証の所在。節が無ければ present: false
- */
-export function sizeAttestationOf(body) {
-  // HTML コメントの中の見出し・欄は読まない(コメントに隠した見出しで、欄があるように見せる経路を塞ぐ)
-  const parts = String(body ?? '').replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split(/^##\s*規模の確認.*$/m);
-  if (parts.length < 2) return { present: false };
-  const section = parts[1].split(/^(?:##\s|---\s*$)/m)[0].replace(/<!--[\s\S]*?-->/g, '');
-  const field = (label) => {
-    const m = section.match(new RegExp(`^[ \\t]*[-*]?[ \\t]*${label}[ \\t]*[::][ \\t]*(.*?)[ \\t]*$`, 'm'));
-    return m ? m[1].trim() : null;
-  };
-  const rawRead = field('読み切れたか');
-  const t = String(rawRead ?? '').normalize('NFKC').trim();
-  // 完全一致だけを読む(「はい、ただし…」のような留保つきの値は、答えとして数えない)
-  const yes = /^(はい|yes|y)$/i.test(t);
-  const no = /^(いいえ|no|n)$/i.test(t);
-  return {
-    present: true,
-    performer: field('実施者'),
-    readAll: yes && !no ? 'yes' : no && !yes ? 'no' : null,
-    reason: field('分割しなかった理由'),
-    assurance: field('保証の所在'),
-  };
-}
-
-/** 「規模の確認」の不備を理由の配列で返す。L1 以上で根拠が実在する(assuranceValid)ときは、保証の所在だけを要する */
-export function sizeAttestationProblems(att, { config, assuranceValid }) {
-  if (!att.present) return ['PR の本文に「## 規模の確認」の節がありません(本文は .github/PULL_REQUEST_TEMPLATE.md から作る)'];
-  const p = [];
-  if (isFilledValue(att.performer) && aiNameBlocked(config, att.performer)) p.push(`実施者 "${att.performer}" が AI の名義である(確認は人が行う。AI の確認は検出の層)`);
-  if (!assuranceValid) {
-    if (!isFilledValue(att.performer)) p.push('実施者(確認した人の氏名)が未記入');
-    if (att.readAll === 'no') p.push('「読み切れたか」が「いいえ」である(読み切れない変更は、実装計画(plan.md)へ戻して分け直す)');
-    else if (att.readAll === null) p.push('「読み切れたか」が「はい」「いいえ」のどちらでもない(1つだけ残す)');
-    if (!isFilledValue(att.reason)) p.push('分割しなかった理由が未記入');
-  }
-  if (!isFilledValue(att.assurance)) p.push('保証の所在(テスト・契約・型など、確認の範囲を限定したもの。全体を読んだ場合は「なし(全体を読んだ)」のように書く)が未記入');
-  return p;
-}
-
-/**
  * 規模の基準値の実効値。null(基準なし)は、次をすべて満たすときだけ効く。それ以外は既定値で判定し、理由を notes に出す。
  *   - 担保水準 L2 の宣言と、実在する根拠・見直し日(assuranceOf)
  *   - 確約範囲・コア指定のパス(delegation.protectedPaths か riskFloor.rules のパス)が宣言されている(宣言が無い構成では、コア外かを確かめられない)
@@ -2052,7 +2008,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
 
   // --- 2. 変更規模(#295 / ADR-0058) ---
   // 超過は失敗にしない(標準 第4章「タスクの分割基準」。遮断として運用しない)。超過した PR は、(a) 結果に size:over を出し、
-  // (b) 区分の下限を R2 へ引き上げ(下の 7)、(c) PR の本文の「規模の確認」を要する。確認が無い・AI の名義・読み切れなかった場合だけ失敗させる。
+  // (b) 区分の下限を R2 へ引き上げる(下の 7)。読み切れない変更を差し戻すのは G-6 のレビュアで、機械は判定しない。
   // 算定は、製品のコードのファイルごとの max(追加, 削除)の合計。テスト・fixture・snapshot は別に数え、基準値の判定に入れない。
   // ただし別集計が基準行数の TEST_OVER_FACTOR 倍を超えたら、別集計の側も size:over とする(別集計に上限が無い抜け道を塞ぐ)
   const genPatterns = generatedPatterns(atPolicy('.gitattributes'));
@@ -2086,7 +2042,6 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     sizeOver: false,
     overFiles: [...counted, ...testCounted].map((c) => c.path),
     skipped: null,
-    attestation: null,
     assurance: { declared: assurance.declared, level: assurance.level, problems: assurance.problems },
   };
   for (const n of eff.notes) result.notices.push(n);
@@ -2102,7 +2057,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   }
   if (size.over.length) {
     size.sizeOver = true;
-    // 既存の台帳の例外承認の行は有効のまま(過去の記録を壊さない)。新しい超過は、台帳でなく規模の確認で扱う
+    // 既存の台帳の例外承認の行は有効のまま(過去の記録を壊さない)。新しい超過は、台帳でなく区分の下限 R2 と G-6 の確認で扱う
     const ex = exceptionFor(atPolicy('docs/debt-ledger.md'), pr.number, limitsFrom, prAuthorRef(pr), {
       git,
       policyRef: policyPoint,
@@ -2116,35 +2071,17 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     size.exception = ex;
     if (ex.matched.length) {
       size.exceptionApproved = true;
-      result.notices.push(`size:over: ${size.over.join('、')}。台帳の例外承認(${ex.matched.map((id) => `${id}。帰属: ${ex.backing?.[id] ?? '—'}`).join(' / ')})が有効なため、規模の確認は要さない。判定完了時間と変更規模を記録し、較正の母集団に含める。内容の先頭に印「ファストトラック(短縮: <ゲート>)」の無い行は、7.4 の禁止対象かを機械は見分けられない(ADR-0200)`);
+      result.notices.push(`size:over: ${size.over.join('、')}。台帳の例外承認(${ex.matched.map((id) => `${id}。帰属: ${ex.backing?.[id] ?? '—'}`).join(' / ')})が有効なため、区分の下限を上げない。判定完了時間と変更規模を記録し、較正の母集団に含める。内容の先頭に印「ファストトラック(短縮: <ゲート>)」の無い行は、7.4 の禁止対象かを機械は見分けられない(ADR-0200)`);
     } else {
-      const att = sizeAttestationOf(pr.body);
-      if (ex.rejected.length) result.notices.push(`size:over: 台帳の例外承認の行は有効でない(${ex.rejected.join(' / ')})。規模の超過は例外承認でなく規模の確認で扱う`);
-      const problems = sizeAttestationProblems(att, { config: limitsFrom, assuranceValid: assurance.valid });
-      // 実施者の名簿照合。作成を指示した者以外の人が名簿にいる体制では、名簿外の実施者を失敗にする(1名体制は警告)
-      const instrInfo = instructorTokensOf(limitsFrom, pr.body, prAuthorRef(pr), userLookup);
-      const instr = instrInfo.resolved;
-      if (instrInfo.unresolved.length) result.warnings.push(`規模の確認: 作成を指示した者 ${instrInfo.unresolved.join(' / ')} を名簿と対応づけられず、実施者が指示した者と別の人かを確かめられない(#429)`);
-      const roster = Array.isArray(limitsFrom.people) ? limitsFrom.people : [];
-      const others = roster.filter((p) => p?.appointer !== true && !instr.some((i) => i.id === p.id));
-      const performer = isFilledValue(att.performer) ? (resolveSigner(limitsFrom, att.performer.replace(/^@/, '')) ?? findPersonByAccount(limitsFrom, att.performer)) : null;
-      if (isFilledValue(att.performer) && !performer && !aiNameBlocked(limitsFrom, att.performer)) {
-        if (others.length) problems.push(`実施者 "${att.performer}" が人の名簿(people[])の人へ対応づかない(名簿に指示した者以外の人がいる体制では、名簿の人が確認する)`);
-        else result.warnings.push(`規模の確認: 実施者 "${att.performer}" が人の名簿(people[])の人へ対応づかない(1名体制のため失敗にしない)`);
-      }
-      size.attestation = { ...att, assuranceBasis: assurance.valid ? assurance.basis : null, ok: !problems.length, problems };
+      if (ex.rejected.length) result.notices.push(`size:over: 台帳の例外承認の行は有効でない(${ex.rejected.join(' / ')})。規模の超過は例外承認でなく、区分の下限 R2 と G-6 の確認で扱う`);
       result.notices.push(
-        `size:over: ${size.over.join('、')}(算定から除いたもの ${excluded.length} 件)。失敗にはしない。区分の下限を R2 へ引き上げ(独立した人の確認が掛かる)、` +
-          `PR の本文の「規模の確認」を要する。この観測は保証の開示に集計する(上限へは自動で反映しない)`
+        `size:over: ${size.over.join('、')}(算定から除いたもの ${excluded.length} 件)。失敗にはしない。区分の下限を R2 へ引き上げる(独立した人の確認が掛かる)。` +
+          'レビュアが読み切れない変更は、差し戻して関心事で分け直す(行数に合わせて細切れにしない)。この観測は保証の開示に集計する(基準値へは自動で反映しない)'
       );
-      if (problems.length) {
-        result.errors.push(`規模の確認: ${problems.join('。')}。\`## 規模の確認\` の節へ、実施者・読み切れたか・分割しなかった理由・保証の所在を書く(標準 第4章「タスクの分割基準」。例外承認は要さない)`);
-      } else if (performer && instr.some((i) => i.id === performer.id)) {
-        result.notices.push(`規模の確認: 実施者は作成を指示した者である。独立した人の確認(G-6)は別に要る${others.length ? '' : '。名簿に指示した者以外の人がいないため、独立した人の確認は無いと記録に出る'}`);
-      }
+      if (assurance.valid) result.notices.push(`size:over: 担保水準 ${assurance.level} の宣言に根拠(${assurance.basis})が実在する。確認する人は、逐行に読む箇所をその根拠の範囲に限ってよい。根拠の中身は機械で確かめていない`);
     }
   } else if (maxLines === null || maxFiles === null) {
-    result.notices.push('変更規模: 基準値が null(基準なし)で、この変更に効く。規模の確認を要さない(担保水準 L2 の宣言と根拠が実在し、確約範囲・コア指定のパスが宣言され、R3 でコア外の変更)');
+    result.notices.push('変更規模: 基準値が null(基準なし)で、この変更に効く(担保水準 L2 の宣言と根拠が実在し、確約範囲・コア指定のパスが宣言され、R3 でコア外の変更)');
     // IMPL-0494: 基準なしが効いた PR には毎回、根拠の中身を機械で確かめていないことを定型で出す(process-compass #360 H-6)
     size.assuranceContentUnchecked = ASSURANCE_CONTENT_UNCHECKED;
     result.notices.push(`変更規模: ${ASSURANCE_CONTENT_UNCHECKED}`);
@@ -2416,8 +2353,8 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     floorResult.hits.push({ id: 'riskFloor の変更', floor: 'R2', why: '区分の下限の規則を変える変更の下限は R2(第3章 3.8.1 の要求事項6)', files: ['process.config.json'] });
     if (RISK_RANK.R2 > RISK_RANK[floorResult.floor]) floorResult.floor = 'R2';
     if (productCode.length) {
-      result.errors.push(
-        `区分の下限: 区分の下限の規則(process.config.json の riskFloor)と製品のコード(${productCode.slice(0, 3).join(', ')}${productCode.length > 3 ? ' ほか' : ''})が同じ PR で変わっています。規則の変更を別の PR に分ける(第3章 3.8.1 の要求事項6)`
+      result.notices.push(
+        `区分の下限: 区分の下限の規則(process.config.json の riskFloor)と製品のコード(${productCode.slice(0, 3).join(', ')}${productCode.length > 3 ? ' ほか' : ''})が同じ PR で変わっています。規則の変更を別の PR に分けると読みやすい(この見本の勧め。失敗にはしない)`
       );
     }
   }
@@ -2432,14 +2369,14 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
       );
     }
   }
-  // 記録された作業上の選択を読む対象から外す規則を変える変更も、下限は R2(第5章 5.5.1。規則と製品のコードは同じ PR で変えない)
+  // 記録された作業上の選択を読む対象から外す規則を変える変更も、下限は R2(第5章 5.5.1)
   const choiceExclusionsChanged = baseConfigured && canonicalJson(baseConfig.choiceReviewExclusions ?? null) !== canonicalJson(headConfig.choiceReviewExclusions ?? null);
   if (choiceExclusionsChanged) {
     floorResult.hits.push({ id: 'choiceReviewExclusions の変更', floor: 'R2', why: '記録された作業上の選択を読む対象から外す規則を変える変更の下限は R2(第5章 5.5.1)', files: ['process.config.json'] });
     if (RISK_RANK.R2 > RISK_RANK[floorResult.floor]) floorResult.floor = 'R2';
     if (productCode.length) {
-      result.errors.push(
-        `作業上の選択を読む対象から外す規則: 規則(process.config.json の choiceReviewExclusions)と製品のコード(${productCode.slice(0, 3).join(', ')}${productCode.length > 3 ? ' ほか' : ''})が同じ PR で変わっています。規則の変更を別の PR に分ける(第5章 5.5.1)`
+      result.notices.push(
+        `作業上の選択を読む対象から外す規則: 規則(process.config.json の choiceReviewExclusions)と製品のコード(${productCode.slice(0, 3).join(', ')}${productCode.length > 3 ? ' ほか' : ''})が同じ PR で変わっています。規則の変更を別の PR に分けると読みやすい(この見本の勧め。失敗にはしない)`
       );
     }
   }
@@ -2937,7 +2874,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     });
   }
 
-  // --- 4e. 指示資産の変更(標準 第3章 3.11.5。process-compass #358 / IMPL-0501・IMPL-0502・IMPL-0504) ---
+  // --- 4e. 指示資産の変更(標準 第3章 3.11.5。process-compass #358 / IMPL-0504) ---
   {
     const head = (f) => atHead(f);
     const changedAssets = all.filter((e) => matchAnyCI(INSTRUCTION_ASSET_FILES, e.path) && head(e.path) !== null).map((e) => e.path);
@@ -2947,23 +2884,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
         result.errors.push(`個人の作業環境に固有の指示 ${e.path} を版管理へ入れています。共有の指示資産へ混入させないため、追跡から外す(.gitignore にある。標準 第3章 3.11.5)`);
       }
     }
-    // IMPL-0501: 1ファイルあたりの分量。上限は強制層の設定(.claude/guard.json の instructionAssetLimit.maxLinesPerFile)を既定ブランチから読む。
-    // 値は組織が定める(ADR-0084)。未設定なら「上限未設定」と出して判定しない(上限内とは記録しない。失敗にもしない)
-    const guardAtPolicy = json(atPolicy('.claude/guard.json'));
-    const rawLimit = guardAtPolicy?.instructionAssetLimit?.maxLinesPerFile;
-    const maxLines = Number.isInteger(rawLimit) && rawLimit > 0 ? rawLimit : null;
-    // 値が置かれているのに正の整数でないときは、設定の誤りとして失敗させる(定めたつもりの上限が効いていないことに気づけるように。突合 X-9)。未設定(null・undefined)は判定しない
-    if (rawLimit !== undefined && rawLimit !== null && maxLines === null) {
-      result.errors.push(`指示資産の上限の設定が不正です: .claude/guard.json の instructionAssetLimit.maxLinesPerFile が ${JSON.stringify(rawLimit)} (正の整数でなければならない)。この値では上限が効かないため、直すまで判定できません(標準 第3章 3.11.4 要求事項1)`);
-    }
-    const sizes = changedAssets.map((f) => {
-      const t = String(head(f) ?? '').replace(/\r\n/g, '\n');
-      return { file: f, lines: t === '' ? 0 : t.replace(/\n$/, '').split('\n').length, chars: [...t].length };
-    });
-    for (const s of sizes) {
-      if (maxLines !== null && s.lines > maxLines) result.errors.push(`指示資産 ${s.file} が ${s.lines} 行で、上限 ${maxLines} 行(.claude/guard.json の instructionAssetLimit.maxLinesPerFile)を超えています(標準 第3章 3.11.4 要求事項1・3.11.5)`);
-    }
-    // IMPL-0502: コードベースから導出できる内容のうち、形で特定できるもの(ディレクトリの木の図)。合否に使わない
+    // コードベースから導出できる内容のうち、形で特定できるもの(ディレクトリの木の図)。見本の道具で、標準の要求ではない。合否に使わない
     const treeForms = [];
     for (const f of changedAssets) {
       const lines = String(head(f) ?? '').replace(/\r\n/g, '\n').split('\n');
@@ -2973,11 +2894,9 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     }
     result.instructionAssets = {
       changed: changedAssets,
-      sizes,
-      maxLines,
       treeForms,
       limit:
-        '機械が確かめるのは、1ファイルの行数と上限、ディレクトリの木の図の形までである。既存の記述との矛盾と、形で特定できない導出できる内容は、' +
+        '機械が一覧に出すのは、ディレクトリの木の図の形だけである。既存の記述との矛盾と、形で特定できない導出できる内容は、' +
         'AI維持管理者がレビューで確かめて PR の「指示資産の変更の確認」へ記録する(機械も AI の確認も、その確かめに数えない)。木の図が出ないことは、導出できる内容が無いことを示さない',
     };
   }
@@ -3559,9 +3478,8 @@ export function renderG6Material(r, opts = {}) {
   }
   const ia = r.instructionAssets;
   if (ia && ia.changed.length) {
-    L.push('### 指示資産の変更(標準 第3章 3.11.5。木の図の検出は合否に使わない)', '');
-    L.push(`- 上限: ${ia.maxLines === null ? '**上限未設定**(`.claude/guard.json` の `instructionAssetLimit.maxLinesPerFile`。値は組織が定める。未設定の間は判定せず、G-5 基準6 の分量の項を満たしたと記録しない)' : `1ファイル ${ia.maxLines} 行`}`);
-    for (const s of ia.sizes) L.push(`  - \`${esc(s.file)}\`: ${s.lines} 行・${s.chars} 文字${ia.maxLines !== null && s.lines > ia.maxLines ? ' — **上限を超える**' : ''}`);
+    L.push('### 指示資産の変更(標準 第3章 3.11.5。木の図の検出は見本の道具で、合否に使わない)', '');
+    L.push(`- 変えた指示資産: ${ia.changed.map((f) => `\`${esc(f)}\``).join(', ')}`);
     L.push(`- ディレクトリの木の図の形: ${ia.treeForms.length} 件`);
     for (const t of ia.treeForms.slice(0, 20)) L.push(`  - \`${esc(t.file)}:${t.line}\` \`${esc(t.text)}\``);
     L.push('- 変更の承認: AI維持管理者本人の承認のレビュー(統制の設定の変更の承認と同じ数え方。陰性の確認は要らない)');

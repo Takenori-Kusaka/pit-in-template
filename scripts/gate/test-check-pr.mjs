@@ -178,9 +178,10 @@ scenario('Spec: setup が本文の途中にあり、末尾の段落に無い', {
 }, failsWith(/トレーラ Spec/));
 
 // ---------------------------------------------------------------- 落ちる場面
-// 規模の超過は失敗にしない。規模の確認が無い・AI の名義・読み切れなかった場合だけ失敗させる(#295 / ADR-0058)
-const ATT = (f = {}) => `## 規模の確認\n\n実施者: ${f.performer ?? '鈴木 一郎'}\n読み切れたか: ${f.read ?? 'はい'}\n分割しなかった理由: ${f.reason ?? '1 つの関心事で、分けると単独で動かない'}\n保証の所在: ${f.assurance ?? 'なし(全体を読んだ)'}\n\n`;
-const OVER_BODY = (att, risk = 'R2\n\n確定した者: 鈴木 一郎') => `## 変更の概要\n\n説明\n\n## 作成を指示した者\n\n山田 太郎\n\n${RISK(risk)}${att}## トレーラ\n\nSpec: F-001 / Task-1\n`;
+// 規模の超過は失敗にしない。size:over を出し、区分の下限を R2 へ上げる(#295 / ADR-0058)。読み切れない変更を差し戻すのは G-6 のレビュアで、欄の記入を求めない
+// 以前の様式の「規模の確認」の節。採用者の本文に残っていても読まない(落とさない)
+const OLD_SECTION = '## 規模の確認\n\n実施者: Claude\n読み切れたか: いいえ\n分割しなかった理由:\n保証の所在:\n\n';
+const OVER_BODY = (extra = '', risk = 'R2\n\n確定した者: 鈴木 一郎') => `## 変更の概要\n\n説明\n\n## 作成を指示した者\n\n山田 太郎\n\n${RISK(risk)}${extra}## トレーラ\n\nSpec: F-001 / Task-1\n`;
 const overOk = (r) => [...(r.size?.sizeOver ? [] : ['size:over が出ていない']), ...(r.riskFloor?.hits.some((h) => h.id === 'size:over' && h.floor === 'R2') ? [] : ['区分の下限 R2 が出ていない'])];
 // 基底ブランチを進める(構成の変更を基底へ入れてから、その上で PR の変更を積む)
 const advanceBase = (msg) => {
@@ -195,39 +196,35 @@ const rewindBase = () => {
   git('switch', '-q', 'main');
   git('reset', '-q', '--hard', 'HEAD~1');
 };
-// IMPL-0049:ok IMPL-0099:ok(違反と適合の対。標準の実装マーク。process-compass #314)
-scenario('上限を超え、規模の確認が正しく書かれている(R2 + 確定者)→ 通る。size:over と R2 の下限が出る', { body: OVER_BODY(ATT()) }, () => write('src/big.js', lines(450, 'x')), passes(overOk));
+// IMPL-0049:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+scenario('基準値を超え、区分が R2 で確定者がいる → 専用の欄が無くても通る。size:over と R2 の下限が出る', { body: OVER_BODY() }, () => write('src/big.js', lines(450, 'x')), passes(overOk));
 // IMPL-0049:ng(違反と適合の対。標準の実装マーク。process-compass #314)
-scenario('上限を超え、規模の確認が無い', {}, () => write('src/big.js', lines(401, 'x')), failsWith(/規模の確認: PR の本文に「## 規模の確認」の節がありません/));
-scenario('上限を超え、区分が R3 のまま(下限 R2 より低い)', { body: OVER_BODY(ATT(), 'R3') }, () => write('src/big.js', lines(450, 'x')), failsWith(/区分の下限: 記載された区分 R3.*size:over/));
-// IMPL-0099:ng(違反と適合の対。標準の実装マーク。process-compass #314)
-scenario('上限を超え、実施者が AI の名義', { body: OVER_BODY(ATT({ performer: 'Claude' })) }, () => write('src/big.js', lines(450, 'x')), failsWith(/実施者 "Claude" が AI の名義/));
-scenario('上限を超え、「読み切れたか」が「いいえ」', { body: OVER_BODY(ATT({ read: 'いいえ' })) }, () => write('src/big.js', lines(450, 'x')), failsWith(/「読み切れたか」が「いいえ」/));
-scenario('上限を超え、様式の置き場(はい / いいえ)のまま', { body: OVER_BODY(ATT({ read: 'はい / いいえ' })) }, () => write('src/big.js', lines(450, 'x')), failsWith(/「はい」「いいえ」のどちらでもない/));
-scenario('上限を超え、分割しなかった理由と保証の所在が空', { body: OVER_BODY(ATT({ reason: '', assurance: '' })) }, () => write('src/big.js', lines(450, 'x')), failsWith(/分割しなかった理由が未記入.*保証の所在/));
-scenario('ファイル数の基準値を超える(1 行ずつ 16 ファイル)→ size:over。規模の確認があれば通る', { body: OVER_BODY(ATT()) }, () => {
+scenario('基準値を 1 行超え、区分が R3 のまま(下限 R2 より低い)', {}, () => write('src/big.js', lines(401, 'x')), failsWith(/区分の下限: 記載された区分 R3.*size:over/));
+scenario('基準値を超え、区分が R3 のまま(下限 R2 より低い)', { body: OVER_BODY('', 'R3') }, () => write('src/big.js', lines(450, 'x')), failsWith(/区分の下限: 記載された区分 R3.*size:over/));
+scenario('以前の様式の「規模の確認」の節が本文に残っていても、読まずに通す', { body: OVER_BODY(OLD_SECTION) }, () => write('src/big.js', lines(450, 'x')), passes(overOk));
+scenario('ファイル数の基準値を超える(1 行ずつ 16 ファイル)→ size:over。R2 なら通る', { body: OVER_BODY() }, () => {
   for (let i = 0; i < 16; i++) write(`src/m${i}.js`, lines(1, `m${i}_`));
 }, passes(overOk));
-scenario('ファイル数の基準値を超え、規模の確認が無い', {}, () => {
+scenario('ファイル数の基準値を超え、区分が R3 のまま', {}, () => {
   for (let i = 0; i < 16; i++) write(`src/m${i}.js`, lines(1, `m${i}_`));
-}, failsWith(/規模の確認/));
+}, failsWith(/区分の下限.*size:over/));
 scenario('算定: 置換は max(追加, 削除)。書き換えを合算の 2 倍に数えない', {}, () => write('src/fmt.js', lines(250, 'y')), passes((r) => (r.size.lines <= 250 && !r.size.sizeOver ? [] : [`算定 ${r.size.lines} 行`])));
 scenario('算定: テスト・fixture は別集計。実装 250 + テスト 1200 は超過にしない', {}, () => {
   write('src/f.js', lines(250, 'f'));
   write('test/fixtures/data.json', lines(900, 'd'));
   write('test/f.test.js', lines(300, 't'));
 }, passes((r) => (!r.size.sizeOver && r.size.test.lines >= 1200 && r.size.lines <= 250 ? [] : [`製品 ${r.size.lines} / テスト ${r.size.test.lines} / over ${r.size.sizeOver}`])));
-scenario('保証の所在: 担保水準 L1 の宣言と根拠が実在すれば、保証の所在だけで足りる', { body: OVER_BODY('## 規模の確認\n\n保証の所在: 契約テストと型で範囲を限定した\n\n') }, () => {
+scenario('担保水準 L1 の宣言と根拠が実在すれば、読む範囲を根拠の範囲に限ってよい旨を出す', { body: OVER_BODY() }, () => {
   const cfg = JSON.parse(read('process.config.json'));
   cfg.task.assurance = { level: 'L1', basis: 'docs/assurance.md', declaredBy: '鈴木 一郎', declaredAt: '2026-10-01', reviewAt: '2099-01-01' };
   write('process.config.json', cfg);
   write('docs/assurance.md', '# 根拠\n');
   advanceBase('assurance');
   write('src/big.js', lines(450, 'x'));
-}, passes(overOk));
+}, passes(overOk, (r) => (r.notices.some((m) => /担保水準 L1 の宣言に根拠\(docs\/assurance\.md\)が実在する/.test(m)) ? [] : ['根拠の所在を出していない'])));
 rewindBase();
 // IMPL-0494:ng(違反と適合の対。標準の実装マーク。process-compass #314)
-scenario('基準なし(null): 根拠の無い L2 の宣言では効かず、既定値で判定する', { body: OVER_BODY(ATT()) }, () => {
+scenario('基準なし(null): 根拠の無い L2 の宣言では効かず、既定値で判定する', { body: OVER_BODY() }, () => {
   const cfg = JSON.parse(read('process.config.json'));
   cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null, assurance: { level: 'L2', basis: 'docs/none.md', reviewAt: '2099-01-01' } };
   write('process.config.json', cfg);
@@ -236,7 +233,7 @@ scenario('基準なし(null): 根拠の無い L2 の宣言では効かず、既�
 }, passes(overOk, (r) => (r.notices.some((m) => /基準値 null.*既定値/.test(m)) ? [] : ['null が効かない旨を出していない']), (r) => (r.notices.some((m) => /担保水準の根拠の中身は機械で確かめていない/.test(m)) ? ['基準なしが効かない PR に IMPL-0494 の定型の文を出した'] : [])));
 rewindBase();
 // IMPL-0267:ok IMPL-0281:ok IMPL-0494:ok(違反と適合の対。標準の実装マーク。process-compass #314)
-scenario('基準なし(null): L2 の宣言と根拠が実在し、R3 でコア外の変更は、規模の確認を要さない', {}, () => {
+scenario('基準なし(null): L2 の宣言と根拠が実在し、R3 でコア外の変更は、規模の判定を受けない', {}, () => {
   const cfg = JSON.parse(read('process.config.json'));
   cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null, assurance: { level: 'L2', basis: 'docs/assurance.md', declaredBy: '鈴木 一郎', declaredAt: '2026-10-01', reviewAt: '2099-01-01' } };
   write('process.config.json', cfg);
@@ -248,7 +245,7 @@ scenario('基準なし(null): L2 の宣言と根拠が実在し、R3 でコア�
 }, passes((r) => (!r.size.sizeOver && r.size.maxLines === null ? [] : ['基準なしが効いていない']), (r) => (r.notices.some((m) => /担保水準の根拠の中身は機械で確かめていない/.test(m)) && r.size.assuranceContentUnchecked ? [] : ['IMPL-0494 の定型の文が出ていない'])));
 rewindBase();
 // IMPL-0267:ng IMPL-0281:ng(違反と適合の対。標準の実装マーク。process-compass #314)
-scenario('基準なし(null): コア指定のパスが追跡中のファイルに1件も当たらなければ未宣言として扱い、効かない(#296 L-9)', { body: OVER_BODY(ATT()) }, () => {
+scenario('基準なし(null): コア指定のパスが追跡中のファイルに1件も当たらなければ未宣言として扱い、効かない(#296 L-9)', { body: OVER_BODY() }, () => {
   const cfg = JSON.parse(read('process.config.json'));
   cfg.riskFloor = { rules: [{ id: 'auth', paths: ['src/authz/**'], floor: 'R1', why: '認証・認可(誤記で何にも当たらない)' }] };
   cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null, assurance: { level: 'L2', basis: 'docs/assurance.md', declaredBy: '鈴木 一郎', declaredAt: '2026-10-01', reviewAt: '2099-01-01' } };
@@ -258,7 +255,7 @@ scenario('基準なし(null): コア指定のパスが追跡中のファイル�
   write('src/big.js', lines(450, 'x'));
 }, passes(overOk, (r) => (r.notices.some((m) => /追跡中のファイルに1件も当たらない.*src\/authz/.test(m)) ? [] : ['当たらないパスを未宣言として扱った旨を出していない'])));
 rewindBase();
-scenario('基準なし(null): 確約範囲・コア指定のパスが宣言されていない構成では効かない(既定値で判定する)', { body: OVER_BODY(ATT()) }, () => {
+scenario('基準なし(null): 確約範囲・コア指定のパスが宣言されていない構成では効かない(既定値で判定する)', { body: OVER_BODY() }, () => {
   const cfg = JSON.parse(read('process.config.json'));
   delete cfg.riskFloor;
   cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null, assurance: { level: 'L2', basis: 'docs/assurance.md', declaredBy: '鈴木 一郎', declaredAt: '2026-10-01', reviewAt: '2099-01-01' } };
@@ -268,23 +265,23 @@ scenario('基準なし(null): 確約範囲・コア指定のパスが宣言さ�
   write('src/big.js', lines(450, 'x'));
 }, passes(overOk, (r) => (r.notices.some((m) => /コア指定のパス.*宣言されていない/.test(m)) ? [] : ['コア未宣言で null が効かない旨を出していない'])));
 rewindBase();
-scenario('別集計の抜け道: テスト・fixture が基準行数の 5 倍を超えたら size:over(規模の確認が無ければ失敗)', {}, () => {
+scenario('別集計の抜け道: テスト・fixture が基準行数の 5 倍を超えたら size:over(R3 のままなら失敗)', {}, () => {
   write('test/fixtures/big.json', lines(2100, 'd'));
-}, failsWith(/規模の確認/, (r) => (r.size.sizeOver && r.size.over.some((m) => /別集計/.test(m)) ? [] : ['別集計の超過を出していない'])));
+}, failsWith(/区分の下限.*size:over/, (r) => (r.size.sizeOver && r.size.over.some((m) => /別集計/.test(m)) ? [] : ['別集計の超過を出していない'])));
 scenario('別集計の抜け道: 5 倍以内は超過にしない', {}, () => {
   write('test/fixtures/big.json', lines(1900, 'd'));
 }, passes((r) => (!r.size.sizeOver ? [] : ['5 倍以内で超過にしている'])));
 // IMPL-0271:ng(違反と適合の対。標準の実装マーク。process-compass #314)
 scenario('文書の置き場に置いたコード(docs/ の .js)は製品として数える', {}, () => {
   write('docs/hidden.js', lines(450, 'h'));
-}, failsWith(/規模の確認/, (r) => (r.size.lines >= 450 ? [] : [`算定 ${r.size.lines}`])));
+}, failsWith(/区分の下限.*size:over/, (r) => (r.size.lines >= 450 ? [] : [`算定 ${r.size.lines}`])));
 // 文書の置き場の判定は、文書・データの拡張子を製品に数えない側に列挙し、それ以外を製品に数える(拡張子の列挙の逆転。#296 L-8)
 scenario('文書の置き場の、列挙に無い拡張子(docs/ の .pl)は製品として数える', {}, () => {
   write('docs/tool.pl', lines(450, 'p'));
-}, failsWith(/規模の確認/, (r) => (r.size.lines >= 450 ? [] : [`算定 ${r.size.lines}`])));
+}, failsWith(/区分の下限.*size:over/, (r) => (r.size.lines >= 450 ? [] : [`算定 ${r.size.lines}`])));
 scenario('文書の置き場の拡張子の無いファイルは、先頭の shebang があれば製品として数える', {}, () => {
   write('docs/tool', '#!/usr/bin/env bash\n' + lines(450, 's'));
-}, failsWith(/規模の確認/, (r) => (r.size.lines >= 450 ? [] : [`算定 ${r.size.lines}`])));
+}, failsWith(/区分の下限.*size:over/, (r) => (r.size.lines >= 450 ? [] : [`算定 ${r.size.lines}`])));
 scenario('文書の置き場の拡張子の無いファイルで shebang が無いもの(文章)は数えない', {}, () => {
   write('docs/meeting-notes', lines(3000, 'd'));
 }, passes((r) => (r.size.lines === 0 ? [] : [`算定 ${r.size.lines}`])));
@@ -300,7 +297,7 @@ scenario('リポジトリの直下の .md は数えない', {}, () => {
 }, passes((r) => (r.size.lines === 0 ? [] : [`算定 ${r.size.lines}`])));
 scenario('置き場の外(src/)の .md は算定に含める(製品のディレクトリへ置いて R2 の下限から外す経路を塞ぐ。#289 D-10)', {}, () => {
   write('src/prompts/system.md', lines(450, 'm'));
-}, failsWith(/規模の確認/, (r) => (r.size.lines >= 450 && r.size.sizeOver ? [] : [`算定 ${r.size.lines}`])));
+}, failsWith(/区分の下限.*size:over/, (r) => (r.size.lines >= 450 && r.size.sizeOver ? [] : [`算定 ${r.size.lines}`])));
 scenario('強制層(.claude/skills)の .md は従来どおり数えない', {}, () => {
   write('.claude/skills/x/SKILL.md', lines(3000, 'd'));
 }, passes((r) => (r.size.lines === 0 ? [] : [`算定 ${r.size.lines}`])));
@@ -340,11 +337,6 @@ scenario('統制の設定: 結果「外した」で受け入れた者が AI の�
   unit('統制の設定: 受け入れた者が AI維持管理者の席の責任者なら不備なし', p2.length === 0, JSON.stringify(p2));
   unit('統制の設定: 結果「外した」は negativeCheckOf が removed と読む', nc.result === 'removed' && nc.removed && nc.acceptedBy === '鈴木 一郎', JSON.stringify(nc));
 }
-scenario('規模の確認: HTML コメントの中の節は無いものとして扱う', { body: OVER_BODY('<!--\n' + ATT() + '-->\n') }, () => write('src/big.js', lines(450, 'x')), failsWith(/「## 規模の確認」の節がありません/));
-scenario('規模の確認: 「はい、ただし…」は答えとして数えない', { body: OVER_BODY(ATT({ read: 'はい、ただし一部は読んでいない' })) }, () => write('src/big.js', lines(450, 'x')), failsWith(/「はい」「いいえ」のどちらでもない/));
-scenario('規模の確認: 実施者が名簿の外(名簿に指示した者以外がいる体制)は失敗', { body: OVER_BODY(ATT({ performer: '見知らぬ 太郎' })) }, () => write('src/big.js', lines(450, 'x')), failsWith(/人の名簿\(people\[\]\)の人へ対応づかない/));
-scenario('規模の確認: 実施者が Devin(AI の名義の語彙)は失敗', { body: OVER_BODY(ATT({ performer: 'Devin' })) }, () => write('src/big.js', lines(450, 'x')), failsWith(/AI の名義/));
-scenario('規模の確認: 実施者が Cursor(AI の名義の語彙)は失敗', { body: OVER_BODY(ATT({ performer: 'Cursor' })) }, () => write('src/big.js', lines(450, 'x')), failsWith(/AI の名義/));
 scenario('初回の chore/process-init(基底の構成が未設定)は、規模の判定を行わない', { body: BODY('Spec: setup') }, () => {
   const cfg = JSON.parse(read('process.config.json'));
   cfg.configured = false;
@@ -353,11 +345,11 @@ scenario('初回の chore/process-init(基底の構成が未設定)は、規模�
   write('package.json', lines(900, 'p'));
 }, passes((r) => (r.size.skipped && !r.size.sizeOver ? [] : ['規模の判定を行っている'])));
 rewindBase();
-scenario('上限を超え、同じ PR で台帳に例外承認を足した(基底に無い)→ 効かない(規模の確認が要る)', {}, () => {
+scenario('上限を超え、同じ PR で台帳に例外承認を足した(基底に無い)→ 効かない(区分の下限が上がる)', {}, () => {
   write('src/big.js', lines(450, 'x'));
   write('docs/debt-ledger.md', read('docs/debt-ledger.md') + exceptionRow('D-002', 100 + n));
-}, failsWith(/規模の確認/));
-scenario('上限を超え、基底の例外承認の行が返却済み → 効かない(規模の確認が要る。理由を出す)', { number: 7 }, () => {
+}, failsWith(/区分の下限.*size:over/));
+scenario('上限を超え、基底の例外承認の行が返却済み → 効かない(区分の下限が上がる。理由を出す)', { number: 7 }, () => {
   write('docs/debt-ledger.md', LEDGER_HEAD + exceptionRow('D-001', 7, { state: '返却済' }));
   git('add', '-A');
   git('commit', '-q', '-m', 'ledger');
@@ -365,11 +357,11 @@ scenario('上限を超え、基底の例外承認の行が返却済み → 効�
   git('merge', '-q', '--ff-only', `pr-${n}`);
   git('switch', '-q', `pr-${n}`);
   write('src/big.js', lines(450, 'x'));
-}, (r) => [...(has(r, /規模の確認/) ? [] : ['規模の確認の失敗が出ていない']), ...(r.notices.some((m) => /状態が有効を示す値でない/.test(m)) ? [] : ['例外承認の行が有効でない理由を出していない'])]);
+}, (r) => [...(has(r, /区分の下限.*size:over/) ? [] : ['区分の下限の失敗が出ていない']), ...(r.notices.some((m) => /状態が有効を示す値でない/.test(m)) ? [] : ['例外承認の行が有効でない理由を出していない'])]);
 git('reset', '-q', '--hard', 'HEAD');
 git('switch', '-q', 'main');
 git('reset', '-q', '--hard', 'HEAD~1');
-scenario('上限を超え、例外承認の承認した者が PR の作成者 → 効かない', { number: 7, author: 'suzuki' }, () => write('src/big.js', lines(450, 'x')), (r) => (r.notices.some((m) => /承認した者が PR の作成者/.test(m)) && has(r, /規模の確認/) ? [] : ['理由を出していない']));
+scenario('上限を超え、例外承認の承認した者が PR の作成者 → 効かない', { number: 7, author: 'suzuki' }, () => write('src/big.js', lines(450, 'x')), (r) => (r.notices.some((m) => /承認した者が PR の作成者/.test(m)) && has(r, /区分の下限.*size:over/) ? [] : ['理由を出していない']));
 // IMPL-0202:ng(違反と適合の対。標準の実装マーク。process-compass #314)
 scenario('閾値・除外設定と製品のコードを同じ PR で変える', {}, () => {
   write('.eslintrc.json', '{ "rules": {} }\n');
@@ -697,11 +689,8 @@ scenario('指示資産: 下位の .claude/settings.local.json も失敗', SETUP,
 }, failsWith(/個人の作業環境に固有の指示 pkg\/\.claude\/settings\.local\.json/));
 // IMPL-0504:ok(共有の指示資産の変更は失敗にしない)
 scenario('指示資産: 共有の CLAUDE.md の変更は失敗にしない', SETUP, () => write('CLAUDE.md', '# 規約\n\n- 行1\n'), passes(expect_((r) => JSON.stringify(r.instructionAssets?.changed) === '["CLAUDE.md"]', (r) => JSON.stringify(r.instructionAssets))));
-// IMPL-0501:ok(上限が未設定なら行数を出し、上限未設定として扱う。失敗にも通過にもしない)
-scenario('指示資産: 上限が未設定なら、行数と「上限未設定」を出す', SETUP, () => write('CLAUDE.md', '# 規約\n' + '- 行\n'.repeat(250)), passes(expect_((r) => r.instructionAssets?.maxLines === null && r.instructionAssets.sizes[0].lines === 251 && /上限未設定/.test(renderG6Material(r)), (r) => JSON.stringify(r.instructionAssets))));
-// IMPL-0502:ng(木の図の形を一覧に出す。合否に使わない)
+// 木の図の形を一覧に出す。合否に使わない(見本の道具)
 scenario('指示資産: ディレクトリの木の図の形を一覧に出し、失敗にしない', SETUP, () => write('.claude/skills/x/SKILL.md', treeDoc), passes(expect_((r) => r.instructionAssets?.treeForms.length === 2 && r.instructionAssets.treeForms[0].file === '.claude/skills/x/SKILL.md', (r) => JSON.stringify(r.instructionAssets))));
-// IMPL-0502:ok(木の図の無い変更は 0 件で、限界の定型の文を出す)
 scenario('指示資産: 木の図の無い変更は 0 件で、0 件を根拠にしない旨を出す', SETUP, () => write('AGENTS.md', '# 規約\n\n- 行1\n'), passes(expect_((r) => r.instructionAssets?.treeForms.length === 0 && /導出できる内容が無いことを示さない/.test(renderG6Material(r)), (r) => JSON.stringify(r.instructionAssets))));
 scenario('指示資産: 製品のコードだけの変更では、指示資産の一覧を出さない', {}, () => write('src/a.js', lines(21)), passes(expect_((r) => r.instructionAssets?.changed.length === 0 && !/### 指示資産の変更/.test(renderG6Material(r)), (r) => JSON.stringify(r.instructionAssets))));
 // 大文字と小文字を区別しない照合と、下位の .claude/(突合 X-8)
@@ -710,38 +699,18 @@ scenario('指示資産: 下位の .claude/skills/ と .claude/output-styles/ も
   write('pkg/.claude/skills/x/SKILL.md', '# x\n');
   write('.claude/output-styles/a.md', '# a\n');
 }, passes(expect_((r) => r.instructionAssets?.changed.includes('pkg/.claude/skills/x/SKILL.md') && r.instructionAssets.changed.includes('.claude/output-styles/a.md'), (r) => JSON.stringify(r.instructionAssets))));
-// 上限の値が不正なときは、設定の誤りとして失敗させる(突合 X-9)
-git('switch', '-q', 'main');
-{
+// 本標準は分量の上限を定めない。採用者の設定に以前の上限の鍵が残っていても読まない(落とさない)
+for (const v of [200, '200']) {
+  git('switch', '-q', 'main');
   const g = JSON.parse(read('.claude/guard.json'));
-  g.instructionAssetLimit = { maxLinesPerFile: '200' };
+  g.instructionAssetLimit = { maxLinesPerFile: v };
   write('.claude/guard.json', g);
+  git('add', '-A');
+  git('commit', '-q', '-m', 'old instruction asset limit');
+  scenario(`指示資産: 以前の上限の鍵(${JSON.stringify(v)})が残っていても、長い CLAUDE.md を失敗にしない`, SETUP, () => write('CLAUDE.md', '# 規約\n' + '- 行\n'.repeat(250)), passes(expect_((r) => r.instructionAssets?.changed.length === 1 && !/上限/.test(renderG6Material(r).split('### 指示資産の変更')[1] ?? ''), (r) => JSON.stringify(r.instructionAssets))));
+  git('switch', '-q', 'main');
+  git('reset', '-q', '--hard', 'HEAD~1');
 }
-git('add', '-A');
-git('commit', '-q', '-m', 'invalid instruction asset limit');
-scenario('指示資産: 上限の値が文字列(不正)なら、設定の誤りとして失敗', SETUP, () => write('CLAUDE.md', '# 規約\n- 行\n'), failsWith(/指示資産の上限の設定が不正です/));
-git('switch', '-q', 'main');
-git('reset', '-q', '--hard', 'HEAD~1');
-// 上限を既定ブランチの強制層の設定に置く
-git('switch', '-q', 'main');
-{
-  const g = JSON.parse(read('.claude/guard.json'));
-  g.instructionAssetLimit = { maxLinesPerFile: 200 };
-  write('.claude/guard.json', g);
-}
-git('add', '-A');
-git('commit', '-q', '-m', 'instruction asset limit');
-// IMPL-0501:ng(既定ブランチの上限を超える指示資産は失敗)
-scenario('指示資産: 上限(200 行)を超える CLAUDE.md は失敗', SETUP, () => write('CLAUDE.md', '# 規約\n' + '- 行\n'.repeat(250)), failsWith(/指示資産 CLAUDE\.md が 251 行で、上限 200 行/));
-scenario('指示資産: 同じ PR で上限を緩めても、既定ブランチの上限で判定する', SETUP, () => {
-  const g = JSON.parse(read('.claude/guard.json'));
-  g.instructionAssetLimit = { maxLinesPerFile: 1000 };
-  write('.claude/guard.json', g);
-  write('CLAUDE.md', '# 規約\n' + '- 行\n'.repeat(250));
-}, failsWith(/上限 200 行/));
-scenario('指示資産: 上限の内の CLAUDE.md は通る', SETUP, () => write('CLAUDE.md', '# 規約\n' + '- 行\n'.repeat(150)), passes(expect_((r) => r.instructionAssets?.maxLines === 200, (r) => JSON.stringify(r.instructionAssets))));
-git('switch', '-q', 'main');
-git('reset', '-q', '--hard', 'HEAD~1');
 
 // ---------------------------------------------------------------- 区分の下限と確定者(第3章 3.8.1。#288 第2巡)
 // IMPL-0062:ng(違反と適合の対。標準の実装マーク。process-compass #314)
@@ -807,7 +776,7 @@ scenario('判断記録の要否: 同じ PR で規則を書き換えても、基�
 }, failsWith(/判断記録を要する変更です/, (r) => (has(r, /規則の変更を別の PR に分ける/) ? [] : ['規則と製品のコードの同時変更を失敗させていない']), (r) => (r.riskFloor?.hits.some((h) => h.id === 'decisionRules の変更' && h.floor === 'R2') ? [] : ['規則の変更の下限 R2 が出ていない'])));
 rewindBase();
 // ---------------------------------------------------------------- 記録された作業上の選択を読む対象から外す規則(第5章 5.5.1)
-// 規則を変える PR の下限は R2、規則と製品のコードは同じ PR で変えない。規則に当たるかの判定と件数は、出荷の証跡の集約が行う
+// 規則を変える PR の下限は R2。規則と製品のコードを同じ PR で変えても失敗させず、分ける勧めを注意に出す。規則に当たるかの判定と件数は、出荷の証跡の集約が行う
 const TOOLS_RULE = [{ id: 'tools', paths: ['tools/**'], why: '内部ツール' }];
 const withChoiceRules = (rules) => {
   const cfg = JSON.parse(read('process.config.json'));
@@ -830,15 +799,14 @@ scenario('作業上の選択を読む対象から外す規則: 規則を広げ�
   write('process.config.json', cfg);
 }, (r) => (has(r, /作業上の選択を読む対象から外す規則: 規則/) ? ['規則だけの変更を失敗にしている'] : []));
 rewindBase();
-// 違反と適合の対
-// IMPL-1081:ng(違反と適合の対。標準の実装マーク)
-scenario('作業上の選択を読む対象から外す規則: 規則と製品のコードを同じ PR で変えたら失敗する', { body: R2_BODY }, () => {
+// IMPL-1081:ok(違反と適合の対。標準の実装マーク)
+scenario('作業上の選択を読む対象から外す規則: 規則と製品のコードを同じ PR で変えても失敗させず、下限 R2 と、分ける勧めの注意を出す', { body: R2_BODY }, () => {
   withChoiceRules(TOOLS_RULE);
   const cfg = JSON.parse(read('process.config.json'));
   cfg.choiceReviewExclusions = { rules: [] };
   write('process.config.json', cfg);
   write('src/a.js', lines(21));
-}, failsWith(/作業上の選択を読む対象から外す規則: 規則\(process\.config\.json の choiceReviewExclusions\)と製品のコード/, (r) => (has(r, /規則の変更を別の PR に分ける/) ? [] : ['別の PR へ分ける指示が出ていない'])));
+}, passes(noticedEarly(/作業上の選択を読む対象から外す規則: 規則\(process\.config\.json の choiceReviewExclusions\)と製品のコード.*この見本の勧め/), (r) => (r.riskFloor?.hits.some((h) => h.id === 'choiceReviewExclusions の変更' && h.floor === 'R2') ? [] : ['下限 R2 が出ていない'])));
 rewindBase();
 scenario('作業上の選択を読む対象から外す規則: 規則に触れない PR は、規則があっても下限を上げない', {}, () => {
   withChoiceRules(TOOLS_RULE);

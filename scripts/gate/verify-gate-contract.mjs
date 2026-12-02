@@ -760,28 +760,11 @@ if (!Array.isArray(config.seats)) {
       const ed = config.standard?.edition;
       if (ed !== null && ed !== undefined && !EDITION_PATTERN.test(String(ed))) problems.push(`standard.edition "${ed}" は、第N版 / 第N版 修正M か null(作業中の版)で書きます(第1章 1.10.3)`);
     }
-    // 適用の開始のコミット(configured が true になった最初のコミット)が、構成の初期化の記録を持つか(第1章 1.10.1)。
-    // 履歴の記録の欠落であり、直せないため失敗にしない。出荷の証跡の集約が、範囲に含む出荷で記録の欠落として出す
-    // 境のコミットが検査の範囲(PR の差分、または手元で既定ブランチにまだ入っていない変更)にあれば、欠けを作る時点なので失敗にする。
-    // 既定ブランチに入った過去の欠けは直せないため、注記に留める(ADR-0083 X-13)
+    // 適用の開始のコミット(configured が true になった最初のコミット)が、構成の初期化の記録(changeLog の init)を持つか。
+    // この記録は見本の道具のもので、標準の要求ではない。無ければ注記に出し、失敗にも欠落にもしない。境は動かさない
     const init = findInitCommit(ROOT);
     const initProblem = init ? initRecordProblem(init.config) : null;
-    if (initProblem) {
-      const gitOk = (...a) => {
-        try {
-          execFileSync('git', a, { cwd: ROOT, stdio: ['ignore', 'ignore', 'ignore'] });
-          return true;
-        } catch {
-          return false;
-        }
-      };
-      const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : null;
-      const baseExists = baseRef && gitOk('rev-parse', '--verify', '--quiet', `${baseRef}^{commit}`);
-      const inScope = baseExists ? !gitOk('merge-base', '--is-ancestor', init.hash, baseRef) : gitOk('merge-base', '--is-ancestor', 'HEAD', init.hash);
-      const msg = `${initProblem}(${init.hash.slice(0, 12)})。記録の欠落です。適用の開始の境は動かしません(第1章 1.10.1)`;
-      if (inScope) problems.push(`${msg}。適用の開始のコミットが検査の範囲にあります。同じコミットに changeLog の init を書いてください`);
-      else notes.push(msg);
-    }
+    if (initProblem) notes.push(`${initProblem}(${init.hash.slice(0, 12)})。適用の開始の境は動かしません(第1章 1.10.1)。既存の統制の資産の一覧を残したかは、人が確かめてください`);
     // 適用の開始の記録の事前点検の結果(#315 突合 X-2)。記録の欠落として表示し、失敗にはしない(ADR-0083 決定3 と同じ扱い)
     const pfProblem = init ? preflightRecordProblem(init.config, { root: ROOT, initHash: init.hash }) : null;
     if (pfProblem) notes.push(`${pfProblem}(${init.hash.slice(0, 12)})。記録の欠落です。出荷の証跡の集約は、適用の開始のコミットを範囲に含む出荷で記録の欠落として扱います`);

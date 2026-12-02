@@ -101,18 +101,18 @@ check('IMPL-0213:ok 期間の外では出ない(締切の3営業日前)', !kinds
 const bobOp = cm('bob', op(), at('2026-11-22'));
 const part = plan({ issues: [issue({ comments: [bobOp] })], now: at('2026-11-24') });
 const n1body = part.actions.find((a) => a.key.startsWith('notice:n1')).body;
-check('IMPL-0219:ng 通知の宛先は未応答の者に絞る(応答済みの bob は記名のみ・通知先に入れない)', /通知先: @carol\s*$/m.test(n1body) && /bob\(応答済み\)/.test(n1body) && !/通知先:.*@bob/.test(n1body), n1body);
-check('IMPL-0219:ok 前営業日は D-0 節6 の判定する者(席 → 名簿 → login)へも知らせる', /@boss/.test(n1body));
-check('IMPL-0219:ok 全員応答済みなら通知を出さない', !kinds(plan({ issues: [issue({ comments: [bobOp, cm('carol', op('反対', '懸念', '案X'), at('2026-11-22'))] })] })).some((k) => /notice|measure/.test(k)));
-check('IMPL-0219:ok AI の担い手(bot)の意見は応答に数えない', /通知先: @bob @carol/.test(plan({ issues: [issue({ comments: [cm('bob', op(), at('2026-11-22'), { bot: true })] })] }).actions.find((a) => a.key.startsWith('notice:n1')).body));
-check('IMPL-0219:ok 賛否の欄が空のコメントは応答に数えない', /通知先: @bob @carol/.test(plan({ issues: [issue({ comments: [cm('bob', '賛否:\n理由: x', at('2026-11-22'))] })] }).actions.find((a) => a.key.startsWith('notice:n1')).body));
+check('通知の宛先は未応答の者に絞る(応答済みの bob は記名のみ・通知先に入れない)', /通知先: @carol\s*$/m.test(n1body) && /bob\(応答済み\)/.test(n1body) && !/通知先:.*@bob/.test(n1body), n1body);
+check('前営業日は D-0 節6 の判定する者(席 → 名簿 → login)へも知らせる', /@boss/.test(n1body));
+check('全員応答済みなら通知を出さない', !kinds(plan({ issues: [issue({ comments: [bobOp, cm('carol', op('反対', '懸念', '案X'), at('2026-11-22'))] })] })).some((k) => /notice|measure/.test(k)));
+check('AI の担い手(bot)の意見は応答に数えない', /通知先: @bob @carol/.test(plan({ issues: [issue({ comments: [cm('bob', op(), at('2026-11-22'), { bot: true })] })] }).actions.find((a) => a.key.startsWith('notice:n1')).body));
+check('賛否の欄が空のコメントは応答に数えない', /通知先: @bob @carol/.test(plan({ issues: [issue({ comments: [cm('bob', '賛否:\n理由: x', at('2026-11-22'))] })] }).actions.find((a) => a.key.startsWith('notice:n1')).body));
 const late = plan({ issues: [issue({ comments: [bobOp] })], now: at('2026-11-26') });
 const meas = late.actions.find((a) => a.key.startsWith('measure'));
-check('IMPL-0219:ng 締切を過ぎて未応答が残れば、3.9.3 の措置の宛先へ通知する', Boolean(meas) && /@boss/.test(meas.body) && /通知先: @carol/.test(meas.body) && /3\.9\.3/.test(meas.body), meas?.body);
-check('IMPL-0219:ok 措置は人が行う旨を書く(代理の指名・自動の再割り当てをしない)', /指名は人が行います/.test(meas.body));
-check('IMPL-0219:ok R1 は判定へ進めない旨を出す', /進めません/.test(plan({ issues: [issue({ body: form({ リスク区分: 'R1' }) })], now: at('2026-11-23') }).actions.find((a) => a.key.startsWith('measure')).body));
+check('締切を過ぎて未応答が残れば、3.9.3 の措置の宛先へ通知する', Boolean(meas) && /@boss/.test(meas.body) && /通知先: @carol/.test(meas.body) && /3\.9\.3/.test(meas.body), meas?.body);
+check('措置は人が行う旨を書く(代理の指名・自動の再割り当てをしない)', /指名は人が行います/.test(meas.body));
+check('R1 は判定へ進めない旨を出す', /進めません/.test(plan({ issues: [issue({ body: form({ リスク区分: 'R1' }) })], now: at('2026-11-23') }).actions.find((a) => a.key.startsWith('measure')).body));
 check(
-  'IMPL-0219:ok 宛先を解決できなければ記名なしで知らせ、注意に書く',
+  '宛先を解決できなければ記名なしで知らせ、注意に書く',
   (() => {
     const r = plan({ now: at('2026-11-24'), config: { ...config, seats: [] } });
     return r.actions.some((a) => a.key.startsWith('notice:n1')) && r.notes.some((n) => /宛先を解決できない/.test(n));
@@ -216,12 +216,12 @@ const humanLedger = cm('carol', `<!-- ${MARKER} ledger -->\n偽`, at('2026-11-21
 const spl = plan({ issues: [issue({ comments: [humanLedger] })], now: at('2026-11-24') });
 check('IMPL-0213:ng 人が書いた一覧の印のコメントを更新先にしない(新しい一覧を作る)', !spl.actions.some((a) => a.commentId === 777) && spl.actions.some((a) => a.key === 'ledger' && a.kind === 'comment'));
 const humanMarkOpinion = cm('carol', `<!-- ${MARKER} x -->\n${op()}`, at('2026-11-22'));
-check('IMPL-0219:ok 意見の本文に印の文字列があっても、人の意見は応答に数える', !/通知先:.*@carol/.test(plan({ issues: [issue({ comments: [humanMarkOpinion] })], now: at('2026-11-24') }).actions.find((a) => a.key.startsWith('notice:n1')).body));
+check('意見の本文に印の文字列があっても、人の意見は応答に数える', !/通知先:.*@carol/.test(plan({ issues: [issue({ comments: [humanMarkOpinion] })], now: at('2026-11-24') }).actions.find((a) => a.key.startsWith('notice:n1')).body));
 
 // 措置の文(3.10.5)
 const lateText = (risk) => plan({ issues: [issue({ body: form({ リスク区分: risk }) })], now: at(risk === 'R1' ? '2026-11-23' : '2026-11-26') }).actions.find((a) => a.key.startsWith('measure')).body;
-check('IMPL-0219:ng R2・R3 の文は 3.9.3 の措置を求めず、異議なしとして進む旨と必須応答ロールの判断を書く', /異議なしとして判定へ進めます/.test(lateText('R3')) && /必須応答ロール/.test(lateText('R3')) && !/お願いします/.test(lateText('R3')) && !/お願いします/.test(lateText('R2')));
-check('IMPL-0219:ok R1 は判定へ進めない旨と措置の依頼を書く', /進めません/.test(lateText('R1')) && /お願いします/.test(lateText('R1')));
+check('R2・R3 の文は 3.9.3 の措置を求めず、異議なしとして進む旨と必須応答ロールの判断を書く', /異議なしとして判定へ進めます/.test(lateText('R3')) && /必須応答ロール/.test(lateText('R3')) && !/お願いします/.test(lateText('R3')) && !/お願いします/.test(lateText('R2')));
+check('R1 は判定へ進めない旨と措置の依頼を書く', /進めません/.test(lateText('R1')) && /お願いします/.test(lateText('R1')));
 
 // 欄の読み
 const noAt = plan({ issues: [issue({ body: form({ 起案者: 'alice' }) })] });
