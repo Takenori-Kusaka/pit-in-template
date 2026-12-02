@@ -1170,7 +1170,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
       if (tc.present && tc.problems.length) {
         result.notes.push(
           `試行前チェックリスト(docs/trial-checklist.md)に ${tc.problems.length} 件: ${tc.problems.slice(0, 2).join(' / ')}${tc.problems.length > 2 ? ' ほか' : ''}。` +
-            '未充足の項目がある状態で T-1 の限定試行を始めない。全件は `node scripts/gate/trial-checklist.mjs`(標準 第8章)'
+            '未充足の項目がある状態で T-1 の限定試行を始めない(チェックリストの見本。標準 第8章が定めるのは免除の期限・署名の意味の置き換え・撤退の条件)。全件は `node scripts/gate/trial-checklist.mjs`'
         );
       }
     }

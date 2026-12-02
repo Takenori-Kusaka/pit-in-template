@@ -1,4 +1,4 @@
-// 試行前チェックリスト(T-1 開始条件。標準 第8章「社会実装の段階の調整」)の形を検査する。process-compass #359 / IMPL-0465・IMPL-0466
+// 試行前チェックリスト(T-1 の前の確認の見本。標準 第8章「社会実装の段階の調整」が定めるのは免除の期限・署名の意味の置き換え・撤退の条件の3点で、ほかの項目は例)の形を検査する。process-compass #359 / IMPL-0465・IMPL-0466
 //
 //   node scripts/gate/trial-checklist.mjs [--today YYYY-MM-DD]
 //
@@ -140,12 +140,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const today = i >= 0 ? process.argv[i + 1] : localToday();
   const r = readTrialChecklist(root, today);
   if (!r.present) {
-    console.log('docs/trial-checklist.md がありません。T-1 の限定試行を始める前に、templates/trial-checklist.md を写して全項目を確認します(標準 第8章)');
+    console.log('docs/trial-checklist.md がありません。T-1 の限定試行の前に確認の見本を使うなら、templates/trial-checklist.md を写して確認します(標準 第8章が定めるのは免除の期限・署名の意味の置き換え・撤退の条件)');
     process.exit(1);
   }
   for (const p of r.problems) console.log(`- ${p}`);
   if (r.problems.length) {
-    console.log(`試行前チェックリスト: ${r.problems.length} 件。試行を始めません(標準 第8章「社会実装の段階の調整」)`);
+    console.log(`試行前チェックリスト: ${r.problems.length} 件。試行を始めません(試行前チェックリストの見本。標準 第8章「社会実装の段階の調整」)`);
     process.exit(1);
   }
   console.log('試行前チェックリスト: 形の問題はありません(項目が満たされているかは、試行の責任者が確かめます)');
