@@ -52,7 +52,6 @@ import { readTrialChecklist } from './trial-checklist.mjs';
 import { correctionGapNote } from './adoption-trial.mjs';
 import { samplingOverdueNote, quarterOf as sampleQuarterOf } from './content-sampling.mjs';
 import { countClarifications, unmappedCriteria } from './verification-trace.mjs';
-import { recalibrationState, recalibrationNote } from './recalibration.mjs';
 import { autonomyState, readAutonomyRecords, autonomyNoteLines, warningLines, specTrailersOf, specTaskOfLine } from './autonomy.mjs';
 import { undefinedValues } from './detection-values.mjs';
 import { lastParagraph } from './check-pr.mjs';
@@ -1132,7 +1131,6 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
     );
   }
 
-  // 技術判断者 = AI運用担当者(基準集合の範囲の起案と承認を別の自然人で行えない。標準 第3章 3.12.3 の要求事項10)。段階を止めない
   // 非推奨の兼務は D-0 節2 の記録の有無で出し分ける(記録のある兼務は出さない。突合 X-6)
   const d0Path = path.join(ROOT, 'docs/D-0-governance.md');
   const d0Text = fs.existsSync(d0Path) ? fs.readFileSync(d0Path, 'utf8') : undefined;
@@ -1234,16 +1232,6 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
     // 委任を使わない構成(安全重要度 CL1 以上・規制業を含む)でも、定めていない値と働いていない検知の名は黙って外さない
     for (const n of undefinedValueNotes(config, `${String(today).slice(0, 7)}-01`)) result.notes.push(n);
   }
-  // 能力依存の定数の再評価待ち(#295 / ADR-0058 決定6)。段階は止めない(注記)。値は自動で変えない
-  if (config.configured !== false) {
-    try {
-      const rn = recalibrationNote(recalibrationState(config));
-      if (rn) result.notes.push(rn);
-    } catch (e) {
-      result.notes.push(`能力依存の定数の再評価待ちを読めない(${String(e.message).split('\n')[0]})`);
-    }
-  }
-
   // --- 名簿の数値の識別子(標準 第4章「アカウントと人の対応表」。process-compass #430 / ADR-0108) ---
   // 識別子の無いアカウントは、ホスティングの記録(承認・判定・帰属)を名簿の人へ対応づけない。提案は機械が出し、名簿へ書くのは人。
   // 段階を止めない(承認を数えない側に倒れているため)

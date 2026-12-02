@@ -302,7 +302,7 @@ if (want('0628 0612 0669')) {
 }
 
 
-// ---------------------------------------------------------------- 開示の行(IMPL-0622・0739・0683・0710・R1-15)
+// ---------------------------------------------------------------- 開示の行(IMPL-0622・0739・0683・R1-15)
 if (want('0622 0739 0683')) {
   const r = makeRepo({ config: buildCfg({ 'q-biz-phase': 'mvp' }, { stack: 'node' }) });
   // IMPL-0622: S1 以降は、案件に関与していない者による点検(棚卸し)の記録が無ければ注意を出す。記録があれば経過日数を出す
@@ -331,26 +331,6 @@ if (want('0622 0739 0683')) {
   check('IMPL-0683:ng 集約: 許可の無い構成では暫定のライセンスの行は出ない', !/GPL-3\.0-only\(期限/.test(none.report));
   // R1-15: 品質レポートの基準7 の行
   check('R1-15:ok 集約: 基準7 の行は「内容の妥当性は機械では確かめていない」と書く(2列目と3列目が食い違わない)', /7\. 安全適合性の検証記録[^\n]*\| 内容の妥当性は機械では確かめていない/.test(none.report), lineWith(none.report, '7. 安全適合性').slice(0, 300));
-  r.done();
-}
-
-if (want('0710')) {
-  // IMPL-0710: 基準集合の確定者と導入承認者が同一人物
-  const seats = seatsOf({ 'value-owner': 'p0', 'tech-lead': 'p5', 'dev-verifier': 'p1', 'independent-reviewer': 'p2', 'qa-gatekeeper': 'p3', 'biz-approver': 'p4', 'ai-ops': 'p5' });
-  const r = makeRepo({ config: buildCfg({}, { stack: 'node', seats }) });
-  const put = (confirmedBy) => {
-    r.resetTo('base');
-    r.write('docs/eval-baseline/cases.json', '[]');
-    r.write('docs/eval-baseline/diff.md', '差分\n');
-    r.write('docs/eval-baseline/answers.json', JSON.stringify({ cases: [{ id: 'C-1', kind: 'verdict', source: 'new', seat: 'ai-ops', confirmedBy, at: '2026-09-20', draft: { model: 'drafter-1' }, revisions: [] }], blindConfirmation: 'なし' }));
-    r.write('docs/model-adoption.json', JSON.stringify({ adoptions: [{ model: 'model-b', provider: 'p', replaces: 'model-a', baseline: 'docs/eval-baseline/', evaluatedAt: '2026-10-03', diff: 'docs/eval-baseline/diff.md', approvedBy: '名簿 己', approvedAt: '2026-10-04', change: '#42', grading: 'deterministic' }] }));
-    r.commitAll('docs: adoption');
-    return agg(r);
-  };
-  const same = put('名簿 己');
-  check('IMPL-0710:ng 集約: 確定者と導入承認者が同一人物なら、単一障害点の項目に出る', /基準集合の確定者と導入承認者が同一人物/.test(same.report), (same.report.match(/[^\n]*単一障害点[^\n]*/) ?? [''])[0].slice(0, 200));
-  const other = put('名簿 丁');
-  check('IMPL-0710:ok 集約: 別の人が確定していれば出ない', !/基準集合の確定者と導入承認者が同一人物/.test(other.report));
   r.done();
 }
 

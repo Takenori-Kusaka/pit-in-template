@@ -126,8 +126,6 @@ jobs:
       # 検査の道具を動かす Node の版の固定(process-compass #377)
       - run: node scripts/gate/test-gate-node.mjs
       - run: node scripts/gate/test-env-findings.mjs
-      # 能力依存の定数の再評価待ち(契機は performer の変化点と暦だけ。#295)
-      - run: node scripts/gate/test-recalibration.mjs
       # 独立と席の規則(確認者の有無を名簿と席から導く、出荷判定者が兼ねない席、強制する承認の数。process-compass #302・#304・#305・#307)
       - run: node scripts/gate/test-roster-rules.mjs
       # 外部の確認者を置ける席・(イ)の条件の記録・承認権限の一時制限・段の反証・受託の価値責任者(process-compass #357 / ADR-0127)
@@ -158,7 +156,7 @@ jobs:
       - run: node scripts/gate/test-content-sampling.mjs
       # D-0 表1 の検証の行・決定と同意の列と、企画書の観点3 の出所の区分の検査(process-compass #411)
       - run: node scripts/gate/test-customer-voice.mjs
-      # モデルの導入の記録・正解の目録・AI の採点者の較正の記録の検査(process-compass #426)
+      # モデルの導入の記録の検査(第3章 3.12.3)
       - run: node scripts/gate/test-model-adoption.mjs
       # 効力を持つ記録(例外承認の台帳の行・停止の解除の記録)の帰属(process-compass #380 / IMPL-0413・IMPL-0414)
       - run: node scripts/gate/test-material-attribution.mjs

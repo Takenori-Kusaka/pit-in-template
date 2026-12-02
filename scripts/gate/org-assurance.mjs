@@ -33,7 +33,7 @@ export const BRIEF_FILE = 'docs/project-brief.md';
 export const D0_FILE = 'docs/D-0-governance.md';
 export const HANDOVER_FILE = 'docs/handover.md';
 export const EXIT_REHEARSAL_FILE = 'docs/exit-rehearsal.json';
-import { modelAdoptionState, rehearsalJudgeFindings, separationItems, MODEL_ADOPTION_FILE } from './model-adoption.mjs';
+import { modelAdoptionState, MODEL_ADOPTION_FILE } from './model-adoption.mjs';
 
 const readText = (rel, root = ROOT) => {
   const p = path.join(root, rel);
@@ -577,7 +577,7 @@ const JUDGE_SEATS = [
   ['独立レビュア', 'independent-reviewer'],
   ['出荷判定者', 'qa-gatekeeper'],
 ];
-export const CONTINUITY_STATES = ['代替の無い依存先', '退出を試していない依存先', '縮退を確かめていない業務', '止める席', '後継不在の席', 'コア理解の保持者が1名以下', '自組織に無い資産', '通知の期間またはデータが空欄の依存先', '基準集合の確定者と導入承認者が同一人物'];
+export const CONTINUITY_STATES = ['代替の無い依存先', '退出を試していない依存先', '縮退を確かめていない業務', '止める席', '後継不在の席', 'コア理解の保持者が1名以下', '自組織に無い資産', '通知の期間またはデータが空欄の依存先'];
 const AUTHORITY_OF_STATE = {
   代替の無い依存先: /代替の無い依存先/,
   通知の期間またはデータが空欄の依存先: /代替の無い依存先/,
@@ -587,8 +587,6 @@ const AUTHORITY_OF_STATE = {
   後継不在の席: /後継のいない|理解の保持者/,
   コア理解の保持者が1名以下: /後継のいない|理解の保持者/,
   自組織に無い資産: /自組織に無い資産/,
-  // 層1 の受容の権限の段階に専用の行は無い。品質の残存リスクの受容者の行で受ける(IMPL-0710。ADR-0217)
-  基準集合の確定者と導入承認者が同一人物: /品質の残存リスク/,
 };
 const normKey = (s) => nfkc(s).toLowerCase().replace(/[\s()]/g, '');
 
@@ -599,9 +597,8 @@ export function readExitRehearsals({ root = ROOT } = {}) {
   try {
     const j = JSON.parse(fs.readFileSync(p, 'utf8'));
     const list = Array.isArray(j) ? j : Array.isArray(j?.rehearsals) ? j.rehearsals : null;
-    const baselineScope = j && !Array.isArray(j) && j.baselineScope && typeof j.baselineScope === 'object' ? j.baselineScope : null;
-    if (!list) return { present: true, records: [], problems: [`${EXIT_REHEARSAL_FILE} に rehearsals[] が無い`], baselineScope };
-    return { present: true, records: list, problems: [], baselineScope };
+    if (!list) return { present: true, records: [], problems: [`${EXIT_REHEARSAL_FILE} に rehearsals[] が無い`] };
+    return { present: true, records: list, problems: [] };
   } catch (e) {
     return { present: true, records: [], problems: [`${EXIT_REHEARSAL_FILE} を JSON として読めない(${e.message})`] };
   }
@@ -908,31 +905,10 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
     return { model: clean(r?.model), provider, alternative: { provider: alt, model: clean(r?.alternative?.model) }, at: r?.at ?? null, valid: !why.length, why, approved, baseline: baseline || null, baselineInRepo };
   });
   for (const r of rehearsals) if (!r.valid) problems.push(`退出の予行の記録(${r.model || 'model 未記入'} / ${r.at ?? '日付なし'})を数えない: ${r.why.join('。')}`);
-  // モデルの導入の記録・正解の目録・AI の採点者の較正(第3章 3.12.3 の要求事項1〜4・11〜16、3.12.13。process-compass #426)
+  // モデルを替えるときの導入の記録(第3章 3.12.3)
   const adoption = modelAdoptionState(config, { root });
-  problems.push(...adoption.problems, ...rehearsalJudgeFindings(config, ex.records));
+  problems.push(...adoption.problems);
   problems.push(...seatQualificationProblems(aiSeats, adoption));
-  // 評価用の基準集合の範囲の承認(第3章 3.12.3 の要求事項10。AI運用担当者が起案し、技術判断者が記名で承認する)
-  const scope = ex.baselineScope ?? null;
-  const techAccountable = seats.find((s) => s.role === 'tech-lead')?.accountable ?? null;
-  const scopeWhy = [];
-  if (!scope) scopeWhy.push(`${EXIT_REHEARSAL_FILE} に baselineScope(基準集合の範囲の承認の記録)が無い`);
-  else {
-    if (!isFilledValue(scope.scope)) scopeWhy.push('baselineScope.scope(含める機能と含めない機能、含めない理由)が未記入');
-    if (!isFilledValue(scope.draftedBy)) scopeWhy.push('baselineScope.draftedBy(起案した AI運用担当者)が未記入');
-    else if (opsAccountable && !samePerson(config, scope.draftedBy, opsAccountable)) scopeWhy.push(`起案した "${clean(scope.draftedBy)}" が AI運用担当者の席の責任者でない`);
-    if (!isFilledValue(scope.approvedBy)) scopeWhy.push('baselineScope.approvedBy(承認した技術判断者)が未記入');
-    else if (nameProblems(config, scope.approvedBy, { checkRoster: false }).length) scopeWhy.push(`承認: ${nameProblems(config, scope.approvedBy, { checkRoster: false })[0]}`);
-    else if (techAccountable && !samePerson(config, scope.approvedBy, techAccountable)) scopeWhy.push(`承認した "${clean(scope.approvedBy)}" が技術判断者の席の責任者でない`);
-    // 起案した者と承認した者が同一人物なら、承認に数えない。基準集合の十分性を一人で判断させない(第3章 3.12.3 の要求事項10)。
-    // AI運用担当者と技術判断者の席を同じ人が担う体制では、別の自然人の記名を承認に要する(#288 第3巡)
-    if (isFilledValue(scope.draftedBy) && isFilledValue(scope.approvedBy) && samePerson(config, scope.draftedBy, scope.approvedBy)) {
-      scopeWhy.push(`起案した者と承認した者が同一人物("${clean(scope.approvedBy)}")。承認に数えない(基準集合の十分性を一人で判断させない。第3章 3.12.3 の要求事項10)。別の自然人の記名を要する`);
-    }
-    if (!isRealDay(scope.at)) scopeWhy.push('baselineScope.at(承認日)が日付でない');
-  }
-  const baselineScope = { approved: aiSeats.length > 0 && !scopeWhy.length, why: aiSeats.length ? scopeWhy : [] };
-
   // 依存先の欄(第3章 3.12.11 の要求事項2)。通知の期間とデータは記録から導けないため、AI運用担当者が構成の
   // dependencies[] へ書く(/process-change の種別 settings)。提供者の名前か models[] でモデルと対応づける
   const depEntries = Array.isArray(config.dependencies) ? config.dependencies : [];
@@ -954,7 +930,7 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
       depEntries.find((d) => Array.isArray(d?.models) && d.models.some((x) => m && matchModel(m, { model: x }))) ??
       depEntries.find((d) => provider && normKey(d?.provider) === normKey(provider)) ??
       null;
-    // 退出の予行は1回で永続しない(第3章 3.12.3 の要求事項9)。間隔が空欄なら記録があっても試していない
+    // 退出の予行は1回で永続しない(第3章 3.12.3)。間隔が空欄なら記録があっても試していない
     const exitLapse = !own.length ? null : !cycle.exit ? '層1 の退出の予行の間隔が空欄' : !withinInterval(last, cycle.exit, day) ? `最後の予行 ${last} が退出の予行の間隔(${cycle.exit.raw})を過ぎている` : null;
     const notice = isFilledValue(entry?.noticePeriod) ? clean(entry.noticePeriod) : null;
     const data = isFilledValue(entry?.data) ? clean(entry.data) : null;
@@ -971,7 +947,7 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
       fieldsBlank: [notice ? null : '通知の期間', data ? null : 'データ'].filter(Boolean),
       hasAlternative: alt.length > 0,
       exitTried: own.length > 0 && !exitLapse,
-      // 導入の承認(第3章 3.12.3 の要求事項3)。記録が無い構成は「導入の記録なし」と出す(欠落にはしない)
+      // 導入の承認(第3章 3.12.3)。記録が無い構成は「導入の記録なし」と出す(欠落にはしない)
       adoption: (() => {
         const rec = adoption.adoptions.filter((x) => m && matchModel(m, { model: x.model }));
         if (!adoption.present || !rec.length) return '導入の記録なし';
@@ -982,7 +958,7 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
   const instructions = [...new Set(aiSeats.map((s) => s.performer.instructions).filter((v) => isFilledValue(v)))];
   dependencies.push({ kind: '指示資産', name: instructions.join(' / ') || 'CLAUDE.md・.claude/', inRepo: !instructions.some((v) => /^[a-z]+:\/\//i.test(clean(v))) });
   const baselines = [...new Set(rehearsals.filter((r) => r.baseline).map((r) => r.baseline))];
-  if (aiSeats.length) dependencies.push({ kind: '評価用の基準集合', name: baselines.join(' / ') || '所在の記録なし', inRepo: baselines.length > 0 && rehearsals.filter((r) => r.baseline).every((r) => r.baselineInRepo), scopeApproved: baselineScope.approved, scopeWhy: baselineScope.why });
+  if (aiSeats.length) dependencies.push({ kind: '試すための材料', name: baselines.join(' / ') || '所在の記録なし', inRepo: baselines.length > 0 && rehearsals.filter((r) => r.baseline).every((r) => r.baselineInRepo) });
   const keyPeople = [...new Set(seats.map((s) => s.accountable).filter(Boolean))];
   dependencies.push({ kind: '鍵となる個人', name: `席の責任者 ${keyPeople.length} 名、コア機能の理解保持者(本人以外の確認つき)${new Set(core.flatMap((c) => c.holders)).size} 名` });
   const dataRows = depEntries.filter((d) => isFilledValue(d?.data)).map((d) => `${clean(d.provider) || '提供者未記入'}: ${clean(d.data)}`);
@@ -991,8 +967,8 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
   // 単一障害点の一覧(人に書かせない)
   const spof = [];
   for (const d of dependencies.filter((x) => x.kind === 'モデル')) {
-    if (!d.hasAlternative) spof.push({ state: '代替の無い依存先', subject: d.name, detail: `提供者 ${d.provider}。3.12.3 を通過した別の提供者の代替が無い` });
-    if (!d.exitTried) spof.push({ state: '退出を試していない依存先', subject: d.name, detail: d.exitLapse ? `${d.exitLapse}(第3章 3.12.3 の要求事項9)` : '別の提供者での回帰評価(退出の予行)の記録が無い' });
+    if (!d.hasAlternative) spof.push({ state: '代替の無い依存先', subject: d.name, detail: `提供者 ${d.provider}。3.12.3 で決めた別の提供者の代替が無い` });
+    if (!d.exitTried) spof.push({ state: '退出を試していない依存先', subject: d.name, detail: d.exitLapse ? `${d.exitLapse}(第3章 3.12.3)` : '別の提供者で試した記録(退出の予行)が無い' });
     if (d.fieldsBlank.length) spof.push({ state: '通知の期間またはデータが空欄の依存先', subject: d.name, detail: `構成の依存先の欄が空欄(${d.fieldsBlank.join('・')})。単一障害点の候補(第3章 3.12.11 の要求事項4 の(7))`, candidate: true });
   }
   for (const g of degradation) {
@@ -1000,7 +976,6 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
     if (!g.measured) spof.push({ state: '縮退を確かめていない業務', subject: g.seat, detail: `人へ戻したときに処理できる量: ${g.quantity}` });
   }
   for (const s of successors) if (s.vacant) spof.push({ state: '後継不在の席', subject: s.seat, detail: s.reason });
-  for (const x of separationItems(adoption)) spof.push(x);
   if (!handover) spof.push({ state: 'コア理解の保持者が1名以下', subject: 'コア機能', detail: `${HANDOVER_FILE} が無く、理解保持者を確かめられない` });
   else if (!core.length) spof.push({ state: 'コア理解の保持者が1名以下', subject: 'コア機能', detail: `${HANDOVER_FILE} の節2 にコア機能の記載が無い` });
   for (const c of core) {
@@ -1067,7 +1042,6 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
     emergencyMissing,
     // 記録の無い非推奨の兼務(第3章 3.5。#312)。D-0 が無ければ読まない
     discouragedUnrecorded: discouragedUnrecorded(config, d0),
-    baselineScope,
     cycle: { drill: cycle.drill?.raw ?? null, exit: cycle.exit?.raw ?? null, degradation: cycle.degradation?.raw ?? null, competence: cycle.competence?.raw ?? null, successorMin: cycle.successorMin, trainer: cycle.trainer },
     cycleNotices,
     core,

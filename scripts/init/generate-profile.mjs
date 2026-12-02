@@ -46,7 +46,6 @@ import { DETECTION_UNVERIFIED, safetyPartStop, autonomyCap, capRefusal, levelRan
 import { minSampleOf, definedValue } from '../gate/detection-values.mjs';
 const minSampleText = (config) => (minSampleOf(config) === null ? '最小標本数は未定義(検知は働かない)' : `最小標本数 ${minSampleOf(config)} 件`);
 import { provisionalLicenseProblems } from '../gate/license-allowlist.mjs';
-import { recalibrationState, recalibrationNote } from '../gate/recalibration.mjs';
 import { preflight, printPreflight, preflightRecord } from '../gate/preflight.mjs';
 import { recordsBranchNotice } from '../gate/records.mjs';
 import { reductionProblems, readF2Q1, readF2Q1Text } from '../gate/cl-judgment.mjs';
@@ -1549,25 +1548,12 @@ export function separationSummary(config) {
 }
 
 /**
- * 兼務禁止ではないが、同じ人が占めると規定を構造的に満たせなくなる席の組(#288 第4巡)。拒否せず、注記として出す。
- * 技術判断者 = AI運用担当者: 評価用の基準集合の範囲は AI運用担当者が起案し、技術判断者が記名で承認する(標準 第3章 3.12.3 の
- * 要求事項10「基準集合の十分性を一人で判断させない」)。同じ人なら別の自然人の承認を作れず、出荷の証跡の集約は承認に数えない。
- * 3名以上の体制では、AI運用担当者を品質管理側(出荷判定者と同じ側)の人に置く割り当てで解ける
+ * 兼務禁止ではないが、非推奨の席の組(標準 第3章 3.5。#312)。拒否せず、注記として出す
  */
 export function seatPairingNotes(config, { d0 } = {}) {
   const seats = config.seats ?? [];
   const seatOf = (id) => seats.find((s) => s.role === id);
-  const tech = seatOf('tech-lead');
-  const ops = seatOf('ai-ops');
   const out = [];
-  if (tech?.accountable && ops?.accountable && personKey(config, tech.accountable) === personKey(config, ops.accountable)) {
-    const who = personName(config, tech.accountable);
-    const small = config.answers?.['q-team-size'] === 'size-1-2';
-    out.push(
-      `${tech.name ?? '技術判断者'}と${ops.name ?? 'AI運用担当者'}の責任者が同じ人(${who})。評価用の基準集合の範囲の承認(AI運用担当者が起案し、技術判断者が記名で承認する。標準 第3章 3.12.3 の要求事項10)を別の自然人で行えないため、出荷の証跡の集約は承認に数えず、退出の予行は「基準集合の範囲の承認なし」と出る。` +
-        (small ? '1〜2名の体制では別の人を置けないため、承認なしの表示を層1 の権限者が期限つきで受容する' : '3名以上の体制では、AI運用担当者を品質管理側(出荷判定者と同じ側)の人に置くと解ける(例: 開発者・技術判断者 A、独立レビュア・事業決裁者 B、出荷判定者・AI運用担当者 C)。/process-change の種別 accountable で席を移す')
-    );
-  }
   // 非推奨の兼務(3〜9名の価値責任者 × 技術判断者、3名以上の事業決裁者 × 価値責任者。標準 第3章 3.5。#312)。拒否しない。
   // D-0 の本文(d0)を渡されたときは記録の有無で出し分ける(突合 X-6)。記録のある兼務は出さない(記録が無い間だけ出し続ける)。
   // D-0 が無い・渡されないときは、記録の有無を判定せずに出す
@@ -3124,11 +3110,6 @@ export function renderChangeReport(report, clamps = [], config = null) {
   );
   section('無効になった確認の候補(やり直しの要否は文脈オーナーが決める)', report.candidates, 'なし');
   section('残作業', report.remaining, 'なし');
-  // 能力依存の定数の再評価待ち(#295 / ADR-0058 決定6)。値は自動で変えない。件数と契機だけを注記する
-  if (config) {
-    const note = recalibrationNote(recalibrationState(config));
-    section('再評価待ちの能力依存の定数(注記。値は自動で変えない)', note ? [note] : [], 'なし');
-  }
   return L.join('\n');
 }
 

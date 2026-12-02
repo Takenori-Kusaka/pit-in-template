@@ -2440,8 +2440,8 @@ if (isMain) {
    *
    * 無条件で対象外にするのは、判定記録、承認レビューの写しの複製(docs/records/。#321)、証跡、導入前の検証の記録
    * (docs/adoption-trial/。合否の基準・封じた要約値・見つける者の記録・演習の記録・記録の様式。標準 附属書I I.11)、演習の報告
-   * (docs/drills/)、退出の予行の記録(docs/exit-rehearsal.json)、技術負債台帳、体制図、構成書(全体が生成物)である。評価用の
-   * 基準集合は評価の入力であり記録ではないため、PR で入れる(範囲を狭める変更は統制を緩める向きの変更。第3章 3.12.3 の要求事項10)。
+   * (docs/drills/)、退出の予行の記録(docs/exit-rehearsal.json)、技術負債台帳、体制図、構成書(全体が生成物)である。試すための
+   * 材料は評価の入力であり記録ではないため、PR で入れる。
    * 体制図は、決定の理由と記名の記録である。生成区間と構成の一致は、D-0 の検査(check-d0)が確かめる
    */
   // docs/safety/ は独立した安全性の評価の記録(附属書F。CL2 以上の監査対応書式の「安全性の評価の記録の所在」)の置き場。記録を
@@ -5742,7 +5742,6 @@ if (isMain) {
       emergencyMissing: continuity.emergencyMissing,
       cycle: continuity.cycle,
       cycleNotices: continuity.cycleNotices,
-      baselineScope: continuity.baselineScope,
       core: continuity.core.map((c) => ({ name: c.name, holders: c.holders.length, uncounted: c.uncounted.length, uncountedDetail: c.uncounted })),
       // 席の責任者本人の力量の確認(第3章 3.4.3 要求事項1。#288 第6巡 R)。記録の無い任命は暫定任命、周期を過ぎた確認は失効
       competence: competenceState(config, policy, { day: releaseDay }),
@@ -6538,8 +6537,6 @@ if (isMain) {
     for (const d of ct.dependencies) {
       if (d.kind === 'モデル') {
         R.push(`  - モデル ${d.name}: 提供者 ${d.provider} / 使う席 ${d.seats.join('・')} / 代替 ${d.alternative} / 導入の承認 ${d.adoption ?? '導入の記録なし'} / 退出の予行を最後に行った日 ${d.lastExitRehearsal}${d.exitLapse ? `(**失効**: ${d.exitLapse})` : ''} / 通知の期間 ${d.noticePeriod} / データ ${external ? (d.fieldsBlank?.includes('データ') ? '記録なし' : '記録あり') : d.data}`);
-      } else if (d.kind === '評価用の基準集合') {
-        R.push(`  - ${d.kind}: ${d.name}${d.inRepo ? '(自組織のリポジトリ)' : '(**自組織のリポジトリで所在を確かめられない**)'}。範囲の承認(AI運用担当者の起案・技術判断者の記名): ${d.scopeApproved ? 'あり' : `**なし**(${(d.scopeWhy ?? []).join('。')})`}`);
       } else {
         R.push(`  - ${d.kind}: ${d.name}${d.inRepo === undefined ? '' : d.inRepo ? '(自組織のリポジトリ)' : '(**自組織のリポジトリで所在を確かめられない**)'}`);
       }
@@ -7083,10 +7080,6 @@ if (isMain) {
     {
       const p = A.residual.provisionalLicenses;
       if (p && (p.active.length || p.expired.length || p.problems.length)) R.push(`- 暫定のライセンスの許可(構成 ci.provisionalLicenses。法務またはその委任先の許可。期限を過ぎると基準5 で再び停止): 有効 ${listOr(p.active)} / 期限切れ ${listOr(p.expired)}${p.problems.length ? ` / **記載の欠け** ${p.problems.join('。')}` : ''}`);
-    }
-    {
-      const sep = (A.continuity?.spof ?? []).filter((x) => x.state === '基準集合の確定者と導入承認者が同一人物');
-      if (sep.length) R.push(`- 基準集合の正解の確定者と導入の承認者が同一人物のモデル(第3章 3.12.3 要求事項12。分離が成り立たない。層1 の権限者の期限つきの受容が要る): ${sep.map((x) => `${x.subject}(${x.acceptance?.status === 'accepted' ? `受容あり、期限 ${x.acceptance.until}` : x.acceptance?.status === 'expired' ? '受容の期限切れ。記載の欠落' : '受容なし'})`).join(' / ')}`);
     }
     R.push(`- 逸脱と列挙に無い離脱(構成の deviations[]。閉じた列挙の逸脱と、1〜2名の体制の兼務): ${listOr(A.residual.deviations)}`);
     R.push(
