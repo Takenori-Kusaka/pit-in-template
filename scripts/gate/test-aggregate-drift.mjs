@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { declarationDrift, agentRunModelIdGaps } from './aggregate-evidence.mjs';
+import { declarationDrift } from './aggregate-evidence.mjs';
 import { ROOT } from './config.mjs';
 import { buildConfig } from '../init/generate-profile.mjs';
 import { copyTemplateTree } from './template-copy.mjs';
@@ -122,37 +122,10 @@ t('2組が同時に出ても、それぞれ1件', kinds({ sizeAnswer: 'size-1-2'
   // IMPL-0023:ok(違反と適合の対。標準の実装マーク。process-compass #355)
   t('通し N(適合): 共著者の記録が無ければ、ずれの警告を出さない', !lines(okRun).some((l) => /宣言と実態のずれ/.test(l)) && !/宣言と実態のずれ\*\*/.test(okRun.report));
 
-  // --- モデルの識別(#326 項目6・7。トレーラ Agent-Run を持つコミットの行A・行B。警告で、欠落に数えない) ---
   {
-    const c = (agentRun, ...coAuthors) => ({ hash: 'h'.repeat(12), agentRun, coAuthors });
-    const g = (...cs) => agentRunModelIdGaps(cs);
-    const A = (r) => r.noCoAuthor.length;
-    const B = (r) => r.noVersion.length;
-    t('行A(ng): Agent-Run あり・共著者なし → 行A に数える', A(g(c('r1'))) === 1 && B(g(c('r1'))) === 0);
-    t('行B(ng): Agent-Run あり・共著者「Claude <…>」(数字なし) → 行B に数える', B(g(c('r1', 'Claude <noreply@anthropic.com>'))) === 1 && A(g(c('r1', 'Claude <noreply@anthropic.com>'))) === 0);
-    t('行B: 角括弧の中のメールの数字は版に数えない', B(g(c('r1', 'Claude <123+x@users.noreply.github.com>'))) === 1);
-    t('行A・B(ok): Agent-Run あり・「Claude Opus 4.5 <…>」 → 数えない', A(g(c('r1', 'Claude Opus 4.5 <noreply@anthropic.com>'))) + B(g(c('r1', 'Claude Opus 4.5 <noreply@anthropic.com>'))) === 0);
-    t('行A・B(ok・限界の固定): Agent-Run なし・共著者なし → 数えない', A(g(c(null))) + B(g(c(null))) === 0);
-    t('行A・B(ok・限界の固定): Agent-Run なし・人の共著者 → 数えない', A(g(c(null, 'Hanako Sato <h@example.com>'))) + B(g(c(null, 'Hanako Sato <h@example.com>'))) === 0);
-    t('行B(ok・限界の固定): 人の共著者の名に数字があれば通る(Agent-Run あり・「Taro2」)', B(g(c('r1', 'Taro2 <t@example.com>'))) === 0);
-    t('行B(ok): 共著者の1つでも数字があれば通る', B(g(c('r1', 'Claude <x@y>', 'Claude Opus 4.5 <x@y>'))) === 0);
-    // 集約の入口(命令行)を通して、別々の警告の行が出る。欠落(::error::)には数えない
-    const msg = (n, co) => `feat: ${n}\n\nRisk: R3\nVerification: 手元で確かめた\nAgent-Run: run-${n}${co ? `\nCo-authored-by: ${co}` : ''}`;
-    const withRuns = runWith(null, [msg('a', null), msg('b', 'Claude <noreply@anthropic.com>'), msg('c', 'Claude Opus 4.5 <noreply@anthropic.com>')]);
-    const wa = lines(withRuns).filter((l) => /モデルの識別\(5\.8\.2\)/.test(l));
-    t('IMPL-1033:ng 通し(ng): Agent-Run あり・共著者なしは行A の警告を出す(1 件)', wa.some((l) => /Co-Authored-By が無いコミット 1 件/.test(l)) && wa.every((l) => !/::error::/.test(l)), withRuns.out.slice(-500));
-    t('IMPL-1033:ng 通し(ng): 数字の無い共著者は行B の警告を別の行で出す(1 件。計 2 行)', wa.some((l) => /数字\(版\)を含む名称が無いコミット 1 件/.test(l)) && wa.length === 2, wa.join('\n'));
-    t('通し: 説明に限界(Agent-Run の無いコミットは数えない・5.8.2 の自動の記録の代わりではない)を書く', wa.length > 0 && wa.every((l) => /Agent-Run を持つコミットだけ/.test(l) && /代わりではありません/.test(l)));
-    t('通し: 欠落に数えない(::error:: の行にモデルの識別の本文が無い)', !lines(withRuns).some((l) => /::error::/.test(l) && /モデルの識別\(5\.8\.2\)/.test(l)) && !/## 欠落[\s\S]*モデルの識別\(5\.8\.2\)/.test(withRuns.report));
-    const okRuns = runWith(null, [msg('d', 'Claude Opus 4.5 <noreply@anthropic.com>')]);
-    t('IMPL-1033:ok 通し(ok): Agent-Run と「Claude Opus 4.5 <…>」を持つコミットだけの実行では警告を出さない', /を出力しました/.test(okRuns.out) && !lines(okRuns).some((l) => /モデルの識別\(5\.8\.2\)/.test(l)), okRuns.out.slice(-400));
-    t('通し: Agent-Run の無い実行では警告を出さない', !lines(okRun).some((l) => /モデルの識別\(5\.8\.2\)/.test(l)));
-    t('通し: 品質レポートにも行A・行B を出す', /Co-Authored-By が無いコミット 1 件/.test(withRuns.report) && /数字\(版\)を含む名称が無いコミット 1 件/.test(withRuns.report));
-    {
-      const agg = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'aggregate-evidence.mjs'), 'utf8');
-      t('項目8: 「作成側の検証の記載」の説明に、有無だけを見て中身を確かめない旨がある', /「作成側の検証の記載」は、有無だけを見ます。中身は確かめません/.test(agg));
-      t('項目9 e: 保証の開示の項目4 に、過去の時点の定義は読まない旨と項目1 を見る旨が出る', /過去の時点の定義は読みません/.test(okRun.external) && /期間中の gate-g5\.yml の変更は項目1/.test(okRun.external), okRun.external.split(String.fromCharCode(10)).filter((l) => /gate-g5/.test(l)).join(' ').slice(0, 300));
-    }
+    const agg = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'aggregate-evidence.mjs'), 'utf8');
+    t('項目8: 「作成側の検証の記載」の説明に、有無だけを見て中身を確かめない旨がある', /「作成側の検証の記載」は、有無だけを見ます。中身は確かめません/.test(agg));
+    t('項目9 e: 保証の開示の項目4 に、過去の時点の定義は読まない旨と項目1 を見る旨が出る', /過去の時点の定義は読みません/.test(okRun.external) && /期間中の gate-g5\.yml の変更は項目1/.test(okRun.external), okRun.external.split(String.fromCharCode(10)).filter((l) => /gate-g5/.test(l)).join(' ').slice(0, 300));
   }
 }
 

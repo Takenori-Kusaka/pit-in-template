@@ -1101,37 +1101,6 @@ export function reviewSupersededByLater(j, judgements, spec) {
 }
 
 /**
- * トレーラ Agent-Run を持つコミットの、モデルの識別の記録の欠け(標準 第5章 5.8.2。process-compass #326 項目6・7)。純関数。
- * 行A: Co-Authored-By が1件も無い。行B: Co-Authored-By はあるが、名称の部分(`<…>` を除く)に数字を含むものが1つも無い。
- * 警告であり、記録の欠落に数えない。限界: Agent-Run の無いコミットは数えない。複数コミットのスカッシュではトレーラが落ちて数えない。
- * 人の共著者の名に数字があれば行B は通る。数字があっても版が正しいかは見ない。5.8.2 の「導出元から自動で記録」の代わりではない
- */
-export function agentRunModelIdGaps(commits) {
-  const noCoAuthor = [];
-  const noVersion = [];
-  for (const c of commits ?? []) {
-    if (!c.agentRun) continue;
-    const cos = c.coAuthors ?? [];
-    if (!cos.length) noCoAuthor.push(c.hash);
-    else if (!cos.some((a) => /\d/.test(String(a).replace(/<[^>]*>/g, '')))) noVersion.push(c.hash);
-  }
-  return { noCoAuthor, noVersion };
-}
-
-export const MODEL_ID_LIMITS =
-  '数えるのはトレーラ Agent-Run を持つコミットだけです(無いコミット、複数コミットのスカッシュで落ちたトレーラは数えません)。' +
-  '人の共著者の名に数字があれば行B は通ります。数字があっても版が正しいかは見ません。5.8.2 の「導出元から自動で記録」の代わりではありません。記録の欠落には数えません';
-
-/** 行A・行B を、警告の行(別々)にする。件数と先頭の数件。0 件なら出さない */
-export function modelIdGapLines(gaps) {
-  const head = (l) => `${l.slice(0, 5).map((h) => String(h).slice(0, 10)).join(', ')}${l.length > 5 ? ` ほか ${l.length - 5} 件` : ''}`;
-  const out = [];
-  if (gaps.noCoAuthor.length) out.push(`モデルの識別(5.8.2): トレーラ Agent-Run があり、Co-Authored-By が無いコミット ${gaps.noCoAuthor.length} 件(${head(gaps.noCoAuthor)})。${MODEL_ID_LIMITS}`);
-  if (gaps.noVersion.length) out.push(`モデルの識別(5.8.2): トレーラ Agent-Run があり、Co-Authored-By に数字(版)を含む名称が無いコミット ${gaps.noVersion.length} 件(${head(gaps.noVersion)})。${MODEL_ID_LIMITS}`);
-  return out;
-}
-
-/**
  * 宣言と実態のずれ(標準 第3章 3.13.5)。純関数。ずれごとに { kind: 'headcount' | 'performer', text } を返す。
  * 人数は、承認者の数が宣言した規模の上限を上回る場合に限る(size-10plus など上限の無い規模と、下回る向きは検出しない)。
  * 担い手の識別は、コミットの共著者の記録と宣言したモデルの名称の部分一致で比べる。部分一致は両方の向きで通す。
@@ -1162,7 +1131,7 @@ export function declarationDrift({ sizeAnswer, sizeLabel, approvers, declaredMod
       text:
         `担い手の識別: 宣言にない共著者の記録がある(${undeclared.join(' / ')})。人の共著者を含む場合がある。` +
         '直し方: AI の担い手なら、/process-change の種別 performer で、その席の担い手の識別(モデルの名称と版)を宣言する(補助ファイル .claude/skills/process-change/kinds/performer.md)。' +
-        '宣言した版と異なる版がコミットに残っているなら、担い手の識別の変更(変化点)として扱う。人の共著者なら宣言は要らない。どちらかを出荷判定者が確かめる',
+        '宣言した名と異なる AI の名がコミットに残っているなら、担い手の識別の変更(変化点)として扱う。人の共著者なら宣言は要らない。どちらかを出荷判定者が確かめる',
     });
   }
   return out;
@@ -5554,7 +5523,6 @@ if (isMain) {
   })();
   const generation = {
     agentRecord,
-    modelIdGaps: agentRunModelIdGaps(trailers),
     declaredPerformers: declaredPerformers.length ? declaredPerformers : '宣言なし',
     observedCoAuthors: observedCoAuthors.length ? observedCoAuthors : NO_RECORD,
     instructionAssets: git(['log', '-1', '--format=%h %cs', to, '--', 'CLAUDE.md', '.claude']) || NO_RECORD,
@@ -7304,7 +7272,6 @@ if (isMain) {
       if (g.switched.periods) R.push(`- 切り替えの期間(${g.switched.periods} 件)に生成された、AI の印のあるコミット ${g.switched.commits.length} 件: ${g.switched.commits.length ? g.switched.commits.slice(0, 20).join(', ') + (g.switched.commits.length > 20 ? ` ほか ${g.switched.commits.length - 20} 件` : '') : 'なし'}`);
       R.push('  - 見えないもの: git commit --no-verify、別の core.hooksPath、AI の印も付かないコミット。別のセッションの amend は元の識別子が残る。利用者の範囲の指示は版を記録できない(user-scope=unrecorded)');
     }
-    for (const l of modelIdGapLines(A.generation.modelIdGaps)) R.push(`- ${l}`);
     R.push(`- ${A.exceptionUse.fastTrack}`);
     R.push(`- 制限された状態での例外決裁(7.9.4)の行: ${A.exceptionUse.restricted.count} 件(うち印の無い行 ${A.exceptionUse.restricted.unmarked.length} 件${A.exceptionUse.restricted.unmarked.length ? ': ' + A.exceptionUse.restricted.unmarked.join(', ') : ''}。印の無い行は欠落にしない)${A.exceptionUse.restricted.unconfirmed.length ? ` / 承認した者が B-2 の決定者かを確認できない ${A.exceptionUse.restricted.unconfirmed.join(', ')}` : ''}`);
     R.push(`- ${A.exceptionUse.quota}`);
@@ -7655,7 +7622,6 @@ if (isMain) {
   for (const u of unmet) warn(`未達: ${u.label} — ${u.reason}`);
   if (!clJudgment.confirmation.ok && !clJudgment.shipBlocking) warn(`未達: 安全重要度の判定の確認 — ${clJudgmentText(clJudgment)}`);
   for (const d of assurance.drift) warn(`宣言と実態のずれ: ${d}`);
-  for (const l of modelIdGapLines(assurance.generation.modelIdGaps)) warn(l);
   for (const g of gaps) fail(g);
 
   if (gaps.length) {

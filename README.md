@@ -391,7 +391,7 @@ graft は匿名の利用統計を送ります。止めるときは `npx -y @nano
 
 ### 実行の記録と実行基盤の隔離(標準 第5章 5.8.2・5.8.6。ADR-0222)
 
-**実行の記録**(IMPL-0207・IMPL-1019)
+**実行の記録**(IMPL-0207・IMPL-1019)。標準が変更ごとに求めるのは指示資産の版です。実行の識別子(`Agent-Run`)は、この準拠テンプレートが付ける実装の例の印で、標準は求めません
 
 - SessionStart のフック(`scripts/gate/agent-run-record.mjs record`)が、実行の識別子ごとに `.claude/agent-runs/<id>.json` へ、開始の時点の HEAD・指示資産(CLAUDE.md・AGENTS.md・.claude・context)の要約値・コミットに無い変更の有無(`assets=clean` または `dirty`)を書きます。再開(同じ識別子)は元の記録を書き換えません
 - `.githooks/commit-msg` が、Claude Code の実行(環境変数 `CLAUDE_CODE_SESSION_ID`)のコミットにだけ、トレーラ `Agent-Run:` と `Agent-Assets:` を足します。人のコミットには足さず、amend で二重に足しません

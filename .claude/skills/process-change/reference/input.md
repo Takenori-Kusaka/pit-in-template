@@ -24,7 +24,7 @@ node -e "const c=require('./process.config.json');console.log(JSON.stringify({an
 | キー | 内容 |
 | --- | --- |
 | `kind` | 種別。必須 |
-| `date` | 発効日(YYYY-MM-DD)。省略すると実行日(手元の時刻帯の日付)。記録には時刻 `at`(オフセットつき)も残る。**暦に実在する日付で、今日以前、かつ最後の記録の日付以降に限る** |
+| `date` | 発効日(YYYY-MM-DD)。省略すると実行日(手元の時刻帯の日付)。記録には時刻 `at`(オフセットつき)も残る。用いる AI を切り替える変更では、切り替えの日を書く(影響範囲の絞り込みは、この日で期間を切る)。**暦に実在する日付で、今日以前、かつ最後の記録の日付以降に限る** |
 | `summary` | 何が変わったかを1行で |
 | `answers` | 変える軸の回答だけ。書かなかった回答は現在の値を引き継ぐ。文言は `scripts/vendor/tailoring-kb.json` の `questions` のものに限る |
 | `people` | 人の名簿。**書くと全体を置き換える**。`{ "id", "name", "external", "appointer", "accounts", "accountsConfirmed", "nameConfirmed", "team" }`。`team` は所属(任意。10名以上の規則の判定に使う)。詳細: `kinds/accountable.md` |

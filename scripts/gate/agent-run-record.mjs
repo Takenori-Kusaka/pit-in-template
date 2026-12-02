@@ -1,4 +1,4 @@
-// 実行の記録(標準 第5章 5.8.2 の生成の条件。IMPL-0207・IMPL-1019・IMPL-0743・IMPL-0828。ADR-0222)
+// 実行の記録(実装の例。標準 第5章 5.8.2 が変更ごとに求めるのは指示資産の版で、実行の識別子は求めない。IMPL-0207・IMPL-1019・IMPL-0743・IMPL-0828。ADR-0222)
 //
 //   node scripts/gate/agent-run-record.mjs record          SessionStart のフック。標準入力の JSON(session_id・source)を読み、記録を書く
 //   node scripts/gate/agent-run-record.mjs read             PostToolUse(Read)のフック。指示資産の Read だけを .claude/agent-runs/<id>.reads.jsonl へ追記する(IMPL-0225)
