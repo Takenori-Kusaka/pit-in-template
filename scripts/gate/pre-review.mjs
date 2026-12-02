@@ -1,43 +1,37 @@
-// 事前レビュー期間の受付・起票・通知・集計(IMPL-0571・0210・0213・0219・0215・0216。束 B18 裁定 §3.9。process-compass #325)
+// 意見を集める場の見本: 受付・起票・通知と、応答の揃いの確認(IMPL-0571・0217・0214)。
+//
+// 標準 3.10 が定めるのは(この見本では、意見を聞く担当を「必須応答の者」と呼ぶ)、意見を聞く担当の記名の応答が揃うまで判定へ進まないことと、R1 の応答が揃うまで進まないこと、AI の名義を応答に数えないことだけである。
+// 期間の長さ・判定資料の形・通知の時点・一覧は、この見本の選択であり、標準の定めではない。会社の決まりがあればそれに従い、使わなくてよい。
 //
 // 運び手は Issue の様式 .github/ISSUE_TEMPLATE/pre-review.yml で起票した Issue(ラベル pre-review)である。
 // 機械が決めるのは、日時の比較・件数・有無・欄の空だけである。コメントと記名(@login)で知らせるだけで、合否を持たない。
-// 通知は必須チェックにしない(ADR-0200 決定4)。止める検査は下位命令 responded が持ち、これも既定で必須にしない(ADR-0223。必須にするかは採用者がブランチ保護で決める)。
-// 内容の確定・意見の採否・措置(代理の指名)は人が行う。AI の担い手のコメントは、意見にも応答にも数えない(標準 3.10.1)。
+// 通知は必須チェックにしない(ADR-0200 決定4)。止める検査は下位命令 responded が持ち、これも既定で必須にしない(必須にするかは採用者がブランチ保護で決める)。
+// 内容の確定・意見の採否・措置(代理の指名)は人が行う。AI の担い手のコメントは、意見にも応答にも数えない。
 //
-//   - 0571 種別が B-1〜B-4 と工程ゲートの Issue を対象にし、標準変更を外す。工程ゲートは非同期コメント期間だけ(判定当日の手順を起動しない)
-//   - 0210 判定予定日 T の5営業日前(R1 は10営業日前)に、判定資料の Issue を草案の印つきで起票し、3.10.3 の5項目の見出しを置く。
-//          各項目の中身は起案者が書く。題名の先頭の「[草案] 」を起案者が外すまで「公開」に数えない
-//   - 0213 締切(T−2営業日。R1 は T−5営業日)の2営業日前と前営業日に通知し(締切の前の知らせは標準の要求ではない。この見本の選択)、誰がいつ通知を受け、いつ最初に応答したかの一覧を残す
-//   - 0219 通知の宛先を未応答の者に絞る(前営業日は D-0 節6 の判定する者にも。ここまでは見本の選択)。締切を過ぎて未応答が残れば、3.9.3 の措置の宛先へ通知する
-//   - 0215 意見のコメントの雛形(賛否:・理由:・代替案または充足条件:)の欄の空を示す。注意の喚起に限る(意見を応答の対象から外さない)
-//   - 0217(検出と記載・通知の部分) 判定資料の所在が PR を指すとき、その変更ファイルに当たる CODEOWNERS の行の所有者を「必須応答」として記載し、
-//          指名レビュアに含まれない者を示す。締切で記名の応答が無い必須の者を、0219 の宛先へ通知する。標準 3.10.9 の条文(記名の応答が揃うまで判定へ進めない)は有効で、機械は既定で止めない(必須にするかは採用者が決める。ADR-0223)。止める検査は 0214 の responded
-//   - 0830 判定資料の公開が T の5営業日前(R1 は10)より遅いものを「短縮」として検出する(ADR-0223)。(a) 7.4 のファストトラックの行は、行の印の <ゲート> が上程のゲートを名指すものだけを数える。
-//          (b) G-4 と B-1〜B-4 の上程は短縮できない: 行の有無に依らず起案者と 0219 の宛先へ通知する。行の無い他のゲートも通知する。(c) 短縮した上程は、判定予定日までに
-//          指名レビュアと必須応答の者の全員の記名の応答(賛否の欄が書かれた意見)が揃っていなければ通知する。機械は既定で止めない(ADR-0223)。
-//          公開の時点は GitHub の上の値(資料の Issue の草案の印を外した時刻か作成の時刻。所在だけの上程は、上程と所在の PR の作成の時刻の遅い方を下限)で読む。
-//          読めない所在(外部の URL など)は検出せず、「公開の時点を確かめていない」と出す。行の有効性・限定列挙は IMPL-0608〜0610 が追う
+//   - 対象 種別が B-1〜B-4 と工程ゲートの Issue を対象にし、標準変更を外す
+//   - 起票 判定予定日 T の5営業日前(R1 は10営業日前)に、判定資料の Issue を草案の印つきで起票する(見本の選択)。各項目の中身は起案者が書く
+//   - 通知 締切の2営業日前と前営業日に未応答の者へ通知し(見本の選択)、誰がいつ通知を受け、いつ最初に応答したかの一覧を残す。締切を過ぎて未応答が残れば、3.9.3 の措置の宛先へ通知する
+//   - 意見の欄 意見のコメントの雛形(賛否:・理由:・代替案または充足条件:)の欄の空を示す。注意の喚起に限る
+//   - 0217 判定資料の所在が PR を指すとき、その変更ファイルに当たる CODEOWNERS の行の所有者を意見を聞く担当として記載し、指名レビュアに含まれない者を示す。
+//          締切で記名の応答が無い担当を、通知の宛先へ通知する。止める検査は responded
 //   - 0214 下位命令 responded: 判定の記録(docs/gates/*.md)を基底ブランチへ入れる PR で、結べた上程の応答の宣言行の揃いを確かめる。R1 の上程は指名レビュアの全員、
-//          必須応答の者を記載できる上程(3.10.9)は必須応答の者の全員。上程と結べない PR は失敗にせず「確かめていない」。R2・R3 の短縮は範囲外。応答の中身とブランチ保護の回避は確かめない
-//   - 0216 月次で、応答が付いていない意見の比率・資料公開から判定までの日数(判定の記録に結べた上程だけ)などを集計し、指標の Issue へコメントする(個人の集計を出さない。3.10.11)
+//          意見を聞く担当を記載できる上程は担当の全員。上程と結べない PR は失敗にせず「確かめていない」。応答の中身とブランチ保護の回避は確かめない
 //
 // 日付・時刻は引数で渡し、時計を読まない。暦の日は business-days.mjs(UTC の暦、明示した差で直す)で求める。
 // GitHub への読み書きは差し替えられる(fetchIssues・postComment など)。通知は冪等である(同じ印のコメントがあれば出さない)。
 //
-// 使い方: node scripts/gate/pre-review.mjs [notify|metrics|responded] [--month YYYY-MM] [--pr N] [--dry-run] [--now ISO] [--offset-minutes 540]
-//   環境変数: GITHUB_REPOSITORY, GH_TOKEN, PRE_REVIEW_METRICS_ISSUE(指標の Issue の番号。月次の集計の宛先)
+// 使い方: node scripts/gate/pre-review.mjs [notify|responded] [--pr N] [--dry-run] [--now ISO] [--offset-minutes 540]
+//   環境変数: GITHUB_REPOSITORY, GH_TOKEN
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, loadConfig, aiAccountCheck, dedicatedSeatOf, parseLedger, CODEOWNERS_PLACES } from './config.mjs';
-import { addBusinessDays, dayOf, isRealDate, isBusinessDay, businessDaysBetween, loadHolidays, HOLIDAYS_FILE, DEFAULT_OFFSET_MINUTES } from './business-days.mjs';
+import { ROOT, loadConfig, aiAccountCheck, dedicatedSeatOf, CODEOWNERS_PLACES } from './config.mjs';
+import { addBusinessDays, dayOf, isRealDate, isBusinessDay, loadHolidays, HOLIDAYS_FILE, DEFAULT_OFFSET_MINUTES } from './business-days.mjs';
 import { escalationTarget, ghCli, json, BOT_LOGIN } from './review-queue.mjs';
 import { parseCodeowners, codeownersMatch } from './roster-ids.mjs';
 
 const D0_FILE = 'docs/D-0-governance.md';
-const LEDGER_FILE = 'docs/debt-ledger.md';
 export const MARKER = 'pit-in:pre-review';
 export const LABEL = 'pre-review';
 export const MATERIAL_LABEL = 'pre-review-material';
@@ -79,18 +73,17 @@ const badLoginsOf = (text) => rawLoginTokens(text).filter((t) => !isLogin(t));
 /** 起票者の GitHub 上の関係のうち、機械が対象にするもの(公開リポジトリで外部の者の起票を対象にしない) */
 export const TRUSTED_ASSOCIATIONS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
 /** 月は YYYY-MM(月次の集計の引数) */
-export const isMonth = (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(v ?? ''));
 const uniq = (list) => [...new Map(list.map((l) => [l.toLowerCase(), l])).values()];
 
 /**
- * 事前レビュー期間の対象の選び方(IMPL-0571)。
+ * 意見を集める上程の対象の選び方(IMPL-0571)。
  * 戻り値: { target: 'proposal'|'gate'|null, reason }。標準変更(3.7.4)は対象外。読めない種別は対象にせず理由に書く
  */
 export function targetOf(fields) {
   const kind = norm(fields[FIELDS.kind]);
   if (/^B-[1-4](\D|$)/.test(kind)) return { target: 'proposal', reason: null };
   if (kind.startsWith('工程ゲート')) return { target: 'gate', reason: null };
-  if (kind.startsWith('標準変更')) return { target: null, reason: '標準変更(3.7.4)は事前承認済みの経路のため、事前レビュー期間の対象にしない' };
+  if (kind.startsWith('標準変更')) return { target: null, reason: '標準変更(3.7.4)は事前承認済みの経路のため、意見を集める見本の対象にしない' };
   return { target: null, reason: `種別「${kind || '(空)'}」を読めない(B-1〜B-4・工程ゲート・標準変更のいずれか)` };
 }
 
@@ -100,7 +93,7 @@ export function riskOf(fields) {
   return m ? `R${m[1]}` : null;
 }
 
-/** 3.10.2 の時点を営業日で求める。T は判定日。R1 は T−10 営業日の公開・T−5 営業日の締切、それ以外は T−5・T−2 */
+/** 見本の時点を営業日で求める。T は判定日。R1 は T−10 営業日の公開・T−5 営業日の締切、それ以外は T−5・T−2 */
 export function timelineOf(T, risk, holidays = new Set()) {
   const r1 = risk === 'R1';
   const publishDay = addBusinessDays(T, r1 ? -10 : -5, holidays);
@@ -136,7 +129,7 @@ export function parseOpinion(body) {
   return { stance: out['賛否'] ?? '', reason: out['理由'] ?? '', alt: out['代替案または充足条件'] ?? '' };
 }
 
-/** 意見の様式の欄の空(0215)。賛否が反対のときだけ、代替案または充足条件の空も数える(標準 3.10.4) */
+/** 意見の様式の欄の空。賛否が反対のときだけ、代替案または充足条件の空も数える*/
 export function opinionGaps(op) {
   const gaps = [];
   if (!op.stance) gaps.push('賛否');
@@ -151,7 +144,7 @@ export const isMachine = (c) => Boolean(c?.bot) && c.login === BOT_LOGIN;
 const hasKey = (comments, key) => (comments ?? []).some((c) => isMachine(c) && typeof c.body === 'string' && c.body.includes(`<!-- ${MARKER} ${key} -->`));
 const stamp = (key, text) => `<!-- ${MARKER} ${key} -->\n${text}`;
 
-/** 起案者の応答の宣言行 `応答: <意見のコメントの URL>` が結ぶ意見のコメントの id の集合(0216) */
+/** 起案者の応答の宣言行 `応答: <意見のコメントの URL>` が結ぶ意見のコメントの id  の集合 */
 export function respondedIds(comments, author, config) {
   const ids = new Set();
   for (const c of comments) {
@@ -209,31 +202,6 @@ export function requiredOwners(codeownersText, files) {
     }
   }
   return { logins: [...logins.values()], teams: [...teams], emails: [...emails], unowned };
-}
-
-const FAST_TRACK_MARK = /^ファストトラック[((]\s*短縮\s*[::]\s*([^))]*)[))]/;
-/** 行の印 `ファストトラック(短縮: <ゲート>)` の <ゲート> に書かれたゲートの語(G-1〜G-8)の並び。区切りは中黒・読点・カンマ・スラッシュ・空白 */
-export function markGatesOf(content) {
-  const m = FAST_TRACK_MARK.exec(String(content ?? '').normalize('NFKC').trim());
-  return m ? m[1].split(/[・、,/\s]+/).map((t) => t.trim().toUpperCase()).filter((t) => /^G-[1-8]$/.test(t)) : [];
-}
-/** 台帳から、対象が #n を指すファストトラックの行(gate を渡したときは、行の印の <ゲート> がそのゲートを名指す行に限る)。区分「例外」・内容の先頭が印 `ファストトラック(短縮: <ゲート>)`)を探す。行の有効性は問わない */
-export function fastTrackRowsFor(ledgerText, numbers, gate = null) {
-  const wanted = (numbers ?? []).filter((n) => Number.isInteger(n));
-  return parseLedger(ledgerText)
-    .filter((r) => r.kind === '例外' && FAST_TRACK_MARK.test(String(r.content ?? '').normalize('NFKC').trim()))
-    .filter((r) => gate === null || markGatesOf(r.content).includes(gate))
-    .filter((r) => wanted.some((n) => new RegExp(`(?:^|[^0-9])#\\s*${n}(?!\\d)`).test(String(r.target ?? '').normalize('NFKC'))))
-    .map((r) => r.id);
-}
-/** 対象が #n を指すファストトラックの行のうち、印はあるが印のゲート(G-1〜G-8)を1つも読めない行の ID */
-export function unreadableMarkRowsFor(ledgerText, numbers) {
-  const wanted = (numbers ?? []).filter((n) => Number.isInteger(n));
-  return parseLedger(ledgerText)
-    .filter((r) => r.kind === '例外' && FAST_TRACK_MARK.test(String(r.content ?? '').normalize('NFKC').trim()))
-    .filter((r) => markGatesOf(r.content).length === 0)
-    .filter((r) => wanted.some((n) => new RegExp(`(?:^|[^0-9])#\\s*${n}(?!\\d)`).test(String(r.target ?? '').normalize('NFKC'))))
-    .map((r) => r.id);
 }
 
 /** 判定資料の Issue の履歴から、草案の印を外した(題名を改めた)時刻。外した記録が無ければ null。複数あれば最後(草案へ戻して公開し直したときは、最後の公開を採る。最初の公開より遅くなる) */
@@ -303,46 +271,8 @@ export function gateTokenOf(p) {
   const m = /^(B-[1-4])(\D|$)/.exec(norm(p.fields[FIELDS.kind]));
   return m ? m[1] : null;
 }
-/** 事前レビュー期間を短縮できない上程か。G-4・G-5 と B-1〜B-4(標準 3.10.2。ADR-0223 決定2。行の有無に依らない) */
-export const shorteningForbidden = (p) => p.target === 'proposal' || ['G-4', 'G-5'].includes(gateTokenOf(p));
 
-/**
- * 公開の時点(暦の日)を GitHub の上の値から読む。{ pub, publishedDay, basis, unverified }。
- * 判定資料の Issue の草案の印を外した時刻(履歴が無ければ作成の時刻)。判定資料の所在だけで公開した上程は、
- * 上程の作成の時刻と所在の PR の作成の時刻の遅い方を下限とする(所在の欄を書いた時刻は読めない)
- */
-export function publicationOf(p, issue, materials, prCreated, offsetMinutes) {
-  const pub = publishedState(p, materials);
-  const mat = materialOf(materials, p.number);
-  let publishedDay = null;
-  let basis = null;
-  let unverified = null;
-  if (pub.published) {
-    if (mat && !String(mat.title ?? '').startsWith(DRAFT_PREFIX.trim()) && mat.publishedAt) {
-      publishedDay = dayOf(mat.publishedAt, offsetMinutes);
-      basis = `判定資料 #${mat.number} の公開`;
-    } else if (norm(p.fields[FIELDS.material])) {
-      const lows = [issue.createdAt, p.materialPr ? prCreated?.[p.materialPr] : null].filter((v) => Number.isFinite(Date.parse(v)));
-      if (p.materialPr && lows.length) {
-        publishedDay = dayOf(lows.sort().at(-1), offsetMinutes);
-        basis = '上程と所在の PR の作成の時刻(所在の欄を書いた時刻の下限)';
-        unverified = '所在の欄を書いた時刻は読めない(下限より前に公開されたかを確かめていない)';
-      } else unverified = p.materialPr ? '所在の PR の作成の時刻を読めない' : '所在がこのリポジトリの PR を指さない(外部の URL など)ため、公開の時点を読めない';
-    } else unverified = '判定資料の Issue の公開の時刻を読めない';
-  }
-  return { pub, publishedDay, basis, unverified };
-}
-
-/**
- * 短縮か(公開の日が、判定日 J の5営業日前(R1 は10)より遅い)。事前レビュー期間の短縮の検出は、通知(IMPL-0830)と
- * 月次の指標「規定日数を下回った上程」(IMPL-0216)のどちらもこの関数を通す(二重の定義を作らない)
- */
-export function publishedLate(publishedDay, J, risk, holidays = new Set()) {
-  if (!publishedDay || !J || !risk) return false;
-  return publishedDay > timelineOf(J, risk, holidays).publishDay;
-}
-
-/** 必須応答の者(3.10.9。CODEOWNERS の行の所有者。起案者と AI の名義を除く)。導出できなければ { logins: null, why } */
+/** 必須応答(CODEOWNERS の行の所有者。起案者と AI の名義を除く)。導出できなければ { logins: null, why } */
 export function requiredLoginsOf(p, { prFiles = {}, codeownersText = null, config }) {
   if (!p.materialPr) return { logins: null, why: '判定資料の所在が PR を指さない' };
   const files = prFiles?.[p.materialPr];
@@ -368,7 +298,7 @@ const draftBody = (p) =>
     '> 先頭の行(HTML コメント)と題名の「判定資料: #番号」は、機械がこの資料を見つける目印です。消さないでください。',
     `> **草案です。** 起案者が内容を確定したら、題名の先頭の「${DRAFT_PREFIX.trim()}」を外してください。外すまで「公開」に数えません。`,
     `> 対象: #${p.number} / 判定予定日 T: ${p.T} / リスク区分(申請 Issue の記載): ${p.risk}`,
-    '> 各項目の中身は起案者が書きます。機械は見出しを置いただけで、記載の内容を埋めていません(標準 3.10.3)。経緯の記述は評価対象にしません。',
+    '> 各項目の中身は起案者が書きます。機械は見出しを置いただけで、記載の内容を埋めていません。経緯の記述は評価対象にしません。',
     '',
     '## 1. 判定基準の項目ごとの充足状況(充足・未充足・該当なし)',
     '',
@@ -405,7 +335,7 @@ export function publishedState(p, materials) {
   return { published: true, why: `判定資料 #${m.number}` };
 }
 
-/** 一覧(0213): 誰がいつ通知を受け、いつ最初に応答したか。通知は印つきの通知コメントの「通知先:」の行から読む */
+/** 一覧: 誰がいつ通知を受け、いつ最初に応答したか。通知は印つきの通知コメントの「通知先:」の行から読む */
 export function ledgerBody(p, { issue, materials, nowDay, holidaysNote }) {
   const notices = (issue.comments ?? []).filter((c) => isMachine(c) && /<!-- pit-in:pre-review (?:notice|measure)[: ]/.test(c.body ?? ''));
   const noticedAt = new Map();
@@ -421,7 +351,7 @@ export function ledgerBody(p, { issue, materials, nowDay, holidaysNote }) {
   return stamp(
     'ledger',
     [
-      `事前レビューの記録(自動。${nowDay} 時点)。誰がいつ通知を受け、いつ最初に応答したかの一覧です。この一覧は個人の評価に使いません(標準 3.10.11)。`,
+      `事前レビューの記録(自動。${nowDay} 時点)。誰がいつ通知を受け、いつ最初に応答したかの一覧です。この一覧は個人の評価に使いません。`,
       '',
       `- 種別: ${p.target === 'gate' ? '工程ゲート(非同期コメント期間のみ)' : 'B-1〜B-4 の上程'} / リスク区分: ${p.risk} / 判定予定日 T: ${p.T}`,
       `- 判定資料の公開: ${p.timeline.publishDay} / 意見の受付の締切: ${p.timeline.deadlineDay} / 応答の確定: ${p.timeline.answerDay}`,
@@ -445,10 +375,9 @@ const SPLIT_PROMPT = '1つの論点につき1つのスレッドを立てます�
  * prFiles: 判定資料の所在が指す PR の変更ファイル。{ [PR番号]: string[] | null }(null は読めなかった)。codeownersText: 既定ブランチの CODEOWNERS(無ければ null)
  * prCreated: 判定資料の所在が指す PR の作成の時刻。{ [PR番号]: ISO 時刻 }。repo: owner/name(別のリポジトリの PR の URL を読み分ける)
  * materials の createdAt: 判定資料の Issue の作成の時刻(公開の時刻の判定に使う。無ければ使わない)。issues の createdAt: 上程の作成の時刻
- * ledgerText: 技術負債台帳 docs/debt-ledger.md の本文(無ければ null)
  * 戻り値: { actions, notes }。action は { kind: 'create-issue'|'comment'|'update-comment', ... }
  */
-export function planNotify({ issues, materials = [], now, config, d0Text = '', holidays = new Set(), offsetMinutes = DEFAULT_OFFSET_MINUTES, holidaysNote = null, prFiles = {}, prCreated = {}, repo = null, codeownersText = null, ledgerText = null }) {
+export function planNotify({ issues, materials = [], now, config, d0Text = '', holidays = new Set(), offsetMinutes = DEFAULT_OFFSET_MINUTES, holidaysNote = null, prFiles = {}, prCreated = {}, repo = null, codeownersText = null }) {
   const nowDay = dayOf(now, offsetMinutes);
   const notes = [];
   const actions = [];
@@ -461,7 +390,7 @@ export function planNotify({ issues, materials = [], now, config, d0Text = '', h
       notes.push(`#${issue.number}: ${p.reason}`);
       continue;
     }
-    if (p.aiReviewers.length) notes.push(`#${issue.number}: 指名レビュアの ${p.aiReviewers.map(mention).join('・')} は AI の担い手の名義のため、通知と一覧に数えない(標準 3.10.1)`);
+    if (p.aiReviewers.length) notes.push(`#${issue.number}: 指名レビュアの ${p.aiReviewers.map(mention).join('・')} は AI の担い手の名義のため、通知と一覧に数えない`);
     if (p.problems.length) {
       notes.push(`#${issue.number}: ${p.problems.join('・')}。起票・通知をしない`);
       continue;
@@ -472,7 +401,7 @@ export function planNotify({ issues, materials = [], now, config, d0Text = '', h
       if (!hasKey(issue.comments, key) && !actions.some((a) => a.issue === issue.number && a.key === key)) actions.push({ kind: 'comment', issue: issue.number, key, body: stamp(key, text) });
     };
 
-    // 0210 判定資料の起票(T の5営業日前。R1 は10)。草案の印つき。同じ資料があれば作らない
+    // 判定資料の起票(T の5営業日前。R1 は10)。草案の印つき。同じ資料があれば作らない
     if (nowDay >= tl.publishDay && nowDay <= p.T && !materialOf(materials, p.number) && !actions.some((a) => a.kind === 'create-issue' && a.of === p.number)) {
       actions.push({ kind: 'create-issue', of: p.number, key: `material:#${p.number}`, title: `${DRAFT_PREFIX}判定資料: #${p.number}`, body: draftBody(p), labels: [MATERIAL_LABEL] });
     }
@@ -496,8 +425,8 @@ export function planNotify({ issues, materials = [], now, config, d0Text = '', h
       if (nowDay > tl.deadlineDay && nowDay <= p.T) {
         const effect =
           p.risk === 'R1'
-            ? 'R1 は応答が揃うまで判定へ進めません(標準 3.10.5)。3.9.3 の措置(D-0 表3 に記名した者への通知と、代理の指名)を、宛先の方はお願いします。'
-            : `${p.risk} は 3.10.5 により異議なしとして判定へ進めます(R2 は不応答を記録)。必須応答ロール(3.10.9)を含む案件は R1 と同じ扱いで、3.9.3 の措置(D-0 表3 に記名した者への通知と、代理の指名)が要るかを、宛先の方が判断してください。`;
+            ? 'R1 は応答が揃うまで判定へ進めません(標準 3.10)。3.9.3 の措置(D-0 表3 に記名した者への通知と、代理の指名)を、宛先の方はお願いします。'
+            : `${p.risk} は応答が揃わなくても判定へ進めます。意見を聞く担当を決めた変更は R1 と同じく、必須応答の者の応答が揃うまで進めません(標準 3.10)。3.9.3 の措置(D-0 表3 に記名した者への通知と、代理の指名)が要るかを、宛先の方が判断してください。`;
         const escTo = esc.login ? `${mention(esc.login)} ` : '';
         push(
           `measure:${tl.deadlineDay}`,
@@ -507,7 +436,7 @@ export function planNotify({ issues, materials = [], now, config, d0Text = '', h
     }
     if (!esc.login && waiting.length) notes.push(`#${issue.number}: D-0 節6 の宛先を解決できない(${esc.why})。記名なしで知らせる`);
 
-    // 0217 必須応答(検出と記載・通知。判定へ進めない強制は作らない)。CODEOWNERS の行の所有者を、判定資料の所在が指す PR の変更ファイルから導く
+    // 必須応答(検出と記載・通知。判定へ進めない強制は作らない)。CODEOWNERS の行の所有者を、判定資料の所在が指す PR の変更ファイルから導く
     if (p.materialPr && nowDay >= tl.publishDay && nowDay <= p.T) {
       const files = prFiles?.[p.materialPr];
       if (!Array.isArray(files)) notes.push(`#${issue.number}: 判定資料の所在が指す PR #${p.materialPr} の変更ファイルを読めない。必須応答を導出しない`);
@@ -530,8 +459,8 @@ export function planNotify({ issues, materials = [], now, config, d0Text = '', h
               missing.length ? `指名レビュアに含まれていません: ${missing.map(mention).join(' ')}。指名は人が行います(起案者は、指名レビュアの欄へ加えるかを決めてください)。` : '全員が指名レビュアに含まれています。',
               '記名の応答は、この Issue の意見のコメント(`賛否:` の欄が書かれたもの)だけを数えます。PR 上のレビューは読みません。',
               `通知先: ${missing.map(mention).join(' ')}`.trimEnd(),
-              '標準 3.10.9 は、必須応答の者の記名の応答が揃うまで判定へ進めないと定めています。機械は既定で止めません(必須にするかは採用者が決めます。ADR-0223)。進めてよいかは決定者が確かめてください。',
-              '判定資料(3.10.3)への転記は起案者が行います。機械の記載はこの Issue のコメントに置き、判定資料の本文は編集しません。この記載は指名レビュアの時点のものです(指名を直したときは、新しい記載が出ます)。',
+              '標準 3.10 は、意見を聞く担当(必須応答の者)の記名の応答が揃うまで判定へ進めないと定めています。機械は既定で止めません(必須にするかは採用者が決めます)。進めてよいかは決定者が確かめてください。',
+              '判定資料への転記は起案者が行います。機械の記載はこの Issue のコメントに置き、判定資料の本文は編集しません。この記載は指名レビュアの時点のものです(指名を直したときは、新しい記載が出ます)。',
             ].join('\n'),
           );
         }
@@ -541,65 +470,19 @@ export function planNotify({ issues, materials = [], now, config, d0Text = '', h
           const escTo = esc.login ? `${mention(esc.login)} ` : '';
           push(
             `required-miss:${tl.deadlineDay}`,
-            `${escTo}意見の受付の締切(${tl.deadlineDay})を過ぎても、記名の応答が無い必須応答の者がいます: ${silent.map(mention).join(' ')}\n措置(3.9.3。D-0 表3 に記名した者への通知と、代理の指名)が要るかを、宛先の方が判断してください。標準 3.10.9 は記名の応答が揃うまで判定へ進めないと定めていますが、機械は既定で止めません(必須にするかは採用者が決めます。ADR-0223)。進めてよいかは決定者が確かめてください。\n通知先: ${silent.map(mention).join(' ')}`,
+            `${escTo}意見の受付の締切(${tl.deadlineDay})を過ぎても、記名の応答が無い必須応答の者がいます: ${silent.map(mention).join(' ')}\n措置(3.9.3。D-0 表3 に記名した者への通知と、代理の指名)が要るかを、宛先の方が判断してください。標準 3.10 は担当の記名の応答が揃うまで判定へ進めないと定めていますが、機械は既定で止めません(必須にするかは採用者が決めます)。進めてよいかは決定者が確かめてください。\n通知先: ${silent.map(mention).join(' ')}`,
           );
         }
       }
     }
 
-    // 0830 判定資料の公開が期日(T の5営業日前。R1 は10)より遅いものを短縮として検出する(ADR-0223)。
-    //   (b) G-4 と B-1〜B-4 は短縮できない: 行の有無に依らず通知する
-    //   (a) それ以外は、行の印の <ゲート> が上程のゲートを名指す行があるときだけ、行ありとする。無ければ通知する
-    //   (c) 短縮した上程は、判定の時点(T)までに指名レビュアと必須応答の者の全員の記名の応答(宣言行)が揃っていなければ通知する
-    {
-      const { pub, publishedDay, basis, unverified } = publicationOf(p, issue, materials, prCreated, offsetMinutes);
-      const late = (!pub.published && nowDay > tl.publishDay && nowDay <= p.T) || publishedLate(publishedDay, p.T, p.risk, holidays);
-      if (!late && unverified && nowDay >= tl.publishDay) notes.push(`#${issue.number}: 判定資料の公開の時点を確かめていない(${unverified})。公開の遅れ(短縮)を検出していない`);
-      if (late) {
-        const to = [p.author, esc.login].filter(Boolean).map(mention).join(' ');
-        const gateTok = gateTokenOf(p);
-        const state = `${pub.published ? `公開 ${publishedDay}。根拠: ${basis}` : '未公開'}`;
-        if (shorteningForbidden(p)) {
-          push(
-            `shortened:${tl.publishDay}`,
-            `${to} 判定資料の公開が期日(${tl.publishDay}。T の${p.risk === 'R1' ? '10' : '5'}営業日前)より遅れ、事前レビュー期間が短縮になっています(${state})。\n${gateTok ?? '会議体の上程'} は事前レビュー期間を短縮できません(標準 3.10.2。ADR-0223 決定1・2)。第7章 7.4 の行の有無に依らず、期間どおりに戻してください(判定予定日 T を、公開の時点から5営業日(R1 は10)後へ改める)。\n短縮の可否は機械が決めません。判定者へ知らせ、人が決めてください。\n通知先: ${to}`,
-          );
-        } else {
-          const rows = ledgerText ? fastTrackRowsFor(ledgerText, [p.number, p.materialPr], gateTok) : [];
-          if (rows.length) notes.push(`#${issue.number}: 事前レビュー期間が短縮になっている(公開が期日 ${tl.publishDay} より遅い)。ファストトラックの行あり(${rows.join('・')}。印のゲートが ${gateTok} を名指す)。行の有効性は確かめていない(IMPL-0608〜0610)。通知しない・合格ともしない。短縮した上程は、全員の記名の応答が揃うまで判定へ進めない(ADR-0223)`);
-          else {
-            const unreadable = ledgerText ? unreadableMarkRowsFor(ledgerText, [p.number, p.materialPr]) : [];
-            const unreadableNote = unreadable.length ? `\n対象が一致する行(${unreadable.join('・')})の印のゲートを読めません(印の <ゲート> は G-1〜G-8 の語を、中黒か読点で並べて書く)。行があっても、印のゲートを読めない間は行なしとして通知します。` : '';
-            push(
-              `shortened:${tl.publishDay}`,
-              `${to} 判定資料の公開が期日(${tl.publishDay}。T の${p.risk === 'R1' ? '10' : '5'}営業日前)より遅れ、事前レビュー期間が短縮になっています(${state})。\n標準 3.10.2 は、短縮を第7章 7.4 のファストトラックを適用した場合に限ります。技術負債台帳${ledgerText === null || ledgerText === undefined ? '(docs/debt-ledger.md を読めません)' : ''}に、対象を #${p.number}${p.materialPr && p.materialPr !== p.number ? ` か #${p.materialPr}` : ''} とし、印の <ゲート> が ${gateTok ?? '(上程のゲートを読めない)'} を名指す「ファストトラック(短縮: <ゲート>)」の行が見つかりません。${unreadableNote}\n短縮の可否は機械が決めません。判定者へ知らせ、期間どおりに戻すか、7.4 の手続を取るかを人が決めてください。\n通知先: ${to}`,
-            );
-          }
-        }
-        // (c) 判定の時点(T)までに全員の記名の応答が揃うか
-        if (nowDay >= tl.answerDay && nowDay <= p.T) {
-          const req = requiredLoginsOf(p, { prFiles, codeownersText, config });
-          const everyone = uniq([...p.reviewers, ...(req.logins ?? [])]);
-          const got = respondedUpTo(p);
-          const missing = everyone.filter((l) => !got.has(l.toLowerCase()));
-          if (req.logins === null && p.materialPr) notes.push(`#${issue.number}: 短縮した上程の必須応答の者を導出できない(${req.why})。指名レビュアの分だけ照らす`);
-          if (missing.length) {
-            push(
-              `short-unanswered:${p.T}`,
-              `${to} 事前レビュー期間が短縮になっている上程で、判定予定日(${p.T})までに記名の応答(賛否の欄が書かれた意見)が揃っていない者がいます: ${missing.map(mention).join(' ')}\n標準 3.10.2 は、短縮した場合、指名したレビュア(必須応答の者を含む)の全員が記名で応答した後でなければ判定へ進めないと定めています。1名でも応答が無ければ通常の期間に戻ります。機械は既定で止めません(必須にするかは採用者が決めます。ADR-0223)。\n通知先: ${missing.map(mention).join(' ')}`,
-            );
-          }
-        }
-      }
-    }
-
-    // 0215 意見の様式の欄の空(注意の喚起に限る)
+    // 意見の様式の欄の空(注意の喚起に限る)
     for (const o of p.opinions) {
       const gaps = opinionGaps(o);
-      if (gaps.length) push(`opinion:${o.id}`, `${mention(o.login)} さん、意見の欄が空です: ${gaps.join('・')}。埋めてください。${SPLIT_PROMPT}\nこれは注意の喚起です。意見として扱うかは機械が決めません(起案者が応答に理由を添えて記録し、決定者が判定記録で確かめます。標準 3.10.4)。`);
+      if (gaps.length) push(`opinion:${o.id}`, `${mention(o.login)} さん、意見の欄が空です: ${gaps.join('・')}。埋めてください。${SPLIT_PROMPT}\nこれは注意の喚起です。意見として扱うかは機械が決めません(起案者が応答に理由を添えて記録し、決定者が判定記録で確かめます)。`);
     }
 
-    // 0213 一覧(1件のコメントを更新する。内容が変わらなければ何もしない)
+    // 一覧(1件のコメントを更新する。内容が変わらなければ何もしない)
     if (nowDay >= tl.publishDay) {
       const existing = (issue.comments ?? []).find((c) => isMachine(c) && (c.body ?? '').includes(`<!-- ${MARKER} ledger -->`));
       const strip = (b) => String(b ?? '').replace(/（自動。[^）]*時点）|\(自動。[^)]*時点\)/, '');
@@ -611,7 +494,7 @@ export function planNotify({ issues, materials = [], now, config, d0Text = '', h
   return { actions, notes };
 }
 
-// ---- 判定の記録と上程の結び付け(IMPL-0214・0216) ----
+// ---- 判定の記録と上程の結び付け(IMPL-0214) ----
 
 /**
  * 判定の記録(様式 04 の冒頭の表)を読む。{ gate, target, day, time }。読めない欄は null。
@@ -642,7 +525,7 @@ export function bindRecord(rec, proposals) {
 
 /**
  * 応答の揃いの検査(IMPL-0214)。判定の記録を基底ブランチへ入れる PR の記録ファイルごとに、結べた上程の宣言行を照らす。
- * 範囲: R1 の上程は指名レビュアの全員、必須応答の者を記載できる上程(3.10.9)は必須応答の者の全員。R2・R3 の短縮は範囲外。
+ * 範囲: R1 の上程は指名レビュアの全員、必須応答を記載できる上程は担当の全員。
  * 上程と結べない記録は失敗にせず「確かめていない」。応答の中身・ブランチ保護の回避は確かめない。
  * 戻り値: { status: 'fail'|'pass'|'out'|'unverified', lines }
  */
@@ -678,13 +561,13 @@ export function respondedCheck({ records, issues, config, holidays = new Set(), 
     const req = requiredLoginsOf(p, { prFiles, codeownersText, config });
     const isR1 = p.risk === 'R1';
     if (!isR1 && req.logins === null) {
-      unv(`${r.path}: 上程 #${p.number}(${p.risk})。必須応答の者を導出できない(${req.why})ため、3.10.9 の範囲かを確かめていない`);
+      unv(`${r.path}: 上程 #${p.number}(${p.risk})。必須応答の者を導出できない(${req.why})ため、担当の範囲かを確かめていない`);
       continue;
     }
     const needed = uniq([...(isR1 ? p.reviewers : []), ...(req.logins ?? [])]);
     if (!needed.length) {
       seen.add('out');
-      lines.push(`${r.path}: 上程 #${p.number}(${p.risk})は R1 でも必須応答の記載を要する上程でもないため、この検査の範囲外(R2・R3 の短縮は IMPL-0830 の通知が担う)`);
+      lines.push(`${r.path}: 上程 #${p.number}(${p.risk})は R1 でも必須応答の記載を要する上程でもないため、この検査の範囲外`);
       continue;
     }
     const got = respondedUpTo(p, rec.day, offsetMinutes);
@@ -711,128 +594,6 @@ export function respondedCheck({ records, issues, config, holidays = new Set(), 
 }
 
 export const VERDICTS = { fail: '失敗: 応答の宣言行が揃っていない', pass: '合格: 宣言行が揃った(応答の中身は確かめていない)', out: '範囲外(この検査は確かめない)', unverified: '確かめていない(理由は個別の行を見よ。失敗にはしない)' };
-const median = (xs) => {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const k = s.length >> 1;
-  return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2;
-};
-
-/**
- * 月次の集計(0216)。月は YYYY-MM。判定予定日 T がその月の事前レビュー Issue を数える。個人別の値は出さない。
- * 資料公開から判定までの日数: records(判定の記録。{ path, text, mergedAt? })を上程に結べたものだけを母数にする。
- * 判定の時点は記録の判定日の欄を先に読み、読めないときだけ記録を基底ブランチへ入れた PR のマージの時刻で代理する(「代理」と出す)。予定日 T で代用しない。
- * 公開の時点を読めない上程・結べない上程は母数から外し、件数と比率を出す。「規定日数を下回った」は短縮の検出(publishedLate)と同じ関数を通す
- */
-export function metricsFor({ issues, month, config, holidays = new Set(), materials = [], prCreated = {}, records = [], repo = null, offsetMinutes = DEFAULT_OFFSET_MINUTES }) {
-  const rows = [];
-  const all = [];
-  let excludedKinds = 0;
-  for (const issue of issues) {
-    const p = readProposal(issue, { config, holidays, repo });
-    if (!p.target) {
-      excludedKinds++;
-      continue;
-    }
-    if (!p.problems.length) all.push({ p, issue });
-    if (!p.T || !p.T.startsWith(month)) continue;
-    rows.push({ p, issue });
-  }
-  const opinions = rows.flatMap(({ p }) => p.opinions.map((o) => ({ ...o, answered: p.answeredIds.has(o.id) })));
-  const reviewerSlots = rows.reduce((n, { p }) => n + p.reviewers.length, 0);
-  const respondedSlots = rows.reduce((n, { p }) => n + p.reviewers.filter((l) => p.responded.has(l.toLowerCase())).length, 0);
-  const noOpinion = rows.filter(({ p }) => p.opinions.length === 0).length;
-  const unanswered = opinions.filter((o) => !o.answered).length;
-  const pct = (a, b) => (b === 0 ? '算定できない(対象なし)' : `${Math.round((a / b) * 1000) / 10}%(${a}/${b})`);
-
-  // 資料公開から判定までの日数
-  const byNumber = new Map();
-  for (const r of records) {
-    const rec = parseGateRecord(r.text);
-    const p = bindRecord(rec, all.map((x) => x.p));
-    if (p && !byNumber.has(p.number)) byNumber.set(p.number, { rec, mergedAt: r.mergedAt ?? null, basis: r.mergedBasis ?? 'pr' });
-  }
-  const days = [];
-  let below = 0;
-  let proxy = 0;
-  let proxyPr = 0;
-  let proxyCommit = 0;
-  const dropped = { badFields: 0, noRecord: 0, noPublication: 0, noJudged: 0 };
-  for (const { p, issue } of rows) {
-    const hit = byNumber.get(p.number);
-    // 欄に不備のある上程(リスク区分が読めないものを含む)は、記録に結べないのではなく欄の不備として分けて数える
-    if (!p.risk || p.problems.length) {
-      dropped.badFields++;
-      continue;
-    }
-    if (!hit) {
-      dropped.noRecord++;
-      continue;
-    }
-    const pubInfo = publicationOf(p, issue, materials, prCreated, offsetMinutes);
-    const judged = hit.rec.day ?? dayOf(hit.mergedAt, offsetMinutes);
-    if (!pubInfo.publishedDay) {
-      dropped.noPublication++;
-      continue;
-    }
-    if (!judged) {
-      dropped.noJudged++;
-      continue;
-    }
-    if (!hit.rec.day) {
-      proxy++;
-      if (hit.basis === 'commit') proxyCommit++;
-      else proxyPr++;
-    }
-    days.push(businessDaysBetween(pubInfo.publishedDay, judged, holidays));
-    if (publishedLate(pubInfo.publishedDay, judged, p.risk, holidays)) below++;
-  }
-  const med = median(days);
-  return {
-    month,
-    proposals: rows.length,
-    noOpinionRatio: pct(noOpinion, rows.length),
-    reviewerResponseRatio: pct(respondedSlots, reviewerSlots),
-    unansweredOpinionRatio: pct(unanswered, opinions.length),
-    excludedKinds,
-    boundRatio: pct(days.length, rows.length),
-    unbound: rows.length - days.length,
-    daysMedian: med === null ? '算定できない(結べた上程なし)' : `${med} 営業日(${days.length} 件の中央値)`,
-    belowRegulated: days.length === 0 ? '算定できない(結べた上程なし)' : `${below}/${days.length} 件`,
-    proxyCount: proxy,
-    proxyPr,
-    proxyCommit,
-    dropped,
-  };
-}
-
-export function metricsBody(m) {
-  return stamp(
-    `metrics:${m.month}`,
-    [
-      `事前レビュー期間の形骸化の指標(自動。対象月 ${m.month}。判定予定日 T がその月の上程)。`,
-      '',
-      '| 指標 | 値 |',
-      '| --- | --- |',
-      `| 上程の数 | ${m.proposals} |`,
-      `| 事前意見が0件の上程の比率 | ${m.noOpinionRatio} |`,
-      `| 指名レビュアの応答率(指名の延べ数に対する、賛否の欄が書かれた意見のある者の割合) | ${m.reviewerResponseRatio} |`,
-      `| 起案者の応答が付いていない意見の比率(宣言行 \`応答: <意見のコメントの URL>\` が結ぶものを応答とする) | ${m.unansweredOpinionRatio} |`,
-      `| 資料公開から判定までの日数: 判定の記録に結べた上程(結べた件数と比率。残りは母数から外した) | ${m.boundRatio}。結べず外した ${m.unbound} 件(欄に不備(リスク区分を含む) ${m.dropped.badFields}・判定の記録に結べない ${m.dropped.noRecord}・公開の時点を読めない ${m.dropped.noPublication}・判定の時点を読めない ${m.dropped.noJudged}) |`,
-      `| 資料公開から判定までの日数の中央値(営業日) | ${m.daysMedian} |`,
-      `| 規定日数(5営業日、R1 は10)を下回った上程の件数 | ${m.belowRegulated} |`,
-      '',
-      '- AI の担い手のコメントは、分子にも分母にも数えていません(標準 3.10.1)。',
-      '- 個人別の値は出していません。応答率と応答の件数・速さを個人の評価指標にしません(標準 3.10.11)。警戒サインの解釈は人が行います(3.10.8)。閾値は置いていません。',
-      '- 日数は、資料公開の時点(GitHub の上の値)から、判定の記録の判定日の欄までを営業日で数えました。工程ゲートの上程も含みます。予定日 T では代用していません。' +
-        (m.proxyCount ? ` 判定日の欄を読めず、記録を基底ブランチへ入れた時点で代理したもの(代理): ${m.proxyCount} 件(PR のマージの時刻 ${m.proxyPr} 件・PR を読めずコミットの時刻 ${m.proxyCommit} 件)。` : ''),
-      '- 結べるのは、判定の記録の対象の欄の #番号が上程か判定資料の PR の番号に等しく、ゲートの語が一致するものだけです。結べない上程は外しています(外した件数が多いほど、この指標は実態を表しません)。',
-      '- 集計していない指標: 判定当日に初めて出た論点の比率。決定者が判定記録の未解決の論点の欄に区別して書き、集計はプロセス内部監査が行います(機械は数えません)。',
-      '',
-    ].join('\n'),
-  );
-}
-
 // ---- GitHub からの読み取りと書き込み(差し替えられる) ----
 
 // ページ送りは `gh api --paginate --slurp`(ページごとの配列を平らにする。本文の中の文字列は触らない。review-queue.mjs の json)
@@ -980,16 +741,6 @@ export function applyActions(gh, repo, actions, { dry = false } = {}) {
   return lines;
 }
 
-/** now の暦の月の前の月(YYYY-MM)。now を読めなければ null */
-export function previousMonth(now, offset = DEFAULT_OFFSET_MINUTES) {
-  const day = dayOf(now, offset);
-  if (!day) return null;
-  const d = new Date(Date.parse(day));
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() - 1);
-  return d.toISOString().slice(0, 7);
-}
-
 /** 応答の揃いの検査の入口(IMPL-0214)。--pr <番号>(判定の記録を基底ブランチへ入れる PR)。失敗は終了コード 1、確かめていないは 0 */
 function respondedMain({ opt, repo, issues, config, hol, offset }) {
   const n = Number(opt('--pr') ?? process.env.PR_NUMBER);
@@ -1031,7 +782,7 @@ function respondedMain({ opt, repo, issues, config, hol, offset }) {
 }
 
 function main(argv) {
-  const mode = argv.find((a) => a === 'notify' || a === 'metrics' || a === 'responded') ?? 'notify';
+  const mode = argv.find((a) => a === 'notify' || a === 'responded') ?? 'notify';
   const opt = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
   const repo = process.env.GITHUB_REPOSITORY;
   if (!repo) {
@@ -1044,36 +795,6 @@ function main(argv) {
   const config = loadConfig();
   const hol = loadHolidays(ROOT);
   const issues = fetchIssues(ghCli, repo, { label: LABEL, state: mode === 'notify' ? 'open' : 'all' });
-  if (mode === 'metrics') {
-    const month = opt('--month') ?? previousMonth(now, offset);
-    if (!isMonth(month)) {
-      console.error(`--month は YYYY-MM で渡してください: ${month}`);
-      process.exit(2);
-    }
-    const materials = withPublishedAt(ghCli, repo, fetchIssues(ghCli, repo, { label: MATERIAL_LABEL, state: 'all' }));
-    const prCreated = {};
-    for (const i of issues) {
-      const rp = readProposal(i, { config, holidays: hol.days, repo });
-      if (rp.target && rp.materialPr && !(rp.materialPr in prCreated)) prCreated[rp.materialPr] = fetchPrCreated(ghCli, repo, rp.materialPr);
-    }
-    const m = metricsFor({ issues, month, config, holidays: hol.days, materials, prCreated, records: fetchGateRecords(ghCli, repo), repo, offsetMinutes: offset });
-    const body = metricsBody(m);
-    const target = Number(process.env.PRE_REVIEW_METRICS_ISSUE) > 0 ? Number(process.env.PRE_REVIEW_METRICS_ISSUE) : null;
-    console.log(body);
-    if (hol.note) console.log(`注意: ${hol.note}`);
-    if (!target) {
-      console.log('注意: 指標の Issue(PRE_REVIEW_METRICS_ISSUE)が未設定のため、出力だけで書き込まない');
-      return;
-    }
-    const existing = parse(ghCli, [`repos/${repo}/issues/${target}/comments?per_page=100`]).map(commentOf);
-    if (hasKey(existing, `metrics:${month}`)) {
-      console.log(`${month} の集計は指標の Issue #${target} に既にある。書かない`);
-      return;
-    }
-    console.log(`指標の Issue #${target} へ ${month} の集計${dry ? '(dry-run)' : ''}`);
-    if (!dry) postComment(ghCli, repo, target, body);
-    return;
-  }
   if (mode === 'responded') return respondedMain({ opt, repo, issues, config, hol, offset });
   const materials = withPublishedAt(ghCli, repo, fetchIssues(ghCli, repo, { label: MATERIAL_LABEL, state: 'all' }));
   const prFiles = {};
@@ -1088,8 +809,6 @@ function main(argv) {
   }
   const coPlace = CODEOWNERS_PLACES.find((f) => fs.existsSync(path.join(ROOT, f)));
   const codeownersText = coPlace ? fs.readFileSync(path.join(ROOT, coPlace), 'utf8') : null;
-  const ledgerPath = path.join(ROOT, LEDGER_FILE);
-  const ledgerText = fs.existsSync(ledgerPath) ? fs.readFileSync(ledgerPath, 'utf8') : null;
   const d0 = path.join(ROOT, D0_FILE);
   const d0Text = fs.existsSync(d0) ? fs.readFileSync(d0, 'utf8') : '';
   const r = planNotify({ issues, materials, now, config, d0Text, holidays: hol.days, offsetMinutes: offset, holidaysNote: hol.note, prFiles, prCreated, repo, codeownersText, ledgerText });
