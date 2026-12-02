@@ -145,7 +145,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   for (const p of r.problems) console.log(`- ${p}`);
   if (r.problems.length) {
-    console.log(`試行前チェックリスト: ${r.problems.length} 件。試行を始めません(試行前チェックリストの見本。標準 第8章「社会実装の段階の調整」)`);
+    console.log(`試行前チェックリスト: ${r.problems.length} 件。ほかの項目で始めるかは、試行の責任者が決めます`);
     process.exit(1);
   }
   console.log('試行前チェックリスト: 形の問題はありません(項目が満たされているかは、試行の責任者が確かめます)');

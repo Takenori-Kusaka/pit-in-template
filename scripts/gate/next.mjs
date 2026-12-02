@@ -1168,7 +1168,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
       if (tc.present && tc.problems.length) {
         result.notes.push(
           `試行前チェックリスト(docs/trial-checklist.md)に ${tc.problems.length} 件: ${tc.problems.slice(0, 2).join(' / ')}${tc.problems.length > 2 ? ' ほか' : ''}。` +
-            '未充足の項目がある状態で T-1 の限定試行を始めない(チェックリストの見本。標準 第8章が定めるのは免除の期限・署名の意味の置き換え・撤退の条件)。全件は `node scripts/gate/trial-checklist.mjs`'
+            '未記入の項目がある。標準 第8章が試行の前に求めるのは、免除の期限・署名の意味の置き換え・撤退の条件で、ほかの項目は例。全件は `node scripts/gate/trial-checklist.mjs`'
         );
       }
     }
@@ -1597,13 +1597,13 @@ function continuityNotes(config) {
   // 組織継続の側の状態(単一障害点の一覧)のうち、受容が無い・期限切れのもの。状態ごとに担当の席と次の一手を添える
   const HINT = {
     代替の無い依存先: (s) => `${seatText(config, 'ai-ops')}が別の提供者での退出の予行を行い docs/exit-rehearsal.json へ記録する(読む: ${READ.artifact('11-quality-assurance-policy')})`,
-    退出を試していない依存先: (s) => `${seatText(config, 'ai-ops')}が退出の予行(別の提供者での基準集合の回帰評価)を行い docs/exit-rehearsal.json へ記録する`,
+    退出を試していない依存先: (s) => `${seatText(config, 'ai-ops')}が退出の予行(別の提供者で試す)を行い docs/exit-rehearsal.json へ記録する`,
     通知の期間またはデータが空欄の依存先: (s) => `${seatText(config, 'ai-ops')}が構成の dependencies[](提供者・通知の期間・データ)を \`/process-change\`(種別 settings)で記入する(読む: ${cont})`,
     縮退を確かめていない業務: (s) => `類型E の演習の実測を D-0 表7(節12 の縮退の3列)へ、実測の日とともに ${seatText(config, structureDeciderSeat(config))}が書く(読む: ${READ.artifact('00-d0-governance')})`,
     止める席: (s) => `AI が使えないときの扱いが「止める」。人へ戻せるなら \`/process-change\`(種別 performer の fallback)で改める`,
     後継不在の席: (s) => `育成の担当(${ct.cycle?.trainer ?? '層1 の欄が**空欄**。空欄のあいだ受容を更新できない'})が後継候補を力量の確認へ進めて D-0 節9 へ書くか、${authorityOf(/後継のいない|理解の保持者/)}が D-0 節15 で期限つきで受容する(読む: ${READ.artifact('00-d0-governance')})`,
     コア理解の保持者が1名以下: (s) => `本人以外の者が日付を付けて理解を確認した記録(2.9 の確かめの記録など)を docs/handover.md の節2 へ ${seatText(config, 'tech-lead')}が足すか、${authorityOf(/後継のいない|理解の保持者/)}が D-0 節15 で受容する`,
-    自組織に無い資産: (s) => `指示資産・基準集合を自組織のリポジトリへ置く(${seatText(config, 'ai-maintainer')})`,
+    自組織に無い資産: (s) => `指示資産・試すための材料を自組織のリポジトリへ置く(${seatText(config, 'ai-maintainer')})`,
   };
   const spof = (ct.spof ?? []).filter((s) => s.acceptance?.status !== 'accepted');
   for (const s of spof) {

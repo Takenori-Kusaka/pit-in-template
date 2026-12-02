@@ -57,11 +57,10 @@ export function modelAdoptionState(config, { root = ROOT } = {}) {
     if (!isRealDay(a?.approvedAt)) why.push('決めた日(approvedAt)が日付でない');
     else if (isRealDay(a?.evaluatedAt) && a.approvedAt < a.evaluatedAt) why.push('決めた日が試した日より前');
     if (!isFilledValue(a?.reason)) why.push('決めた理由(reason)が無い');
-    if (!isFilledValue(a?.change)) why.push('差し替えの変更の記録(change: PR の番号かコミット)が無い');
     // AI に採点させたときは、人の採点と比べた結果か、比べていないことを書く
     if (clean(a?.grading) === 'ai') {
       if (!isFilledValue(a?.humanComparison)) why.push('AI に採点させたが、人の採点と比べた結果か、比べていないこと(humanComparison)が無い');
-      else if (/^(なし|比べていない|未実施)/.test(clean(a.humanComparison))) notes.push(`${model}: AI の採点を人の採点と比べていない。差分を導入の根拠に数えない`);
+      else if (/^(なし|比べていない|未実施)/.test(clean(a.humanComparison))) notes.push(`${model}: AI の採点を人の採点と比べていない。比べる2つのモデルのどちらかに採点させたなら、導入の根拠にしない(標準 第3章 3.12.3)`);
     }
     // 結果を見た後に正解を変えたときは、変える前の結果も並べる
     for (const r of Array.isArray(a?.revisedAfterResults) ? a.revisedAfterResults : []) {

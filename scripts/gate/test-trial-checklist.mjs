@@ -112,7 +112,7 @@ function workspace() {
   check('入口: 写しが無ければ終了コード 1', r.status === 1 && r.out.includes('docs/trial-checklist.md がありません'), r.out);
   W.write('docs/trial-checklist.md', FORM);
   r = W.node('scripts/gate/trial-checklist.mjs', '--today', TODAY);
-  check('入口: 未確認の項目のある写しは終了コード 1 で、試行を始めないと出す', r.status === 1 && r.out.includes('試行を始めません'), r.out);
+  check('入口: 未確認の項目のある写しは終了コード 1 で、試行の責任者が決めると出す', r.status === 1 && r.out.includes('試行の責任者が決めます'), r.out);
   W.write('docs/trial-checklist.md', allChecked);
   r = W.node('scripts/gate/trial-checklist.mjs', '--today', TODAY);
   check('入口: 全項目を確認した写しは終了コード 0', r.status === 0, r.out);
@@ -141,7 +141,7 @@ function workspace() {
   check('/pit: 写しが無いことは注記に出さない(T-1 を済ませた組織の案件に写しを求めない。突合 中-3)', !r.out.includes(NOTE_ABSENT) && !r.out.includes('試行前チェックリスト('), r.out.slice(-1500));
   W.write('docs/trial-checklist.md', FORM);
   r = W.node('scripts/gate/next.mjs', '--offline');
-  check('/pit: 未確認の項目のある写しは、件数と始めないことを注記に出す', /試行前チェックリスト\(docs\/trial-checklist\.md\)に 16 件/.test(r.out) && r.out.includes('T-1 の限定試行を始めない'), r.out.slice(-1500));
+  check('/pit: 未確認の項目のある写しは、件数と、ほかの項目は例であることを注記に出す', /試行前チェックリスト\(docs\/trial-checklist\.md\)に 16 件/.test(r.out) && r.out.includes('ほかの項目は例'), r.out.slice(-1500));
   W.write('docs/trial-checklist.md', allChecked);
   r = W.node('scripts/gate/next.mjs', '--offline');
   check('/pit: 問題の無い写しは、注記を出さない', !r.out.includes('試行前チェックリスト('), r.out.slice(-1500));

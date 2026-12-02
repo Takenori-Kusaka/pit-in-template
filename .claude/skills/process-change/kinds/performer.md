@@ -82,11 +82,11 @@
 新しいモデルを開発で使う前に試し、AI運用担当者が記名で決めた記録です(標準 第3章 3.12.3)。AI運用担当者が `docs/model-adoption.json` へ追記して PR で入れます。出荷判定の証跡の集約が読み、依存先の一覧の「導入の承認」へ出します。記録の無い構成は「導入の記録なし」と出ます(欠落にはしない)。試し方は組織が決めます。この記録は、試した記録と決めた記録の置き場です。
 
 ```json
-{ "adoptions": [ { "model": "<導入するモデルの版>", "provider": "<提供者>", "replaces": "<現行のモデルの版。新規なら null>", "baseline": "<試すための材料の所在>", "evaluatedAt": "2026-10-03", "diff": "<現行モデルとの差分の記録の所在>", "approvedBy": "<AI運用担当者の席の責任者>", "approvedAt": "2026-10-04", "reason": "<決めた理由>", "change": "<差し替えの PR の番号かコミット>", "grading": "ai | deterministic | human", "humanComparison": "<grading が ai のとき。人の採点と比べた結果、または「比べていない」>", "revisedAfterResults": [ { "case": "<事例の id>", "beforeResult": "<変える前の正解による結果>" } ] } ] }
+{ "adoptions": [ { "model": "<導入するモデルの版>", "provider": "<提供者>", "replaces": "<現行のモデルの版。新規なら null>", "baseline": "<試すための材料の所在>", "evaluatedAt": "2026-10-03", "diff": "<現行モデルとの差分の記録の所在>", "approvedBy": "<AI運用担当者の席の責任者>", "approvedAt": "2026-10-04", "reason": "<決めた理由>", "change": "<差し替えの PR の番号かコミット。任意>", "grading": "ai | deterministic | human", "humanComparison": "<grading が ai のとき。人の採点と比べた結果、または「比べていない」>", "revisedAfterResults": [ { "case": "<事例の id>", "beforeResult": "<変える前の正解による結果>" } ] } ] }
 ```
 
 - `approvedBy` は AI運用担当者の席の責任者。AI の名義は数えない。決めた日(`approvedAt`)は試した日(`evaluatedAt`)より後
-- AI に採点させたとき(`grading` が `ai`)は、`humanComparison` に、人の採点と比べた結果か、比べていないことを書く。比べていない旨の記録は、差分を導入の根拠に数えない注記として出る
+- AI に採点させたとき(`grading` が `ai`)は、`humanComparison` に、人の採点と比べた結果か、比べていないことを書く。比べていない旨の記録は、比べる2つのモデルのどちらかに採点させたなら導入の根拠にしない、という注記として出る
 - 結果を見た後に正解を変えたときは、`revisedAfterResults` に変える前の結果を並べる
 - **正解の確定・採点の欄を AI が埋めない**。草案は草案と書き、確定した記録として書かない(CLAUDE.md の常駐の規則)
 

@@ -56,9 +56,11 @@ check('導入: 試した日より前に決めた記録を出す', s.problems.som
 // IMPL-0405:ng(AI に採点させたが、人の採点と比べた結果も比べていないことも書かれていない)
 s = run([adoption({ humanComparison: undefined })]);
 check('導入: AI に採点させたのに、人の採点と比べた結果か比べていないことが無ければ出す', !s.adoptions[0].approved && s.problems.some((p) => /humanComparison/.test(p)), JSON.stringify(s.problems));
-// IMPL-0405:ok(比べていないと書けば、記録の欠けにしない。根拠に数えない注記だけを出す)
+// IMPL-0405:ok(比べていないと書けば、記録の欠けにしない。根拠にしない注記だけを出す)
+let s0 = run([adoption({ change: undefined })]);
+check('導入: 差し替えの変更の記録(change)が無くても、欠けにしない', s0.adoptions[0].approved, JSON.stringify(s0));
 s = run([adoption({ humanComparison: '比べていない' })]);
-check('導入: 比べていないと書けば欠けにせず、根拠に数えない注記を出す', s.adoptions[0].approved && s.notes.some((n) => /根拠に数えない/.test(n)), JSON.stringify(s));
+check('導入: 比べていないと書けば欠けにせず、根拠にしない注記を出す', s.adoptions[0].approved && s.notes.some((n) => /導入の根拠にしない/.test(n)), JSON.stringify(s));
 // IMPL-0405:ng(決めた理由が無い)
 s = run([adoption({ reason: '' })]);
 check('導入: 決めた理由が無ければ出す', s.problems.some((p) => /決めた理由/.test(p)), JSON.stringify(s.problems));
