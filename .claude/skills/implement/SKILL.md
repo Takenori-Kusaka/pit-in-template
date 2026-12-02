@@ -131,7 +131,7 @@ node scripts/gate/g5-local.mjs --no-install   # CI(gate-g5)と同じ範囲。依
 feat: 招待の失効を一覧へ表示する
 
 Spec: F-012 / Task-3
-Co-Authored-By: <AI が関わったことの印。AI エージェントの名称>
+Co-Authored-By: <AI が関わったことの印。AI の名称(モデルの名。例: Claude。版は要らない)>
 ```
 
 Author は指示した人間です。`Spec:` トレーラは必須です。

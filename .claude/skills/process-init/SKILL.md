@@ -245,7 +245,7 @@ chore: プロセス構成を初期化する
 - PROCESS-PROFILE.md / process.config.json / CLAUDE.md の構成依存部分と、開発の基盤を生成
 
 Spec: setup
-Co-Authored-By: <AI が関わったことの印。AI エージェントの名称>
+Co-Authored-By: <AI が関わったことの印。AI の名称(モデルの名。例: Claude。版は要らない)>
 ```
 
 PR の「リスク区分」は利用者が決めます(強制層の初期化であり、AI が区分を低く書いてはなりません)。区分を1つだけ残さない本文は、G-5 の `pr-rules` が失敗させます(`Spec: setup` の PR も対象)。構成の初期化より前のコミット(テンプレート由来の初期コミットなど)は、証跡の集約で対象外(pre-init)として件数だけが表示されます。 <!-- 根拠: 標準 第3章 3.8.1 -->

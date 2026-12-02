@@ -196,7 +196,7 @@
 - トランクベース。`main` は常にリリース可能に保つ。マージは squash。コミットの Author は指示した人間
 - ブランチ名: `feature/<機能ID>-task-<N>` / `fix/<Issue番号>-<内容>` / `docs/<内容>` / `chore/<内容>`
 - コミット種別: `feat` `fix` `docs` `test` `refactor` `chore` `ci`
-- トレーラ `Spec: F-NNN / Task-N` は必須 `[機械]` G-5(`pr-rules`)が PR の本文の末尾の段落を検査する(製品のコードを変える PR)。設定・ツール・雛形だけの PR は `Spec: setup`(製品のコードを含めば通らない)。`Co-Authored-By:` は AI が関与したら必須(AI が関わったことの印。AI の名称を書く)。`ADR:` は該当時
+- トレーラ `Spec: F-NNN / Task-N` は必須 `[機械]` G-5(`pr-rules`)が PR の本文の末尾の段落を検査する(製品のコードを変える PR)。設定・ツール・雛形だけの PR は `Spec: setup`(製品のコードを含めば通らない)。`Co-Authored-By:` は AI が関与したら必須(AI が関わったことの印。AI の名称を書く。モデルの名(例: Claude)でよく、版は要らない。道具が版つきで書くならそのままでよい)。`ADR:` は該当時
 - 委任の範囲の変更では、すべてのコミットへ `Delegated: <規則ID>`(R3 の変更に限る)
 - PR の本文は `.github/PULL_REQUEST_TEMPLATE.md` から作り、「リスク区分」の節に区分を1つだけ残す。文書・記録だけの PR と `Spec: setup` の PR も同じ `[機械]` G-5(`pr-rules`)が変更の種類に依らず検査する。区分の確定は人
 - 区分の下限(構成の `riskFloor`)より低く書かない。R1・R2 の `確定した者:` は指示した者以外の人が書く `[機械]` G-5

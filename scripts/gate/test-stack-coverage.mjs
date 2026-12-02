@@ -54,7 +54,7 @@ check('製品の候補: 文書の置き場のコード(docs/conf.py)は数える
   check('宣言: none の手書きの要素(stacks)', n.problems.length === 0 && n.declared.map((x) => `${x.stack}@${x.place}`).join() === 'rust@.,python@services/api', JSON.stringify(n));
   check('宣言: none の stacks の知らないスタックを受けない', declaredStacks(NONE([{ stack: 'cobol', path: '.' }])).problems.some((p) => /cobol/.test(p)));
   check('宣言: none の stacks の作業の場所が無いディレクトリなら失敗', declaredStacks(NONE([{ stack: 'python', path: 'nope' }]), { dirExists: () => false }).problems.some((p) => /ディレクトリがありません/.test(p)));
-  check('宣言: 言語のアダプタに stacks を書くと失敗(複数のアダプタは第2段で、無い)', declaredStacks({ ...NODE, stacks: [{ stack: 'python', path: '.' }] }).problems.some((p) => /none\.json だけ/.test(p)));
+  check('宣言: 言語のアダプタに stacks を書くと失敗(複数のアダプタは無い)', declaredStacks({ ...NODE, stacks: [{ stack: 'python', path: '.' }] }).problems.some((p) => /none\.json だけ/.test(p)));
 }
 
 // ---------------------------------------------------------------- 3. 突き合わせ(混在の場面)
