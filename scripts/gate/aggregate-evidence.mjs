@@ -6544,7 +6544,7 @@ if (isMain) {
     if (!ct.dependencies.some((d) => d.kind === 'モデル')) R.push('  - モデル: AI の担い手の宣言なし');
     const exits = ct.rehearsals.filter((r) => r.valid);
     R.push(
-      `- 退出の予行(別の提供者での回帰評価): ${exits.length ? exits.map((r) => `${r.model} → ${r.alternative.provider} ${r.alternative.model}(${r.at}${r.approved ? '。代替として承認' : ''})`).join(' / ') : '記録なし(退出を試していない)'}`
+      `- 退出の予行(別の提供者で試した記録): ${exits.length ? exits.map((r) => `${r.model} → ${r.alternative.provider} ${r.alternative.model}(${r.at}${r.approved ? '。代替として承認' : ''})`).join(' / ') : '記録なし(退出を試していない)'}`
     );
     R.push(
       `- 縮退(AI が使えないとき): ${ct.degradation.length ? ct.degradation.map((g) => `${g.seat} ${g.fallback}・処理できる量 ${g.quantity}${g.stops ? `・止める業務 ${g.stops}` : ''}${g.recovery ? `・復旧の目安 ${g.recovery}` : ''}`).join(' / ') : 'AI の担い手を置いた席なし'}`

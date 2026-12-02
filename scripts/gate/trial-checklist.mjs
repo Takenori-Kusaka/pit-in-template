@@ -2,7 +2,7 @@
 //
 //   node scripts/gate/trial-checklist.mjs [--today YYYY-MM-DD]
 //
-// docs/trial-checklist.md を読み、次を出します。1つでもあれば終了コード 1 です(試行を始めない)。
+// docs/trial-checklist.md を読み、次を出します。1つでもあれば終了コード 1 です。
 //   - 様式(templates/trial-checklist.md)の項目のうち、写しに無い項目
 //   - チェックの無い項目(「該当なし: <理由>」のある行を除く)と、理由の無い「該当なし」(確認済みとして扱わない)
 //   - サンドボックスによる免除の行で、免除の期限(YYYY-MM-DD)が無い行
@@ -145,7 +145,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   for (const p of r.problems) console.log(`- ${p}`);
   if (r.problems.length) {
-    console.log(`試行前チェックリスト: ${r.problems.length} 件。ほかの項目で始めるかは、試行の責任者が決めます`);
+    console.log(`試行前チェックリスト: ${r.problems.length} 件。標準 第8章が試行の前に求めるのは、免除の期限・署名の意味の置き換え・撤退の条件です。ほかの項目で始めるかは、試行の責任者が決めます`);
     process.exit(1);
   }
   console.log('試行前チェックリスト: 形の問題はありません(項目が満たされているかは、試行の責任者が確かめます)');

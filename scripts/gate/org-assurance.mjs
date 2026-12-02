@@ -1249,7 +1249,7 @@ export function seatQualificationProblems(aiSeats, adoption) {
     const model = q.performer?.model ?? s.performer?.model;
     if (!isFilledValue(model)) continue;
     if (!adoption.present) {
-      out.push(`${label}: 適合性確認の対象のモデル ${model} が、3.12.3 で決めた記録を確かめられない(${MODEL_ADOPTION_FILE} が無い)`);
+      out.push(`${label}: 適合性確認の対象のモデル ${model} は、3.12.3 で決めた記録を確かめられない(${MODEL_ADOPTION_FILE} が無い)`);
       continue;
     }
     // 導入の記録(model-adoption.mjs の norm)と同じ正規化: NFKC・小文字・空白の除去だけ。括弧は除かない(x(1) と x1 を同じモデルに数えない)
