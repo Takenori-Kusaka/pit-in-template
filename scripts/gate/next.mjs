@@ -1614,7 +1614,7 @@ function continuityNotes(config) {
     縮退を確かめていない業務: (s) => `類型E の演習の実測を D-0 表7(節12 の縮退の3列)へ、実測の日とともに ${seatText(config, structureDeciderSeat(config))}が書く(読む: ${READ.artifact('00-d0-governance')})`,
     止める席: (s) => `AI が使えないときの扱いが「止める」。人へ戻せるなら \`/process-change\`(種別 performer の fallback)で改める`,
     後継不在の席: (s) => `育成の担当(${ct.cycle?.trainer ?? '層1 の欄が**空欄**。空欄のあいだ受容を更新できない'})が後継候補を力量の確認へ進めて D-0 節9 へ書くか、${authorityOf(/後継のいない|理解の保持者/)}が D-0 節15 で期限つきで受容する(読む: ${READ.artifact('00-d0-governance')})`,
-    コア理解の保持者が1名以下: (s) => `本人以外の者が日付を付けて理解を確認した記録(H-3 など)を docs/handover.md の節2 へ ${seatText(config, 'tech-lead')}が足すか、${authorityOf(/後継のいない|理解の保持者/)}が D-0 節15 で受容する`,
+    コア理解の保持者が1名以下: (s) => `本人以外の者が日付を付けて理解を確認した記録(2.9 の確かめの記録など)を docs/handover.md の節2 へ ${seatText(config, 'tech-lead')}が足すか、${authorityOf(/後継のいない|理解の保持者/)}が D-0 節15 で受容する`,
     自組織に無い資産: (s) => `指示資産・基準集合を自組織のリポジトリへ置く(${seatText(config, 'ai-maintainer')})`,
   };
   const spof = (ct.spof ?? []).filter((s) => s.acceptance?.status !== 'accepted');

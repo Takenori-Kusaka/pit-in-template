@@ -106,6 +106,6 @@ node scripts/gate/check-decisions.mjs
 ## 参照
 
 - [第2章 2.6 判断記録の範囲](https://takenori-kusaka.github.io/process-compass/phase4-process-design/lifecycle/)
-- [第2章 2.9.4 H-1 移管準備: 欠落の棚卸し](https://takenori-kusaka.github.io/process-compass/phase4-process-design/lifecycle/)
+- [第2章 2.9 担当の交代](https://takenori-kusaka.github.io/process-compass/phase4-process-design/lifecycle/)
 - [第6章 テンプレ2 判断記録](https://takenori-kusaka.github.io/process-compass/phase4-process-design/deliverable-templates/)
 - [第4章 G-3 技術設計判断](https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/)

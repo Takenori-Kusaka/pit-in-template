@@ -3,7 +3,7 @@
   "note": "自動生成。正本は process-compass の src/data/。手で編集しない",
   "source": {
     "repository": "https://github.com/Takenori-Kusaka/process-compass",
-    "commit": "a834009f8ea9b1887efa566495fd073197c6f885",
+    "commit": "6f62929105714868ea401d65319f93bfb019e240",
     "edition": null,
     "editionIssuedAt": null,
     "basedOn": null
@@ -1787,6 +1787,12 @@
       "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/human-ai-boundary/#587-推定による注意の喚起適用-推定による注意の喚起を置く案件"
     },
     {
+      "title": "2.9 担当の交代",
+      "range": "結果責任者・文脈オーナーの交代、理解保持者が1名以下になる交代",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/lifecycle/#29-担当の交代適用-結果責任者文脈オーナーの交代理解保持者が1名以下になる交代"
+    },
+    {
       "title": "2.10.2 規模の合意",
       "range": "事業ステージのスコープ3層の規模の合意",
       "unit": "other",
@@ -1827,18 +1833,6 @@
       "range": "S2 スケール、または安全・法規制の対象となる機能",
       "unit": "other",
       "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/#b-3-設計審査会適用-s2-スケールまたは安全法規制の対象となる機能"
-    },
-    {
-      "title": "3.12.12 能力依存の定数の再評価",
-      "range": "能力依存として登録した定数",
-      "unit": "other",
-      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/#31212-能力依存の定数の再評価適用-能力依存として登録した定数"
-    },
-    {
-      "title": "3.12.13 AI の採点者の較正",
-      "range": "AI の採点を用いる評価",
-      "unit": "other",
-      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/#31213-ai-の採点者の較正適用-ai-の採点を用いる評価"
     },
     {
       "title": "外部の確認者を高リスクの変更へ集中させる",
