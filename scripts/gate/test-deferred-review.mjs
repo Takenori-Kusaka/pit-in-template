@@ -466,13 +466,15 @@ if (process.platform === 'win32') {
     const ev = fs.existsSync(evFile) ? JSON.parse(fs.readFileSync(evFile, 'utf8')) : null;
     const reportPath = path.join(dir, 'evidence/quality-report.md');
     const report = (fs.existsSync(reportPath) ? fs.readFileSync(reportPath, 'utf8') : '').replace(/\r\n/g, '\n');
+    const externalPath = path.join(dir, 'evidence/assurance-disclosure.external.md');
+    const external = (fs.existsSync(externalPath) ? fs.readFileSync(externalPath, 'utf8') : '').replace(/\r\n/g, '\n');
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     const gaps = (ev?.gaps ?? []).map(String);
     const prGap = (num) => gaps.find((x) => x.startsWith(`PR #${num}: 独立した人の確認を経ていません`)) ?? null;
     const confirmGap = (num) => gaps.find((x) => x.startsWith(`PR #${num}: リスク区分 R2 の確定者の記名がありません`)) ?? null;
     const pr = (num) => (ev?.prs ?? []).find((p) => p.number === num) ?? null;
     const commitGap = (file) => gaps.find((x) => shas[file] && x.includes(shas[file].slice(0, 7)) && /PR を経ておらず、独立した人の確認を経ていません/.test(x)) ?? null;
-    return { out: `${r.stdout ?? ''}${r.stderr ?? ''}`, ev, report, gaps, prGap, confirmGap, commitGap, pr };
+    return { out: `${r.stdout ?? ''}${r.stderr ?? ''}`, ev, report, external, gaps, prGap, confirmGap, commitGap, pr };
   };
   const dbg = (h) => h.gaps.filter((x) => /独立した人の確認|確定者/.test(x)).join('\n') || h.out.slice(-1500);
 
@@ -511,6 +513,13 @@ if (process.platform === 'win32') {
     const h = history(cfg, [{ file: 'src/ui/b.js', pr: 1, reviews: [before] }, { file: 'src/ui/d.js', pr: 2, reviews: [after] }]);
     check('前提の対照: 取り込む前に付けた別の人の承認レビューは、独立した確認に数える(欠落にしない)', h.prGap(1) === null && h.pr(1)?.g6?.independentHuman === true, `${dbg(h)}\n${JSON.stringify(h.pr(1)?.g6?.independent)}`);
     check('取り込んだ後に付けた承認レビューだけの PR は、出荷の前の確認が済んでいない欠落に数える(承認レビューでは残せない)', h.prGap(2) !== null && h.pr(2)?.g6?.independentHuman === false, `${dbg(h)}\n${JSON.stringify(h.pr(2)?.g6?.independent)}`);
+  }
+  {
+    // 確認者ごとの件数は、氏名つきで内側の開示に出す。組織の外へ渡す開示(assurance-disclosure.external.md)では、名簿の氏名とアカウントを伏せる
+    const before = { login: 'acc3', id: 903, at: '2026-11-04T12:00:00Z' };
+    const h = history(cfg, [{ file: 'src/ui/b.js', pr: 1, reviews: [before] }]);
+    check('前提: 内側の開示には、確認者ごとの件数が氏名つきで出る', /出荷の前の確認を済ませた確認者ごとの件数: 名簿 丁 1 件/.test(h.report), h.report.split('\n').filter((l) => /確認者ごとの件数/.test(l)).join('\n'));
+    check('組織の外へ渡す開示には、確認者の氏名とアカウントを出さない(件数は氏名なしで残る)', h.external.length > 0 && !/名簿 丁|acc3/.test(h.external) && /確認者ごとの件数: \(氏名は出さない\) 1 件/.test(h.external), h.external.split('\n').filter((l) => /確認者|名簿 丁/.test(l)).join('\n') || '(外へ渡す開示が空)');
   }
   {
     // 提出の時刻を読めない承認レビューは、取り込む前に付けたかを確かめられないため、独立した確認に数えない
