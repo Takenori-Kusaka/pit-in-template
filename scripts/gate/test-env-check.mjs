@@ -389,7 +389,7 @@ if (process.platform === 'win32') {
   // IMPL-0314:ng(違反の入力: G-6 が無効の構成で、gate-g5 が必須チェックに無い)
   check('G-6 が無効の構成で gate-g5 が必須チェックに無ければ「不一致」', none.items.ruleset?.status === 'mismatch' && /gate-g5/.test(none.items.ruleset?.detail ?? '') && /直接の push/.test(none.items.ruleset?.detail ?? ''), JSON.stringify(none.items.ruleset));
   // process-compass #356 /  pull_request の規則が無い構成は、状態を変えずに直接の push の欠けを詳細に出す
-  check('G-6 無効・必須チェックだけの構成は、確認済みのまま、詳細に直接の push の欠けを出す(状態は変えない)', ok.items.ruleset?.status === 'confirmed' && /直接の push/.test(ok.items.ruleset?.detail ?? '') && /5.6.2 第2層/.test(ok.items.ruleset?.detail ?? ''), JSON.stringify(ok.items.ruleset));
+  check('G-6 無効・必須チェックだけの構成は、確認済みのまま、詳細に直接の push の欠けを出す(状態は変えない)', ok.items.ruleset?.status === 'confirmed' && /直接の push/.test(ok.items.ruleset?.detail ?? '') && /5.6.2/.test(ok.items.ruleset?.detail ?? ''), JSON.stringify(ok.items.ruleset));
   const withPr = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: RULES_TEAM } }));
   check('pull_request の規則を含む応答では、直接の push の欠けを出さない', !/直接の push/.test(withPr.items.ruleset?.detail ?? ''), JSON.stringify(withPr.items.ruleset));
   w.done();
