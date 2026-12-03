@@ -241,7 +241,7 @@ export function fastTrackMetricsText(m) {
 }
 
 /**
- * 制限された状態での例外決裁(7.9.4。IMPL-0628)の行。区分「例外」の行のうち、対象の変更が承認権限の一時制限の範囲に触れ(restrictionTouched)、
+ * 制限された状態での例外決裁(7.9.4)の行。区分「例外」の行のうち、対象の変更が承認権限の一時制限の範囲に触れ(restrictionTouched)、
  * 数えた承認が 2 名に満たないものとする。units は { label: '#12' | 'コミット abcdef12', independent: { restrictionTouched, by } } の配列。
  * 欠落: (a) 承認した者が B-2 の決定者でない(isDecider(承認した者) が false。null は未確認として欠落にしない) (b) 返却の目安に日付か回収責任者が無い。
  * 印(ファストトラック)の無い行の件数は出す(欠落にしない。ADR-0200 決定5(a))
@@ -296,7 +296,7 @@ export function latestStageGatePass(records) {
 }
 
 /**
- * 当該ステージの 7.9.4 の行使(IMPL-0669・IMPL-0630)。restrictedStateExceptions の戻りに、直前のステージ移行ゲートの通過の時点の台帳に
+ * 当該ステージの 7.9.4 の行使。restrictedStateExceptions の戻りに、直前のステージ移行ゲートの通過の時点の台帳に
  * 無かった行(startIds に無い識別)の数 used を足す。集約の項目7 の表示と check-pr の枠の検査が同じ関数を呼ぶ。
  * 範囲の外で足された行は units に無く再判定できないため、used は下限の値
  */
@@ -307,7 +307,7 @@ export function stageQuotaUse({ rows, units, isDecider = () => null, startIds = 
 }
 
 /**
- * 7.9.5 の枠と行使の件数(IMPL-0669)。briefText は企画書、used は当該ステージで行使した 7.9.4 の行の数、usedReadable は累計を読めたか。
+ * 7.9.5 の枠と行使の件数。briefText は企画書、used は当該ステージで行使した 7.9.4 の行の数、usedReadable は累計を読めたか。
  * 枠が読めなければ「確認できない」を出す。止めない
  */
 export function exceptionQuotaText({ briefText, used, usedReadable = true }) {
@@ -320,7 +320,7 @@ export function exceptionQuotaText({ briefText, used, usedReadable = true }) {
 }
 
 /**
- * 7.9.5 の枠の検査(IMPL-0630。PR の時点)。この PR を対象とする区分「例外」の行が 7.9.4 に当たり(対象の変更が一時制限の範囲に触れ、
+ * 7.9.5 の枠の検査(PR の時点)。この PR を対象とする区分「例外」の行が 7.9.4 に当たり(対象の変更が一時制限の範囲に触れ、
  * 数えた承認が 2 名に満たない。見分け方は restrictedStateExceptions と同じ。印は求めない。ADR-0217 決定2)、
  * 当該ステージの行使(この PR の行を除く)が枠以上なら拒む(errors)。拒否の数え方と集約の表示は stageQuotaUse を共有する。
  *   rows: 台帳の行(基底の行とこの PR で足した行)。prNumber: この PR の番号
@@ -373,7 +373,7 @@ export function stageQuotaFindings({ rows, prNumber, thisUnit, pastUnitOf, start
 }
 
 /**
- * 枠の補充の検査(IMPL-0630 要求事項2)。企画書の「例外の枠」の件数が基底より増えたのに、この PR の変更にステージ移行ゲートの通過の記録が
+ * 枠の補充の検査(要求事項2)。企画書の「例外の枠」の件数が基底より増えたのに、この PR の変更にステージ移行ゲートの通過の記録が
  * 無ければ問題を返す(無ければ null)。数値が無い状態から初めて書くのは補充に数えない(G-1 で定める行為)。読めない値は比べない
  */
 export function quotaRefillProblem({ baseBrief, headBrief, stagePassInPr }) {

@@ -143,7 +143,7 @@ const g6File = (x) => `docs/gates/g6-${x.slice(0, 7)}.md`;
   const x = change(w); // 2026-11-01 に取り込み。制限の発動(11-15)より前
   w.commit('docs: g6 after restriction', '', { [g6File(x)]: g6(x.slice(0, 8), '名簿 丙') }, '丙', '2026-11-20T10:00:00+09:00');
   const r = w.run();
-  check('制限は記録を足した時点でも照らす: 取り込んだ後・記録の前に制限を受けた範囲の記録は、単独で数えない', gapOf(r.out, x).length === 1 && /承認権限の一時制限/.test(r.out.split('\n').filter((l) => l.includes(x.slice(0, 7))).join('\n')), r.out.split('\n').filter((l) => l.includes(x.slice(0, 7))).join('\n') || r.out.slice(-600));
+  check('制限の記録があっても、承認権限の一時制限は本標準が定めないため、記録を足した時点の範囲では数え方を上げない', gapOf(r.out, x).length === 0, r.out.split('\n').filter((l) => l.includes(x.slice(0, 7))).join('\n') || r.out.slice(-600));
   w.done();
 }
 {

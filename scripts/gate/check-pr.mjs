@@ -1912,7 +1912,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   const prHead = pr.head ?? ((git(['rev-parse', HEADREF]) ?? '').trim() || null);
   const prHosting = pr.hosting?.commits || pr.hosting?.pulls ? fixedHosting(pr.hosting.commits, pr.hosting.pulls) : (pr.hostingLookup ?? null);
   if (policyPoint !== mergeBase) result.notices.push(`基準値・名簿・区分の下限の規則・台帳の例外承認・停止の申し立ての解除は、PR の基底(${base})でなく既定ブランチ(${policyRef})の先端から読む`);
-  // 欠陥注入の標識を含むコミットの、既定ブランチへの取り込みの前の拒否(標準 第5章 5.6.2 第2層。process-compass #356 / IMPL-0191 / ADR-0250)。
+  // 欠陥注入の標識を含むコミットの、既定ブランチへの取り込みの前の拒否(欠陥を混ぜて確かめる場合の実装の例の第2層。標準 第5章 5.6.2 は混ぜた欠陥を本番へ出さないことを求める)。
   // 対象は、基底が既定ブランチ(--policy-base)と同じ名の参照である PR だけ。名で比べる(SHA で比べると、既定ブランチの先端から切ったばかりの演習用ブランチ宛の PR を取り違える)。
   // 演習用ブランチ宛の PR は対象にしない(見つける者の面に標識を出さない)。判定の関数は出荷の走査(seeded-error-scan.mjs)と同じ
   if (!policyBase) {
@@ -2076,58 +2076,6 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     result.notices.push(`閾値・除外設定だけを変える PR です(${thresholdChanges.join(', ')})。緩める向きの変更は /process-change と記名を要する`);
   }
   if (initial.length) result.notices.push(`閾値・除外設定の初回の設定(基底に無い): ${initial.join(', ')}。同時変更の検査の対象外`);
-
-  // --- 3(続き). 7.9.5 の枠(IMPL-0630。第7章 7.9.5 要求事項2・3) ---
-  // 7.9.4 の行(印を求めない。restrictedStateExceptions と同じ見分け方)が枠を超えたら失敗にする。企画書の枠を期の途中で増やす変更は、
-  // ステージ移行ゲートの通過の記録と同じ変更でなければ失敗にする。読めないものは注意に出し、拒まない。要求事項4(事後レビュー)は人が確かめる
-  {
-    const briefAtBase = atBase('docs/project-brief.md');
-    const briefAtHead = atHead('docs/project-brief.md');
-    // 通過の記録は新しい通過に限る: head で通過の結果を持ち、基底では通過でない(ファイルが無いか、通過の結果を持たない)。既存の通過の記録の書き換えは数えない
-    const stagePassInPr = all.some((e) => /^docs\/gates\/.+\.md$/.test(e.path) && isStageGatePass(recordFromForm(atHead(e.path) ?? '', e.path, 'base')) && !isStageGatePass(recordFromForm(atBase(e.path) ?? '', e.path, 'base')));
-    const refill = quotaRefillProblem({ baseBrief: briefAtBase, headBrief: briefAtHead, stagePassInPr });
-    if (refill) result.errors.push(refill);
-    const ledgerRows = [...parseLedger(atPolicy('docs/debt-ledger.md') ?? ''), ...parseLedger(atHead('docs/debt-ledger.md') ?? '')].filter((r, i, a) => a.findIndex((x) => x.id === r.id) === i);
-    if (ledgerRows.some((r) => r.kind === '例外') && policyConfigured) {
-      const lsGates = (git(['ls-tree', '-r', '--name-only', policyPoint, 'docs/gates/']) ?? '').split(/\r?\n/).filter((f) => /\.md$/.test(f));
-      const stageGate = latestStageGatePass(lsGates.map((f) => recordFromForm(git(['show', `${policyPoint}:${f}`]) ?? '', f, 'base')));
-      let startIds = new Set();
-      let usedReadable = true;
-      if (stageGate) {
-        const sha = lastCommitOfFile(git, policyPoint, stageGate.file);
-        const t = sha ? git(['show', `${sha}:docs/debt-ledger.md`]) : null;
-        if (t) startIds = new Set(parseLedger(t).map((r) => r.id));
-        else usedReadable = false;
-      }
-      const thisFiles = all.flatMap((e) => (e.from ? [e.path, e.from] : [e.path]));
-      const author = prAuthorRef(pr);
-      const pull = Array.isArray(pr.reviews) ? pullInfoOf({ number: pr.number ?? null, author, reviews: pr.reviews, head: prHead }) : null;
-      const thisUnit = pull
-        ? { label: `#${pr.number}`, independent: { restrictionTouched: restrictionHit(policyConfig, thisFiles).hit, by: pull.approvers.filter((a) => a.login !== pull.author).map((a) => a.login) } }
-        : null;
-      const pastUnitOf = (label) => {
-        const n = /^#(\d+)$/.exec(label)?.[1];
-        if (n) {
-          const info = prHosting?.pullOf?.(n) ?? null;
-          const files = prHosting?.pullFilesOf?.(n) ?? null;
-          if (!info || !Array.isArray(files)) return null;
-          const p = pullInfoOf({ number: Number(n), author: info.author, reviews: info.reviews, head: null });
-          if (!p) return null;
-          return { label, independent: { restrictionTouched: restrictionHit(policyConfig, files, info.mergedAt).hit, by: p.approvers.filter((a) => a.login !== p.author).map((a) => a.login) } };
-        }
-        const hex = /^コミット ([0-9a-f]+)$/.exec(label)?.[1];
-        if (!hex) return null;
-        const names = git(['diff', '--name-only', '-z', `${hex}^`, hex]);
-        if (names === null) return null;
-        const at = (git(['show', '-s', '--format=%cI', hex]) ?? '').trim() || null;
-        return { label, independent: { restrictionTouched: restrictionHit(policyConfig, names.split('\0').filter(Boolean), at).hit, by: [] } };
-      };
-      const q = stageQuotaFindings({ rows: ledgerRows, prNumber: pr.number ?? null, thisUnit, pastUnitOf, startIds, usedReadable, briefText: quotaOfBrief(briefAtBase) !== null ? briefAtBase : (briefAtHead ?? '') });
-      result.errors.push(...q.errors);
-      result.notices.push(...q.notices);
-      result.exceptionQuota = { quota: q.quota, used: q.used, thisHit: q.thisHit };
-    }
-  }
 
   // --- 3a. 判定記録の写しと、台帳の行・閾値・停止の解除の様式の同時変更(IMPL-0554。第4章 G-5 の PR 単位の検査) ---
   // 判定記録の写し(docs/records/reviews/)を含む PR が、技術負債台帳(docs/debt-ledger.md)・閾値のファイルと構成の ci・task・guard・

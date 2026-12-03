@@ -241,7 +241,7 @@ if (want('1007 0925 0927 0934')) {
   r.done();
 }
 
-// ---------------------------------------------------------------- IMPL-0628・0612・0669(第7章の行使。項目7)
+// ---------------------------------------------------------------- ・0612・0669(第7章の行使。項目7)
 if (want('0628 0612 0669')) {
   const NAMES = (i) => `名簿 ${'甲乙丙丁戊己'[i]}`;
   const r = makeRepo({ config: buildCfg({}, { stack: 'node' }), userName: NAMES(1) });
@@ -274,16 +274,16 @@ if (want('0628 0612 0669')) {
   };
   const DEC = /制限された状態での例外決裁 D-10.*B-2 の決定者/;
   const ng = scene({ approver: NAMES(1) });
-  check('IMPL-0628:ng 集約: 制限に触れる変更の例外承認を決定者でない者が行えば欠落(前提: 制限の発動を受け付ける)', ng.fired.ok && hit(ng.gaps, DEC).length === 1, `${ng.fired.out.slice(-200)}\n${JSON.stringify(ng.gaps.filter((g) => /D-10/.test(g)))}`);
+  check('ng 集約: 制限に触れる変更の例外承認を決定者でない者が行えば欠落(前提: 制限の発動を受け付ける)', ng.fired.ok && hit(ng.gaps, DEC).length === 1, `${ng.fired.out.slice(-200)}\n${JSON.stringify(ng.gaps.filter((g) => /D-10/.test(g)))}`);
   const ok = scene({ approver: NAMES(4) });
-  check('IMPL-0628:ok 集約: 事業決裁者(B-2 の既定の決定者)の承認は欠落にならない', hit(ok.gaps, DEC).length === 0, JSON.stringify(ok.gaps.filter((g) => /D-10/.test(g))));
-  check('IMPL-0628:ok 集約: D-0 の B-2 の欄に名簿の氏名を書けば、その人を決定者として引ける(F-13)', hit(scene({ approver: NAMES(3), b2: NAMES(3) }).gaps, DEC).length === 0);
-  check('IMPL-0628:ng 集約: B-2 の欄が氏名なら、その人以外の承認は決定者でない(F-13)', hit(scene({ approver: NAMES(4), b2: NAMES(3) }).gaps, DEC).length === 1);
+  check('ok 集約: 事業決裁者(B-2 の既定の決定者)の承認は欠落にならない', hit(ok.gaps, DEC).length === 0, JSON.stringify(ok.gaps.filter((g) => /D-10/.test(g))));
+  check('ok 集約: D-0 の B-2 の欄に名簿の氏名を書けば、その人を決定者として引ける(F-13)', hit(scene({ approver: NAMES(3), b2: NAMES(3) }).gaps, DEC).length === 0);
+  check('ng 集約: B-2 の欄が氏名なら、その人以外の承認は決定者でない(F-13)', hit(scene({ approver: NAMES(4), b2: NAMES(3) }).gaps, DEC).length === 1);
   check('IMPL-0612:ok 集約: 印のある行の回収完了率の指標が項目7 に出る', /回収完了率/.test(lineWith(ok.report, 'ファストトラック')), lineWith(ok.report, 'ファストトラック').slice(0, 300));
-  check('IMPL-0669:ok 集約: 7.9.5 の枠と行使が項目7 に出る(枠 2・行使 1・残り 1)', /枠 2・行使 1・残り 1/.test(lineWith(ok.report, '7.9.4')), lineWith(ok.report, '7.9.4').slice(0, 300));
+  check('ok 集約: 7.9.5 の枠と行使が項目7 に出る(枠 2・行使 1・残り 1)', /枠 2・行使 1・残り 1/.test(lineWith(ok.report, '7.9.4')), lineWith(ok.report, '7.9.4').slice(0, 300));
   // 累計の区切り(H-2): 直前のステージ移行ゲートの通過より前の行は行使に数えない。区切りを作る集約の入口の区画を通す
   const cut = scene({ approver: NAMES(1), stage: true });
-  check('IMPL-0669:ok 集約: 直前のステージ移行ゲートの通過の前からある 7.9.4 の行は行使に数えない(枠 2・行使 1・残り 1)', /枠 2・行使 1・残り 1/.test(lineWith(cut.report, '7.9.4')), lineWith(cut.report, '7.9.4').slice(0, 300));
+  check('ok 集約: 直前のステージ移行ゲートの通過の前からある 7.9.4 の行は行使に数えない(枠 2・行使 1・残り 1)', /枠 2・行使 1・残り 1/.test(lineWith(cut.report, '7.9.4')), lineWith(cut.report, '7.9.4').slice(0, 300));
   r.done();
 }
 

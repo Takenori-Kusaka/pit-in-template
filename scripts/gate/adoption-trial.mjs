@@ -323,7 +323,7 @@ export function readCriteria({ root = ROOT } = {}) {
     ['drillE', '類型E: 人へ戻したときに処理できる量の下限', '類型E: 人へ戻したときに処理できる量の下限'],
     ['drillF', '類型F: 別の提供者での差分の許容の範囲', '類型F: 別の提供者での差分の許容の範囲'],
     ['claim', '成立判定', '成立判定: 層1・D-0 の全行記入で成立条件1 が成立する'],
-    // 注入の事前周知の記録の所在(標準 5.6.2。#356 / IMPL-0161)。行のある様式では未記入を受け付けない。周知の中身は確かめない(品質保証部門が記録を読む)。
+    // 注入の事前周知の記録の所在(標準 5.6.2。#356 / )。行のある様式では未記入を受け付けない。周知の中身は確かめない(品質保証部門が記録を読む)。
     // 行が無い旧い様式は、実行を止めず、記録の節6 に「様式に行なし」と出す(env と同じ扱い)
     ['notice', '注入の事前周知の記録の所在', '注入の事前周知の記録の所在', { optional: true }],
     // 実環境の統制の確認(要件⑦。#288 第6巡)。第6巡より前の様式に行が無い場合は、未記入として実行を止めず、
@@ -1660,7 +1660,7 @@ function envCheck() {
       // 最初の1つだけを読むと、実効が有効でも不一致と出す(process-compass #361 N-6)
       const pr = mergePullRequestRules(r.value);
       const checks = r.value.filter((x) => x?.type === 'required_status_checks').flatMap((x) => x?.parameters?.required_status_checks ?? []).map((c) => c?.context).filter(Boolean);
-      // 直接の push の欠けは、状態を変えずに詳細へ出す(G-6 の有効・無効に依らない。process-compass #356 / IMPL-0191)
+      // 直接の push の欠けは、状態を変えずに詳細へ出す(G-6 の有効・無効に依らない。process-compass #356 / )
       const prGap = !pr ? '既定ブランチへの直接の push を禁じていない。標識を含むコミットの取り込み前の拒否(第5章 5.6.2 第2層)は PR の経路だけで働き、直接の push の経路では欠ける。出荷の時点は走査が止める(IMPL-0047)' : null;
       const bad = [];
       if (g6Active) {

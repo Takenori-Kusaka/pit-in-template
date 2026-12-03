@@ -338,7 +338,7 @@ function aggCheck(d, rec, mod = readSeededScan) {
   check('T-7 行を持たない旧い様式は止めない', problemsFor(absent).length === 0);
 }
 
-// process-compass #356 / IMPL-0191: PR の検査が import する markerCommitsInRange
+// process-compass #356 /  PR の検査が import する markerCommitsInRange
 {
   const { markerCommitsInRange, PR_MARKER_HINT } = await import(pathToFileURL(SCAN).href);
   const d = mkRepo();

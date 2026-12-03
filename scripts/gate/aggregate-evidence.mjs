@@ -2264,7 +2264,8 @@ if (isMain) {
       hit: touchedAtTaking.hit || touchedAtRecord.hit,
       restrictions: [...new Map([...touchedAtTaking.restrictions, ...touchedAtRecord.restrictions].map((r) => [r.id, r])).values()],
     };
-    const restricted = g6AppliedStructure ? touched : { hit: false, restrictions: [] };
+    // 承認権限の一時制限(旧 7.9)は本標準が定めない。範囲に触れても承認の数え方を変えない
+    const restricted = { hit: false, restrictions: [] };
     const required = Math.max(core?.hit ? coreReviewersRequired : reviewersRequired, restricted.hit ? 2 : 0);
     const about = {
       restrictionTouched: touched.hit,
@@ -4913,7 +4914,7 @@ if (isMain) {
     },
   });
 
-  // 例外の行使の表示(項目7。IMPL-0612・IMPL-0628・IMPL-0669)。止めない表示と、7.9.4 の行の欠落
+  // 例外の行使の表示(項目7。IMPL-0612)。止めない表示と、7.9.4 の行の欠落
   const exceptionUse = (() => {
     const rows = exceptionRows ?? [];
     const d0Text = exists('docs/D-0-governance.md') ? fs.readFileSync(path.join(ROOT, 'docs/D-0-governance.md'), 'utf8') : '';
@@ -4921,7 +4922,7 @@ if (isMain) {
     const b2 = (d0Text.split(/\r?\n/).find((l) => /^\|\s*B-2\s*\|/.test(l))?.split('|')[2] ?? '').normalize('NFKC').trim();
     const seatName = !b2 || b2.startsWith('<') || /該当なし/.test(b2) ? 'biz-approver' : b2;
     const seat = (config.seats ?? []).find((s) => s.role === seatName || (s.name && s.name === seatName));
-    // 席が引けないとき、決定者の欄が名簿の人の氏名ならその人を決定者とする(決定可能に引ける。IMPL-0628)
+    // 席が引けないとき、決定者の欄が名簿の人の氏名ならその人を決定者とする(決定可能に引ける)
     const holderId = seat?.accountable ? personKey(config, seat.accountable) : seatName === 'biz-approver' ? null : (resolveSigner(config, seatName)?.id ?? null);
     const isDecider = (approver) => {
       if (!holderId) return null;
@@ -6977,7 +6978,6 @@ if (isMain) {
         (evidence.claim.blockers.length ? `。理由: ${evidence.claim.blockers.join(' / ')}` : '') +
         (evidence.claim.listedDeviations.length ? `。列挙する逸脱: ${evidence.claim.listedDeviations.join(' / ')}` : '')
     );
-    R.push('- 述べられる名が数えない欠陥注入の秘匿の不成立(第1章 1.10.2。IMPL-1003。人が確かめる): 1〜2名の体制で、注入する者と見つける者を分けられない場合に当たる。当たれば、この範囲で述べられるのは適用の表明まで(列挙に無い離脱)。機械は数えない(測定の記録の blind の値によらない。ADR-0147)。確かめる材料は、項目6 の測定した見つける者と人の名簿');
     R.push('- 述べられる名が数えない認証情報の共有(第1章 1.10.2。IMPL-1004。採用者が確かめる): 構成に申告されない共有、別の自然人どうしが同じ認証情報を使う構成(個別の認証の記録の実在と突合)、ホスティングのアカウントの外の認証情報。兼務を禁止していない組の席どうし(AI の担い手どうしを含む)の共有は、離脱に数えない');
     {
       // 適用の表明に併記する事項の値(第1章 1.10.2。IMPL-0120。値だけ。表明の文は表明する者が書く)。外へ渡す形では離脱の内容(保持者の名を含みうる)を出さず件数だけにする
@@ -7077,7 +7077,7 @@ if (isMain) {
         Array.isArray(v) ? `${UNMEASURED}(前回の出力は、適合性確認の結果を値にしていた: ${v.map((d) => `${d.seat} ${d.value}`).join(' / ')})` : valueText(v);
       // 人の層が未測定(目隠しを確かめられない、を含む)なら、未測定が続いている期間を併記する
       const humanText = typeof A.detection.human === 'string' ? `${A.detection.human}(${streakText(humanStreak)})` : measureText(A.detection.human);
-      R.push(`- 測定の記録の出所: ${A.detection.source ?? '記録なし'}`);
+      R.push(`- 測定の記録の出所: ${A.detection.source ?? '記録なし'}。見本は欠陥注入の記録だけを読みます。ほかの方法で確かめた結果は、採用者が集約へ足します。足していなければ、確かめていても「未測定」と出ます`);
       R.push(`- 人の層(欠陥注入): ${humanText}(${prev((p) => measureText(p.detection.human))})`);
       R.push(`- AI の層(欠陥注入): ${valueText(A.detection.ai)}(${prev((p) => prevAiText(p.detection.ai))})`);
       if (A.detection.aiPerformers?.recorded) {

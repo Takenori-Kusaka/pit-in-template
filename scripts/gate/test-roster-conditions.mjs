@@ -7,7 +7,7 @@
 //   - 外部の確認者を独立レビュア以外の席の責任者に置く構成を拒む(IMPL-0463)。外部の確認者を独立レビュアの席の責任者に置くには、
 //     名簿の reviewCompetence と席の agreement の記録を要する。3名以上の体制でも同じ(IMPL-0116。ADR-0127 決定2・3)
 //   - 名簿の行の未知の欄、席の agreement を独立レビュア以外へ書く入力、範囲の無い制限の発動を、変化点の入口が拒む(決定5・10)
-//   - 制限の発動と解除を記録へ残し、解除されていない制限の範囲に触れる変更だけに2名を求める(IMPL-0118)
+//   - 制限の発動と解除を記録へ残し、解除されていない制限の範囲に触れる変更だけに2名を求める
 //   - 段の反証(リリースの権限を持つ席、同じ所属)で記録した段を引き下げる。満たす向きには使わない(IMPL-0344・0452)
 //   - 受託の価値責任者を様式 08 の行と照らす(IMPL-0462)
 //   - 出荷の証跡の集約が、席の限定の違反と価値責任者の食い違いを記録の欠落にし、力量の件数の行と制限の行を保証の開示へ出す
@@ -104,7 +104,7 @@ const BASE3 = { 'value-owner': 'a', 'tech-lead': 'c', 'dev-verifier': 'b', 'inde
   check('確認者の力量: AI の名義の確認した者は受け付けない', reviewCompetenceProblems({ people: [A, ai] }, ai).some((x) => /AI の名義/.test(x)));
 }
 
-// ---------------------------------------------------------------- 承認権限の一時制限(IMPL-0118。対象の人は 7.9.1 の2 の発動だけ: IMPL-1011 / ADR-0161 決定5)
+// ---------------------------------------------------------------- 承認権限の一時制限(対象の人は 7.9.1 の2 の発動だけ:  / ADR-0161 決定5)
 {
   const base = cfg(ANS(), [A, B, C], BASE3);
   const R = { id: 'r1', cause: '7.9.1-2', person: '佐藤 一郎', paths: ['src/payments/**'], basis: 'docs/injection/2026-11.md', recordedBy: '鈴木 花子' };
@@ -118,24 +118,24 @@ const BASE3 = { 'value-owner': 'a', 'tech-lead': 'c', 'dev-verifier': 'b', 'inde
   const withR = { ...base, changeLog: [...base.changeLog, ...log] };
   const st = restrictionState(withR);
   check('制限: 解除されていない制限と、範囲の無い旧い発動の記録を読む', st.active.length === 1 && st.legacy === 1, JSON.stringify(st));
-  // IMPL-0118:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // ng(違反と適合の対。標準の実装マーク。process-compass #314)
   check('制限: 範囲に触れる変更は制限に当たる(だれが承認したかに依らない)', restrictionHit(withR, ['src/payments/pay.js'], '2026-11-05').hit);
-  // IMPL-0118:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // ok(違反と適合の対。標準の実装マーク。process-compass #314)
   check('制限: 範囲の外の変更は当たらない', !restrictionHit(withR, ['src/ui/a.js'], '2026-11-05').hit);
   check('制限: 発動より前に取り込んだ変更は当たらない', !restrictionHit(withR, ['src/payments/pay.js'], '2026-11-01').hit);
   const released = { ...withR, changeLog: [...withR.changeLog, { kind: 'notice', date: '2026-11-10', event: 'restriction-release', restriction: { id: 'r1', basis: '連続2回の検出', recordedBy: '鈴木 花子' } }] };
   check('制限: 解除の後の変更は当たらず、解除の前の変更は当たる', !restrictionHit(released, ['src/payments/pay.js'], '2026-11-11').hit && restrictionHit(released, ['src/payments/pay.js'], '2026-11-09').hit);
   check('制限: 解除した識別子は再び使えない', restrictionInputProblems(released, { kind: 'notice', event: 'restriction', restriction: R }).some((x) => /既に使われています/.test(x)));
-  // 根拠の区分(cause)と対象の人(person)の整合(IMPL-1011 / ADR-0161 決定5。cause の真偽は人の判断で、ここでは整合だけを確かめる)
+  // 根拠の区分(cause)と対象の人(person)の整合( / ADR-0161 決定5。cause の真偽は人の判断で、ここでは整合だけを確かめる)
   const fire = (r) => restrictionInputProblems(base, { kind: 'notice', event: 'restriction', restriction: r });
   const { person: _p, ...R1 } = { ...R, cause: '7.9.1-1' };
-  // IMPL-1011:ng(違反と適合の対。標準の実装マーク。process-compass #356)
+  // ng(違反と適合の対。標準の実装マーク。process-compass #356)
   check('制限(cause): 7.9.1 の1 に対象の人があれば拒む', fire({ ...R1, person: '佐藤 一郎' }).some((x) => /7\.9\.1 の1.*person/.test(x)));
   check('制限(cause): 7.9.1 の2 に対象の人が無ければ拒む', fire((({ person, ...r }) => r)(R)).some((x) => /restriction\.person/.test(x)));
   check('制限(cause): 7.9.1 の2 の対象の人が名簿に無ければ拒む', fire({ ...R, person: '名簿に無い人' }).some((x) => /restriction\.person/.test(x)));
   check('制限(cause): cause が無ければ拒む', fire((({ cause, ...r }) => r)(R)).some((x) => /restriction\.cause/.test(x)));
   check('制限(cause): cause の値が区分の外なら拒む', fire({ ...R, cause: '7.9.1-3' }).some((x) => /restriction\.cause/.test(x)));
-  // IMPL-1011:ok(違反と適合の対。標準の実装マーク。process-compass #356)
+  // ok(違反と適合の対。標準の実装マーク。process-compass #356)
   check('制限(cause): 7.9.1 の1(person なし)を受け付ける', fire(R1).length === 0, JSON.stringify(fire(R1)));
   check('制限(cause): 7.9.1 の2(名簿の person)を受け付ける', fire(R).length === 0, JSON.stringify(fire(R)));
   const st2 = restrictionState({ ...base, changeLog: [{ kind: 'notice', date: '2026-11-02', event: 'restriction', restriction: R, notice: {} }] });
@@ -256,8 +256,8 @@ const NOTICE_DAY = localDay();
   const agg = w.aggregate();
   const lineOf = (h) => agg.report.split('\n').filter((l) => l.startsWith(`| ${h} |`)).join('\n');
   check(
-    '集約: 制限の範囲に触れ、独立レビュア1名の変更は、独立した人の確認に数えない(7.9.2・ADR-0067 決定2)',
-    /要求 2 名.*承認権限の一時制限\(第7章 7\.9\.2\)の範囲に触れる: pay-1/.test(lineOf(inRange)) && !/review\.reviewerCount/.test(lineOf(inRange)) && /範囲に触れた変更 1 件\(うち、独立レビュア2名に満たず数えなかった変更 1 件\)/.test(agg.report),
+    '集約: 制限の範囲に触れても、承認権限の一時制限は本標準が定めないため、承認の数え方を2名へ上げない',
+    !/承認権限の一時制限\(第7章 7\.9\.2\)の範囲に触れる/.test(lineOf(inRange)) && /範囲に触れた変更 1 件\(うち、独立レビュア2名に満たず数えなかった変更 0 件\)/.test(agg.report),
     `${lineOf(inRange)}\n${agg.report.split('\n').filter((l) => /一時制限/.test(l)).join('\n')}`
   );
   check('集約: 範囲の外の変更は、1名の独立レビュアで数える', !/一時制限/.test(lineOf(outRange)), lineOf(outRange));
@@ -367,7 +367,7 @@ const NOTICE_DAY = localDay();
   check('集約 IMPL-0755:ok 空欄は G-2 を未達にしない(注記のまま)', !/G-2 要件合意\(価値責任者を置かない委託/.test(aq.report));
 }
 {
-  // 範囲に触れた変更の件数は G-6 の適用に依らず数える。G-6 を適用しない体制では「0 件」と出さず、数えなかった件数を出さないと表示する(IMPL-0118・ADR-0127 決定5)
+  // 範囲に触れた変更の件数は G-6 の適用に依らず数える。G-6 を適用しない体制では「0 件」と出さず、数えなかった件数を出さないと表示する(・ADR-0127 決定5)
   const base = cfg(ANS(), [A, B, C], BASE3);
   const R = { id: 'pay-1', cause: '7.9.1-2', person: C.name, paths: ['src/payments/**'], basis: 'docs/injection/2026-11.md', recordedBy: B.name };
   const log = { kind: 'notice', date: '2026-11-02', event: 'restriction', restriction: R, notice: { reasons: ['承認権限の一時制限(標準 第7章 7.9)の発動'] } };
@@ -386,7 +386,7 @@ const NOTICE_DAY = localDay();
 
 
 {
-  // 集約の出力に対象の人を出さない・cause の無い旧い発動の件数・IMPL-1003 の行(IMPL-1011・IMPL-1003 / ADR-0161 決定5・ADR-0147)
+  // 集約の出力に対象の人を出さない・cause の無い旧い発動の件数 の行( / ADR-0161 決定5・ADR-0147)
   const base = cfg(ANS(), [A, B, C], BASE3);
   const R = { id: 'pay-1', cause: '7.9.1-2', person: C.name, paths: ['src/payments/**'], basis: 'docs/injection/2026-11.md', recordedBy: B.name };
   const mk = (r) => ({ ...base, changeLog: [...base.changeLog, { kind: 'notice', date: '2026-11-02', event: 'restriction', restriction: r, notice: { reasons: ['承認権限の一時制限(標準 第7章 7.9)の発動'] } }] });
@@ -399,8 +399,7 @@ const NOTICE_DAY = localDay();
   const act = findRestrictions(ev);
   const ext = agg.ev('assurance-disclosure.external.md');
   w.done();
-  check('集約: cause 2 の制限の対象の人を、制限の行・evidence.json に出さない(IMPL-1011)', act.length === 1 && !('person' in act[0]) && !rowText(agg.report).includes('対象') && !agg.out.includes('対象 ' + C.name), JSON.stringify(act));
-  check('集約: 保証の開示に IMPL-1003 の行を出す(内部と外へ渡す形。文字列の存在だけを確かめ、合否には使わない)', /IMPL-1003/.test(agg.report) && /IMPL-1003/.test(ext), '');
+  check('集約: cause 2 の制限の対象の人を、制限の行・evidence.json に出さない', act.length === 1 && !('person' in act[0]) && !rowText(agg.report).includes('対象') && !agg.out.includes('対象 ' + C.name), JSON.stringify(act));
   const { cause: _c, ...old } = R;
   const w2 = workspace(mk(old));
   const agg2 = w2.aggregate();
@@ -409,7 +408,7 @@ const NOTICE_DAY = localDay();
 }
 
 {
-  // 入口を通した cause 1(見逃しの反復)の発動: 記録に cause が残り、person の鍵を持たず、集約が causeless の行を出さない(IMPL-1011)
+  // 入口を通した cause 1(見逃しの反復)の発動: 記録に cause が残り、person の鍵を持たず、集約が causeless の行を出さない
   const w = workspace(cfg(ANS(), [A, B, C], BASE3));
   const R1 = { id: 'miss-1', cause: '7.9.1-1', paths: ['src/payments/**'], basis: 'docs/injection/2026-11.md', recordedBy: B.name };
   const fire = w.change({ kind: 'notice', summary: '制限の発動(見逃しの反復)', event: 'restriction', restriction: R1, notice: { to: A.name, at: NOTICE_DAY } });

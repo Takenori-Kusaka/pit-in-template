@@ -638,7 +638,7 @@ const config = {
   check('IMPL-0743 の入力: unknown とトレーラなしが外す対象の一覧に出て、版を特定できるものは出ない', ex.includes(short('feat: unknown')) && ex.includes(short('feat: no trailer')) && !ex.includes(short('feat: clean')) && !ex.includes(short('feat: dirty')), ex);
 }
 
-// ---------------------------------------------------------------- 第7章の行使(IMPL-0612・IMPL-0628・IMPL-0669)
+// ---------------------------------------------------------------- 第7章の行使(IMPL-0612)
 {
   const ex = (id, target, content, state = '未返却', due = '2026-12-31 まで。回収責任者 名簿 丙', approver = '名簿 乙') => ({ id, kind: '例外', target, content, state, due, approver });
   // IMPL-0612:ng(違反の入力。太字・バッククォート・括弧の前の空白の印を読めない)
@@ -651,28 +651,28 @@ const config = {
   const defects = '| ID | 現象 | 原因の変更 | 処分 | 確定した者 | 確定日 |\n| --- | --- | --- | --- | --- | --- |\n| X-1 | a | PR #1 | 欠陥 | 名簿 甲 | 2026-11-10 |\n| X-2 | b | | 欠陥 | 名簿 甲 | 2026-11-10 |\n| X-3 | c | PR #9 | 欠陥 | 名簿 甲 | 2026-11-10 |\n| X-4 | d | PR #2 | 欠陥 | | |\n';
   const m = fastTrackMetrics({ rows, changeTotal: 4, defectText: defects });
   check('IMPL-0612:ok 印 2 件・回収 1 件(回収完了率 50%)。欠陥は結べた件数と空欄の件数を併記する(確定していない行は数えない)', m.marked === 2 && m.closed === 1 && m.defects.confirmed === 3 && m.defects.linked === 1 && m.defects.causeBlank === 1 && /回収完了率 50%/.test(fastTrackMetricsText(m)) && /発生率 50%/.test(fastTrackMetricsText(m)) && /結べた 1 件.*空欄で結べない 1 件/.test(fastTrackMetricsText(m)), JSON.stringify(m) + fastTrackMetricsText(m));
-  // IMPL-0628:ng(違反の入力。7.9.4 の行の承認者が B-2 の決定者でない。回収責任者が無い)
+  // ng(違反の入力。7.9.4 の行の承認者が B-2 の決定者でない。回収責任者が無い)
   const units = [{ label: '#10', independent: { restrictionTouched: true, by: ['a'] } }, { label: '#11', independent: { restrictionTouched: true, by: ['a', 'b'] } }, { label: '#12', independent: { restrictionTouched: false, by: [] } }, { label: 'コミット abcdef12', independent: { restrictionTouched: true, by: [] } }];
   const isDecider = (a) => (a === '名簿 乙' ? true : a === '名簿 丁' ? false : null);
   const bad = restrictedStateExceptions({ rows: [ex('D-10', 'PR #10', 'ファストトラック(短縮: G-6) 急ぎ', '未返却', '2026-12-31 まで', '名簿 丁')], units, isDecider });
-  check('IMPL-0628:ng 7.9.4 の行の承認者が B-2 の決定者でない・回収責任者が無いとき、欠落にする', bad.found.length === 1 && bad.gaps.length === 2 && /B-2 の決定者/.test(bad.gaps[0]) && /回収責任者/.test(bad.gaps[1]), bad.gaps.join('\n'));
-  // IMPL-0628:ok(適合の入力。B-2 の決定者の記名・期限と回収責任者あり。印の無い行は件数に出るが通る。2 名の承認がある変更・制限に触れない変更は 7.9.4 でない)
+  check('ng 7.9.4 の行の承認者が B-2 の決定者でない・回収責任者が無いとき、欠落にする', bad.found.length === 1 && bad.gaps.length === 2 && /B-2 の決定者/.test(bad.gaps[0]) && /回収責任者/.test(bad.gaps[1]), bad.gaps.join('\n'));
+  // ok(適合の入力。B-2 の決定者の記名・期限と回収責任者あり。印の無い行は件数に出るが通る。2 名の承認がある変更・制限に触れない変更は 7.9.4 でない)
   const good = restrictedStateExceptions({ rows: [ex('D-10', 'PR #10', '印なしの例外'), ex('D-11', 'PR #11', 'x'), ex('D-12', 'PR #12', 'x'), ex('D-13', 'abcdef1234', 'x')], units, isDecider });
-  check('IMPL-0628:ok B-2 の決定者の記名と期限・回収責任者があれば欠落なし。印の無い行は件数に出る。2 名承認・制限外の変更は対象でない', good.gaps.length === 0 && good.found.map((x) => x.id).join() === 'D-10,D-13' && good.unmarked.join() === 'D-10,D-13', JSON.stringify(good));
-  check('IMPL-0628:ok 承認した者が B-2 の決定者かを確認できない(isDecider が null)とき、欠落にせず未確認に出す', restrictedStateExceptions({ rows: [ex('D-10', 'PR #10', 'x', '未返却', '2026-12-31 まで。回収責任者 名簿 丙', '外部の人')], units, isDecider }).unconfirmed.join() === 'D-10');
-  // IMPL-0669:ng(違反の入力。枠 2・行使 3 で残りが出ない)
+  check('ok B-2 の決定者の記名と期限・回収責任者があれば欠落なし。印の無い行は件数に出る。2 名承認・制限外の変更は対象でない', good.gaps.length === 0 && good.found.map((x) => x.id).join() === 'D-10,D-13' && good.unmarked.join() === 'D-10,D-13', JSON.stringify(good));
+  check('ok 承認した者が B-2 の決定者かを確認できない(isDecider が null)とき、欠落にせず未確認に出す', restrictedStateExceptions({ rows: [ex('D-10', 'PR #10', 'x', '未返却', '2026-12-31 まで。回収責任者 名簿 丙', '外部の人')], units, isDecider }).unconfirmed.join() === 'D-10');
+  // ng(違反の入力。枠 2・行使 3 で残りが出ない)
   const brief = '| 項目 | 内容 |\n| --- | --- |\n| 例外の枠(事業ステージあたり) | 2 |\n';
-  check('IMPL-0669:ng 枠 2・行使 3 で「残り -1(超過)」を出し、止めない旨を添える', /枠 2・行使 3・残り -1\(超過\).*止めない/.test(exceptionQuotaText({ briefText: brief, used: 3 })), exceptionQuotaText({ briefText: brief, used: 3 }));
-  // IMPL-0669:ok(適合の入力。枠が読めない・累計が読めないときは「確認できない」)
-  // IMPL-0630:共有(集約の表示の累計と、check-pr の拒否の累計が同じ関数。同じ行・同じ範囲の台帳で同じ件数になる)
+  check('ng 枠 2・行使 3 で「残り -1(超過)」を出し、止めない旨を添える', /枠 2・行使 3・残り -1\(超過\).*止めない/.test(exceptionQuotaText({ briefText: brief, used: 3 })), exceptionQuotaText({ briefText: brief, used: 3 }));
+  // ok(適合の入力。枠が読めない・累計が読めないときは「確認できない」)
+  // 共有(集約の表示の累計と、check-pr の拒否の累計が同じ関数。同じ行・同じ範囲の台帳で同じ件数になる)
   {
     const prior = [ex('D-10', 'PR #10', 'x'), ex('D-13', 'abcdef1234', 'x')];
     const startIds = new Set(['D-13']);
     const shown = stageQuotaUse({ rows: prior, units, isDecider, startIds });
     const refused = stageQuotaFindings({ rows: [...prior, ex('D-30', 'PR #30', 'x')], prNumber: 30, thisUnit: { label: '#30', independent: { restrictionTouched: true, by: [] } }, pastUnitOf: (l) => units.find((u) => u.label === l) ?? null, startIds, briefText: brief });
-    check('IMPL-0630:共有 集約の表示の行使(stageQuotaUse)と check-pr の拒否の行使が同じ件数(1 件。範囲の始点の台帳にある行は数えない)', shown.used === 1 && refused.used === 1 && /残り 1/.test(exceptionQuotaText({ briefText: brief, used: shown.used })), JSON.stringify({ shown: shown.used, refused: refused.used }));
+    check('共有 集約の表示の行使(stageQuotaUse)と check-pr の拒否の行使が同じ件数(1 件。範囲の始点の台帳にある行は数えない)', shown.used === 1 && refused.used === 1 && /残り 1/.test(exceptionQuotaText({ briefText: brief, used: shown.used })), JSON.stringify({ shown: shown.used, refused: refused.used }));
   }
-  check('IMPL-0669:ok 枠が件数として読めない、またはステージの累計を読めないとき、確認できないと出す',/枠: 確認できない/.test(exceptionQuotaText({ briefText: '| 例外の枠(事業ステージあたり) | <件数> |', used: 1 })) && /累計を確認できない/.test(exceptionQuotaText({ briefText: brief, used: 0, usedReadable: false })));
+  check('ok 枠が件数として読めない、またはステージの累計を読めないとき、確認できないと出す',/枠: 確認できない/.test(exceptionQuotaText({ briefText: '| 例外の枠(事業ステージあたり) | <件数> |', used: 1 })) && /累計を確認できない/.test(exceptionQuotaText({ briefText: brief, used: 0, usedReadable: false })));
 }
 
 // ---------------------------------------------------------------- 判定記録(IMPL-0638)

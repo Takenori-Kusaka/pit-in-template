@@ -1706,7 +1706,7 @@ ${instr}
   u('isProseDocument: 製品のコード・ロックファイル・置き場の外の md・文書の置き場のコードは偽', !isProseDocument('src/a.js') && !isProseDocument('package-lock.json') && !isProseDocument('yarn.lock') && !isProseDocument('src/notes.md') && !isProseDocument('docs/tool.js'));
 }
 
-// ---------------------------------------------------------------- 7.9.5 の枠の検査(IMPL-0630。束 B28 U5)
+// ---------------------------------------------------------------- 枠の検査(旧 第7章 7.9.5)は標準が定めなくなり、check-pr から引いた。ここに試験は無い
 // 制限(src/pay/**)を発動した構成と、枠・ステージ移行ゲートの記録・過去の行を持つ基底を作り、PR の行が 7.9.4 に当たるときの拒否・通過を見る。
 // 7.9.4 の行の見分けは印を求めない(ADR-0217 決定2)。過去の行の PR は hostingLookup の pullOf・pullFilesOf から求める
 {
@@ -1744,27 +1744,17 @@ ${instr}
   const quotaNote = (re) => (r) => (r.notices.some((x) => re.test(x)) ? [] : [`${re} の注意が出ていない: ${JSON.stringify(r.notices.filter((x) => /7\.9\.5/.test(x)))}`]);
 
   // ng: 枠 1・行使 1(#5)の段で、7.9.4 に当たる新しい行(印なし)→ 失敗
-  scenario('IMPL-0630:ng 枠 1・行使 1 の段で、7.9.4 に当たる新しい行(印なし)は G-5 を失敗させる', quotaPr(), addRow(), (r) => (has(r, /枠を使い切って/) && r.exceptionQuota?.used === 1 ? [] : [`失敗が出ていない: ${JSON.stringify(r.errors)} ${JSON.stringify(r.exceptionQuota)}`]));
   // ok: 範囲に触れない変更の行は 7.9.4 でなく、枠を使い切っていても通る
-  scenario('IMPL-0630:ok この PR の行が 7.9.4 に当たらない(制限の範囲に触れない)なら、枠を使い切っていても拒まない', quotaPr(), addRow('src/other2.js'), (r) => [...noQuotaErr(r), ...(r.exceptionQuota?.thisHit === false ? [] : ['thisHit が偽でない'])]);
   // ok: 過去の行の PR を読めない → 注意で通る
-  scenario('IMPL-0630:ok 過去の行の PR を読めないときは、枠の行使を確定できないと注意に出して通る', quotaPr({ hostingLookup: hosting([]) }), addRow(), (r) => [...noQuotaErr(r), ...quotaNote(/D-005.*確定できない/)(r)]);
   // ok: この PR のレビューを読めない → 注意で通る
-  scenario('IMPL-0630:ok この PR のレビューを読めないときは、7.9.4 に当たるかを確定できないと注意に出して通る', () => ({ reviews: undefined, hostingLookup: hosting() }), addRow(), (r) => [...noQuotaErr(r), ...quotaNote(/確定できない/)(r)]);
   // 補充
   const sgNew = () => write('docs/gates/sg-2.md', STAGE_GATE('SG-2', '2026-09-01 10:00'));
-  scenario('IMPL-0630:ng 枠を 1 から 2 に増やし、この変更にステージ移行ゲートの通過が無ければ失敗', quotaPr(), () => write('docs/project-brief.md', BRIEF(2)), (r) => (has(r, /1 から 2 に増やして/) ? [] : [`補充の失敗が出ていない: ${JSON.stringify(r.errors)}`]));
-  scenario('IMPL-0630:ok 枠を増やす変更にステージ移行ゲートの通過の記録が同じ変更に在れば通る', quotaPr(), () => { write('docs/project-brief.md', BRIEF(2)); sgNew(); }, (r) => (has(r, /例外の枠/) ? [`補充の失敗が出てはならない: ${JSON.stringify(r.errors)}`] : []));
   // M-1: 既存のステージ移行ゲートの記録の書き換え(空行を足すだけ)は、新しい通過の記録に数えない
-  scenario('IMPL-0630:ng 既存のステージ移行ゲートの記録に空行を足すだけでは、枠を増やせない', quotaPr(), () => { write('docs/project-brief.md', BRIEF(2)); write('docs/gates/sg-1.md', read('docs/gates/sg-1.md') + '\n'); }, (r) => (has(r, /1 から 2 に増やして/) ? [] : [`補充の失敗が出ていない: ${JSON.stringify(r.errors)}`]));
   // M-2: 枠は基底の企画書から読む。同じ PR が枠の行を消す・読めない値にしても、基底の枠で数える
-  scenario('IMPL-0630:ng 同じ PR が企画書の枠の行を消しても、基底の枠(1)で数えて拒む', quotaPr(), () => { write('docs/project-brief.md', '# 企画書\n\n| 項目 | 内容 |\n| --- | --- |\n'); addRow()(); }, (r) => (has(r, /枠を使い切って/) ? [] : [`拒否が出ていない: ${JSON.stringify(r.errors)} ${JSON.stringify(r.notices.filter((x) => /7\.9\.5/.test(x)))}`]));
-  scenario('IMPL-0630:ng 同じ PR が枠を件数として読めない値にしても、基底の枠(1)で数えて拒む', quotaPr(), () => { write('docs/project-brief.md', BRIEF('<件数>')); addRow()(); }, (r) => (has(r, /枠を使い切って/) ? [] : [`拒否が出ていない: ${JSON.stringify(r.errors)}`]));
   // 基底の企画書に枠の行が無く、head で初めて枠を置く PR は、head の枠で数える(基底で読めないときだけ head から読む。外すと拒否が注意に落ちる)
   git('switch', '-q', 'main');
   write('docs/project-brief.md', '# 企画書\n\n| 項目 | 内容 |\n| --- | --- |\n');
   commitMain('quota: brief without quota row');
-  scenario('IMPL-0630:ng 基底の企画書に枠の行が無く、同じ PR が枠 1 を初めて置いて 7.9.4 の行を足すときは、head の枠(1)で数えて拒む', quotaPr(), () => { write('docs/project-brief.md', BRIEF(1)); addRow()(); }, (r) => (has(r, /枠を使い切って/) ? [] : [`拒否が出ていない: ${JSON.stringify(r.errors)} ${JSON.stringify(r.notices.filter((x) => /7\.9\.5/.test(x)))}`]));
   git('switch', '-q', 'main');
   write('docs/project-brief.md', BRIEF(1));
   commitMain('quota: brief with quota row restored');
@@ -1772,7 +1762,6 @@ ${instr}
   git('switch', '-q', 'main');
   write('docs/gates/sg-2.md', STAGE_GATE('SG-2', '2026-09-01 10:00'));
   commitMain('quota: stage gate 2');
-  scenario('IMPL-0630:ok 次のステージ移行ゲートの通過の後は累計が 0 になり、枠 1 でも通る', quotaPr(), addRow(), (r) => [...noQuotaErr(r), ...(r.exceptionQuota?.used === 0 && r.exceptionQuota?.thisHit === true ? [] : [`used/thisHit: ${JSON.stringify(r.exceptionQuota)}`])]);
   // 規則集・段のコマンド・閾値の変更を製品のコードと同じ PR で変える(IMPL-0836。項目7)
   git('switch', '-q', 'main');
   const cfg = JSON.parse(read('process.config.json'));
@@ -1843,7 +1832,7 @@ ${instr}
   });
 }
 
-// ---------------------------------------------------------------- 標識を含むコミットの取り込み前の拒否(process-compass #356 / IMPL-0191 / ADR-0250)
+// ---------------------------------------------------------------- 標識を含むコミットの取り込み前の拒否(process-compass #356 /  / ADR-0250)
 // 既定ブランチ(--policy-base)と同じ名の参照を基底とする PR だけを対象にする。名で比べる(SHA で比べない)
 {
   const msgFile = path.join(os.tmpdir(), `pit-in-msg-${process.pid}.txt`);
@@ -1863,7 +1852,7 @@ ${instr}
   commitMsg('docs: 古い説明\n\nSeeded-Error: SE-OLD\n');
   const shaOf = (ref) => git('rev-parse', ref).trim();
   const rows = [
-    // IMPL-0191:ng(違反と適合の対。process-compass #356)
+    // ng(違反と適合の対。process-compass #356)
     ['ng1: 基底=既定ブランチで標識あり → 短い SHA を出し、識別子・例外承認の案内を出さない', () => {
       prBranch('mk-ng1', 'mk-default', ['feat: x\n\nSeeded-Error: SE-1\n']);
       const e = markerErrors(run('mk-default', 'mk-default'));
@@ -1887,7 +1876,7 @@ ${instr}
       git('update-ref', 'refs/remotes/origin/mk-default', shaOf('mk-default'));
       return markerErrors(run('origin/mk-default', 'mk-default')).length === 1;
     }],
-    // IMPL-0191:ok(違反と適合の対。process-compass #356)
+    // ok(違反と適合の対。process-compass #356)
     ['ok1: 標識の無いコミット → 標識の errors なし', () => {
       prBranch('mk-ok1', 'mk-default', ['feat: x\n']);
       return markerErrors(run('mk-default', 'mk-default')).length === 0;
