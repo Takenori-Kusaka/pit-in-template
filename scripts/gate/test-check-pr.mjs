@@ -214,56 +214,34 @@ scenario('算定: テスト・fixture は別集計。実装 250 + テスト 1200
   write('test/fixtures/data.json', lines(900, 'd'));
   write('test/f.test.js', lines(300, 't'));
 }, passes((r) => (!r.size.sizeOver && r.size.test.lines >= 1200 && r.size.lines <= 250 ? [] : [`製品 ${r.size.lines} / テスト ${r.size.test.lines} / over ${r.size.sizeOver}`])));
-scenario('担保水準 L1 の宣言と根拠が実在すれば、読む範囲を根拠の範囲に限ってよい旨を出す', { body: OVER_BODY() }, () => {
+scenario('構成に task.assurance(水準の宣言)が残っていても読まない。超過の判定は変わらず、読まなかった旨を出す', { body: OVER_BODY() }, () => {
   const cfg = JSON.parse(read('process.config.json'));
   cfg.task.assurance = { level: 'L1', basis: 'docs/assurance.md', declaredBy: '鈴木 一郎', declaredAt: '2026-10-01', reviewAt: '2099-01-01' };
   write('process.config.json', cfg);
   write('docs/assurance.md', '# 根拠\n');
   advanceBase('assurance');
   write('src/big.js', lines(450, 'x'));
-}, passes(overOk, (r) => (r.notices.some((m) => /担保水準 L1 の宣言に根拠\(docs\/assurance\.md\)が実在する/.test(m)) ? [] : ['根拠の所在を出していない'])));
+}, passes(overOk, (r) => (r.notices.some((m) => /task.assurance.*読まない/.test(m)) ? [] : ['読まなかった旨を出していない']), (r) => (r.notices.some((m) => /根拠.*逐行/.test(m)) ? ['水準の宣言で読む範囲を狭める旨を出した'] : [])));
 rewindBase();
-// 基準なしの定型文:ng(違反と適合の対。process-compass #314)
-scenario('基準なし(null): 根拠の無い L2 の宣言では効かず、既定値で判定する', { body: OVER_BODY() }, () => {
-  const cfg = JSON.parse(read('process.config.json'));
-  cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null, assurance: { level: 'L2', basis: 'docs/none.md', reviewAt: '2099-01-01' } };
-  write('process.config.json', cfg);
-  advanceBase('null');
-  write('src/big.js', lines(450, 'x'));
-}, passes(overOk, (r) => (r.notices.some((m) => /基準値 null.*既定値/.test(m)) ? [] : ['null が効かない旨を出していない']), (r) => (r.notices.some((m) => /担保水準の根拠の中身は機械で確かめていない/.test(m)) ? ['基準なしが効かない PR に 基準なしの定型文 の定型の文を出した'] : [])));
-rewindBase();
-// IMPL-0267:ok 基準なしの宣言パス:ok 基準なしの定型文:ok(違反と適合の対。process-compass #314)
-scenario('基準なし(null): L2 の宣言と根拠が実在し、R3 でコア外の変更は、規模の判定を受けない', {}, () => {
+// IMPL-0267:ok(違反と適合の対。process-compass #314)
+scenario('基準値 null と task.assurance L2 の宣言(根拠が実在し、R3・コア外)が残っていても読まず、既定値で判定する(区分の下限が R2 へ上がる)', {}, () => {
   const cfg = JSON.parse(read('process.config.json'));
   cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null, assurance: { level: 'L2', basis: 'docs/assurance.md', declaredBy: '鈴木 一郎', declaredAt: '2026-10-01', reviewAt: '2099-01-01' } };
   write('process.config.json', cfg);
   write('docs/assurance.md', '# 根拠\n');
-  // 区分の下限の規則のパス(src/auth/**)が追跡中のファイルに当たる(当たらなければ未宣言として扱う。#296 L-9)
   write('src/auth/login.js', lines(3, 'l'));
   advanceBase('null-l2');
   write('src/big.js', lines(450, 'x'));
-}, passes((r) => (!r.size.sizeOver && r.size.maxLines === null ? [] : ['基準なしが効いていない']), (r) => (r.notices.some((m) => /担保水準の根拠の中身は機械で確かめていない/.test(m)) && r.size.assuranceContentUnchecked ? [] : ['基準なしの定型文 の定型の文が出ていない'])));
+}, failsWith(/区分の下限.*size:over/, (r) => (r.size.sizeOver && r.size.maxLines === 400 && r.size.maxFiles === 15 ? [] : [`既定値で判定していない(${r.size.maxLines}・${r.size.maxFiles})`]), (r) => (r.notices.some((m) => /null.*読まない.*既定値/.test(m)) ? [] : ['null を読まない旨を出していない'])));
 rewindBase();
-// IMPL-0267:ng 基準なしの宣言パス:ng(違反と適合の対。process-compass #314)
-scenario('基準なし(null): コア指定のパスが追跡中のファイルに1件も当たらなければ未宣言として扱い、効かない(#296 L-9)', { body: OVER_BODY() }, () => {
+// IMPL-0267:ng(違反と適合の対。process-compass #314)
+scenario('基準値 null は読まず、R2 の変更でも既定値で判定して size:over を出す', { body: OVER_BODY() }, () => {
   const cfg = JSON.parse(read('process.config.json'));
-  cfg.riskFloor = { rules: [{ id: 'auth', paths: ['src/authz/**'], floor: 'R1', why: '認証・認可(誤記で何にも当たらない)' }] };
-  cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null, assurance: { level: 'L2', basis: 'docs/assurance.md', declaredBy: '鈴木 一郎', declaredAt: '2026-10-01', reviewAt: '2099-01-01' } };
+  cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null };
   write('process.config.json', cfg);
-  write('docs/assurance.md', '# 根拠\n');
-  advanceBase('null-unmatched');
+  advanceBase('null');
   write('src/big.js', lines(450, 'x'));
-}, passes(overOk, (r) => (r.notices.some((m) => /追跡中のファイルに1件も当たらない.*src\/authz/.test(m)) ? [] : ['当たらないパスを未宣言として扱った旨を出していない'])));
-rewindBase();
-scenario('基準なし(null): 確約範囲・コア指定のパスが宣言されていない構成では効かない(既定値で判定する)', { body: OVER_BODY() }, () => {
-  const cfg = JSON.parse(read('process.config.json'));
-  delete cfg.riskFloor;
-  cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null, assurance: { level: 'L2', basis: 'docs/assurance.md', declaredBy: '鈴木 一郎', declaredAt: '2026-10-01', reviewAt: '2099-01-01' } };
-  write('process.config.json', cfg);
-  write('docs/assurance.md', '# 根拠\\n');
-  advanceBase('null-no-core');
-  write('src/big.js', lines(450, 'x'));
-}, passes(overOk, (r) => (r.notices.some((m) => /コア指定のパス.*宣言されていない/.test(m)) ? [] : ['コア未宣言で null が効かない旨を出していない'])));
+}, passes(overOk, (r) => (r.notices.some((m) => /null.*読まない.*既定値/.test(m)) ? [] : ['null を読まない旨を出していない'])));
 rewindBase();
 scenario('別集計の抜け道: テスト・fixture が基準行数の 5 倍を超えたら size:over(R3 のままなら失敗)', {}, () => {
   write('test/fixtures/big.json', lines(2100, 'd'));
@@ -1450,7 +1428,7 @@ scenario('変更要求: 理由の無い変更要求のあと承認し直した(�
     ['マージ済み: 基準値を後から引き上げても、起点の構成で判定する(過去の判定が変わらない)', () => m(baseCfg).over === true],
     ['マージ済み: 起点の構成を読めないときは「判定不能」(over: null)。超過なしにしない', () => { const r = m(null); return r?.over === null && /構成を読めない/.test(r.reason); }],
     ['マージ済み: 起点の構成が未設定(初回)は判定しない(over: false)', () => m({ ...baseCfg, configured: false }).over === false],
-    ['マージ済み: null(基準なし)でも、L2 の宣言が無ければ既定値で判定する', () => m({ ...baseCfg, task: { ...baseCfg.task, maxChangedLines: null, maxChangedFiles: null } }, 'R3').over === true],
+    ['マージ済み: null(基準なし)は読まず、既定値で判定する', () => m({ ...baseCfg, task: { ...baseCfg.task, maxChangedLines: null, maxChangedFiles: null } }, 'R3').over === true],
     ['マージ済み: 差分を読めなければ null', () => measureCommitSize({ git: () => null, parent: 'main', commit: 'pr-merged', config: baseCfg }) === null],
   ];
   for (const [name, fn] of rows) {

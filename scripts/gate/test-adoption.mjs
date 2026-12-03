@@ -723,6 +723,25 @@ function workspace({ keepOwner = false } = {}) {
   }
 }
 
+// 規模の基準値: 構成に残る null と task.assurance は読まず、既定値へ戻して表示する(黙って無視しない)
+{
+  const logs = [];
+  const log = console.log;
+  console.log = (...a) => logs.push(a.join(' '));
+  let cfg;
+  try {
+    cfg = buildConfig({ ...COMMON, 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer-yes' }, { generatedAt: '2026-10-13T09:00:00+09:00', d0Version: null, people: PEOPLE, seats: SEATS3, maxChangedLines: null, maxChangedFiles: 20, assurance: { level: 'L2', basis: 'docs/a.md', declaredBy: '試験', declaredAt: '2026-10-01', reviewAt: '2099-01-01' } }).config;
+  } finally {
+    console.log = log;
+  }
+  const out = logs.join('\n');
+  check(
+    '規模の基準値: 構成に残る null と task.assurance は読まず、既定値へ戻して表示する。正の整数はそのまま引き継ぐ',
+    cfg.task.maxChangedLines === 400 && cfg.task.maxChangedFiles === 20 && cfg.task.assurance === undefined && /task.maxChangedLines.*読まず、既定値/.test(out) && /task.assurance.*引き継ぎません/.test(out),
+    out
+  );
+}
+
 console.log('');
 if (failures) {
   console.log(`持ち込みの試験: ${failures} 件が期待と一致しません`);

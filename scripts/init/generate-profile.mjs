@@ -1025,7 +1025,16 @@ export function buildConfig(answers, opts = {}) {
   }
 
   const derivedMaxChangedLines = 400;
-  // null は「基準なし」(#295 / ADR-0058)。?? で既定値へ戻さない
+  // 正の整数でない値(null を含む)は読まず、導出の既定値にする。読まなかったことは表示する
+  for (const k of ['maxChangedLines', 'maxChangedFiles']) {
+    if (opts[k] !== undefined && !(Number.isInteger(opts[k]) && opts[k] > 0)) {
+      console.log(`[較正引き継ぎ] 既存の構成の task.${k}(${JSON.stringify(opts[k])})は正の整数でないため読まず、既定値で判定します。置き換えるときは正の整数で書きます`);
+      opts = { ...opts, [k]: undefined };
+    }
+  }
+  if (opts.assurance !== undefined) {
+    console.log('[較正引き継ぎ] 既存の構成の task.assurance(水準の宣言)は読まないため、引き継ぎません。基準値は構成の値(正の整数)か既定値で判定します');
+  }
   const maxChangedLines = opts.maxChangedLines === undefined ? derivedMaxChangedLines : opts.maxChangedLines;
   if (opts.maxChangedLines !== undefined && opts.maxChangedLines !== derivedMaxChangedLines) {
     console.log(`[較正引き継ぎ] 既存の較正設定（task.maxChangedLines: ${opts.maxChangedLines}）を検出し、引き継ぎました（標準の導出初期値: ${derivedMaxChangedLines}）`);
@@ -1119,9 +1128,8 @@ export function buildConfig(answers, opts = {}) {
       maxChangedFiles,
       selfHealMaxIterations,
       selfHealNoProgressLimit,
-      // 規模の算定で別に数える置き場(既定のテスト・fixture・snapshot に足す。足す変更は閾値として扱う)と、担保水準の宣言(記録。緩和を自動で与えない)
+      // 規模の算定で別に数える置き場(既定のテスト・fixture・snapshot に足す。足す変更は閾値として扱う)
       ...(Array.isArray(opts.nonProductPaths) && opts.nonProductPaths.length ? { nonProductPaths: opts.nonProductPaths } : {}),
-      ...(opts.assurance && typeof opts.assurance === 'object' ? { assurance: opts.assurance } : {}),
     },
     matchedRuleIds: result.matchedRuleIds,
     warnings: result.warnings,
@@ -2499,14 +2507,6 @@ export function diffConfig(before, after, opts = {}) {
       const added = [...a].filter((x) => !b.has(x));
       const removed = [...b].filter((x) => !a.has(x));
       if (added.length || removed.length) push(`規模の算定で別に数える置き場: ${[...b].join(', ') || 'なし'} → ${[...a].join(', ') || 'なし'}`, added.length ? 1 : 0, added.length ? 0 : 1, M);
-    }
-    // 担保水準の宣言(task.assurance)。L0 から L1・L2 へ上げるのは緩める向き(記名と理由を要する)。宣言は記録であり、緩和を自動で与えない
-    {
-      const lv = (c) => ({ L0: 0, L1: 1, L2: 2 })[c.task?.assurance?.level ?? 'L0'] ?? 0;
-      const b = lv(before);
-      const a = lv(after);
-      if (b !== a) push(`担保水準の宣言: L${b} → L${a}`, a > b ? 1 : 0, a > b ? 0 : 1, M);
-      else if (a > 0 && JSON.stringify(before.task?.assurance ?? null) !== JSON.stringify(after.task?.assurance ?? null)) diff.push(`担保水準の宣言(L${a})の根拠・見直し日の更新`);
     }
     // 区分の下限の規則(第3章 3.8.1 の要求事項5)。下限を下げる変更・規則を削る変更・対象のパスを狭める変更は
     // 緩める向きとして、D-0 表1「体制と運用形態」の決定者の記名と理由を要する(seat は null)
@@ -5657,32 +5657,12 @@ if (isMain) {
     if (S.ci?.coverageScope !== undefined && !['changed', 'whole'].includes(S.ci.coverageScope)) bad.push('settings.ci.coverageScope は "changed"(変更で加えた・変えたコード)か "whole"(全体)で書きます');
     if (S.task !== undefined && !isObject(S.task)) bad.push('settings.task はオブジェクトで書きます');
     for (const k of ['maxChangedLines', 'maxChangedFiles']) {
-      // null(基準なし)は、担保水準 L2 の宣言と根拠が実在するときだけ受け付ける(#295 / ADR-0058)
-      if (S.task?.[k] === null) {
-        const asr = S.task?.assurance ?? existing?.task?.assurance;
-        if (!(asr?.level === 'L2' && typeof asr.basis === 'string' && asr.basis.trim() && fs.existsSync(path.join(ROOT, asr.basis)))) {
-          bad.push(`settings.task.${k} の null(基準なし)は、task.assurance が L2 で、根拠(basis)のパスが実在するときだけ書けます`);
-        }
-        // 確約範囲・コア指定のパスが宣言されていない構成では、コア外の変更かを確かめられないため、null を受け付けない
-        if (!corePathsOf({ delegation: existing?.delegation, riskFloor: S.riskFloor !== undefined ? S.riskFloor : existing?.riskFloor }, { tracked: trackedFiles(ROOT, 'HEAD') }).paths.length) {
-          bad.push(`settings.task.${k} の null(基準なし)は、確約範囲・コア指定のパス(delegation.protectedPaths か riskFloor.rules のパス)を宣言し、そのパスが追跡中のファイルに1件以上当たる構成でだけ書けます`);
-        }
-      } else if (S.task?.[k] !== undefined && !posInt(S.task[k])) bad.push(`settings.task.${k} は正の整数、または null(基準なし。L2 の宣言と根拠が要る)で書きます`);
+      if (S.task?.[k] !== undefined && !posInt(S.task[k])) bad.push(`settings.task.${k} は正の整数で書きます(null は読みません。置き換えないときは書かずに、既定値で判定します)`);
     }
     if (S.task?.selfHealMaxIterations !== undefined && !posInt(S.task.selfHealMaxIterations)) bad.push('settings.task.selfHealMaxIterations は正の整数で書きます');
     if (S.task?.selfHealNoProgressLimit !== undefined && !posInt(S.task.selfHealNoProgressLimit)) bad.push('settings.task.selfHealNoProgressLimit は正の整数で書きます');
     if (S.task?.nonProductPaths !== undefined && !strList(S.task.nonProductPaths)) bad.push('settings.task.nonProductPaths は文字列(glob)の配列で書きます');
-    if (S.task?.assurance !== undefined) {
-      const A = S.task.assurance;
-      if (!isObject(A) || !['L0', 'L1', 'L2'].includes(A.level)) bad.push('settings.task.assurance は { "level": "L0" | "L1" | "L2", "basis": "<リポジトリ内のパス>", "declaredBy": "<氏名>", "declaredAt": "YYYY-MM-DD", "reviewAt": "YYYY-MM-DD" } で書きます');
-      else if (A.level !== 'L0') {
-        if (typeof A.basis !== 'string' || !A.basis.trim() || !fs.existsSync(path.join(ROOT, A.basis))) bad.push(`task.assurance の根拠(basis: ${A.basis ?? '未記入'})がリポジトリに実在しません。水準は自己申告でなく、条件の充足を示す記録の所在で宣言します`);
-        if (!isDay(A.reviewAt)) bad.push('task.assurance の見直し日(reviewAt)を YYYY-MM-DD で書きます。過ぎると L0 として扱います');
-        if (!isDay(A.declaredAt)) bad.push('task.assurance の宣言日(declaredAt)を YYYY-MM-DD で書きます');
-        if (typeof A.declaredBy !== 'string' || !A.declaredBy.trim()) bad.push('task.assurance の宣言者(declaredBy)の氏名を書きます');
-        else if (aiNameReason(A.declaredBy, { account: true })) bad.push(`宣言者 "${A.declaredBy}" は ${aiNameReason(A.declaredBy, { account: true })}。担保水準の宣言は人が記名する`);
-      }
-    }
+    if (S.task?.assurance !== undefined) bad.push('settings.task.assurance(水準の宣言)は読みません。書かずに、基準値は正の整数(settings.task.maxChangedLines・maxChangedFiles)で置き換えます');
     if (S.guard !== undefined && S.guard !== null) {
       if (!isObject(S.guard) || typeof S.guard.enabled !== 'boolean') bad.push('settings.guard は { "enabled": true / false, "reviewBy": "YYYY-MM-DD", "reason": "<理由>" } で書きます。設定を消すときは null です');
       else if (S.guard.enabled === false && !(isDay(S.guard.reviewBy) && S.guard.reason)) {
@@ -5991,7 +5971,6 @@ if (isMain) {
       selfHealMaxIterations: taskNow.selfHealMaxIterations,
       selfHealNoProgressLimit: taskNow.selfHealNoProgressLimit,
       nonProductPaths: taskNow.nonProductPaths,
-      assurance: taskNow.assurance,
       platformHost: platformNow.host,
       platformHostUrl: platformNow.hostUrl,
     });

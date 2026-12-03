@@ -149,6 +149,11 @@ try {
   check('判断記録の要否の規則: ほかの設定の変化点で規則を失わない', keep.ok && JSON.parse(fs.readFileSync(cfgPath, 'utf8')).decisionRules?.rules?.length === 1, keep.out);
   git('add', '-A');
   git('commit', '-q', '-m', 'chore: task');
+  // 規模の基準値は正の整数で置き換える。null と水準の宣言(task.assurance)は読まない(入力は拒否し、構成に残るものは読まない旨を表示する)
+  const nullIn = settings({ summary: '基準なしにする', settings: { task: { maxChangedLines: null } } });
+  check('規模の基準値: null を入力で受け付けない(正の整数で書く)', !nullIn.ok && /task.maxChangedLines は正の整数/.test(nullIn.out), nullIn.out);
+  const asrIn = settings({ summary: '水準を宣言する', settings: { task: { assurance: { level: 'L2', basis: 'docs/a.md', declaredBy: '試験', declaredAt: '2026-10-01', reviewAt: '2099-01-01' } } } });
+  check('規模の基準値: task.assurance(水準の宣言)を入力で受け付けない', !asrIn.ok && /task.assurance.*読みません/.test(asrIn.out), asrIn.out);
   const beforeDrop = fs.readFileSync(cfgPath, 'utf8');
   const drop = settings({ summary: '規則を消す', settings: { decisionRules: null } });
   // IMPL-0390:ng(違反と適合の対。標準の実装マーク。process-compass #314)

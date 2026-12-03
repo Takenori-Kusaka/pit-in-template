@@ -109,7 +109,6 @@
 //     文書の置き場(docs・specs・context・templates・evidence・profiles)に置いたコードの拡張子のファイルは製品として数えるが、
 //     拡張子のないスクリプトや、強制層・構成のパス(.claude・.github・scripts/gate など)へ置いたコードは数えない
 //   - レビュアが超過した変更を読み切れたかは確かめない。333 行の変更を 3 つの PR に分けても、検出しない
-//   - 担保水準 L1・L2 の宣言は、根拠のパスの実在と見直し日だけを確かめる。根拠の中身(条件の充足)は確かめない
 //   - 生成物・機械的な変換のうち、上の印で識別できないものは算定に入る。例外承認か、先に印を基底へ入れる
 //   - package.json のように依存と設定を兼ねるファイルの中の閾値は、閾値のファイルとして扱わない。python のアダプタは、
 //     pyproject.toml・setup.cfg・tox.ini の中の閾値・除外設定の表を「ファイル#表」の形で thresholdFiles に持ち、表の中身だけを比べる
@@ -153,11 +152,8 @@ import {
   approvalByPreRead,
   DEPENDENCY_MANIFESTS,
   touchesCore,
-  assuranceOf,
   sizeLimitsOf,
-  corePathsOf,
   trackedFiles,
-  unmatchedCoreText,
   DEFAULT_MAX_CHANGED_LINES,
   DEFAULT_MAX_CHANGED_FILES,
   personKey,
@@ -1757,36 +1753,15 @@ export function changesRequestedFindings(config, pr) {
 }
 
 /**
- * 規模の基準値の実効値。null(基準なし)は、次をすべて満たすときだけ効く。それ以外は既定値で判定し、理由を notes に出す。
- *   - 担保水準 L2 の宣言と、実在する根拠・見直し日(assuranceOf)
- *   - 確約範囲・コア指定のパス(delegation.protectedPaths か riskFloor.rules のパス)が宣言されている(宣言が無い構成では、コア外かを確かめられない)
- *   - この変更のリスク区分が R3 で、区分の下限も R3
- *   - 変更したパスが、確約範囲・コア指定のパスに触れない
- * PR の検査と、出荷の集約(マージ済みの変更の判定)が同じ条件を使う
+ * 規模の基準値の実効値。正の整数でない値(null を含む)と、読まなくなった task.assurance は読まず、既定値で判定する。
+ * 読まなかった値は notes に出す(黙って無視しない)。PR の検査と、出荷の集約(マージ済みの変更の判定)が同じ値を使う
  */
-export function effectiveSizeLimits(cfg, { assurance, risk, floor, touched, tracked = null }) {
+export function effectiveSizeLimits(cfg) {
   const lim = sizeLimitsOf(cfg);
-  let maxLines = lim.lines;
-  let maxFiles = lim.files;
   const notes = [];
-  let nullApplied = false;
-  if (lim.nullLines || lim.nullFiles) {
-    // 宣言したパスが追跡中のファイルに1件も当たらなければ、未宣言として扱う(#296 L-9)
-    const core = corePathsOf(cfg, { tracked });
-    const blockers = [];
-    if (assurance.level !== 'L2') blockers.push(assurance.problems.length ? `担保水準の宣言が成立しない(${assurance.problems.join('、')})` : `担保水準が ${assurance.declared} である(基準なしは L2 の宣言と根拠が実在するときだけ)`);
-    if (!core.paths.length) blockers.push(core.unmatched.length ? `確約範囲・コア指定のパスが、追跡中のファイルに1件も当たらない(${core.unmatched.join(' ')})。未宣言として扱い、コア外の変更かを確かめられない` : '確約範囲・コア指定のパス(delegation.protectedPaths か riskFloor.rules のパス)が宣言されていない。コア外の変更かを確かめられない');
-    else if (core.unmatched.length) notes.push(unmatchedCoreText(core));
-    if (risk !== 'R3') blockers.push(`リスク区分が R3 でない(記載: ${risk ?? '未記入'})`);
-    if (floor !== 'R3') blockers.push(`区分の下限が ${floor} である`);
-    if ((touched ?? []).some((f) => core.paths.some((g) => matchGlob(g, f)))) blockers.push('確約範囲またはコア指定のパスに触れる');
-    if (blockers.length) {
-      if (lim.nullLines) maxLines = DEFAULT_MAX_CHANGED_LINES;
-      if (lim.nullFiles) maxFiles = DEFAULT_MAX_CHANGED_FILES;
-      notes.push(`基準値 null(基準なし)は、この変更に効かない(${blockers.join('、')})。既定値(${DEFAULT_MAX_CHANGED_LINES} 行・${DEFAULT_MAX_CHANGED_FILES} ファイル)で判定する`);
-    } else nullApplied = true;
-  }
-  return { maxLines, maxFiles, notes, nullApplied };
+  if (lim.ignored.length) notes.push(`基準値 ${lim.ignored.map((k) => `task.${k}`).join('・')} の null(基準なし)は読まない。既定値(${DEFAULT_MAX_CHANGED_LINES} 行・${DEFAULT_MAX_CHANGED_FILES} ファイル)で判定する。基準値を置き換えるときは正の整数で書く`);
+  if (cfg?.task?.assurance !== undefined) notes.push('構成の task.assurance(水準の宣言)は読まない。基準値は構成の値(正の整数)か既定値で判定する');
+  return { maxLines: lim.lines, maxFiles: lim.files, notes };
 }
 
 /** 変更規模の算定の対象を分ける(製品のコード・別集計のテスト・除外)。PR の検査と、出荷の集約の規模の観測が同じ読み方を使う(#295) */
@@ -1828,7 +1803,7 @@ export function classifySize(all, ws, { atBase, atHead = null, genPatterns, isTe
 /**
  * マージ済みの変更(スカッシュ・マージコミットの 1 コミット)の規模を、PR の検査と同じ読み方で測る。出荷の集約が使う。
  * git は (args) => 出力 | null の関数。config は、変更の起点(parent)の時点の構成(基準値を変えても過去の判定が変わらないため)。
- * risk は PR の本文のリスク区分(基準なし null の適用条件に使う)。今日の日付(担保水準の見直し日の判定)は、マージコミットの日付を使う。
+ * risk は呼び出し側との互換のために受け取る(規模の判定には使わない)。
  * 測れなければ null。構成を読めないときは over: null(判定不能)を返し、黙って超過なしにしない
  */
 export function measureCommitSize({ git, parent, commit, config = null, risk = null }) {
@@ -1858,9 +1833,7 @@ export function measureCommitSize({ git, parent, commit, config = null, risk = n
     return out;
   }
   const changes = changesOf(all, statusMapOf(git(['diff', '--name-status', '-z', '--no-renames', parent, commit])));
-  const day = (git(['show', '-s', '--format=%cs', commit]) ?? '').trim() || undefined;
-  const assurance = assuranceOf(config, { exists: (p) => atBase(p) !== null, ...(day ? { today: day } : {}) });
-  const eff = effectiveSizeLimits(config, { assurance, risk, floor: riskFloorOf(config.riskFloor?.rules, changes).floor, touched: all.flatMap((e) => (e.from ? [e.path, e.from] : [e.path])), tracked: (() => { const t = git(['ls-tree', '-r', '-z', '--name-only', commit]); return t === null ? null : t.split('\0').filter(Boolean); })() });
+  const eff = effectiveSizeLimits(config);
   out.changes = changes;
   out.limits = { lines: eff.maxLines, files: eff.maxFiles };
   // 超過の理由の内訳(行・ファイル・別集計)と、別集計の基準行数に対する倍率(この見本の観測。#296)
@@ -1966,15 +1939,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   // 区分の下限の規則と変更の種類。size:over の下限(7)と、基準なし(null)の適用条件の両方が使う
   const changes = changesOf(all, status);
   result.changes = changes;
-  const assurance = assuranceOf(limitsFrom, { exists: (p) => atPolicy(p) !== null });
-  const declaredRisk = riskClassOf(pr.body);
-  const eff = effectiveSizeLimits(limitsFrom, {
-    assurance,
-    risk: declaredRisk,
-    floor: riskFloorOf(limitsFrom.riskFloor?.rules, changes).floor,
-    touched: all.flatMap((e) => (e.from ? [e.path, e.from] : [e.path])),
-    tracked: trackedFiles(root, HEADREF),
-  });
+  const eff = effectiveSizeLimits(limitsFrom);
   const { maxLines, maxFiles } = eff;
   const lines = counted.reduce((n, c) => n + c.lines, 0);
   const testLines = testCounted.reduce((n, c) => n + c.lines, 0);
@@ -1990,10 +1955,8 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     sizeOver: false,
     overFiles: [...counted, ...testCounted].map((c) => c.path),
     skipped: null,
-    assurance: { declared: assurance.declared, level: assurance.level, problems: assurance.problems },
   };
   for (const n of eff.notes) result.notices.push(n);
-  if (assurance.problems.length && assurance.declared !== 'L0') result.notices.push(`担保水準の宣言(${assurance.declared})は成立していない: ${assurance.problems.join('、')}。L0 として扱う`);
   if (testCounted.length) result.notices.push(`変更規模(別集計): テスト・fixture・snapshot ${testLines} 行 / ${testCounted.length} ファイル。基準値の判定に入れない(基準行数の ${TEST_OVER_FACTOR} 倍を超えたら別集計の側も size:over とする)`);
   if (!policyConfigured) {
     size.skipped = '基底ブランチの構成が未設定(初回の chore/process-init)のため、規模の判定を行わない';
@@ -2026,13 +1989,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
         `size:over: ${size.over.join('、')}(算定から除いたもの ${excluded.length} 件)。失敗にはしない。区分の下限を R2 へ引き上げる(独立した人の確認が掛かる)。` +
           'レビュアが読み切れない変更は、差し戻して関心事で分け直す(行数に合わせて細切れにしない)。この観測は保証の開示に集計する(基準値へは自動で反映しない)'
       );
-      if (assurance.valid) result.notices.push(`size:over: 担保水準 ${assurance.level} の宣言に根拠(${assurance.basis})が実在する。確認する人は、逐行に読む箇所をその根拠の範囲に限ってよい。根拠の中身は機械で確かめていない`);
     }
-  } else if (maxLines === null || maxFiles === null) {
-    result.notices.push('変更規模: 基準値が null(基準なし)で、この変更に効く(担保水準 L2 の宣言と根拠が実在し、確約範囲・コア指定のパスが宣言され、R3 でコア外の変更)');
-    // 基準なしが効いた PR には毎回、根拠の中身を機械で確かめていないことを定型で出す(process-compass #360 H-6)
-    size.assuranceContentUnchecked = ASSURANCE_CONTENT_UNCHECKED;
-    result.notices.push(`変更規模: ${ASSURANCE_CONTENT_UNCHECKED}`);
   }
   result.size = size;
 
@@ -2939,10 +2896,6 @@ export function incompleteMarkFindings({ diffText, isTest, atHead = () => null }
   return out;
 }
 
-/** 担保水準 L2 で規模の基準なし(null)が効いた PR に毎回出す定型の文 */
-export const ASSURANCE_CONTENT_UNCHECKED =
-  '担保水準の根拠の中身は機械で確かめていない: 機械が確かめたのは L2 の宣言の根拠のパスの実在と見直し日だけである。根拠が L2 の条件(記録で示す)を満たすかは、' +
-  '変化点の決定者が /process-change の種別 settings の手順で根拠の中身を読んで確かめる(L2 の採点の稼働は機械で検証しない)';
 /** 対象のパスの突合の限界の定型の文(IMPL-0205) */
 export const PLAN_TRACE_LIMIT = '計画は既定ブランチの先端から読む。差・列の変更は合否に使わない。glob は ** と * だけを読む({a,b}・? は読まない)';
 
