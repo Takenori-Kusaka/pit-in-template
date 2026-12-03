@@ -3309,19 +3309,25 @@ export function renderSpecChanges(changes) {
 /** G-6 の材料(機械の検出の一覧)を Markdown にする。既存のテストの変更(IMPL-0203)に、検出の一覧を足したもの。合否には使わない */
 export function renderG6Material(r, opts = {}) {
   const L = [renderTestChanges(r.testChanges ?? []), ''];
+  // 一覧の件数の上限は、出力の大きさの上限のためだけに置く(opts.listMax)。置かないときは全件を出す。切ったときは省いた件数と全件の所在を出す(黙って切らない)
+  const listed = (items) => {
+    const shown = opts.listMax && items.length > opts.listMax ? items.slice(0, opts.listMax) : items;
+    if (shown.length < items.length) L.push(`  - 省いた件数: ${items.length - shown.length} 件(出力の大きさの上限のため。全件は ${opts.listOmittedIn ?? 'ジョブの要約と --report のファイル'} にある)`);
+    return shown;
+  };
   L.push(...renderSpecChanges(r.specChanges ?? []));
   const w = r.weakening;
   if (w) {
     L.push('### 検証を弱める変更の検出(G-6 の必須の確認事項。合否には使わない)', '');
     L.push(`- 新しいテストのファイル: ${w.newTestFiles.length ? w.newTestFiles.map((f) => `\`${esc(f)}\``).join(', ') : 'なし'}`);
     L.push(`- 追加行の skip・only・todo: ${w.skips.length} 件`);
-    for (const s of w.skips.slice(0, 20)) L.push(`  - \`${esc(s.file)}:${s.line}\` ${s.mark}: \`${esc(s.text)}\``);
+    for (const s of listed(w.skips)) L.push(`  - \`${esc(s.file)}:${s.line}\` ${s.mark}: \`${esc(s.text)}\``);
     L.push(`- 追加行の落ちることを期待する印: ${w.xfails.length} 件`);
-    for (const x of w.xfails.slice(0, 20)) L.push(`  - \`${esc(x.file)}:${x.line}\` ${x.mark}${x.problems.length ? ` — 注釈: ${x.problems.join('、')}` : ` — 注釈: \`${esc(x.note)}\``}`);
+    for (const x of listed(w.xfails)) L.push(`  - \`${esc(x.file)}:${x.line}\` ${x.mark}${x.problems.length ? ` — 注釈: ${x.problems.join('、')}` : ` — 注釈: \`${esc(x.note)}\``}`);
     L.push(`- 削除行のアサーション(対の無いもの): ${w.removedAssertions.length} 件`);
-    for (const a of w.removedAssertions.slice(0, 20)) L.push(`  - \`${esc(a.file)}:${a.line}\` \`${esc(a.text)}\``);
+    for (const a of listed(w.removedAssertions)) L.push(`  - \`${esc(a.file)}:${a.line}\` \`${esc(a.text)}\``);
     L.push(`- 同じ塊の中の期待値の改め(旧 → 新): ${w.pairs.length} 件`);
-    for (const p of w.pairs.slice(0, 20)) L.push(`  - \`${esc(p.file)}:${p.line}\` \`${esc(p.old)}\` → \`${esc(p.new)}\``);
+    for (const p of listed(w.pairs)) L.push(`  - \`${esc(p.file)}:${p.line}\` \`${esc(p.old)}\` → \`${esc(p.new)}\``);
     for (const n of w.notes) L.push(`- ${n}`);
     const e = w.expectation;
     L.push('', '#### 期待値の改めの根拠(PR 本文の `## 期待値の改め`)', '');
@@ -3366,7 +3372,7 @@ export function renderG6Material(r, opts = {}) {
     L.push('### 指示資産の変更(標準 第3章 3.11.5。木の図の検出は見本の道具で、合否に使わない)', '');
     L.push(`- 変えた指示資産: ${ia.changed.map((f) => `\`${esc(f)}\``).join(', ')}`);
     L.push(`- ディレクトリの木の図の形: ${ia.treeForms.length} 件`);
-    for (const t of ia.treeForms.slice(0, 20)) L.push(`  - \`${esc(t.file)}:${t.line}\` \`${esc(t.text)}\``);
+    for (const t of listed(ia.treeForms)) L.push(`  - \`${esc(t.file)}:${t.line}\` \`${esc(t.text)}\``);
     L.push('- 変更の承認: AI維持管理者本人の承認のレビュー(統制の設定の変更の承認と同じ数え方。陰性の確認は要らない)');
     L.push('', `> ${ia.limit}`, '');
   }
@@ -3494,12 +3500,12 @@ if (isMain) {
   }
   if (process.env.GITHUB_STEP_SUMMARY) {
     // ジョブの要約は 1 ステップ 1 MiB が上限。超えるときは未完了の語の一覧を省き、省いた件数と全件のファイルの所在を出す(黙って切らない)
-    const summary = out && Buffer.byteLength(report) > SUMMARY_LIMIT_BYTES ? renderReport(r, { incompleteMax: 200, omittedIn: `\`${out}\`` }) : report;
+    const summary = out && Buffer.byteLength(report) > SUMMARY_LIMIT_BYTES ? renderReport(r, { incompleteMax: 200, listMax: 200, listOmittedIn: out, omittedIn: `\`${out}\`` }) : report;
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
   }
   if (argv.includes('--comment')) {
     // PR のコメントは閲覧の便宜。正本は既定ブランチのコードで計算するジョブ(gate-g5-base)の要約
-    const why = upsertComment(renderG6Material(r), pr.number);
+    const why = upsertComment(renderG6Material(r, { listMax: 20, listOmittedIn: 'ジョブの要約と --report のファイル' }), pr.number);
     if (why) warn(`既存のテストの変更の一覧を PR へ出せませんでした(${why})。ジョブの要約に出しています`);
   }
   process.exit(r.errors.length ? 1 : 0);

@@ -550,6 +550,33 @@ rewindBase();
   const okOmit = md2.split('\n').filter((l) => /src\/big\.js:\d+/.test(l)).length === 10 && /省いた件数: 15 件.*evidence\/x\.md/.test(md2);
   if (!okOmit) failures++;
   console.log(`${okOmit ? 'ok  ' : 'NG  '} 未完了の語: 要約で省くときは件数と所在を出す`);
+  // B6: 検証を弱める変更の 4 区分と指示資産の木の図は、21 件以上でも黙って切らない。既定は全件、上限を置いたときは省いた件数と全件の所在を出す
+  const N = 25;
+  const mk = (f) => Array.from({ length: N }, (_, i) => f(i));
+  const big = {
+    weakening: { newTestFiles: [], strictErrors: [], notes: [], expectation: { section: null, rows: [], unlisted: [] }, noAssertionTests: [], incompleteMarks: [], limit: '',
+      skips: mk((i) => ({ file: 'sk.js', line: i + 1, mark: 'skip', text: 'it.skip(x)' })),
+      xfails: mk((i) => ({ file: 'xf.py', line: i + 1, mark: 'xfail', problems: [], note: 'n' })),
+      removedAssertions: mk((i) => ({ file: 'ra.js', line: i + 1, text: 'expect(x)' })),
+      pairs: mk((i) => ({ file: 'pr.js', line: i + 1, old: 'a', new: 'b' })) },
+    testOnly: null,
+    instructionAssets: { changed: ['AGENTS.md'], treeForms: mk((i) => ({ file: 'tf.md', line: i + 1, text: '├── a' })), limit: '' },
+  };
+  const count = (md, re) => md.split('\n').filter((l) => re.test(l)).length;
+  const kinds = [['skips', /sk\.js:\d+/], ['xfails', /xf\.py:\d+/], ['removedAssertions', /ra\.js:\d+/], ['pairs', /pr\.js:\d+/], ['treeForms', /tf\.md:\d+/]];
+  const full = renderG6Material(big);
+  const cut = renderG6Material(big, { listMax: 20, listOmittedIn: '`evidence/y.md`' });
+  for (const [k, re] of kinds) {
+    n++;
+    const okFull = count(full, re) === N;
+    const okCut = count(cut, re) === 20;
+    if (!okFull || !okCut) failures++;
+    console.log(`${okFull && okCut ? 'ok  ' : 'NG  '} ${k}: 25 件は既定で全件(${count(full, re)} 行)、上限 20 のときは 20 行(${count(cut, re)} 行)`);
+  }
+  n++;
+  const okNote = (cut.match(/省いた件数: 5 件.*evidence\/y\.md/g) ?? []).length === 5 && !/省いた件数/.test(full);
+  if (!okNote) failures++;
+  console.log(`${okNote ? 'ok  ' : 'NG  '} 5 区分とも、切ったときは省いた件数と全件の所在を出し、既定では出さない`);
 }
 
 // 期待値の改めの根拠(PR 本文の `## 期待値の改め`。合否に使わない)
