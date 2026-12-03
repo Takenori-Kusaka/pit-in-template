@@ -388,10 +388,10 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
   check('値の行(ok): 作業中の版でコミットの識別があれば、識別なしの注記を出さない(先頭12字は版の表示が運ぶ)', /abcdef123456/.test(draftWith) && !/コミットの識別なし/.test(draftWith), draftWith);
   const some = statementFactsLine({ editionLabel: '第1版', edition: '第1版', unmet: ['G-5'], gapCount: 2, listed: ['L-1 兼務(第3章)'], unlisted: ['名義の共有'] });
   // IMPL-0120:ok(適合の入力: 未達1件・欠落2件・離脱あり。件数と一覧が値のとおり出る。値の出力の確認であり違反の検出ではない)
-  check('値の行: 未達1件・欠落2件・一覧の値が出る', /未達のゲート 1 件/.test(some) && /集約の欠落の一覧\) 2 件/.test(some) && /L-1 兼務/.test(some) && /名義の共有/.test(some), some);
+  check('値の行: 未達1件(ゲートの名)・欠落2件(一覧の所在)・一覧の値が出る', /未達のゲート 1 件\(G-5\)/.test(some) && /記録の欠落など 2 件\(一覧: 内側の品質レポート evidence\/quality-report\.md の「欠落」の節\)/.test(some) && /L-1 兼務/.test(some) && /名義の共有/.test(some), some);
   const none = statementFactsLine({ editionLabel: '第1版', edition: '第1版', unmet: [], gapCount: 0, listed: [], unlisted: [] });
   // IMPL-0120:ok(適合の入力: 0 件・離脱なし。0 件と「無し」を省かない)
-  check('値の行(ok): 0 件と「無し」が両方出る', /未達のゲート 0 件/.test(none) && /欠落の一覧\) 0 件/.test(none) && (none.match(/無し/g) || []).length === 2 && /ADR-0165/.test(none), none);
+  check('値の行(ok): 0 件と「無し」が両方出る', /未達のゲート 0 件。/.test(none) && /記録の欠落など 0 件。/.test(none) && !/quality-report/.test(none) && (none.match(/無し/g) || []).length === 2 && !/ADR-0165/.test(none), none);
 }
 
 // ---------------------------------------------------------------- 記録から数える、列挙に無い離脱(process-compass #354 項目2 / ADR-0147)
@@ -430,7 +430,7 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
   check('集約の値の行: claim.statementFacts の欠落の件数は、同じ実行の欠落の一覧(evidence.gaps)の件数と一致する', Array.isArray(c3.__full.gaps) && c3.statementFacts?.gapCount === c3.__full.gaps.length && c1.statementFacts?.gapCount === c1.__full.gaps.length && Array.isArray(c3.statementFacts.unmet), JSON.stringify({ facts: c3.statementFacts, gaps: c3.__full.gaps?.length }));
   const factsLineOf = (text) => (text.match(/^- 適用の表明に併記する事項.*$/m) || [''])[0];
   const lineC3 = factsLineOf(c3.__full.report);
-  check('品質レポートの行: 値の行が1行出て、欠落の件数が evidence.gaps の件数と同じ', lineC3 !== '' && lineC3.includes(`集約の欠落の一覧) ${c3.__full.gaps.length} 件`), lineC3);
+  check('品質レポートの行: 値の行が1行出て、欠落の件数が evidence.gaps の件数と同じ', lineC3 !== '' && lineC3.includes(`記録の欠落など ${c3.__full.gaps.length} 件`) && (c3.__full.gaps.length === 0 || lineC3.includes('quality-report.md')), lineC3);
   // IMPL-0120:ng(違反の入力: 外へ渡す形に離脱の内容(保持者の名)を出す)と対(内部の形は一覧を出す)
   check('外へ渡す形: 列挙に無い離脱は件数だけで、内容(保持者の名)を出さない。内部の品質レポートは内容を出す', factsLineOf(c1.__full.external).includes(`${c1.unlistedDepartures.length} 件(内容は外へ出さない)`) && !/名簿 [甲乙]/.test(factsLineOf(c1.__full.external)) && /保持者が1名以下/.test(factsLineOf(c1.__full.report)), `${factsLineOf(c1.__full.external)}
 ${factsLineOf(c1.__full.report)}`);
