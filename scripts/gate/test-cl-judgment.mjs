@@ -241,6 +241,21 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
   check('テンプレ9: 作成者と別の名簿の人が承認日と版を書けば問題なし', p.length === 0, JSON.stringify(p));
   const tpl = fs.readFileSync(path.join(ROOT, 'templates/09-safety-risk-assessment.md'), 'utf8');
   check('テンプレ9: 様式のままの表は承認の欄を未記入として読む', sraApprovalProblems(config, tpl).some((x) => /「承認」の欄が未記入/.test(x)), JSON.stringify(sraApprovalProblems(config, tpl)));
+  // 新しい様式(承認の記録の所在)。承認する人は構成の登録から読む。旧い様式の場面(上)は、登録が無い構成での従来の読みとして残す。詳細な場面は test-approval-roles.mjs
+  const sraNew = (row) => `# 表
+
+## 承認
+| 作成者 | 承認の記録の所在(承認者は作成者と別の自然人) | 承認した版 |
+| --- | --- | --- |
+${row}
+`;
+  const registered = { ...config, governance: { ...config.governance, sraApprover: 'tech-lead' } };
+  p = sraApprovalProblems(config, sraNew('| 青木 一郎 | 決裁システム APPR-1 | 1.0 |'));
+  check('テンプレ9: 新しい様式で登録が無ければ、承認者を体制から読めないとして問題にする', p.some((x) => /承認者を、体制から読めません/.test(x)), JSON.stringify(p));
+  p = sraApprovalProblems(registered, sraNew('| 大野 五郎 | 決裁システム APPR-1 | 1.0 |'));
+  check('テンプレ9: 新しい様式で登録された承認者が作成者と同じ人なら問題にする', p.some((x) => /作成者と同じ人/.test(x)), JSON.stringify(p));
+  p = sraApprovalProblems(registered, sraNew('| 青木 一郎 | 決裁システム APPR-1 | 1.0 |'));
+  check('テンプレ9: 新しい様式で登録された承認者が作成者と別の名簿の人なら、所在と版の記入で問題なし', p.length === 0, JSON.stringify(p));
 }
 
 // --- IMPL-0849: テンプレ9 に SR4 が残る危険源(危険源ごとの最新の値の一致だけを見る) ---

@@ -103,6 +103,8 @@ import {
   aiNameReason,
   structureDeciderSeat,
   structureDeciderLabel,
+  approvalRoleOf,
+  APPROVAL_ROLE_KEYS,
   DEFAULT_STRUCTURE_DECIDER,
   qualificationAuthorityProblems,
   recordSignerContext,
@@ -864,6 +866,8 @@ export function buildConfig(answers, opts = {}) {
     catalogRegistrar: opts.governance?.catalogRegistrar ?? (answers['q-team-size'] === 'size-1-2' ? structureDecider : 'b4'),
     // 品質保証部門の通知先(任意。第3章 3.13.6)。定めた場合は、すべての即時通知をここへも送る
     ...(opts.governance?.qaNotice ? { qaNotice: opts.governance.qaNotice } : {}),
+    // 承認する役割の登録(席のロール ID か人の名簿の id。キーが無い = 未登録。既定の指し先は置かない)
+    ...Object.fromEntries(APPROVAL_ROLE_KEYS.filter((k) => typeof opts.governance?.[k] === 'string' && opts.governance[k].trim()).map((k) => [k, opts.governance[k].trim()])),
   };
   const delegation = buildDelegation(answers, opts.delegation);
   const seats = buildSeats(opts.seats);
@@ -2128,6 +2132,22 @@ export function diffConfig(before, after, opts = {}) {
     catalogRegistrar: c.governance?.catalogRegistrar ?? structureDeciderSeat(c),
   });
   const registrarName = (id) => (id === 'b4' ? 'リリース判定会(B-4)' : roleName(id));
+  // 承認する役割の登録(governance.sraApprover / qaPolicySigner)。指し先を付ける・替える・外すのは、席の責任者の任免と同じく決定であり、
+  // 体制と運用形態の決定者の記名と理由を要する(作成者が記名なしで自分を承認者に指す変更を通さない)。旧い構成(governance なし)から付ける変更も対象
+  const APPROVAL_ROLE_LABEL = { sraApprover: '安全リスクアセスメント表の承認者', qaPolicySigner: '品質保証の方針の記名者' };
+  const approvalTarget = (c, key) => {
+    const r = approvalRoleOf(c, key);
+    if (!r.ref) return '登録なし';
+    return r.via === 'seat' ? `${r.seatName}の席(${r.ref})` : r.via === 'person' ? `${personName(c, r.ref)}(名簿 ${r.ref})` : `${r.ref}(読めない指し先)`;
+  };
+  for (const key of APPROVAL_ROLE_KEYS) {
+    if ((before.governance?.[key] ?? null) !== (after.governance?.[key] ?? null)) {
+      const line = `承認する役割「${APPROVAL_ROLE_LABEL[key]}」の登録: ${approvalTarget(before, key)} → ${approvalTarget(after, key)}`;
+      diff.push(line);
+      mark('appoint');
+      appointItems.push({ line, seat: null, decider: true, governance: true });
+    }
+  }
   if (before.governance) {
     // 決定者の席そのものを変える決定。任免と同じく、統制の向きにかかわらず、前任の決定者の記名を要する
     if (gov(before).structureDecider !== gov(after).structureDecider) {
@@ -3370,6 +3390,21 @@ export function renderD0Section(key, config, { legacy = false, before430 = false
         );
       }
       if (!roster.length) L.push(`|${' |'.repeat(cols.length)}`);
+    }
+    // 席に置かない承認の役割(登録があるときだけ書く。登録が無い構成の生成区間は変えない)
+    const registered = APPROVAL_ROLE_KEYS.map((k) => ({ k, r: approvalRoleOf(config, k) })).filter((x) => x.r.ref !== null);
+    if (!blank && registered.length) {
+      const LABEL = { sraApprover: '安全リスクアセスメント表を承認する人', qaPolicySigner: '品質保証の方針に記名する人' };
+      L.push('');
+      L.push('承認する役割の登録(この見本の作り。標準の席ではありません):');
+      L.push('');
+      L.push('| 役割 | 指す先 | 現任者 |');
+      L.push('| --- | --- | --- |');
+      for (const { k, r } of registered) {
+        const target = r.via === 'seat' ? `${r.seatName}の席` : r.via === 'person' ? `人の名簿 ${r.ref}` : `${r.ref}(読めない)`;
+        const holder = r.registered ? personName(config, r.who) : '**未記入**';
+        L.push(`| ${LABEL[k]} | ${cell(target)} | ${cell(holder)} |`);
+      }
     }
   } else if (key === 'competence') {
     // 席の責任者本人の、AI を使わずに判断できる力量の確認(第3章 3.4.3 要求事項1。#288 第6巡 R)。記録は構成の seats[].competence。
@@ -5213,8 +5248,19 @@ if (isMain) {
         if (g.qaNotice !== undefined && g.qaNotice !== null && !(typeof g.qaNotice === 'string' && g.qaNotice.trim())) {
           bad.push('governance.qaNotice(品質保証部門の通知先。任意)は、宛先を文字列で書きます。定めない場合は null です');
         }
-        const unknownGov = Object.keys(g).filter((k) => !['structureDecider', 'catalogRegistrar', 'qaNotice'].includes(k));
-        if (unknownGov.length) bad.push(`governance に書けない欄があります(${unknownGov.join(', ')})。書けるのは structureDecider / catalogRegistrar / qaNotice です`);
+        // 承認する役割の登録。入口の検査は、指し先が実在する席か名簿の人(変化点の後の名簿)であることだけ。null は登録を外す
+        const rosterAfter = Array.isArray(change.people) ? change.people : (prior.people ?? []);
+        for (const k of APPROVAL_ROLE_KEYS) {
+          if (g[k] === undefined || g[k] === null) continue;
+          const v = typeof g[k] === 'string' ? g[k].trim() : '';
+          const isSeat = seatIds.includes(v);
+          const isPerson = rosterAfter.some((p) => p?.id === v);
+          if (!v) bad.push(`governance.${k} は、席のロール ID か人の名簿の id を文字列で書きます。登録を外す場合は null です`);
+          else if (isSeat && isPerson) bad.push(`governance.${k} "${v}" は席のロール ID と人の名簿の id の両方に当たります。どちらを指すか決められないため、名簿の id を改めます`);
+          else if (!isSeat && !isPerson) bad.push(`governance.${k} "${v}" は、席のロール ID(${seatIds.join(' / ')})でも、変化点の後の人の名簿の id でもありません`);
+        }
+        const unknownGov = Object.keys(g).filter((k) => !['structureDecider', 'catalogRegistrar', 'qaNotice', ...APPROVAL_ROLE_KEYS].includes(k));
+        if (unknownGov.length) bad.push(`governance に書けない欄があります(${unknownGov.join(', ')})。書けるのは structureDecider / catalogRegistrar / qaNotice / sraApprover / qaPolicySigner です`);
       }
     }
     if (change.notice !== undefined) {

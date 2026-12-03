@@ -105,7 +105,6 @@ const g1Record = (ver) => ['# ゲート判定記録', '', '| 項目 | 値 |', '|
   const brief2 = (goal, win, alt) => `---
 project_id: P-001
 version: v1
-approver: 承認 花子
 status: 承認待ち
 ---
 
@@ -191,7 +190,9 @@ next_review: 2027-05-01
   fs.rmSync(path.join(W.dir, 'docs/gates/g1.md'));
   W.commit('docs: G-1 の記録を外す');
   r = run();
-  check('IMPL-0884:ng 通過の記録が無く、様式 09 の承認日が企画書のコミットの日付より後なら失敗する', !r.ok && r.out.includes('立ち上げの順序が逆です') && r.out.includes('2999-12-31') && !r.out.includes(NOTE), r.out);
+  // 様式 09 の承認日は、順序の検査から外した(承認の日は表が持たず、承認の記録の所在の先にある)。表に日付があっても比べず、確認できない日付として出す。
+  // 守る決定: 承認の日と誤読する偽の通過・誤字の直しで出る偽の失敗を作らない(議長の裁定 7。ADR-0288 決定6・所有者の回答 2026-12-04)。D-0 と節16 の順序の逆は、上の場面が引き続き失敗にする
+  check('IMPL-0884:ok 通過の記録が無くても、様式 09 の承認日は順序で比べず、確認できない日付として出す(未来の日付でも失敗にしない)', !/順序が逆です[^\n]*2999-12-31/.test(r.out) && r.out.includes('確認できない日付があります') && r.out.includes('様式 09'), r.out);
   fs.rmSync(W.dir, { recursive: true, force: true });
 }
 

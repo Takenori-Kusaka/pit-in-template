@@ -1514,6 +1514,34 @@ export function structureDeciderLabel(config) {
 }
 
 /**
+ * 承認する役割の登録(この見本の作り。標準の席ではない)。構成の governance.sraApprover(安全リスクアセスメント表の承認者)と
+ * governance.qaPolicySigner(品質保証の方針の記名者)は、既にある席のロール ID か、人の名簿の id を指す文字列 1 つで書く。
+ * 席を指すと、その席の責任者(交代に追従する)。名簿の id を指すと、その人に固定される。既定の指し先は置かない(キーが無い = 未登録)。
+ * 戻り値: registered(指し先から人を読めた)、via('seat' か 'person')、who(検査へ渡す人の表記。席の責任者か名簿の id)、
+ * person(名簿の人。席の責任者が名簿に無ければ null)、seatName、problems(指し先が実在しない・席の ID と名簿の id が衝突する)
+ */
+export const APPROVAL_ROLE_KEYS = ['sraApprover', 'qaPolicySigner'];
+export function approvalRoleOf(config, key) {
+  const raw = config?.governance?.[key];
+  const empty = { registered: false, key, ref: null, via: null, who: null, person: null, seatName: null, problems: [] };
+  if (raw === undefined || raw === null) return empty;
+  const ref = typeof raw === 'string' ? raw.trim() : '';
+  if (!ref) return { ...empty, ref: String(raw), problems: [`governance.${key} は、席のロール ID か人の名簿の id を文字列で書く`] };
+  const seat = (config.seats ?? []).find((s) => s?.role === ref);
+  const roster = Array.isArray(config.people) ? config.people : [];
+  const byId = roster.find((p) => p?.id === ref);
+  if (seat && byId) {
+    return { ...empty, ref, problems: [`governance.${key} "${ref}" は、席のロール ID と人の名簿の id の両方に当たり、どちらを指すか決められない。名簿の id を改める`] };
+  }
+  if (seat) {
+    const who = typeof seat.accountable === 'string' && seat.accountable.trim() ? seat.accountable.trim() : null;
+    return { ...empty, registered: Boolean(who), ref, via: 'seat', who, person: who ? findPerson(config, who) : null, seatName: seat.name ?? seat.role };
+  }
+  if (byId) return { ...empty, registered: true, ref, via: 'person', who: byId.id, person: byId };
+  return { ...empty, ref, problems: [`governance.${key} "${ref}" は、席のロール ID でも人の名簿の id でもない`] };
+}
+
+/**
  * 統制を緩める向きの決定をしてよい人(標準 第5章 5.5.7 / 第3章 3.13.3)。
  * 対象の席の責任者、または D-0 表1「体制と運用形態」の決定者(既定は事業決裁者の席の責任者)に限る。
  * 席を特定できない決定(ゲートの状態、軸の入力)は、後者に限る。
@@ -1626,6 +1654,8 @@ export function namingProblems(config) {
       }
     }
   }
+  // 承認する役割の登録(入口の検査は、指し先の実在だけ。AI の名義・名簿は、席と名簿の検査と、使う側の検査が見る)
+  for (const key of APPROVAL_ROLE_KEYS) out.push(...approvalRoleOf(config, key).problems);
   out.push(...externalSeatProblems(config));
   return out;
 }

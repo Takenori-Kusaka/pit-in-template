@@ -31,7 +31,7 @@ node -e "const c=require('./process.config.json');console.log(JSON.stringify({an
 | `seatsByPerson` | 種別 accountable だけ。人(名簿の氏名または `id`)ごとに、担う席(ロール ID)を列挙する。`{ "<氏名>": ["value-owner", "biz-approver"] }`。検証の前に、席ごとの入力(`seats.<席>.accountable`)へ展開される。同じ席を複数の人に書く、または `seats.<席>.accountable` と食い違うときは拒否される。兼務の開示と D-0 の席の表は、展開後の構成から生成される |
 | `seats` | 席(ロール ID)ごとに、変える欄だけ。`accountable` / `mode` / `performer` / `performerAccount` / `fallback` / `qualification` / `competence` |
 | `delegation` | `rules` / `changeTypes` / `protectedPaths`。**書いた一覧は全体を置き換える**。詳細: `kinds/mode.md` |
-| `governance` | D-0 表1 の2行の決定者の席と、品質保証部門の通知先。`{ "structureDecider", "catalogRegistrar", "qaNotice" }`。決定者の席を変えるのは、変更前の「体制と運用形態」の決定者に限る(記名と理由)。`qaNotice` を定めるのは厳しくする向き、外す(`null`)のは緩める向き |
+| `governance` | D-0 表1 の2行の決定者の席と、品質保証部門の通知先、承認する役割の登録。`{ "structureDecider", "catalogRegistrar", "qaNotice", "sraApprover", "qaPolicySigner" }`。決定者の席を変えるのは、変更前の「体制と運用形態」の決定者に限る(記名と理由)。`qaNotice` を定めるのは厳しくする向き、外す(`null`)のは緩める向き。`sraApprover`(安全リスクアセスメント表の承認者)と `qaPolicySigner`(品質保証の方針の記名者)は、席のロール ID か人の名簿の id を文字列で書く。付ける・替える・外す(`null`)のいずれも、決定者の記名と理由を要する |
 | `decidedBy` / `reason` | 決定した者の氏名と理由。**緩める向きと任免では必須** |
 | `takeover` | 交代した新しい責任者が、その席の委任を引き継ぐ(`kinds/accountable.md`) |
 | `ruleApprovedBy` | 委任の規則の追加・拡大を承認した者。**AI維持管理者の席の責任者に限る**(`kinds/mode.md`) |

@@ -136,6 +136,7 @@ jobs:
       - run: node scripts/gate/test-brief-estimates.mjs
       # D-0 の承認の欄(承認の記録の所在・決定者の席の責任者から読む承認する役割・旧い様式の読み)
       - run: node scripts/gate/test-d0-approval.mjs
+      - run: node scripts/gate/test-approval-roles.mjs
       # 記録の無い非推奨の兼務を、出荷判定の証跡の集約が記載の欠落にすることを、一時の置き場で通しで試験する(process-compass #312)
       - run: node scripts/gate/test-discouraged-evidence.mjs
       # AI を用いない実施の頻度の読み・記録なし・頻度切れの表示(保証の開示の項目7)を、範囲との一致とあわせて試験する(process-compass #447 / IMPL-1021・1022)
