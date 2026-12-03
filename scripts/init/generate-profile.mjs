@@ -39,7 +39,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluate, visibleQuestions } from '../vendor/tailoring-engine.mjs';
-import { g3UnmetCondition, g3UnmetEntry } from '../gate/config.mjs';
+import { g3UnmetCondition, g3UnmetEntry, DEFAULT_MAX_CHANGED_LINES, DEFAULT_MAX_CHANGED_FILES } from '../gate/config.mjs';
 import { readPolicy, discouragedPairings, discouragedText, discouragedUnrecorded } from '../gate/org-assurance.mjs';
 import { enforcementComplete, CHANGE_TYPE_ENFORCEMENT, REWORK_BASELINE_METHODS } from '../gate/config.mjs';
 import { DETECTION_UNVERIFIED, safetyPartStop, autonomyCap, capRefusal, levelRank, l3ScopeIds, capFromAnswers } from '../gate/autonomy.mjs';
@@ -519,7 +519,7 @@ export function detectUnmet(answers, gates, stack, { reviewerIsAuthor = null, so
       compensation: ['ci-strict', 'post-release-audit'],
       reviewSourcing: null,
       source: '第8章(未達と省略の区別)',
-      sourceUrl: 'https://takenori-kusaka.github.io/process-compass/adr/0028-unmet-gate-distinct-from-omitted/',
+      sourceUrl: 'https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/',
       howToResolve: [
         ...(unshown
           ? ['確認できる人がいるなら、/process-change(種別 accountable)で人の名簿へ記入し、開発者の席と独立レビュアの席の責任者を別の人にする。設問への回答だけでは、確認者を置いたことにならない']
@@ -571,7 +571,7 @@ export function detectDeviations(answers, gates, { seats = [], people = [] } = {
       ],
       resolveWhen: '体制が3名以上になり、開発ラインの外から出荷判定者を置けるようになった時点',
       source: '第3章 3.5.2',
-      sourceUrl: 'https://takenori-kusaka.github.io/process-compass/adr/0029-shipping-approver-merge-exception/',
+      sourceUrl: ROLES_URL,
     });
   }
   return deviations;
@@ -2493,12 +2493,16 @@ export function diffConfig(before, after, opts = {}) {
       ['selfHealMaxIterations', '自己修正ループの連続失敗の上限'],
       ['selfHealNoProgressLimit', '自己修正ループの無進捗の上限'],
     ]) {
-      // null は「基準なし」。上げる向き(最も緩い)として扱う
+      // 規模の基準値の null(と欄の欠け)は読まず、既定値で効く。既定値として比べる(null → 既定値より大きい値は緩める向き)。
+      // 反復の上限の null は、従来どおり基準なし(最も緩い)として扱う
+      const dflt = k === 'maxChangedLines' ? DEFAULT_MAX_CHANGED_LINES : k === 'maxChangedFiles' ? DEFAULT_MAX_CHANGED_FILES : undefined;
+      const eff = (raw) => (dflt !== undefined && (raw === null || raw === undefined) ? dflt : raw === null ? Infinity : num(raw));
+      const shown = (raw, v) => (raw === null ? (dflt !== undefined ? `なし(null。既定値 ${dflt} で判定)` : 'なし(null)') : v);
       const rawB = before.task?.[k];
       const rawA = after.task?.[k];
-      const b = rawB === null ? Infinity : num(rawB);
-      const a = rawA === null ? Infinity : num(rawA);
-      if (b !== null && a !== null && b !== a) push(`${label}: ${rawB === null ? 'なし(null)' : b} → ${rawA === null ? 'なし(null)' : a}`, -b, -a, M);
+      const b = eff(rawB);
+      const a = eff(rawA);
+      if (b !== null && a !== null && b !== a) push(`${label}: ${shown(rawB, b)} → ${shown(rawA, a)}`, -b, -a, M);
     }
     // 規模の算定で別に数える置き場(task.nonProductPaths)。足すと算定の対象が減るため、緩める向き
     {
@@ -2953,7 +2957,7 @@ function deciderRowProblems(config, report, decidedBy, before = null) {
     out.push(
       `「${item.line}」は席の責任者の任免(または決定者の変更)であり、決定できるのは${who}です("${decidedBy}" は該当しません)。` +
         (item.decider && !report.allBlankBefore
-          ? '新任の決定者が、自分の任命を自分の記名で確定することはできません(初回の記入を除く)。例外は、本人の上に任命の権限を持つ者がいない1名の体制だけです(変化点の後の体制の内が本人1名、名簿に組織上の任命権者がいない、前任の決定者が体制から外れている、D-0 節11 の選択の欄「体制の法的な形態(自己の任命の例外)」に「個人事業主」か「1名で代表権を持つ法人」をそのまま書いている、同じ節の「決裁の権限の出所」に根拠を記入している(様式の説明のまま・空・「—」は未記入)、ほかの行を束ねていない。自己の任命として保証の開示の項目7 へ出す。旧い D-0 にはこの欄が無いので、様式から行を写して書く)。'
+          ? '新任の決定者が、自分の任命を自分の記名で確定することはできません(初回の記入を除く)。例外は、本人の上に任命の権限を持つ者がいない1名の体制だけです(変化点の後の体制の内が本人1名、名簿に組織上の任命権者がいない、前任の決定者が体制から外れている、D-0 節11 の選択の欄「体制の法的な形態(自己の任命の例外)」に「個人事業主」か「1名で代表権を持つ法人」をそのまま書いている、同じ節の「決裁の権限の出所」に根拠を記入している(様式の説明のまま・空・「—」は未記入)、ほかの行を束ねていない。自己の任命として保証の開示の項目7 へ出す。この欄が無い D-0 では、様式から行を写して書く)。'
           : '') +
         (report.allBlankBefore ? '全席が未記入の状態からの初回の記入は、この変化点で D-0 表1「体制と運用形態」の決定者の席に記入する人の記名と理由で受け付けます。' : '') +
         '離脱(席を空ける)だけの変化点は記名なしで反映できます。後任の任命は、別の変化点として決定者の記名と理由をつけて出します(標準 第3章 3.13.3)'

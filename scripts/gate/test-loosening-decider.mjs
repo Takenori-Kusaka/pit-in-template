@@ -829,7 +829,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     const noForm = wz.run(succession);
     check(
       'IMPL-0342:ng 選択の欄に値が無ければ、自由な文に個人事業主と書いてあっても新任の決定者の自己の任命を受け付けず、欄を書く案内を出す',
-      fill.ok && !noForm.ok && /新任の決定者が、自分の任命を自分の記名で確定することはできません/.test(noForm.out) && /体制の法的な形態\(自己の任命の例外\)/.test(noForm.out) && /旧い D-0 にはこの欄が無い/.test(noForm.out) && wz.raw() === before,
+      fill.ok && !noForm.ok && /新任の決定者が、自分の任命を自分の記名で確定することはできません/.test(noForm.out) && /体制の法的な形態\(自己の任命の例外\)/.test(noForm.out) && /この欄が無い D-0 では、様式から行を写して/.test(noForm.out) && wz.raw() === before,
       `${fill.out}\n${noForm.out}`
     );
     // IMPL-0342:ng 選択の欄が一致しても、決裁の権限の出所が様式のまま・「—」なら受け付けない(確認 第4巡への裁定 高-1)
@@ -972,6 +972,29 @@ ${JSON.stringify(cbp.reworkBaseline)}`
       fs.rmSync(we.d, { recursive: true, force: true });
     }
   }
+}
+
+// 規模の基準値の null は読まず、既定値(400 行・15 ファイル)で効く。変化点の向きも、null を既定値として比べる
+{
+  const gp = await import('../init/generate-profile.mjs');
+  const base = { configured: true, gates: {}, task: { maxChangedLines: null, maxChangedFiles: null } };
+  const lineOf = (after) => gp.diffConfig(base, { ...base, task: { ...base.task, ...after } });
+  const up = lineOf({ maxChangedLines: 5000 });
+  check(
+    '規模の基準値: null → 5000 は緩める向き(null は既定値 400 として効く)',
+    up.loosenItems.some((x) => /規模の基準値\(行数\)/.test(x.line)) && !up.tightenItems?.some?.((x) => /規模の基準値\(行数\)/.test(x.line)),
+    JSON.stringify(up)
+  );
+  const down = lineOf({ maxChangedLines: 300 });
+  check(
+    '規模の基準値: null → 300 は締める向き',
+    !down.loosenItems.some((x) => /規模の基準値\(行数\)/.test(x.line)) && down.diff.some((l) => /規模の基準値\(行数\)/.test(l)),
+    JSON.stringify(down)
+  );
+  const same = lineOf({ maxChangedLines: 400 });
+  check('規模の基準値: null → 400(既定値)は変化なし', !same.diff.some((l) => /規模の基準値\(行数\)/.test(l)), JSON.stringify(same));
+  const files = lineOf({ maxChangedFiles: 50 });
+  check('規模の基準値: ファイル数も null → 50 は緩める向き', files.loosenItems.some((x) => /規模の基準値\(ファイル数\)/.test(x.line)), JSON.stringify(files));
 }
 
 if (failures) {

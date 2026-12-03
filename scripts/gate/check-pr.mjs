@@ -31,8 +31,8 @@
 //      基底で生成の印を持つファイル)、空白だけの変更(一括整形)、内容の変わらない名前の変更。
 //      **基準値の超過は失敗にしない**(遮断として運用しない)。超過した PR は、(a) size:over を結果に出し、(b) 区分の下限を
 //      R2 へ引き上げる(7)。読み切れるかは G-6 のレビュアが確かめ、読み切れない変更は差し戻して分け直す(機械は判定しない)。
-//      本文に専用の欄は求めない(以前の様式の「規模の確認」の節が残っていても読まない)。基準値は null(基準なし)を取れる。null が効くのは、L2 の宣言と根拠が
-//      実在し、R3 で、保護するパスに触れない変更だけである。基底の構成が未設定の初回(chore/process-init)は判定しない。
+//      本文に専用の欄は求めない(以前の様式の「規模の確認」の節が残っていても読まない)。基準値は正の整数だけを読む(null は読まず、既定値で判定する)。
+//      基底の構成が未設定の初回(chore/process-init)は判定しない。
 //      基底ブランチの台帳に有効な例外承認の行がある PR は、従来どおり区分の下限を上げない(過去の記録を壊さない)
 //   3. 閾値・除外設定と製品のコードの同時変更(第4章 G-5「基準値と除外設定の変更」): 基底に既にある閾値・除外設定のファイルと、製品の
 //      コードが、同じ PR でともに変わった場合だけ失敗させる。閾値だけの PR と、初回の設定(基底に無いファイル、
@@ -1936,7 +1936,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   const extraNonProduct = Array.isArray(limitsFrom.task?.nonProductPaths) ? limitsFrom.task.nonProductPaths.filter((g) => typeof g === 'string' && g.trim()) : [];
   const isTestPath = (f) => [...TEST_PATTERNS, ...extraNonProduct].some((g) => matchGlob(g, f));
   const { excluded, counted, testCounted } = classifySize(all, ws, { atBase, atHead, genPatterns, isTestPath });
-  // 区分の下限の規則と変更の種類。size:over の下限(7)と、基準なし(null)の適用条件の両方が使う
+  // 区分の下限の規則と変更の種類。size:over の下限(7)が使う
   const changes = changesOf(all, status);
   result.changes = changes;
   const eff = effectiveSizeLimits(limitsFrom);
