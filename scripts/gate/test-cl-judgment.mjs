@@ -242,13 +242,7 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
   const tpl = fs.readFileSync(path.join(ROOT, 'templates/09-safety-risk-assessment.md'), 'utf8');
   check('テンプレ9: 様式のままの表は承認の欄を未記入として読む', sraApprovalProblems(config, tpl).some((x) => /「承認」の欄が未記入/.test(x)), JSON.stringify(sraApprovalProblems(config, tpl)));
   // 新しい様式(承認の記録の所在)。承認する人は構成の登録から読む。旧い様式の場面(上)は、登録が無い構成での従来の読みとして残す。詳細な場面は test-approval-roles.mjs
-  const sraNew = (row) => `# 表
-
-## 承認
-| 作成者 | 承認の記録の所在(承認者は作成者と別の自然人) | 承認した版 |
-| --- | --- | --- |
-${row}
-`;
+  const sraNew = (row) => ['# 表', '', '## 承認', '| 作成者 | 承認の記録の所在(承認者は作成者と別の自然人) | 承認した版 |', '| --- | --- | --- |', row, ''].join('\n');
   const registered = { ...config, governance: { ...config.governance, sraApprover: 'tech-lead' } };
   p = sraApprovalProblems(config, sraNew('| 青木 一郎 | 決裁システム APPR-1 | 1.0 |'));
   check('テンプレ9: 新しい様式で登録が無ければ、承認者を体制から読めないとして問題にする', p.some((x) => /承認者を、体制から読めません/.test(x)), JSON.stringify(p));

@@ -14,7 +14,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ROOT, sealChangeLog, approvalRoleOf, namingProblems } from './config.mjs';
+import { ROOT, sealChangeLog, approvalRoleOf, namingProblems, chainProblems } from './config.mjs';
 import { buildConfig } from '../init/generate-profile.mjs';
 import { sraApprovalCheck } from './cl-judgment.mjs';
 import { copyTemplateTree } from './template-copy.mjs';
@@ -195,6 +195,13 @@ try {
   check('入口: 決定者の記名つきなら、席を指す登録を受け付け、構成と変化点の履歴に残る', r.status === 0 && after.governance?.sraApprover === 'tech-lead' && JSON.stringify(after.changeLog.at(-1)).includes('承認する役割'), r.out + JSON.stringify(after.changeLog?.at(-1)));
   const d0 = fs.readFileSync(path.join(dir, 'docs/D-0-governance.md'), 'utf8');
   check('D-0: 登録された役割は体制図の生成区間に書き出される', /承認する役割の登録/.test(d0) && /安全リスクアセスメント表を承認する人/.test(d0) && !/品質保証の方針に記名する人/.test(d0), d0.slice(0, 200));
+  // 手で構成の governance を書き換える(変化点の記録を足さない)と、変化点の連鎖が一致しない。2 つの登録も、構成の要約値に含まれる
+  {
+    const hand = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    check('手の書き換え: 登録を記録なしで書き換えていない構成は、連鎖が一致する', chainProblems(hand).problems.length === 0, JSON.stringify(chainProblems(hand)));
+    hand.governance = { ...hand.governance, sraApprover: 'p0' };
+    check('手の書き換え: 承認者の登録を変化点の記録なしで書き換えると、連鎖の不一致として検出される', chainProblems(hand).problems.length > 0, JSON.stringify(chainProblems(hand)));
+  }
   r = change({ sraApprover: null }, '大野 五郎');
   check('入口: 登録を外す(null)にも記名を要し、記名つきなら外せる', r.status === 0 && !JSON.parse(fs.readFileSync(cfgPath, 'utf8')).governance?.sraApprover, r.out);
 } finally {
