@@ -3,7 +3,7 @@
   "note": "自動生成。正本は process-compass の src/data/。手で編集しない",
   "source": {
     "repository": "https://github.com/Takenori-Kusaka/process-compass",
-    "commit": "8c9eaefd8ee48bb737a7341290ff0146143066e1",
+    "commit": "3bab69ceb2a97a611733f7a9716e8ff2ad7708f3",
     "edition": null,
     "editionIssuedAt": null,
     "basedOn": null
@@ -1288,7 +1288,7 @@
       "id": "c-expired-performer-not-counted",
       "name": "失効した担い手を検出の層に数えない",
       "description": "適合性確認が失効した担い手の確認を、検出の層に数えない",
-      "rationale": "担い手の識別(モデルの版・指示資産の版・権限の組)が変わった時点で確認は失効する。測り直すまで、その担い手の確認を検出能力の根拠にできない(ADR-0056)",
+      "rationale": "担い手の識別(モデルの版・指示資産の版・権限の組)が変わった時点で確認は失効する。確かめ直すまで、その担い手の確認を検出能力の根拠にできない(ADR-0056)",
       "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/assurance-case/"
     }
   ],
@@ -1722,9 +1722,9 @@
     },
     {
       "title": "出荷の前の確認",
-      "range": "事業ステージ S2・安全重要度 CL0・品質が標準で「高」と規制業を除く・承認者 1 名・取り込みが本番への反映を直接起動しない構成",
+      "range": "事業ステージ S2・安全重要度 CL0・品質が標準で「高」と規制業を除く・承認者 1 名",
       "unit": "per-project",
-      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#出荷の前の確認適用-事業ステージ-s2安全重要度-cl0品質が標準で高と規制業を除く承認者-1-名取り込みが本番への反映を直接起動しない構成"
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#出荷の前の確認適用-事業ステージ-s2安全重要度-cl0品質が標準で高と規制業を除く承認者-1-名"
     },
     {
       "title": "未達のまま出荷する場合の例外承認",
