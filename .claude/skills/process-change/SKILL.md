@@ -29,7 +29,7 @@ description: 体制の変化点(責任者の増減・交代、人数の境界の
 | `axis` | 軸B〜E の入力(ステージ・規制・委託・安全重要度)の変化 | `kinds/axis.md` |
 | `settings` | 個別の値(アダプタ・CI の下限・変更規模の上限など)。変化点に数えない | `kinds/settings.md` |
 | `outage` | 提供者の障害・利用上限で AI が使えない期間。変化点に数えない | `kinds/outage.md` |
-| `notice` | 即時通知の後からの記録、承認権限の一時制限の発動。変化点に数えない | `kinds/notice.md` |
+| `notice` | 即時通知の後からの記録。変化点に数えない | `kinds/notice.md` |
 | `schedule-only` | 納期・目的・範囲・予算だけの変更。変化点に数えない | `kinds/schedule-only.md` |
 | `edition` | 従う本標準の版の切り替え。変化点に数えない。適用の開始を動かさない | `kinds/edition.md` |
 | `end` | 適用の終了(案件の完了・中止、運用の終了、採用の取り下げ)。変化点に数えない | `kinds/end.md` |

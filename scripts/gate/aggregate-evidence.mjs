@@ -117,8 +117,6 @@ import {
   reviewersRequiredOf,
   corePathsOf,
   touchesCore,
-  restrictionHit,
-  restrictionState,
   stepCeiling,
   valueOwnerAgreementState,
   trackedFiles,
@@ -141,7 +139,7 @@ import {
   unmetShipGaps,
   derivedUnmet,
 } from './config.mjs';
-import { validDay, exceptionStanding, lapsedExceptions, lapsedGapText, countRangeExceptions, unjudgedGateExceptions, mutationBreachPrOf, mutationBreachMarkOf, extendedDueRows, extendedDueGapText, lapsedSimilarRows, lapsedSimilarGapText, extensionVerdict, fastTrackMetrics, fastTrackMetricsText, stageQuotaUse, latestStageGatePass, exceptionQuotaText } from './exception-expiry.mjs';
+import { validDay, exceptionStanding, lapsedExceptions, lapsedGapText, countRangeExceptions, unjudgedGateExceptions, mutationBreachPrOf, mutationBreachMarkOf, extendedDueRows, extendedDueGapText, lapsedSimilarRows, lapsedSimilarGapText, extensionVerdict, fastTrackMetrics, fastTrackMetricsText } from './exception-expiry.mjs';
 import { provisionalGaps, provisionalUnmetText, cosignShipEntries } from './judgement-records.mjs';
 import { riskClassOf, classifyByRule, classifyForSeat, REVIEWER_SEAT, DEVELOPER_SEAT } from './delegation.mjs';
 import { samplingMonthly, samplingMonthlyText, typeOfRule } from './post-hoc-confirmation.mjs';
@@ -2242,33 +2240,8 @@ if (isMain) {
   function independentConfirmation(ins, reviews, refers, { direct = false, files = null, at = null, headOid = undefined, prLabel = null } = {}) {
     // コア機能の変更か(構成のコア機能のパスに当たるか)。未宣言なら null(判定できない)。要求する承認者の数は、コアなら大きいほう
     const core = coreCountApplies ? touchesCore(config, files ?? [], { tracked: TRACKED_FILES }) : null;
-    // 承認権限の一時制限(第7章 7.9.2)。解除されていない制限の範囲に触れる変更は、独立レビュア2名を要する。満たさなければ
-    // 独立した人の確認に数えない(検出能力の低下を検知された者の承認を単独では数えない。ADR-0067 決定2。#357 / ADR-0127 決定5)
-    // 照らす時点は、変更を取り込んだコミット(at は取り込む前の版 `<hash>^`)の時刻。読めなければ現在の状態で照らす
-    const takenAt = (() => {
-      const rev = typeof at === 'string' ? at.replace(/\^$/, '') : null;
-      if (!rev) return null;
-      try {
-        return execFileSync('git', ['show', '-s', '--format=%cI', rev], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null;
-      } catch {
-        return null;
-      }
-    })();
-    // 範囲に触れたかは G-6 の適用に依らず照らす(決定可能な条件)。数えない扱い(2名を要する)にするのは G-6 を適用する体制だけ
-    // 取り込んだ後に判定記録を足した場合は、記録を足した時点の制限でも照らし、厳しいほう(どちらかの時点で範囲に触れる)を採る。
-    // 足した時点は、記録を足したコミットの日付(書き手が設定できる値であり、前後の判定には使わない。制限の照合だけに使う)
-    const recordAddedAt = g6RecordsFor(refers).map((g) => recordPlaceOf(g.file)?.committedAt ?? null).filter(Boolean).sort().at(-1) ?? null;
-    const touchedAtTaking = restrictionHit(config, files ?? [], takenAt);
-    const touchedAtRecord = recordAddedAt ? restrictionHit(config, files ?? [], recordAddedAt) : { hit: false, restrictions: [] };
-    const touched = {
-      hit: touchedAtTaking.hit || touchedAtRecord.hit,
-      restrictions: [...new Map([...touchedAtTaking.restrictions, ...touchedAtRecord.restrictions].map((r) => [r.id, r])).values()],
-    };
-    // 承認権限の一時制限(旧 7.9)は本標準が定めない。範囲に触れても承認の数え方を変えない
-    const restricted = { hit: false, restrictions: [] };
-    const required = Math.max(core?.hit ? coreReviewersRequired : reviewersRequired, restricted.hit ? 2 : 0);
+    const required = core?.hit ? coreReviewersRequired : reviewersRequired;
     const about = {
-      restrictionTouched: touched.hit,
       instructors: [...ins.known.values()],
       instructorsByDefault: ins.byDefault,
       unresolvedInstructors: ins.unresolved,
@@ -2389,15 +2362,8 @@ if (isMain) {
     about.approverNames = byNames;
     if (byNames.length < required) {
       const copied = about.copiedSummaries.length ? `。先に数えた承認者と同一の文の挙動要約のため数えない承認者: ${about.copiedSummaries.join('、')}(自分の言葉で書く)` : '';
-      const rest = restricted.hit
-        ? `。承認権限の一時制限(第7章 7.9.2)の範囲に触れる: ${restricted.restrictions.map((r) => `${r.id}(${r.paths.join(', ')})`).join(' / ')}。範囲の変更は独立レビュア2名を要する`
-        : '';
-      // 制限で要求が上がった変更は、構成の要求の文ではなく制限の文で出す(要求の出所を取り違えさせない)
-      const base =
-        restricted.hit && required > (core?.hit ? coreReviewersRequired : reviewersRequired)
-          ? `G-6 の承認者 ${byNames.length} 名 / 要求 ${required} 名(名簿の別人が、自分の挙動要約を付けて承認するか、判定記録の「2人目の承認者」に記名する)`
-          : insufficientText(byNames.length, required, core);
-      return { ...none('insufficientApprovers'), restrictedBy: restricted.hit ? restricted.restrictions.map((r) => r.id) : [], reasonText: base + rest + copied };
+      const base = insufficientText(byNames.length, required, core);
+      return { ...none('insufficientApprovers'), reasonText: base + copied };
     }
     return {
       counted: true,
@@ -4553,20 +4519,9 @@ if (isMain) {
     nameOverrideDetails: nameOverrideDetails(config),
     // 本人以外の確認で記名者を照合した既存の記録(process-compass #434 / ADR-0120 決定2)。作られた時点の照合と区別して開示する
     laterSignerChecks: laterSignerChecks(config),
-    // 承認権限の一時制限(第7章 7.9。#357 / ADR-0127 決定5)
     // 段の比較を通った記録の件数と、価値責任者の照合の結果(通ったときも範囲の限定を出すため。#357 / ADR-0127 決定6・7)
     stepChecked,
     valueOwnerState: valueOwner.applies ? valueOwner.state : null,
-    restrictions: (() => {
-      const st = restrictionState(config);
-      return {
-        active: st.active,
-        legacy: st.legacy, causeless: st.causeless,
-        notCounted: count(changeUnits, (c) => (c.independent.restrictedBy?.length ?? 0) > 0),
-        touched: count(changeUnits, (c) => c.independent.restrictionTouched === true),
-        g6Applied: g6AppliedStructure
-      };
-    })(),
     changes: {
       total: changesTotal,
       withoutIndependentHuman,
@@ -4914,41 +4869,12 @@ if (isMain) {
     },
   });
 
-  // 例外の行使の表示(項目7。IMPL-0612)。止めない表示と、7.9.4 の行の欠落
+  // 例外の行使の表示(項目7。IMPL-0612)。止めない表示
   const exceptionUse = (() => {
     const rows = exceptionRows ?? [];
-    const d0Text = exists('docs/D-0-governance.md') ? fs.readFileSync(path.join(ROOT, 'docs/D-0-governance.md'), 'utf8') : '';
-    // B-2 の決定者。D-0 の会議体の表の B-2 の行の決定者の欄。「該当なし」・空欄・雛形のままなら事業決裁者の席の責任者と比べる
-    const b2 = (d0Text.split(/\r?\n/).find((l) => /^\|\s*B-2\s*\|/.test(l))?.split('|')[2] ?? '').normalize('NFKC').trim();
-    const seatName = !b2 || b2.startsWith('<') || /該当なし/.test(b2) ? 'biz-approver' : b2;
-    const seat = (config.seats ?? []).find((s) => s.role === seatName || (s.name && s.name === seatName));
-    // 席が引けないとき、決定者の欄が名簿の人の氏名ならその人を決定者とする(決定可能に引ける)
-    const holderId = seat?.accountable ? personKey(config, seat.accountable) : seatName === 'biz-approver' ? null : (resolveSigner(config, seatName)?.id ?? null);
-    const isDecider = (approver) => {
-      if (!holderId) return null;
-      const p = resolveSigner(config, approver);
-      return p ? holderId === p.id : false;
-    };
-    // 累計の数え方は check-pr の枠の検査と同じ関数(exception-expiry.mjs の stageQuotaUse)。startIds は下で直前のステージ移行ゲートの台帳から作る
-    // ステージの累計: 直前のステージ移行ゲートの通過のコミットの台帳と先端の台帳の差
-    const stageGate = latestStageGatePass(gateRecordList);
-    let startIds = new Set();
-    let usedReadable = true;
-    if (stageGate) {
-      const sha = lastCommitOfFile(gitText, 'HEAD', stageGate.file);
-      const t = sha ? gitText(['show', `${sha}:${debtFile}`]) : '';
-      if (t) startIds = new Set(parseLedger(t).map((r) => r.id));
-      else usedReadable = false;
-    }
-    const restricted = stageQuotaUse({ rows, units: changeUnits, isDecider, startIds });
-    for (const g of restricted.gaps) gaps.push(g);
-    const used = restricted.used;
-    const briefText = exists('docs/project-brief.md') ? fs.readFileSync(path.join(ROOT, 'docs/project-brief.md'), 'utf8') : '';
     const defectText = exists(DEFECT_FILE) ? fs.readFileSync(path.join(ROOT, DEFECT_FILE), 'utf8') : null;
     return {
       fastTrack: fastTrackMetricsText(fastTrackMetrics({ rows, changeTotal: changesTotal, defectText, inRange: (r) => inRangeTarget(r.target) })),
-      restricted: { count: restricted.found.length, unmarked: restricted.unmarked, unconfirmed: restricted.unconfirmed },
-      quota: exceptionQuotaText({ briefText, used, usedReadable }),
       unverifiedExtensions: unverifiedExtensions.size,
     };
   })();
@@ -5184,7 +5110,7 @@ if (isMain) {
   //   測定時点が判定の日より後(未来の測定は数えない。演習の記録と同じ扱い)
   const unmeasurableReason = (v) => {
     if (!v || typeof v !== 'object') return null;
-    if (v.blind === false) return `目隠しを確かめられない(${(Array.isArray(v.blindProblems) && v.blindProblems.length ? v.blindProblems : ['理由の記録なし']).join('。')})。検出率に数えない`;
+    if (v.blind === false) return `目隠しを確かめられない(${(Array.isArray(v.blindProblems) && v.blindProblems.length ? v.blindProblems : ['理由の記録なし']).join('。')})。この見本は、目隠しを確かめられない結果を検出率に数えない(確かめていないという意味ではない)`;
     if (!seededProvenance.ok) return `出所を検証できない(${seededProvenance.why})。検出率に数えない`;
     if (!isFilledValue(v.method) || v.blind !== true) return '出所を検証できない(記録に method と blind: true が無い。導入前の検証の tally が書いた記録はどちらも持つ)。検出率に数えない';
     const at = measuredAtOf(v);
@@ -5265,13 +5191,13 @@ if (isMain) {
   else if (aiExpired) aiValue = `${UNMEASURED}(測定時点の後に担い手の識別が変わり、値は失効している。記録に測定した担い手の識別が無いため日付で比べた。測定時点の記録が無い値も同じ扱い)`;
   else if (seededAi && aiConditionsUnchecked.length) aiValue = `${UNMEASURED}(条件未確認。附属書H H.4 の条件2〜5 の確認の記録が無いか古い席がある: ${aiConditionsUnchecked.join(' / ')}。検出の層に数えない)`;
   else if (seededAiBlind) aiValue = `${UNMEASURED}(${seededAiBlind})`;
-  else aiValue = `${UNMEASURED}(AI の層の検出能力を測定した記録がない)`;
+  else aiValue = `${UNMEASURED}(欠陥注入の記録がない。この見本は欠陥注入の記録だけを読む。ほかの方法で確かめた結果は読み取らない)`;
   const detection = {
     // 測定の記録の出所(docs/adoption-trial/seeded-errors.json を先に読む。evidence/seeded-errors.json は CI が置く場合の経路)
     source: seededSource,
     human: humanExpiredByFinders
       ? `${UNMEASURED}(失効: ${humanFinders.why}。測定値は測定した見つける者の値であり、現在の体制の検出能力を示さない。tally をやり直す)`
-      : (seededHumanShown ?? (seededHumanBlind ? `${UNMEASURED}(${seededHumanBlind})` : UNMEASURED)),
+      : (seededHumanShown ?? (seededHumanBlind ? `${UNMEASURED}(${seededHumanBlind})` : `${UNMEASURED}(欠陥注入の記録がない。この見本は欠陥注入の記録だけを読む。ほかの方法で確かめた結果は読み取らない)`)),
     // 人の層の測定した見つける者と、現在の独立レビュアの席の責任者・名簿の対応(#288 第6巡 O)。失効と注記の根拠
     humanFinders: humanFinders
       ? {
@@ -6613,7 +6539,7 @@ if (isMain) {
     R.push(`| 　内訳: 作成を指示した者を名簿と対応づけられない | ${un.instructorUnresolved} | ${prevUn('instructorUnresolved')} |`);
     R.push(`| 　内訳: レビュアの挙動要約を伴わない承認だけである | ${un.noReviewerSummary ?? 0} | ${prevUn('noReviewerSummary')} |`);
     R.push(
-      `| 　内訳: 独立した人の承認者の数が、構成の要求(review.reviewerCount ${A.independence.reviewers?.required ?? 1} 名。コア機能と承認権限の一時制限の範囲では上がる)に満たない | ${un.insufficientApprovers ?? 0}${(A.independence.reviewers?.insufficient ?? []).length ? `: ${A.independence.reviewers.insufficient.join(', ')}` : ''} | ${prevUn('insufficientApprovers')} |`
+      `| 　内訳: 独立した人の承認者の数が、構成の要求(review.reviewerCount ${A.independence.reviewers?.required ?? 1} 名。コア機能の範囲では上がる)に満たない | ${un.insufficientApprovers ?? 0}${(A.independence.reviewers?.insufficient ?? []).length ? `: ${A.independence.reviewers.insufficient.join(', ')}` : ''} | ${prevUn('insufficientApprovers')} |`
     );
     R.push(`| 　内訳: PR を経ていないコミット(独立した人の G-6 の判定記録が対応づかない) | ${un.directCommits} | ${prevUn('directCommits')} |`);
     if (ch.recordAdderByAuthor || ch.recordAdderBySignature) {
@@ -6634,13 +6560,6 @@ if (isMain) {
     R.push(
       `| 独立した人の確認に数えた承認のうち、依頼した本人による確認(確認者の力量を確認した者が、その変更の作成を指示した者。ほかの者による確認と区別する) | ${ch.requesterConfirmations ?? 0} 件 | ${prev((p) => p.independence.changes.requesterConfirmations ?? '値なし')} |`
     );
-    // 承認権限の一時制限(第7章 7.9)。範囲を記録していない旧い発動は、範囲を判定できない(#357 / ADR-0127 決定5)
-    const rs = A.independence.restrictions;
-    if (rs && (rs.active.length || rs.legacy || rs.causeless || rs.notCounted || rs.touched)) {
-      R.push(
-        `| 承認権限の一時制限(第7章 7.9.2) | 解除されていない制限 ${rs.active.length} 件${rs.active.length ? `(${rs.active.map((r) => `${r.id}: ${r.paths.join(', ')}`).join(' / ')})` : ''}。範囲に触れた変更 ${rs.touched} 件${rs.g6Applied ? `(うち、独立レビュア2名に満たず数えなかった変更 ${rs.notCounted} 件)` : '(この体制は G-6 を適用していないため、範囲に触れても2名を要する扱いにしていない。数えなかった変更の件数は出さない)'}${rs.legacy ? `。範囲を記録していない旧い発動の記録 ${rs.legacy} 件(範囲を判定できない。/process-change の種別 notice で範囲を書いた発動を記録し直す。旧い発動の記録は解除できず、この件数は残り続ける)` : ''}${rs.causeless ? `。根拠の区分(cause)の無い旧い発動 ${rs.causeless} 件(範囲の照合は続ける。対象の人は表示しない)` : ''} | — |`
-      );
-    }
     // 段と価値責任者の照合を通ったときも、機械が確かめた範囲を出す(通ったことを確かめ済みと読ませない。#357 / ADR-0127 決定6・7)
     const sc = A.independence.stepChecked;
     if (sc && (sc.safety || sc.strongest)) {
@@ -7077,7 +6996,7 @@ if (isMain) {
         Array.isArray(v) ? `${UNMEASURED}(前回の出力は、適合性確認の結果を値にしていた: ${v.map((d) => `${d.seat} ${d.value}`).join(' / ')})` : valueText(v);
       // 人の層が未測定(目隠しを確かめられない、を含む)なら、未測定が続いている期間を併記する
       const humanText = typeof A.detection.human === 'string' ? `${A.detection.human}(${streakText(humanStreak)})` : measureText(A.detection.human);
-      R.push(`- 測定の記録の出所: ${A.detection.source ?? '記録なし'}。見本は欠陥注入の記録だけを読みます。ほかの方法で確かめた結果は、採用者が集約へ足します。足していなければ、確かめていても「未測定」と出ます`);
+      R.push(`- 測定の記録の出所: ${A.detection.source ?? '記録なし'}。見本は欠陥注入の記録だけを読み、ほかの方法で確かめた結果は読み取りません。「未測定」は、見本がその結果を読めないことを示す表示で、確かめていないという意味ではありません`);
       R.push(`- 人の層(欠陥注入): ${humanText}(${prev((p) => measureText(p.detection.human))})`);
       R.push(`- AI の層(欠陥注入): ${valueText(A.detection.ai)}(${prev((p) => prevAiText(p.detection.ai))})`);
       if (A.detection.aiPerformers?.recorded) {
@@ -7132,8 +7051,6 @@ if (isMain) {
       R.push('  - 見えないもの: git commit --no-verify、別の core.hooksPath、AI の印も付かないコミット。別のセッションの amend は元の識別子が残る。利用者の範囲の指示は版を記録できない(user-scope=unrecorded)');
     }
     R.push(`- ${A.exceptionUse.fastTrack}`);
-    R.push(`- 制限された状態での例外決裁(7.9.4)の行: ${A.exceptionUse.restricted.count} 件(うち印の無い行 ${A.exceptionUse.restricted.unmarked.length} 件${A.exceptionUse.restricted.unmarked.length ? ': ' + A.exceptionUse.restricted.unmarked.join(', ') : ''}。印の無い行は欠落にしない)${A.exceptionUse.restricted.unconfirmed.length ? ` / 承認した者が B-2 の決定者かを確認できない ${A.exceptionUse.restricted.unconfirmed.join(', ')}` : ''}`);
-    R.push(`- ${A.exceptionUse.quota}`);
     if (A.exceptionUse.unverifiedExtensions) R.push(`- 指示者と照合できない延長 ${A.exceptionUse.unverifiedExtensions} 件(類似検知の対象を変更の作成を指示した者へ解決できず、承認者との照合をしていない。IMPL-1008)`);
     R.push(`- 指示資産(CLAUDE.md・.claude)の最終変更: ${A.generation.instructionAssets}`);
     if (!A.generation.changeLogPresent) {

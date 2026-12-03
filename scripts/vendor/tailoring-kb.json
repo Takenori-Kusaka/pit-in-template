@@ -3,7 +3,7 @@
   "note": "自動生成。正本は process-compass の src/data/。手で編集しない",
   "source": {
     "repository": "https://github.com/Takenori-Kusaka/process-compass",
-    "commit": "3bab69ceb2a97a611733f7a9716e8ff2ad7708f3",
+    "commit": "1254d355373e99417d02f379a333d24bbef74c37",
     "edition": null,
     "editionIssuedAt": null,
     "basedOn": null
@@ -790,7 +790,7 @@
           "action": "set",
           "param": "coreReviewerCount",
           "value": 2,
-          "note": "コア機能の独立レビューは2名で実施する(コア機能は確約範囲・コア指定のパスと区分の下限の規則のパス。G-5 と出荷の証跡の集約が承認者の数を数える。パスが未宣言なら「確かめられない」と出る)"
+          "note": "コア機能の独立レビューは2名で実施する(コア機能は保護するパス・コア指定のパスと区分の下限の規則のパス。G-5 と出荷の証跡の集約が承認者の数を数える。パスが未宣言なら「確かめられない」と出る)"
         },
         {
           "target": {

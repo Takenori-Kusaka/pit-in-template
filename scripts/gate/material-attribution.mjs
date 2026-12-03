@@ -560,7 +560,7 @@ export function ghHosting(repo, { run = null } = {}) {
       cache.set(k, out);
       return out;
     },
-    /** PR の変更ファイルの一覧(rename は新旧の名)。7.9.5 の枠の検査が、過去の行の PR が一時制限の範囲に触れたかを求めるときに使う。読めなければ null */
+    /** PR の変更ファイルの一覧(rename は新旧の名)。読めなければ null */
     pullFilesOf(number) {
       if (!repo || !number) return null;
       const k = `pullFiles:${number}`;

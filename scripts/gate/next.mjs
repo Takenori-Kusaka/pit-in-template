@@ -1414,7 +1414,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
         result.ship.push({
           stage: '出荷の実行',
           kind: 'human-wait',
-          what: '出荷の実行(タグの push・本番への反映は取り消せない操作)',
+          what: '出荷の実行(タグの push・配備は取り消せない操作)',
           seat: seatOf(config, 'biz-approver'),
           after: '人が実行する',
           roles: [{ role: 'ai-agent', action: '実行するコマンドはありません。取り消せない操作を実行しない' }],

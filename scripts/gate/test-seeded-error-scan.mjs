@@ -315,8 +315,8 @@ function aggCheck(d, rec, mod = readSeededScan) {
   } else console.log('SKIP bash が使えないため、手順の本文を動かす場面を省く');
 }
 
-// T-7 基準の様式の行「注入の事前周知の記録の所在」: 未記入(様式の説明のまま)なら run の基準の読み取りが問題を返し、実行を止める。
-// 記入済みなら問題にしない。行を持たない旧い様式は止めない(env の行と同じ扱い。記録の節に「様式に行なし」と出る)
+// T-7 基準の様式の行「注入の事前周知の記録の所在」: 本標準は周知を求めないため、未記入でも基準の読み取りは問題を返さず、実行を止めない(記録の節に「未記入」と出る)。
+// 行を持たない旧い様式も止めない(env の行と同じ扱い。記録の節に「様式に行なし」と出る)
 {
   const { readCriteria } = await import(pathToFileURL(path.join(here, 'adoption-trial.mjs')).href);
   const tpl = fs.readFileSync(path.join(here, '..', '..', 'templates', 'adoption-trial-criteria.md'), 'utf8').split(String.fromCharCode(13)).join('');
@@ -331,7 +331,7 @@ function aggCheck(d, rec, mod = readSeededScan) {
   };
   const rowLine = tpl.split(String.fromCharCode(10)).find((l) => l.startsWith(`| ${NOTICE} |`));
   check('T-7 様式に行「注入の事前周知の記録の所在」がある', Boolean(rowLine));
-  check('T-7 行が様式の説明のまま(未記入)なら、基準の読み取りが問題を返す(run を止める)(ng)', problemsFor(tpl).length === 1, JSON.stringify(problemsFor(tpl)));
+  check('T-7 行が様式の説明のまま(未記入)でも、基準の読み取りは問題を返さない(run を止めない)', problemsFor(tpl).length === 0, JSON.stringify(problemsFor(tpl)));
   const filled = tpl.replace(rowLine, `| ${NOTICE} | docs/adoption-trial/notice.md |`);
   check('T-7 行が記入済みなら問題を返さない(ok)', problemsFor(filled).length === 0);
   const absent = tpl.split(String.fromCharCode(10)).filter((l) => !l.startsWith(`| ${NOTICE} |`)).join(String.fromCharCode(10));

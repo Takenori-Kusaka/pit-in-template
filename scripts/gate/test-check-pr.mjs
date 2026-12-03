@@ -1706,71 +1706,22 @@ ${instr}
   u('isProseDocument: 製品のコード・ロックファイル・置き場の外の md・文書の置き場のコードは偽', !isProseDocument('src/a.js') && !isProseDocument('package-lock.json') && !isProseDocument('yarn.lock') && !isProseDocument('src/notes.md') && !isProseDocument('docs/tool.js'));
 }
 
-// ---------------------------------------------------------------- 枠の検査(旧 第7章 7.9.5)は標準が定めなくなり、check-pr から引いた。ここに試験は無い
-// 制限(src/pay/**)を発動した構成と、枠・ステージ移行ゲートの記録・過去の行を持つ基底を作り、PR の行が 7.9.4 に当たるときの拒否・通過を見る。
-// 7.9.4 の行の見分けは印を求めない(ADR-0217 決定2)。過去の行の PR は hostingLookup の pullOf・pullFilesOf から求める
+// ---------------------------------------------------------------- 閾値・規則集の変更(IMPL-0836)
 {
-  const BRIEF = (q) => `# 企画書\n\n| 項目 | 内容 |\n| --- | --- |\n| 例外の枠(事業ステージあたり) | ${q} |\n`;
-  const STAGE_GATE = (id, at) => `| ゲート | ステージ移行ゲート |\n| 対象 | ${id} |\n| 結果 | 通過 |\n| 判定日時 | ${at} |\n`;
-  const quotaRow = (id, pr) => exceptionRow(id, pr, { content: '制限中の範囲の変更を単独承認で通す' });
   const commitMain = (msg) => {
     git('add', '-A');
     git('commit', '-q', '-m', msg);
   };
   git('switch', '-q', 'main');
-  write('process.config.json', {
-    ...config,
-    changeLog: [{ kind: 'notice', event: 'restriction', at: '2026-01-01T00:00:00+09:00', date: '2026-01-01', restriction: { id: 'r-pay', person: '佐藤 花子', paths: ['src/pay/**'], basis: 'x', recordedBy: '鈴木 一郎' } }],
-  });
-  write('docs/project-brief.md', BRIEF(1));
-  write('docs/gates/sg-1.md', STAGE_GATE('SG-1', '2026-06-01 10:00'));
-  commitMain('quota: stage gate 1 and restriction');
-  write('docs/debt-ledger.md', read('docs/debt-ledger.md') + quotaRow('D-005', 5));
-  commitMain('quota: past exception row');
-  // 過去の PR #5 は src/pay/** に触れ、承認なし(7.9.4 に当たる)。#6 は範囲の外
-  const pulls = { 5: { files: ['src/pay/x.js'], reviews: [], mergedAt: '2026-07-01T00:00:00Z' }, 6: { files: ['src/other.js'], reviews: [], mergedAt: '2026-07-01T00:00:00Z' } };
-  const hosting = (known = [5, 6]) => ({
-    ...BACKED,
-    pullOf: (k) => (known.includes(Number(k)) ? { number: Number(k), author: { login: 'tester', id: UID.tester }, mergedAt: pulls[k].mergedAt, reviews: pulls[k].reviews } : null),
-    pullFilesOf: (k) => (known.includes(Number(k)) ? pulls[k].files : null),
-  });
-  const quotaPr = (extra = {}) => () => ({ reviews: [], hostingLookup: hosting(), ...extra });
-  const addRow = (file = 'src/pay/y.js') => () => {
-    write(file, lines(3, 'p'));
-    write('docs/debt-ledger.md', read('docs/debt-ledger.md') + quotaRow('D-020', 100 + n));
-  };
-  const quotaErr = (r) => r.errors.filter((e) => /7\.9\.[45]|例外の枠/.test(e));
-  const noQuotaErr = (r) => (quotaErr(r).length ? [`枠の失敗が出てはならない: ${quotaErr(r)}`] : []);
-  const quotaNote = (re) => (r) => (r.notices.some((x) => re.test(x)) ? [] : [`${re} の注意が出ていない: ${JSON.stringify(r.notices.filter((x) => /7\.9\.5/.test(x)))}`]);
-
-  // ng: 枠 1・行使 1(#5)の段で、7.9.4 に当たる新しい行(印なし)→ 失敗
-  // ok: 範囲に触れない変更の行は 7.9.4 でなく、枠を使い切っていても通る
-  // ok: 過去の行の PR を読めない → 注意で通る
-  // ok: この PR のレビューを読めない → 注意で通る
-  // 補充
-  const sgNew = () => write('docs/gates/sg-2.md', STAGE_GATE('SG-2', '2026-09-01 10:00'));
-  // M-1: 既存のステージ移行ゲートの記録の書き換え(空行を足すだけ)は、新しい通過の記録に数えない
-  // M-2: 枠は基底の企画書から読む。同じ PR が枠の行を消す・読めない値にしても、基底の枠で数える
-  // 基底の企画書に枠の行が無く、head で初めて枠を置く PR は、head の枠で数える(基底で読めないときだけ head から読む。外すと拒否が注意に落ちる)
-  git('switch', '-q', 'main');
-  write('docs/project-brief.md', '# 企画書\n\n| 項目 | 内容 |\n| --- | --- |\n');
-  commitMain('quota: brief without quota row');
-  git('switch', '-q', 'main');
-  write('docs/project-brief.md', BRIEF(1));
-  commitMain('quota: brief with quota row restored');
-  // ok: ステージ移行ゲートを通過した後の台帳には #5 の行がある。累計が 0 になり、枠 1 でも通る
-  git('switch', '-q', 'main');
-  write('docs/gates/sg-2.md', STAGE_GATE('SG-2', '2026-09-01 10:00'));
-  commitMain('quota: stage gate 2');
+  write('process.config.json', { ...config });
   // 規則集・段のコマンド・閾値の変更を製品のコードと同じ PR で変える(IMPL-0836。項目7)
-  git('switch', '-q', 'main');
   const cfg = JSON.parse(read('process.config.json'));
   write('process.config.json', { ...cfg, ci: { ...cfg.ci, mutationThreshold: 80 } });
   const nodeAdapter = JSON.parse(read('adapters/node.json'));
   write('adapters/node.json', { ...nodeAdapter, thresholdFiles: [...nodeAdapter.thresholdFiles, 'regulatory/rules.yaml'] });
   write('regulatory/rules.yaml', 'rules: [a, b]\n');
   write('scripts/regulatory-check.sh', 'echo ok\n');
-  commitMain('quota: mutation threshold and regulatory rules');
+  commitMain('chore: mutation threshold and regulatory rules');
   const mixed = (re) => (r) => (has(r, /閾値・除外設定と製品のコードが同じ PR/) && r.thresholds.changed.some((c) => re.test(c)) ? [] : [`同時変更の失敗が出ていない: ${JSON.stringify(r.thresholds)} ${JSON.stringify(r.errors)}`]);
   scenario('IMPL-0836:ng ci.mutationThreshold を下げる変更を製品のコードと同じ PR に入れると失敗する', {}, () => {
     const c = JSON.parse(read('process.config.json'));

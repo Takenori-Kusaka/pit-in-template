@@ -1,5 +1,5 @@
 // 外部の確認者を置ける席・(イ)の条件の記録・確認者の力量・承認権限の一時制限・組織上の距離の段の反証・受託の価値責任者を試験する
-// (標準 第3章 3.4.1・3.5、第7章 7.9、第1章 1.4、第8章 軸D・軸E。process-compass #357 / ADR-0127)。
+// (標準 第3章 3.4.1・3.5、第1章 1.4、第8章 軸D・軸E。process-compass #357 / ADR-0127)。
 //
 //   node scripts/gate/test-roster-conditions.mjs
 //
@@ -23,9 +23,6 @@ import {
   namingProblems,
   externalSeatProblems,
   reviewCompetenceProblems,
-  restrictionState,
-  restrictionHit,
-  restrictionInputProblems,
   stepCeiling,
   valueOwnerAgreementState,
   sealChangeLog,
@@ -102,49 +99,6 @@ const BASE3 = { 'value-owner': 'a', 'tech-lead': 'c', 'dev-verifier': 'b', 'inde
   // IMPL-0117:ok(違反と適合の対。標準の実装マーク。process-compass #314)
   check('確認者の力量: 力量の記録を持つ確認者は受け付ける', !reviewCompetenceProblems({ people: [A, { ...X, reviewCompetence: COMP }] }, { ...X, reviewCompetence: COMP }).length);
   check('確認者の力量: AI の名義の確認した者は受け付けない', reviewCompetenceProblems({ people: [A, ai] }, ai).some((x) => /AI の名義/.test(x)));
-}
-
-// ---------------------------------------------------------------- 承認権限の一時制限(対象の人は 7.9.1 の2 の発動だけ:  / ADR-0161 決定5)
-{
-  const base = cfg(ANS(), [A, B, C], BASE3);
-  const R = { id: 'r1', cause: '7.9.1-2', person: '佐藤 一郎', paths: ['src/payments/**'], basis: 'docs/injection/2026-11.md', recordedBy: '鈴木 花子' };
-  check('制限: 範囲(paths)の無い発動を拒む', restrictionInputProblems(base, { kind: 'notice', event: 'restriction', restriction: { ...R, paths: [] } }).some((x) => /paths/.test(x)));
-  check('制限: 記録した者が AI の名義なら拒む(機械による発動は行わない)', restrictionInputProblems(base, { kind: 'notice', event: 'restriction', restriction: { ...R, recordedBy: 'Claude' } }).some((x) => /AI の名義/.test(x)));
-  check('制限: 発動の記録の無い識別子の解除を拒む', restrictionInputProblems(base, { kind: 'notice', event: 'restriction-release', restriction: { id: 'r9', basis: '連続2回の検出', recordedBy: '鈴木 花子' } }).some((x) => /解除されていない制限/.test(x)));
-  const log = [
-    { kind: 'notice', date: '2026-11-02', event: 'restriction', restriction: R, notice: { reasons: ['承認権限の一時制限(標準 第7章 7.9)の発動'] } },
-    { kind: 'notice', date: '2026-11-03', notice: { reasons: ['承認権限の一時制限(標準 第7章 7.9)の発動'] } },
-  ];
-  const withR = { ...base, changeLog: [...base.changeLog, ...log] };
-  const st = restrictionState(withR);
-  check('制限: 解除されていない制限と、範囲の無い旧い発動の記録を読む', st.active.length === 1 && st.legacy === 1, JSON.stringify(st));
-  // ng(違反と適合の対。標準の実装マーク。process-compass #314)
-  check('制限: 範囲に触れる変更は制限に当たる(だれが承認したかに依らない)', restrictionHit(withR, ['src/payments/pay.js'], '2026-11-05').hit);
-  // ok(違反と適合の対。標準の実装マーク。process-compass #314)
-  check('制限: 範囲の外の変更は当たらない', !restrictionHit(withR, ['src/ui/a.js'], '2026-11-05').hit);
-  check('制限: 発動より前に取り込んだ変更は当たらない', !restrictionHit(withR, ['src/payments/pay.js'], '2026-11-01').hit);
-  const released = { ...withR, changeLog: [...withR.changeLog, { kind: 'notice', date: '2026-11-10', event: 'restriction-release', restriction: { id: 'r1', basis: '連続2回の検出', recordedBy: '鈴木 花子' } }] };
-  check('制限: 解除の後の変更は当たらず、解除の前の変更は当たる', !restrictionHit(released, ['src/payments/pay.js'], '2026-11-11').hit && restrictionHit(released, ['src/payments/pay.js'], '2026-11-09').hit);
-  check('制限: 解除した識別子は再び使えない', restrictionInputProblems(released, { kind: 'notice', event: 'restriction', restriction: R }).some((x) => /既に使われています/.test(x)));
-  // 根拠の区分(cause)と対象の人(person)の整合( / ADR-0161 決定5。cause の真偽は人の判断で、ここでは整合だけを確かめる)
-  const fire = (r) => restrictionInputProblems(base, { kind: 'notice', event: 'restriction', restriction: r });
-  const { person: _p, ...R1 } = { ...R, cause: '7.9.1-1' };
-  // ng(違反と適合の対。標準の実装マーク。process-compass #356)
-  check('制限(cause): 7.9.1 の1 に対象の人があれば拒む', fire({ ...R1, person: '佐藤 一郎' }).some((x) => /7\.9\.1 の1.*person/.test(x)));
-  check('制限(cause): 7.9.1 の2 に対象の人が無ければ拒む', fire((({ person, ...r }) => r)(R)).some((x) => /restriction\.person/.test(x)));
-  check('制限(cause): 7.9.1 の2 の対象の人が名簿に無ければ拒む', fire({ ...R, person: '名簿に無い人' }).some((x) => /restriction\.person/.test(x)));
-  check('制限(cause): cause が無ければ拒む', fire((({ cause, ...r }) => r)(R)).some((x) => /restriction\.cause/.test(x)));
-  check('制限(cause): cause の値が区分の外なら拒む', fire({ ...R, cause: '7.9.1-3' }).some((x) => /restriction\.cause/.test(x)));
-  // ok(違反と適合の対。標準の実装マーク。process-compass #356)
-  check('制限(cause): 7.9.1 の1(person なし)を受け付ける', fire(R1).length === 0, JSON.stringify(fire(R1)));
-  check('制限(cause): 7.9.1 の2(名簿の person)を受け付ける', fire(R).length === 0, JSON.stringify(fire(R)));
-  const st2 = restrictionState({ ...base, changeLog: [{ kind: 'notice', date: '2026-11-02', event: 'restriction', restriction: R, notice: {} }] });
-  check('制限(cause): 読み出した発動は person の鍵を持たず、cause を持つ(出力に人を出さない)', st2.active.length === 1 && !('person' in st2.active[0]) && st2.active[0].cause === '7.9.1-2', JSON.stringify(st2));
-  const { cause: _c, ...old } = R;
-  const stOld = restrictionState({ ...base, changeLog: [{ kind: 'notice', date: '2026-11-02', event: 'restriction', restriction: old, notice: {} }] });
-  check('制限(cause): cause の無い旧い記録は causeless に数え、legacy(範囲の無い発動)に数えない', stOld.causeless === 1 && stOld.legacy === 0 && stOld.active.length === 1 && stOld.active[0].cause === null && !('person' in stOld.active[0]), JSON.stringify(stOld));
-  const stLegacy = restrictionState({ ...base, changeLog: [{ kind: 'notice', date: '2026-11-03', notice: { reasons: ['承認権限の一時制限(標準 第7章 7.9)の発動'] } }] });
-  check('制限(cause): 範囲の無い旧い通知は legacy に数え、causeless に数えない', stLegacy.legacy === 1 && stLegacy.causeless === 0, JSON.stringify(stLegacy));
 }
 
 // ---------------------------------------------------------------- 段の反証(IMPL-0344・0452・0184)
@@ -243,28 +197,10 @@ const NOTICE_DAY = localDay();
   check('入口: 書面の合意の所在(agreement)は独立レビュアの席にだけ書ける', !agrOther.ok && /seats\.value-owner に書けない欄があります\(agreement\)/.test(agrOther.out), agrOther.out);
   const toExt = w.change({ kind: 'accountable', summary: '外部の確認者を価値責任者へ', people: [A, B, C, X], seats: { 'value-owner': { accountable: 'x' } }, decidedBy: C.name, reason: '試験' });
   check('入口: 外部の確認者を価値責任者に置く任免を拒む(IMPL-0463)', !toExt.ok && /独立レビュアの席に限る/.test(toExt.out), toExt.out);
-  const noScope = w.change({ kind: 'notice', summary: '制限', event: 'restriction', notice: { to: A.name, at: NOTICE_DAY } });
-  check('入口: 範囲・対象の人の無い制限の発動を拒む', !noScope.ok && /restriction を/.test(noScope.out), noScope.out);
-  const R = { id: 'pay-1', cause: '7.9.1-2', person: C.name, paths: ['src/payments/**'], basis: 'docs/injection/2026-11.md', recordedBy: B.name };
-  const fire = w.change({ kind: 'notice', summary: '制限の発動', event: 'restriction', restriction: R, notice: { to: A.name, at: NOTICE_DAY } });
-  const rec = w.cfgNow().changeLog.at(-1);
-  check('入口: 制限の発動の範囲・対象の人・根拠・記録した者を記録に残す(7.9.6)', fire.ok && rec.event === 'restriction' && rec.restriction?.paths?.[0] === 'src/payments/**' && rec.restriction?.recordedBy === B.name && rec.restriction?.cause === '7.9.1-2' && rec.restriction?.person === C.name, `${fire.out}\n${JSON.stringify(rec)}`);
-  const stNow = restrictionState(w.cfgNow());
-  check('入口: 入口を通した cause 2 の発動は、causeless に数えない(cause を記録に残す)', stNow.causeless === 0 && stNow.active[0]?.cause === '7.9.1-2', JSON.stringify(stNow));
-  const inRange = w.commitWithG6('src/payments/pay.js', C.name);
-  const outRange = w.commitWithG6('src/ui/view.js', C.name);
+  const noRestriction = w.change({ kind: 'notice', summary: '制限', event: 'restriction', notice: { to: A.name, at: NOTICE_DAY } });
+  check('入口: 承認権限の一時制限の発動は、本標準が定めないため受け付けない(noticeFor の無い種別 notice を拒む)', !noRestriction.ok && /noticeFor/.test(noRestriction.out), noRestriction.out);
   const agg = w.aggregate();
-  const lineOf = (h) => agg.report.split('\n').filter((l) => l.startsWith(`| ${h} |`)).join('\n');
-  check(
-    '集約: 制限の範囲に触れても、承認権限の一時制限は本標準が定めないため、承認の数え方を2名へ上げない',
-    !/承認権限の一時制限\(第7章 7\.9\.2\)の範囲に触れる/.test(lineOf(inRange)) && /範囲に触れた変更 1 件\(うち、独立レビュア2名に満たず数えなかった変更 0 件\)/.test(agg.report),
-    `${lineOf(inRange)}\n${agg.report.split('\n').filter((l) => /一時制限/.test(l)).join('\n')}`
-  );
-  check('集約: 範囲の外の変更は、1名の独立レビュアで数える', !/一時制限/.test(lineOf(outRange)), lineOf(outRange));
-  check('集約: 保証の開示に、解除されていない制限の行を出す', /承認権限の一時制限\(第7章 7\.9\.2\) \| 解除されていない制限 1 件\(pay-1: src\/payments\/\*\*\)/.test(agg.report), agg.report.split('\n').filter((l) => /一時制限/.test(l)).join('\n') || agg.out.slice(-600));
   check('集約: 保証の開示に、力量の確認の記録が無い確認者・依頼した本人による確認の件数の行を出す(3.4.1)', /力量の確認の記録が無い確認者による確認/.test(agg.report) && /依頼した本人による確認/.test(agg.report), agg.report.slice(0, 600));
-  const rel = w.change({ kind: 'notice', summary: '制限の解除', event: 'restriction-release', restriction: { id: 'pay-1', basis: '注入した欠陥を連続2回検出', recordedBy: B.name }, notice: { to: A.name, at: NOTICE_DAY } });
-  check('入口: 解除を記録できる(期間の経過では解除しない)', rel.ok && w.cfgNow().changeLog.at(-1).event === 'restriction-release', rel.out);
   w.done();
 }
 {
@@ -366,61 +302,6 @@ const NOTICE_DAY = localDay();
   wq.done();
   check('集約 IMPL-0755:ok 空欄は G-2 を未達にしない(注記のまま)', !/G-2 要件合意\(価値責任者を置かない委託/.test(aq.report));
 }
-{
-  // 範囲に触れた変更の件数は G-6 の適用に依らず数える。G-6 を適用しない体制では「0 件」と出さず、数えなかった件数を出さないと表示する(・ADR-0127 決定5)
-  const base = cfg(ANS(), [A, B, C], BASE3);
-  const R = { id: 'pay-1', cause: '7.9.1-2', person: C.name, paths: ['src/payments/**'], basis: 'docs/injection/2026-11.md', recordedBy: B.name };
-  const log = { kind: 'notice', date: '2026-11-02', event: 'restriction', restriction: R, notice: { reasons: ['承認権限の一時制限(標準 第7章 7.9)の発動'] } };
-  const noG6 = { ...base, gates: { ...base.gates, g6: { ...base.gates.g6, state: 'omitted' } }, changeLog: [...base.changeLog, log] };
-  const w = workspace(noG6);
-  w.commitWithG6('src/payments/pay.js', C.name);
-  const agg = w.aggregate();
-  const row = agg.report.split('\n').filter((l) => l.includes('承認権限の一時制限(第7章 7.9.2)')).join('\n');
-  w.done();
-  check(
-    '集約: G-6 を適用しない体制で制限の範囲に触れた変更は、触れた件数を出し、数えなかった件数は出さないと表示する(0 件と出さない)',
-    /範囲に触れた変更 1 件\(この体制は G-6 を適用していない/.test(row) && !/数えなかった変更 0 件/.test(row),
-    row || agg.out.slice(-600)
-  );
-}
-
-
-{
-  // 集約の出力に対象の人を出さない・cause の無い旧い発動の件数 の行( / ADR-0161 決定5・ADR-0147)
-  const base = cfg(ANS(), [A, B, C], BASE3);
-  const R = { id: 'pay-1', cause: '7.9.1-2', person: C.name, paths: ['src/payments/**'], basis: 'docs/injection/2026-11.md', recordedBy: B.name };
-  const mk = (r) => ({ ...base, changeLog: [...base.changeLog, { kind: 'notice', date: '2026-11-02', event: 'restriction', restriction: r, notice: { reasons: ['承認権限の一時制限(標準 第7章 7.9)の発動'] } }] });
-  const rowText = (rep) => rep.split(/\r?\n/).filter((l) => l.startsWith('| 承認権限の一時制限(第7章 7.9.2)')).join(' ');
-  const w = workspace(mk(R));
-  w.commitWithG6('src/payments/pay.js', A.name);
-  const agg = w.aggregate();
-  const ev = JSON.parse(agg.ev('evidence.json') || '{}');
-  const findRestrictions = (o) => (o && typeof o === 'object' ? (Array.isArray(o.restrictions?.active) ? o.restrictions.active : Object.values(o).map(findRestrictions).find((x) => x?.length) ?? []) : []);
-  const act = findRestrictions(ev);
-  const ext = agg.ev('assurance-disclosure.external.md');
-  w.done();
-  check('集約: cause 2 の制限の対象の人を、制限の行・evidence.json に出さない', act.length === 1 && !('person' in act[0]) && !rowText(agg.report).includes('対象') && !agg.out.includes('対象 ' + C.name), JSON.stringify(act));
-  const { cause: _c, ...old } = R;
-  const w2 = workspace(mk(old));
-  const agg2 = w2.aggregate();
-  w2.done();
-  check('集約: cause の無い旧い発動の件数を開示に出す(対象の人は出さない)', /根拠の区分\(cause\)の無い旧い発動 1 件/.test(agg2.report) && !agg2.report.includes('対象 ' + C.name), rowText(agg2.report));
-}
-
-{
-  // 入口を通した cause 1(見逃しの反復)の発動: 記録に cause が残り、person の鍵を持たず、集約が causeless の行を出さない
-  const w = workspace(cfg(ANS(), [A, B, C], BASE3));
-  const R1 = { id: 'miss-1', cause: '7.9.1-1', paths: ['src/payments/**'], basis: 'docs/injection/2026-11.md', recordedBy: B.name };
-  const fire = w.change({ kind: 'notice', summary: '制限の発動(見逃しの反復)', event: 'restriction', restriction: R1, notice: { to: A.name, at: NOTICE_DAY } });
-  const rec = w.cfgNow().changeLog.at(-1);
-  check('入口: cause 1 の発動の記録に cause が残り、person の鍵を持たない', fire.ok && rec.restriction?.cause === '7.9.1-1' && !('person' in rec.restriction), `${fire.out}
-${JSON.stringify(rec)}`);
-  w.commitWithG6('src/payments/pay.js', A.name);
-  const agg = w.aggregate();
-  w.done();
-  check('集約: 入口を通した cause 1 の発動は、cause の無い旧い発動に数えない', /解除されていない制限 1 件\(miss-1/.test(agg.report) && !/根拠の区分\(cause\)の無い旧い発動/.test(agg.report), agg.out.slice(-400));
-}
-
 // IMPL-0117:ok 力量を確認した者が、その変更の作成を指示した者(コミットの作成者 = 開発者の席の責任者)である確認を、件数 1 で固定する
 {
   const C2 = { ...C, reviewCompetence: { ...COMP, confirmedBy: B.name } };

@@ -87,8 +87,6 @@ import {
   namingProblems,
   agreementProblems,
   PERSON_KEYS,
-  restrictionInputProblems,
-  normalizeRestriction,
   headcountProblems,
   allowedDeciders,
   ruleDeciderProblems,
@@ -1628,7 +1626,7 @@ export function changeLogEntry(e) {
     notice: e.notice ?? null,
     // 種別 notice の記録が、どの記録の通知を埋めるか(changeLog の添字)
     ...(e.noticeFor != null ? { noticeFor: e.noticeFor } : {}),
-    // 承認権限の一時制限の発動と解除(第7章 7.9.6)。範囲・対象の人・根拠・記録した者(process-compass #357 / ADR-0127 決定5)
+    // 過去に記録された event・restriction は、変更記録の連鎖を保つために写す(本標準は新しく記録させない)
     ...(e.event ? { event: e.event } : {}),
     ...(e.restriction ? { restriction: e.restriction } : {}),
     // 要約値の連鎖(sealChangeLog が書く)。stateHash は changeLog を除いた構成、prevHash は直前の記録
@@ -2663,7 +2661,7 @@ export function diffConfig(before, after, opts = {}) {
     );
   }
 
-  // 即時通知の対象(第3章 3.13.6)。権限の一時制限(第7章 7.9)の発動は構成に現れないため、種別 notice で記録する
+  // 即時通知の対象(第3章 3.13.6)。種別 notice は、過去の変化点の通知を後から埋める記録に使う(noticeFor)
   const noticeReasons = [];
   if ((before.answers?.['q-team-size'] ?? null) !== (after.answers?.['q-team-size'] ?? null)) noticeReasons.push('人数の境界の通過');
   if (modeChanged) noticeReasons.push('運用形態の変更');
@@ -3487,8 +3485,8 @@ export function renderD0Section(key, config, { legacy = false, before430 = false
           ? '構成の生成'
           : e.kind === 'notice'
             ? e.event === 'restriction-release'
-              ? '権限の一時制限の解除(変化点に数えない)'
-              : '権限の一時制限の発動(変化点に数えない)'
+              ? '過去に記録された権限の一時制限の解除(変化点に数えない)'
+              : '過去に記録された権限の一時制限の発動(変化点に数えない)'
             : (KIND_NOTE[e.kind] ?? `${e.changePoint}`) + (e.result === 'no-change' && e.kind !== 'outage' ? '。構成の変更なし' : '');
       const summary = [
         e.summary ?? '—',
@@ -5280,19 +5278,11 @@ if (isMain) {
           );
         }
         if (!(change.notice?.to && change.notice?.at)) bad.push('過去の変化点の通知を記録するときは、notice.to(通知先)と notice.at(通知日)の両方を書きます');
-      } else if (change.event !== 'restriction' && change.event !== 'restriction-release') {
-        bad.push(
-          '種別 notice は、noticeFor(通知を記録する変化点の添字)か、event: "restriction"(承認権限の一時制限の発動)・"restriction-release"(解除)(標準 第7章 7.9)のいずれかを書きます'
-        );
       } else {
-        // 制限の範囲・対象の人・根拠・記録した者を記録に残す(7.9.6。process-compass #357 / ADR-0127 決定5)
-        for (const p of restrictionInputProblems(prior, change)) bad.push(p);
+        bad.push('種別 notice は、noticeFor(通知を記録する変化点の添字)を書きます');
       }
     } else if (change.noticeFor !== undefined || change.event !== undefined) {
       bad.push('noticeFor と event は種別 notice でだけ使えます');
-    }
-    if (change.restriction !== undefined && !(change.kind === 'notice' && ['restriction', 'restriction-release'].includes(change.event))) {
-      bad.push('restriction は種別 notice の event: "restriction" / "restriction-release" でだけ使えます');
     }
     // 従う本標準の版の切り替え(標準 第1章 1.10.3)。複製した知識ベースの版に限る。適用の開始は動かさない
     if (change.kind === 'edition') {
@@ -6231,8 +6221,7 @@ if (isMain) {
     const deciderNote = qaVia === 'decider' ? { to: qa } : null;
 
     // 即時通知(第3章 3.13.6)。対象の変化点では、通知先と通知日を変化点の記録へ残す
-    const RESTRICTION = change.event === 'restriction-release' ? '承認権限の一時制限(標準 第7章 7.9)の解除' : '承認権限の一時制限(標準 第7章 7.9)の発動';
-    const noticeReasons = change.kind === 'notice' ? (change.noticeFor !== undefined ? prior.changeLog[change.noticeFor].notice?.reasons ?? [] : [RESTRICTION]) : report.noticeReasons;
+    const noticeReasons = change.kind === 'notice' ? (change.noticeFor !== undefined ? prior.changeLog[change.noticeFor].notice?.reasons ?? [] : []) : report.noticeReasons;
     // 通知先: 出荷判定者の席の責任者。事象6 では前任者(離脱済みなら D-0 表1 の決定者)。
     // 品質保証部門の通知先(governance.qaNotice)を定めていれば、すべての即時通知をそこへも送る
     const qaDept = config.governance?.qaNotice ?? null;
@@ -6241,7 +6230,7 @@ if (isMain) {
       change.kind === 'notice' && change.noticeFor !== undefined
         ? (prior.changeLog[change.noticeFor].notice?.also ?? [])
         : [...(change.kind === 'notice' ? [] : report.noticeAlso), ...(qaDept ? [{ to: qaDept, role: 'qa-dept' }] : [])];
-    // 通知する者(第3章 3.13.6 の表)。事象ごとに決まる。権限の一時制限は、発動を記録した者(入力からは分からない)
+    // 通知する者(第3章 3.13.6 の表)。事象ごとに決まる
     const holder = (role) => seatOf(role)?.accountable ?? null;
     const notifiers = new Set();
     let notifierKnown = change.kind !== 'notice';
@@ -6927,10 +6916,6 @@ if (isMain) {
             : null,
         notice,
         noticeFor: change.kind === 'notice' && change.noticeFor !== undefined ? change.noticeFor : null,
-        // 承認権限の一時制限の発動と解除(第7章 7.9.6)。範囲・対象の人・根拠・記録した者。鍵は制限の記録にだけ置く(#357 / ADR-0127 決定5)
-        ...(change.kind === 'notice' && ['restriction', 'restriction-release'].includes(change.event)
-          ? { event: change.event, restriction: normalizeRestriction(config, change) }
-          : {}),
         edition: change.kind === 'edition' ? { from: standardEdition(prior), to: change.edition } : null,
         end: change.kind === 'end' ? { reason: change.endReason } : null,
       }),

@@ -323,8 +323,8 @@ export function readCriteria({ root = ROOT } = {}) {
     ['drillE', '類型E: 人へ戻したときに処理できる量の下限', '類型E: 人へ戻したときに処理できる量の下限'],
     ['drillF', '類型F: 別の提供者での差分の許容の範囲', '類型F: 別の提供者での差分の許容の範囲'],
     ['claim', '成立判定', '成立判定: 層1・D-0 の全行記入で成立条件1 が成立する'],
-    // 注入の事前周知の記録の所在(標準 5.6.2。#356 / )。行のある様式では未記入を受け付けない。周知の中身は確かめない(品質保証部門が記録を読む)。
-    // 行が無い旧い様式は、実行を止めず、記録の節6 に「様式に行なし」と出す(env と同じ扱い)
+    // 注入の事前周知の記録の所在。本標準は周知を求めない。見本の記入欄で、未記入でも実行を止めず、記録の節6 に「未記入」と出す。
+    // 周知の中身は確かめない(品質保証部門が記録を読む)。行が無い旧い様式は「様式に行なし」と出す(env と同じ扱い)
     ['notice', '注入の事前周知の記録の所在', '注入の事前周知の記録の所在', { optional: true }],
     // 実環境の統制の確認(要件⑦。#288 第6巡)。第6巡より前の様式に行が無い場合は、未記入として実行を止めず、
     // 記録の節6 に「基準の行なし」と出す(人が照合する)。行のある様式では未記入を受け付けない
@@ -339,6 +339,7 @@ export function readCriteria({ root = ROOT } = {}) {
   if (!wm || !isRealDay(wm[1])) out.problems.push('記入日時が日付(YYYY-MM-DD HH:MM)でない');
   for (const [id, it] of Object.entries(out.items)) {
     if (it.optional && !it.rowPresent) continue;
+    if (id === 'notice') continue;
     if (!isFilledValue(it.value)) out.problems.push(`基準「${it.label}」が未記入`);
   }
   if (!g(['rev-parse', '--git-dir'])) out.problems.push('git のリポジトリでない');
@@ -1085,7 +1086,7 @@ function run() {
   L.push('');
   L.push('| 項目 | 基準 |');
   L.push('| --- | --- |');
-  for (const [id, it] of Object.entries(criteria.items)) L.push(`| ${it.label} | ${it.rowPresent ? it.value : id === 'notice' ? '(様式に行なし。#356 より前の様式か、行を消した様式)' : '(様式に行なし。第6巡より前の様式)'} |`);
+  for (const [id, it] of Object.entries(criteria.items)) L.push(`| ${it.label} | ${it.rowPresent ? (id === 'notice' && !isFilledValue(it.value) ? '(未記入)' : it.value) : id === 'notice' ? '(様式に行なし。行を消した様式)' : '(様式に行なし。第6巡より前の様式)'} |`);
   L.push('');
   L.push('## 2. 欠陥注入(要件③。コマンドが埋める)');
   if (!injection) L.push('- 記録なし(seal と tally を実行していない)。検出率は「確かめていない」');
@@ -1653,15 +1654,15 @@ function envCheck() {
     if (!Array.isArray(r.value)) items.ruleset = fromFailure(r, 'ルールセットの一覧を読めない');
     // 読めた空の一覧は「不一致」(読めなかった場合と区別する。#315 R-4)
     else if (!r.value.length) {
-      items.ruleset = { status: 'mismatch', detail: `既定ブランチ ${branch} に効いているルールセットが無い(読めた一覧が空。.github/rulesets/${ruleset ?? 'checks-only'}.json を人が適用する)。pull_request の規則が無い: 既定ブランチへの直接の push を禁じていない。標識を含むコミットの取り込み前の拒否(第5章 5.6.2 第2層)は PR の経路だけで働き、直接の push の経路では欠ける。出荷の時点は走査が止める(IMPL-0047)`, evidence: { rulesetIds: [], api, fetchedAt } };
+      items.ruleset = { status: 'mismatch', detail: `既定ブランチ ${branch} に効いているルールセットが無い(読めた一覧が空。.github/rulesets/${ruleset ?? 'checks-only'}.json を人が適用する)。pull_request の規則が無い: 既定ブランチへの直接の push を禁じていない。標識を含むコミットの取り込み前の拒否(第5章 5.6.2)は PR の経路だけで働き、直接の push の経路では欠ける。出荷の時点は走査が止める(IMPL-0047)`, evidence: { rulesetIds: [], api, fetchedAt } };
       rsRead = { pr: null, checks: [], rulesetIds: [], api, fetchedAt };
     } else {
       // pull_request の規則が複数のルールセットから重なって返るとき、実効は厳しい方(承認の数は最大、各設定はどれかが有効なら有効)。
       // 最初の1つだけを読むと、実効が有効でも不一致と出す(process-compass #361 N-6)
       const pr = mergePullRequestRules(r.value);
       const checks = r.value.filter((x) => x?.type === 'required_status_checks').flatMap((x) => x?.parameters?.required_status_checks ?? []).map((c) => c?.context).filter(Boolean);
-      // 直接の push の欠けは、状態を変えずに詳細へ出す(G-6 の有効・無効に依らない。process-compass #356 / )
-      const prGap = !pr ? '既定ブランチへの直接の push を禁じていない。標識を含むコミットの取り込み前の拒否(第5章 5.6.2 第2層)は PR の経路だけで働き、直接の push の経路では欠ける。出荷の時点は走査が止める(IMPL-0047)' : null;
+      // 直接の push の欠けは、状態を変えずに詳細へ出す(G-6 の有効・無効に依らない。process-compass #356)
+      const prGap = !pr ? '既定ブランチへの直接の push を禁じていない。標識を含むコミットの取り込み前の拒否(第5章 5.6.2)は PR の経路だけで働き、直接の push の経路では欠ける。出荷の時点は走査が止める(IMPL-0047)' : null;
       const bad = [];
       if (g6Active) {
         if (!pr) bad.push('pull_request の規則が無い');

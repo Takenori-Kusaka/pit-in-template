@@ -165,7 +165,6 @@ import {
   hasWriteAssociation,
   directionLabel,
   unquoteGitPath,
-  restrictionHit,
 } from './config.mjs';
 import { riskClassOf } from './delegation.mjs';
 import { readPolicy, parseStopRelease, STOP_LABEL, POLICY_FILE } from './org-assurance.mjs';
@@ -191,7 +190,7 @@ import {
   controlApprovalBacking,
 } from './material-attribution.mjs';
 import { judgeOfForm, parseDeclaration, readRecordsBranch, recordFromForm } from './records.mjs';
-import { isClosedState, fastTrackMarkOf, stageQuotaFindings, quotaRefillProblem, latestStageGatePass, isStageGatePass, quotaOfBrief } from './exception-expiry.mjs';
+import { isClosedState, fastTrackMarkOf } from './exception-expiry.mjs';
 import { codeownersProblems } from './roster-ids.mjs';
 import { markerCommitsInRange, PR_MARKER_HINT, MARKER } from './seeded-error-scan.mjs';
 import { SPEC_FILE, changedSpecSections, compareSpecSections } from './spec-sections.mjs';
