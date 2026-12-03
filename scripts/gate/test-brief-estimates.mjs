@@ -1,5 +1,5 @@
 // 当初の見積りの保存と、見積りと実績の差の記録の検査(brief-estimates.mjs、check-g1、出荷の証跡の集約)の試験。
-// process-compass #416 / ADR-0093(標準 第7章 7.7.9 の要求事項3・4)
+// process-compass #416 / ADR-0093(任意の道具の試験。標準の定めではない)
 import { g1EstimateBlank, g1EstimateChanges, briefVersionOf, estimateGapBlank, DEFAULT_DONE_CONDITION, doneConditionOf, isDefaultDoneCondition, unitPeriodDaysOf, stagnationThresholdOf } from './brief-estimates.mjs';
 import { isFilledValue } from './config.mjs';
 import fs from 'node:fs';
