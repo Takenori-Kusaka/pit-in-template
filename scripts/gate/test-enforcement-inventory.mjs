@@ -1,4 +1,4 @@
-// 強制層の検査の棚卸しの入力の試験(IMPL-0145。process-compass #326)。
+// 強制層の検査の棚卸しの入力の試験(見本の道具の試験)。
 // 時計と TZ に依らない: 窓は引数の四半期、GitHub の入出力は差し替える。子プロセスで TZ=UTC と TZ=Asia/Tokyo の同一を確かめる。
 //
 //   node scripts/gate/test-enforcement-inventory.mjs
@@ -68,37 +68,37 @@ const jobsByRun = { 1: [{ name: 'gate-contract', conclusion: 'failure' }, { name
 const jobsOf = (r) => jobsByRun[r.id] ?? [];
 const t = tally(runs, jobsOf);
 const g5 = t.workflows.find((w) => w.workflow === '.github/workflows/gate-g5.yml');
-check('IMPL-0145:ok 失敗 3 件のワークフローが、回数・実行数・最後の失敗の日つきで出る', g5.failures === 3 && g5.runs === 4 && g5.lastFailure === '2026-11-30', JSON.stringify(g5));
-check('IMPL-0145:ok 失敗の無いワークフローも、失敗 0 件として出る(働いていない検査の入力)', t.workflows.find((w) => w.workflow === '.github/workflows/docs.yml').failures === 0);
-check('IMPL-0145:ok ジョブごとの失敗の回数と最後の失敗の日', JSON.stringify(t.jobs.map((j) => [j.job, j.failures, j.lastFailure])) === JSON.stringify([['gate-contract', 2, '2026-11-08'], ['pr-rules', 1, '2026-11-30']]), JSON.stringify(t.jobs));
+check('見本:ok 失敗 3 件のワークフローが、回数・実行数・最後の失敗の日つきで出る', g5.failures === 3 && g5.runs === 4 && g5.lastFailure === '2026-11-30', JSON.stringify(g5));
+check('見本:ok 失敗の無いワークフローも、失敗 0 件として出る(働いていない検査の入力)', t.workflows.find((w) => w.workflow === '.github/workflows/docs.yml').failures === 0);
+check('見本:ok ジョブごとの失敗の回数と最後の失敗の日', JSON.stringify(t.jobs.map((j) => [j.job, j.failures, j.lastFailure])) === JSON.stringify([['gate-contract', 2, '2026-11-08'], ['pr-rules', 1, '2026-11-30']]), JSON.stringify(t.jobs));
 check('ジョブを読めない実行(null)は、ワークフローの失敗にだけ数える', (() => { const x = tally([R(9, 'a.yml', 'failure', '2026-11-01')], () => null); return x.workflows[0].failures === 1 && x.jobs.length === 0; })());
 
 // ---- 一覧 ----
 const text = inventory({ window: win, ledgerText: ledger, runsResult: { runs }, jobsOf });
-check('IMPL-0145:ok 一覧に、窓の中の検査装置の是正の行だけが出る(窓の外・製品のコードの行は出ない)', /2026-10-14/.test(text) && /2026-11-03/.test(text) && !/2026-07-02/.test(text) && !/src\/app\.ts/.test(text) && !/2026-11-01/.test(text), text);
-check('IMPL-0145:ok ジョブ名を対象に書いた行(窓の外の 2026-12-05 は日付の窓の内。lint-docs は実行の記録に無いので出ない)', !/2026-12-05/.test(text));
+check('見本:ok 一覧に、窓の中の検査装置の是正の行だけが出る(窓の外・製品のコードの行は出ない)', /2026-10-14/.test(text) && /2026-11-03/.test(text) && !/2026-07-02/.test(text) && !/src\/app\.ts/.test(text) && !/2026-11-01/.test(text), text);
+check('見本:ok ジョブ名を対象に書いた行(窓の外の 2026-12-05 は日付の窓の内。lint-docs は実行の記録に無いので出ない)', !/2026-12-05/.test(text));
 check('日付を読めない行も落とさず、読めないと出す', /日付を読めない/.test(text) && /令和の日付/.test(text));
-check('IMPL-0145:ok 是正の行が、ワークフローのパスで失敗の行に対応づく', /gate-g5\.yml \| \(全体\) \| 3 \| 4 \| 2026-11-30 \| \d+ 行目/.test(text) && /docs\.yml \| \(全体\) \| 0 \| 2 \| — \| —/.test(text), text);
+check('見本:ok 是正の行が、ワークフローのパスで失敗の行に対応づく', /gate-g5\.yml \| \(全体\) \| 3 \| 4 \| 2026-11-30 \| \d+ 行目/.test(text) && /docs\.yml \| \(全体\) \| 0 \| 2 \| — \| —/.test(text), text);
 check('一覧は合否を持たず、候補を選ばない旨を書く', /候補を選ばず、合否に使いません/.test(text) && /人が判断します/.test(text));
 const jobText = inventory({ window: win, ledgerText: ledger, runsResult: { runs: [R(1, '.github/workflows/gate-g5.yml', 'failure', '2026-12-04')] }, jobsOf: () => [{ name: 'lint-docs', conclusion: 'failure' }] });
-check('IMPL-0145:ok ジョブの名を対象に書いた是正の行が、そのジョブに対応づく', /2026-12-05/.test(jobText) && /\| lint-docs \| 1 \| — \| 2026-12-04 \| \d+ 行目/.test(jobText), jobText);
+check('見本:ok ジョブの名を対象に書いた是正の行が、そのジョブに対応づく', /2026-12-05/.test(jobText) && /\| lint-docs \| 1 \| — \| 2026-12-04 \| \d+ 行目/.test(jobText), jobText);
 
 // ---- 読めないとき ----
 const unreadable = inventory({ window: win, ledgerText: ledger, runsResult: { error: 'HTTP 403' }, jobsOf });
-check('IMPL-0145:ng 実行の記録を読めなければ「読めない」と出し、失敗 0 件と読み違えさせない', /読めない: 実行の記録を読み出せませんでした\(HTTP 403\)/.test(unreadable) && /0 件という意味ではありません/.test(unreadable) && !/\| 失敗 \|/.test(unreadable));
-check('IMPL-0145:ng 台帳が無い・節が無ければ「読めない」と出す', /読めない: docs\/defect-ledger\.md がありません/.test(inventory({ window: win, ledgerText: null, runsResult: { runs: [] }, jobsOf })) && /節「是正の記録」が見つかりません/.test(inventory({ window: win, ledgerText: '# x\n', runsResult: { runs: [] }, jobsOf })));
+check('見本:ng 実行の記録を読めなければ「読めない」と出し、失敗 0 件と読み違えさせない', /読めない: 実行の記録を読み出せませんでした\(HTTP 403\)/.test(unreadable) && /0 件という意味ではありません/.test(unreadable) && !/\| 失敗 \|/.test(unreadable));
+check('見本:ng 台帳が無い・節が無ければ「読めない」と出す', /読めない: docs\/defect-ledger\.md がありません/.test(inventory({ window: win, ledgerText: null, runsResult: { runs: [] }, jobsOf })) && /節「是正の記録」が見つかりません/.test(inventory({ window: win, ledgerText: '# x\n', runsResult: { runs: [] }, jobsOf })));
 check('実行が 0 件なら、0 件と記録が消えた可能性の注意を出す', /0 件でした\(窓の中に実行が無かったか/.test(inventory({ window: win, ledgerText: ledger, runsResult: { runs: [] }, jobsOf })));
 
 // ---- 取りこぼしを黙って数えない(上限・総数との差・保持期間・ジョブの記録・名の一致) ----
 const capRuns = Array.from({ length: 1000 }, (_, i) => R(100 + i, '.github/workflows/gate-g5.yml', 'success', '2026-11-20'));
 const capText = inventory({ window: win, ledgerText: ledger, runsResult: { runs: capRuns, total: 1000 }, jobsOf });
-check('IMPL-0145:ng 一覧の上限(1,000 件)に達したら「一部しか読めていない」と出す', /一部しか読めていません/.test(capText) && /確定の値ではなく/.test(capText), capText.slice(0, 600));
+check('見本:ng 一覧の上限(1,000 件)に達したら「一部しか読めていない」と出す', /一部しか読めていません/.test(capText) && /確定の値ではなく/.test(capText), capText.slice(0, 600));
 const shortText = inventory({ window: win, ledgerText: ledger, runsResult: { runs: runs.slice(0, 2), total: 40 }, jobsOf });
-check('IMPL-0145:ng 応答の総数より少なければ「一部しか読めていない」と出す', /一部しか読めていません/.test(shortText) && /総数 40 件/.test(shortText));
-check('IMPL-0145:ok 総数と一致し、上限に届かなければ「一部しか読めていない」は出さない', !/一部しか読めていません/.test(inventory({ window: win, ledgerText: ledger, runsResult: { runs: runs.slice(0, 2), total: 2 }, jobsOf })));
-check('IMPL-0145:ng 最も古い実行が窓の始まりより後なら、記録が欠けた可能性(保持期間・手による削除を区別しない)を出す', /窓の始まり 2026-10-01 より後/.test(inventory({ window: win, ledgerText: ledger, runsResult: { runs: [R(1, 'a.yml', 'success', '2026-11-20')], total: 1 }, jobsOf })) && /区別できません/.test(inventory({ window: win, ledgerText: ledger, runsResult: { runs: [R(1, 'a.yml', 'success', '2026-11-20')], total: 1 }, jobsOf })) && !/窓の始まり 2026-10-01 より後/.test(inventory({ window: win, ledgerText: ledger, runsResult: { runs: [R(1, 'a.yml', 'success', '2026-10-01')], total: 1 }, jobsOf })));
+check('見本:ng 応答の総数より少なければ「一部しか読めていない」と出す', /一部しか読めていません/.test(shortText) && /総数 40 件/.test(shortText));
+check('見本:ok 総数と一致し、上限に届かなければ「一部しか読めていない」は出さない', !/一部しか読めていません/.test(inventory({ window: win, ledgerText: ledger, runsResult: { runs: runs.slice(0, 2), total: 2 }, jobsOf })));
+check('見本:ng 最も古い実行が窓の始まりより後なら、記録が欠けた可能性(保持期間・手による削除を区別しない)を出す', /窓の始まり 2026-10-01 より後/.test(inventory({ window: win, ledgerText: ledger, runsResult: { runs: [R(1, 'a.yml', 'success', '2026-11-20')], total: 1 }, jobsOf })) && /区別できません/.test(inventory({ window: win, ledgerText: ledger, runsResult: { runs: [R(1, 'a.yml', 'success', '2026-11-20')], total: 1 }, jobsOf })) && !/窓の始まり 2026-10-01 より後/.test(inventory({ window: win, ledgerText: ledger, runsResult: { runs: [R(1, 'a.yml', 'success', '2026-10-01')], total: 1 }, jobsOf })));
 const unreadText = inventory({ window: win, ledgerText: ledger, runsResult: { runs: [R(1, 'a.yml', 'failure', '2026-11-01'), R(2, 'a.yml', 'failure', '2026-11-02')], total: 2 }, jobsOf: (r) => (r.id === 1 ? null : []) });
-check('IMPL-0145:ng ジョブの記録を読めなかった失敗の実行の件数を出す。再実行で成功した失敗は数えないと書く', /読めなかった失敗した実行: 1 件/.test(unreadText) && /run_attempt が 2 以上/.test(unreadText) && tally([R(1, 'a.yml', 'failure', '2026-11-01')], () => null).jobsUnread === 1);
+check('見本:ng ジョブの記録を読めなかった失敗の実行の件数を出す。再実行で成功した失敗は数えないと書く', /読めなかった失敗した実行: 1 件/.test(unreadText) && /run_attempt が 2 以上/.test(unreadText) && tally([R(1, 'a.yml', 'failure', '2026-11-01')], () => null).jobsUnread === 1);
 check('名の一致は語の境界つき(ジョブ名 test が latest・pre-test に当たらない。語として独立した test は当たる。意味は読まない)', isDeviceTarget('lint-docs の修正', ['lint-docs']) && isDeviceTarget('製品の test データの改め', ['test']) && !isDeviceTarget('latest の更新', ['test']) && isDeviceTarget('ジョブ test の是正', ['test']) && !isDeviceTarget('pre-test の是正', ['test']));
 
 // ---- GitHub の入力の差し替え ----
