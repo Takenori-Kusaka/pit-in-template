@@ -187,6 +187,16 @@ const base = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer
   const endHash = w.commit('chore: end');
   const rAfter = change({ kind: 'settings', summary: '値を変える', settings: { task: { maxChangedLines: 300 } } });
   check('終了の後は、変化点を追記しない', !rAfter.ok && /適用を終えています/.test(rAfter.out), rAfter.out);
+  // 終了の前に通知が済んでいなかった変化点(即時通知の対象)の通知は、終了の後も記録できる(IMPL-0307。3.13.6)
+  {
+    const cEnd = w.readJson('process.config.json');
+    cEnd.changeLog.push({ date: new Date().toISOString(), kind: 'settings', summary: '終了の前の変化点', notice: { reasons: ['試験の入力'] } });
+    const pendingIdx = cEnd.changeLog.length - 1;
+    w.writeJson('process.config.json', sealed(cEnd));
+    w.commit('chore: pending notice');
+    const rNotice = change({ kind: 'notice', noticeFor: pendingIdx, summary: '終了の後に通知を記録した', notice: { to: '名簿 丁', at: new Date().toLocaleDateString('sv-SE') } });
+    check('終了の後も、通知の記録(種別 notice)は受け付ける', rNotice.ok, rNotice.out);
+  }
   fs.rmSync(path.join(w.dir, 'change.json'), { force: true });
   w.git('checkout', '-q', '--', '.');
   w.git('clean', '-qfd');

@@ -1911,14 +1911,14 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   const prHead = pr.head ?? ((git(['rev-parse', HEADREF]) ?? '').trim() || null);
   const prHosting = pr.hosting?.commits || pr.hosting?.pulls ? fixedHosting(pr.hosting.commits, pr.hosting.pulls) : (pr.hostingLookup ?? null);
   if (policyPoint !== mergeBase) result.notices.push(`基準値・名簿・区分の下限の規則・台帳の例外承認・停止の申し立ての解除は、PR の基底(${base})でなく既定ブランチ(${policyRef})の先端から読む`);
-  // 欠陥注入の標識を含むコミットの、既定ブランチへの取り込みの前の拒否(欠陥を混ぜて確かめる場合の実装の例の第2層。標準 第5章 5.6.2 は混ぜた欠陥を本番へ出さないことを求める)。
+  // 欠陥注入の標識を含むコミットの、既定ブランチへの取り込みの前の拒否(欠陥を混ぜて確かめる場合の実装の例。標準 第5章 5.6.2 は混ぜた欠陥を本番へ出さないことを求める)。
   // 対象は、基底が既定ブランチ(--policy-base)と同じ名の参照である PR だけ。名で比べる(SHA で比べると、既定ブランチの先端から切ったばかりの演習用ブランチ宛の PR を取り違える)。
   // 演習用ブランチ宛の PR は対象にしない(見つける者の面に標識を出さない)。判定の関数は出荷の走査(seeded-error-scan.mjs)と同じ
   if (!policyBase) {
-    result.notices.push('既定ブランチ(--policy-base)を渡していないため、標識を含むコミットの取り込み前の検査(第5章 5.6.2 第2層)をしていない');
+    result.notices.push('既定ブランチ(--policy-base)を渡していないため、標識を含むコミットの取り込み前の検査(第5章 5.6.2)をしていない');
   } else if (refNameOf(base) === refNameOf(policyBase)) {
     const hits = markerCommitsInRange(root, `${mergeBase}..${HEADREF}`);
-    if (hits === null) result.errors.push('標識を含むコミットの検査: PR のコミットを読めません(第5章 5.6.2 第2層)');
+    if (hits === null) result.errors.push('標識を含むコミットの検査: PR のコミットを読めません(第5章 5.6.2)');
     else for (const sha of hits) result.errors.push(`コミット ${sha.slice(0, 12)} の本文に標識 ${MARKER} の行があります。${PR_MARKER_HINT}`);
   }
   const atHead = head
