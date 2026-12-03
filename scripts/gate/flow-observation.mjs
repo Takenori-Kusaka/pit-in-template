@@ -1,4 +1,4 @@
-// 滞留期間の観測と通知(IMPL-0283。束 B18 裁定 §3.8。process-compass #443)。
+// 滞留期間の観測と通知(テンプレート独自の任意の道具。標準の定めではない)。
 //
 // 開いた作業単位(Issue)ごとに、着手した時点からの経過を測る。閉じた作業単位の実測サイクルタイムの85パーセンタイル
 // (観測の窓の中。標本が足りなければ「算定できない」として通知しない)を超えたら、作業単位の Issue へ
@@ -26,7 +26,7 @@ import { stagnationThresholdOf } from './brief-estimates.mjs';
 import fs from 'node:fs';
 
 export const MARKER = 'pit-in:flow-observation';
-/** 最小の標本数。標準に値が無く、実証もない暫定の既定値(IMPL-0283 の note に開示)。採用者が --min-sample で変える */
+/** 最小の標本数。標準に値が無く、実証もない暫定の既定値。採用者が --min-sample で変える */
 export const DEFAULT_MIN_SAMPLE = 10;
 export const IN_PROGRESS_LABEL = 'state:in-progress';
 const DAY_MS = 86400000;

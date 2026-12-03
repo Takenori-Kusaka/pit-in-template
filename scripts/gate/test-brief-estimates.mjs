@@ -92,21 +92,21 @@ const g1Record = (ver) => ['# ゲート判定記録', '', '| 項目 | 値 |', '|
   fs.rmSync(W.dir, { recursive: true, force: true });
 }
 
-// IMPL-0374: 完了の条件の欄の読み(既定の文との完全な一致だけを見る。文の意味は読まない)
+// 完了スループットの集計: 完了の条件の欄の読み(既定の文との完全な一致だけを見る。文の意味は読まない)
 {
   const row = (v) => `- 作業単位の完了の条件: ${v}
 - 単位期間の長さ: 2週間
 `;
-  check('IMPL-0374:ok 既定の文と一致する欄は既定として読む', isDefaultDoneCondition(doneConditionOf(row(DEFAULT_DONE_CONDITION))));
-  check('IMPL-0374:ng 別の文の欄は既定として読まない', !isDefaultDoneCondition(doneConditionOf(row('作業単位を指す変更が取り込まれ、受入基準を満たした記録がある'))));
-  check('IMPL-0374:ng 様式のままの欄(<…>)・欄なしは既定として読まない', !isDefaultDoneCondition(doneConditionOf(row('<閉じた者の申告以外の記録で示せる条件>'))) && !isDefaultDoneCondition(doneConditionOf('欄なし')));
-  check('IMPL-0374:ok 単位期間の長さを日数へ読む(2週間=14、3日=3)。読めない書き方は null', unitPeriodDaysOf(row('x')) === 14 && unitPeriodDaysOf('- 単位期間の長さ: 3日') === 3 && unitPeriodDaysOf('- 単位期間の長さ: 隔週') === null);
+  check('完了スループットの集計:ok 既定の文と一致する欄は既定として読む', isDefaultDoneCondition(doneConditionOf(row(DEFAULT_DONE_CONDITION))));
+  check('完了スループットの集計:ng 別の文の欄は既定として読まない', !isDefaultDoneCondition(doneConditionOf(row('作業単位を指す変更が取り込まれ、受入基準を満たした記録がある'))));
+  check('完了スループットの集計:ng 様式のままの欄(<…>)・欄なしは既定として読まない', !isDefaultDoneCondition(doneConditionOf(row('<閉じた者の申告以外の記録で示せる条件>'))) && !isDefaultDoneCondition(doneConditionOf('欄なし')));
+  check('完了スループットの集計:ok 単位期間の長さを日数へ読む(2週間=14、3日=3)。読めない書き方は null', unitPeriodDaysOf(row('x')) === 14 && unitPeriodDaysOf('- 単位期間の長さ: 3日') === 3 && unitPeriodDaysOf('- 単位期間の長さ: 隔週') === null);
   const sf = (v) => `- 滞留と判定する経過時間: ${v}\n`;
-  check('IMPL-0283:ok 合意した値は N日・N週間・N週 を日数へ読む(3日=3、2週間=14、1週=7)', stagnationThresholdOf(sf('3日')).days === 3 && stagnationThresholdOf(sf('2週間')).days === 14 && stagnationThresholdOf(sf('1週')).days === 7 && stagnationThresholdOf(sf('３日')).kind === 'agreed');
-  check('IMPL-0283:ok 欄が無い・空・85パーセンタイルの語(様式の例の文を含む)は agreed にしない', ['欄なし', sf(''), sf('実測サイクルタイムの85パーセンタイル'), sf('<実測サイクルタイムの85パーセンタイル、または合意した値。合意した値は N日・N週間 で書く>')].map((t) => stagnationThresholdOf(t).kind).join() === 'none,none,percentile,percentile');
+  check('滞留の観測:ok 合意した値は N日・N週間・N週 を日数へ読む(3日=3、2週間=14、1週=7)', stagnationThresholdOf(sf('3日')).days === 3 && stagnationThresholdOf(sf('2週間')).days === 14 && stagnationThresholdOf(sf('1週')).days === 7 && stagnationThresholdOf(sf('３日')).kind === 'agreed');
+  check('滞留の観測:ok 欄が無い・空・85パーセンタイルの語(様式の例の文を含む)は agreed にしない', ['欄なし', sf(''), sf('実測サイクルタイムの85パーセンタイル'), sf('<実測サイクルタイムの85パーセンタイル、または合意した値。合意した値は N日・N週間 で書く>')].map((t) => stagnationThresholdOf(t).kind).join() === 'none,none,percentile,percentile');
   // 独立の突合 1 巡目 中-1: 語と数値・単位の両方を含む値は、どちらを指すか決められないので unreadable で注意を出す
-  check('IMPL-0283:ng 85パーセンタイルの語と数値・単位(日・週間・週)の両方を含む値は unreadable(注意が出る)。語だけ・様式の例の文は percentile のまま', ['5日、または85パーセンタイル', '85パーセンタイル、または 5日', '3日(実測サイクルタイムの85パーセンタイルではなく合意した値)', '2週間か85パーセンタイル'].every((v) => stagnationThresholdOf(sf(v)).kind === 'unreadable') && stagnationThresholdOf(sf('実測サイクルタイムの85パーセンタイル')).kind === 'percentile' && stagnationThresholdOf(sf('85パーセンタイル')).kind === 'percentile');
-  check('IMPL-0283:ng 値があるのに書式が読めない(しばらく・0日・3営業日)は unreadable', ['しばらく', '0日', '3営業日', '2.5日'].every((v) => stagnationThresholdOf(sf(v)).kind === 'unreadable'));
+  check('滞留の観測:ng 85パーセンタイルの語と数値・単位(日・週間・週)の両方を含む値は unreadable(注意が出る)。語だけ・様式の例の文は percentile のまま', ['5日、または85パーセンタイル', '85パーセンタイル、または 5日', '3日(実測サイクルタイムの85パーセンタイルではなく合意した値)', '2週間か85パーセンタイル'].every((v) => stagnationThresholdOf(sf(v)).kind === 'unreadable') && stagnationThresholdOf(sf('実測サイクルタイムの85パーセンタイル')).kind === 'percentile' && stagnationThresholdOf(sf('85パーセンタイル')).kind === 'percentile');
+  check('滞留の観測:ng 値があるのに書式が読めない(しばらく・0日・3営業日)は unreadable', ['しばらく', '0日', '3営業日', '2.5日'].every((v) => stagnationThresholdOf(sf(v)).kind === 'unreadable'));
 }
 
 // IMPL-0801・IMPL-0878・IMPL-0884: 企画書の一般語のみの欄、前案件との同一、立ち上げの順序(入口 check-g1 を一時の git で通す)

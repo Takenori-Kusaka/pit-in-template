@@ -1422,7 +1422,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
       }
     }
   }
-  // フローの集計と --pickup が止めた件数(表示のみ。合否に使わない。IMPL-0374・0377・0614・0500)
+  // フローの集計と --pickup が止めた件数(表示のみ。合否に使わない。0377・0614・0500)
   try {
     const fl = flowSection({ config, records, today, network, forecastInput });
     result.flow = fl.text;
@@ -1721,7 +1721,7 @@ function stepLine(s) {
   return '';
 }
 
-// ---- フローの集計(IMPL-0374・0377・0614・0500。process-compass #443 / ADR-0173) ----
+// ---- フローの集計(0377・0614・0500。process-compass #443 / ADR-0173) ----
 // 純粋関数(git と GitHub を使わない)と、GitHub から材料を読む部分(gh api。--offline では呼ばない)に分ける。
 // 表示だけで、合否には使わない。評価と発火の判断は価値責任者が行い、機械はしない。
 // 作業単位は「閉じた Issue」で数える。企画書の「1件の作業単位の定義」の意味は機械が読まない(定義が Issue でない案件は、
@@ -1841,7 +1841,7 @@ export function scMVariationRate({ baseline, added, removed }) {
 export const ADJUSTMENT_GATE = '価値責任者の調整';
 
 /**
- * 観測の窓の中の「価値責任者の調整」の判定記録の件数(IMPL-0954 の /pit の側。標準 2.10.5)。ゲート欄が 価値責任者の調整 の記録を、
+ * 観測の窓の中の「価値責任者の調整」の判定記録の件数(テンプレート独自の任意の表示。標準の定めではない)。ゲート欄が 価値責任者の調整 の記録を、
  * 判定日時の日付が [today の windowMonths か月前, today] にあるものだけ数える(判定日時を読めない記録は窓の外とせず、別に数える)。
  * 種別(表の行1〜3)は本文の文で、機械は読まない。同じ所在(file)の記録は 1 件に数える。
  */

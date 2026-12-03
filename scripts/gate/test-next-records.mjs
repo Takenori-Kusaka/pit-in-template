@@ -322,7 +322,7 @@ ${r.out}`);
 }
 
 
-// ---- フローの集計(IMPL-0374・0614)と --pickup が止めた件数(IMPL-0500)。純粋関数と注入した gh だけ。GitHub の読み出し(fetch*)は確かめていない ----
+// ---- フローの集計(0614)と --pickup が止めた件数(IMPL-0500)。純粋関数と注入した gh だけ。GitHub の読み出し(fetch*)は確かめていない ----
 {
   const D = DEFAULT_DONE_CONDITION;
   const closed = (n, day, completed) => ({ number: n, closedAt: `${day}T09:00:00Z`, completed });
@@ -330,42 +330,42 @@ ${r.out}`);
   const units = [closed(1, '2026-11-17', true), closed(2, '2026-11-16', true), closed(3, '2026-11-10', false), closed(4, '2026-10-20', true), closed(5, '2026-09-30', true), closed(6, '2026-09-29', true), closed(7, '2026-09-28', true)];
   const base = { units, today: '2026-11-18', periodDays: 14, windowMonths: 2 };
   const ng = completionThroughput({ ...base, doneCondition: '作業単位を指す変更が取り込まれ、受入基準を満たした記録がある' });
-  check('IMPL-0374:ng 完了の条件が既定の文と違う案件は算定できない', ng.computable === false && /一致しない/.test(ng.reason), JSON.stringify(ng));
-  check('IMPL-0374:ng 欄が無い案件は算定できない', completionThroughput({ ...base, doneCondition: null }).computable === false);
-  check('IMPL-0374:ng 単位期間の長さを読めない案件は算定できない', completionThroughput({ ...base, doneCondition: D, periodDays: null }).computable === false);
+  check('完了スループットの集計:ng 完了の条件が既定の文と違う案件は算定できない', ng.computable === false && /一致しない/.test(ng.reason), JSON.stringify(ng));
+  check('完了スループットの集計:ng 欄が無い案件は算定できない', completionThroughput({ ...base, doneCondition: null }).computable === false);
+  check('完了スループットの集計:ng 単位期間の長さを読めない案件は算定できない', completionThroughput({ ...base, doneCondition: D, periodDays: null }).computable === false);
   const ok = completionThroughput({ ...base, doneCondition: D });
-  check('IMPL-0374:ok 既定の文と一致する案件は、単位期間ごとの完了の個数を数える(完了が 0 の期も除かない)', ok.computable && ok.n === 4 && same(ok.periods.map((p) => p.completed), [3, 1, 0, 2]) && ok.min === 0 && ok.max === 3, JSON.stringify(ok));
-  check('IMPL-0374:ok 同じ期間に閉じたが完了に当たらない個数を並べる', ok.notCompleted === 1, JSON.stringify(ok));
-  check('IMPL-0374:ok 末尾の句点だけの違いは同じ文として読む', completionThroughput({ ...base, doneCondition: `${D}。` }).computable === true);
+  check('完了スループットの集計:ok 既定の文と一致する案件は、単位期間ごとの完了の個数を数える(完了が 0 の期も除かない)', ok.computable && ok.n === 4 && same(ok.periods.map((p) => p.completed), [3, 1, 0, 2]) && ok.min === 0 && ok.max === 3, JSON.stringify(ok));
+  check('完了スループットの集計:ok 同じ期間に閉じたが完了に当たらない個数を並べる', ok.notCompleted === 1, JSON.stringify(ok));
+  check('完了スループットの集計:ok 末尾の句点だけの違いは同じ文として読む', completionThroughput({ ...base, doneCondition: `${D}。` }).computable === true);
   // 様式 04 の欄「作業単位の完了の条件」(ステージ移行ゲートの後の正本)
   {
     const form = (gate, judged, dc, result = '通過', period = '2週間') => gateRecordFromText(`| 項目 | 値 |\n| --- | --- |\n| ゲート | ${gate} |\n| 対象 | S1 |\n| 結果 | ${result} |\n| 判定日時 | ${judged} |\n| 作業単位の完了の条件 | ${dc} |\n| 単位期間の長さ | ${period} |\n`, 'x.md', 'base');
     const brief = `- 作業単位の完了の条件: 企画書の条件\n- 単位期間の長さ: 1週間\n`;
     const sgOk = form('SG', '2026-10-01 10:00', D);
-    check('IMPL-0374:ok 様式 04 の欄を読む', sgOk.doneCondition === D, JSON.stringify(sgOk));
-    check('IMPL-0374:ng 様式の文言のままの欄は未記入として読む', form('SG', '2026-10-01 10:00', '<ステージ移行ゲートのみ。条件>').doneCondition === null);
+    check('完了スループットの集計:ok 様式 04 の欄を読む', sgOk.doneCondition === D, JSON.stringify(sgOk));
+    check('完了スループットの集計:ng 様式の文言のままの欄は未記入として読む', form('SG', '2026-10-01 10:00', '<ステージ移行ゲートのみ。条件>').doneCondition === null);
     const s0 = doneConditionSource({ brief, records: [] });
-    check('IMPL-0374:ok SG の通過が無ければ企画書の欄を読む', s0.source === 'brief' && s0.value === '企画書の条件');
+    check('完了スループットの集計:ok SG の通過が無ければ企画書の欄を読む', s0.source === 'brief' && s0.value === '企画書の条件');
     const s1 = doneConditionSource({ brief, records: [sgOk] });
-    check('IMPL-0374:ok SG の通過の後は判定記録の欄を読み、企画書の欄は使わない', s1.source === 'sg' && s1.value === D && !s1.reason, JSON.stringify(s1));
-    check('IMPL-0374:ok 最新の通過の記録の欄を読む', doneConditionSource({ brief, records: [sgOk, form('SG', '2026-11-01 10:00', 'あとの条件')] }).value === 'あとの条件');
+    check('完了スループットの集計:ok SG の通過の後は判定記録の欄を読み、企画書の欄は使わない', s1.source === 'sg' && s1.value === D && !s1.reason, JSON.stringify(s1));
+    check('完了スループットの集計:ok 最新の通過の記録の欄を読む', doneConditionSource({ brief, records: [sgOk, form('SG', '2026-11-01 10:00', 'あとの条件')] }).value === 'あとの条件');
     const s2 = doneConditionSource({ brief, records: [form('SG', '2026-10-01 10:00', '<ステージ移行ゲートのみ>')] });
-    check('IMPL-0374:ng SG の通過の後で欄が未記入なら算定できない(企画書の欄へ戻らない)', s2.value === null && /未記入/.test(s2.reason), JSON.stringify(s2));
+    check('完了スループットの集計:ng SG の通過の後で欄が未記入なら算定できない(企画書の欄へ戻らない)', s2.value === null && /未記入/.test(s2.reason), JSON.stringify(s2));
     // 単位期間の長さ: SG の後は様式 04 の行(企画書の欄を読まない)、SG の前は企画書の欄(見込み)
-    check('IMPL-0374:ok SG の前は企画書の単位期間の長さを読む', s0.periodDays === 7, JSON.stringify(s0));
-    check('IMPL-0374:ok SG の後は判定記録の単位期間の長さを読み、企画書の欄は使わない', s1.periodDays === 14, JSON.stringify(s1));
+    check('完了スループットの集計:ok SG の前は企画書の単位期間の長さを読む', s0.periodDays === 7, JSON.stringify(s0));
+    check('完了スループットの集計:ok SG の後は判定記録の単位期間の長さを読み、企画書の欄は使わない', s1.periodDays === 14, JSON.stringify(s1));
     const s3 = doneConditionSource({ brief, records: [form('SG', '2026-10-01 10:00', D, '通過', '<ステージ移行ゲートのみ>')] });
-    check('IMPL-0374:ng SG の後で単位期間の長さが未記入なら算定できない(企画書の欄へ戻らない)', s3.periodDays === null && /単位期間の長さ/.test(s3.reason ?? ''), JSON.stringify(s3));
+    check('完了スループットの集計:ng SG の後で単位期間の長さが未記入なら算定できない(企画書の欄へ戻らない)', s3.periodDays === null && /単位期間の長さ/.test(s3.reason ?? ''), JSON.stringify(s3));
     const s4 = doneConditionSource({ brief, records: [form('SG', '2026-10-01 10:00', D, '通過', '隔週')] });
-    check('IMPL-0374:ng SG の後で単位期間の長さが読めない書き方なら算定できない', s4.periodDays === null && !!s4.reason, JSON.stringify(s4));
+    check('完了スループットの集計:ng SG の後で単位期間の長さが読めない書き方なら算定できない', s4.periodDays === null && !!s4.reason, JSON.stringify(s4));
     const s5 = doneConditionSource({ brief, records: [sgOk, form('SG', '2026-11-01 10:00', 'あとの条件', '差し戻し')] });
-    check('IMPL-0374:ng 通過の後に別の SG の差し戻しがあっても、企画書の欄へ戻らず最新の通過の記録を読む', s5.source === 'sg' && s5.value === D && s5.periodDays === 14, JSON.stringify(s5));
-    check('IMPL-0374:ng 差し戻しの SG は通過に数えず企画書の欄を読む', doneConditionSource({ brief, records: [form('SG', '2026-10-01 10:00', D, '差し戻し')] }).source === 'brief');
+    check('完了スループットの集計:ng 通過の後に別の SG の差し戻しがあっても、企画書の欄へ戻らず最新の通過の記録を読む', s5.source === 'sg' && s5.value === D && s5.periodDays === 14, JSON.stringify(s5));
+    check('完了スループットの集計:ng 差し戻しの SG は通過に数えず企画書の欄を読む', doneConditionSource({ brief, records: [form('SG', '2026-10-01 10:00', D, '差し戻し')] }).source === 'brief');
     check('IMPL-0377:ok SG の欄の既定の文なら、見込みの区分まで出せる', reachForecast({ throughput: completionThroughput({ ...base, doneCondition: s1.value }), remainingUnits: 2, remainingPeriods: 9 }).klass !== '算定できない');
     check('IMPL-0377:ng SG の欄が未記入なら、見込みは算定できない組', reachForecast({ throughput: { computable: false, reason: s2.reason }, remainingUnits: 2, remainingPeriods: 9 }).klass === '算定できない');
-    check('IMPL-0374:ok SG の欄の既定の文は算定できる', completionThroughput({ ...base, doneCondition: s1.value }).computable === true);
+    check('完了スループットの集計:ok SG の欄の既定の文は算定できる', completionThroughput({ ...base, doneCondition: s1.value }).computable === true);
   }
-  check('IMPL-0374:ng 窓の外で閉じたものは数えない', completionThroughput({ ...base, doneCondition: D, units: [closed(9, '2026-01-05', true)] }).periods.every((p) => p.completed === 0));
+  check('完了スループットの集計:ng 窓の外で閉じたものは数えない', completionThroughput({ ...base, doneCondition: D, units: [closed(9, '2026-01-05', true)] }).periods.every((p) => p.completed === 0));
 
   // IMPL-0614: 材料の文面と SC-M の変動率
   const items = [
@@ -428,21 +428,21 @@ ${r.out}`);
   check('IMPL-0614:ok 材料(残る作業単位・実測スループット・残る期間・変動率)を出し、評価と発火の判断は書かない', /残る作業単位[^\n]*6 件/.test(text) && /最小 0・最大 3/.test(text) && /残る期間の見込み/.test(text) && /66\.7%/.test(text) && !/発火(する|しない|すべき)/.test(text), text);
   check('IMPL-0614:ng 算定できない案件は、算定できない旨を出す', /算定できない/.test(flowReportText({ throughput: ng, forecast: reachForecast({ throughput: ng, remainingUnits: 1 }) })));
 
-  // IMPL-0954(/pit の側): 観測の窓の中の「価値責任者の調整」の判定記録の件数
+  // 調整の記録の件数(/pit の側): 観測の窓の中の「価値責任者の調整」の判定記録の件数
   const adj = (day, file, gate = '価値責任者の調整') => gateRecordFromText(`# ゲート判定記録\n\n| 項目 | 値 |\n| --- | --- |\n| ゲート | ${gate} |\n| 対象 | SC-B の削除 |\n| 判定者 | 山田 太郎 |\n| 判定日時 | ${day} |\n| 結果 | 通過 |\n`, file, 'base');
   const adjRecs = [adj('2026-10-20 10:00', 'a.md'), adj('2026-09-01 10:00', 'b.md'), adj('2025-01-05 10:00', 'c.md'), adj('2026-10-21 10:00', 'd.md', 'G-2 要件合意'), adj('', 'e.md'), adj('2026-10-20 10:00', 'a.md')];
   const ac = adjustmentRecordCount(adjRecs, { today: '2026-11-19', windowMonths: 3 });
-  check('IMPL-0954:ok 窓(3 か月)の中の調整の記録だけを数える。窓の外・別のゲート・同じ所在の重複は数えない', ac.count === 2 && ac.windowMonths === 3, JSON.stringify(ac));
-  check('IMPL-0954:ng 判定日時を読めない調整の記録は、窓の件数に入れず別に数える(黙って落とさない)', ac.undated === 1);
+  check('調整の記録の件数:ok 窓(3 か月)の中の調整の記録だけを数える。窓の外・別のゲート・同じ所在の重複は数えない', ac.count === 2 && ac.windowMonths === 3, JSON.stringify(ac));
+  check('調整の記録の件数:ng 判定日時を読めない調整の記録は、窓の件数に入れず別に数える(黙って落とさない)', ac.undated === 1);
   const acF = adjustmentRecordCount([adj('2026-11-20 10:00', 'f.md'), adj('2026-11-19 10:00', 'g.md')], { today: '2026-11-19', windowMonths: 3 });
-  check('IMPL-0954:ng 判定日時が今日より後の調整の記録は、窓の件数に入れず別に数えて出す(黙って落とさない)', acF.count === 1 && acF.future === 1 && /今日より後の記録 1 件/.test(flowReportText({ throughput: ng, forecast: null, changes: null, adjustments: acF })), JSON.stringify(acF));
+  check('調整の記録の件数:ng 判定日時が今日より後の調整の記録は、窓の件数に入れず別に数えて出す(黙って落とさない)', acF.count === 1 && acF.future === 1 && /今日より後の記録 1 件/.test(flowReportText({ throughput: ng, forecast: null, changes: null, adjustments: acF })), JSON.stringify(acF));
   // 低-5: /pit の節「フロー」(flowSection)が調整の記録の件数を flowReportText へ渡す(結線)。--offline 相当(network:false)で通す
   const fs5 = flowSection({ config: {}, records: adjRecs, today: '2026-11-19', network: false, forecastInput: {} });
-  check('IMPL-0954:ok 入口の側: flowSection は records から数えた調整の記録の件数(既定の窓 2 か月では 1 件、読めない記録 1 件)を節の本文に出す', /価値責任者の調整の判定記録[^\n]*: 1 件\(判定日時を読めない記録 1 件/.test(String(fs5?.text)), String(fs5?.text));
-  check('IMPL-0954:ok 調整の記録が無ければ 0 件と出る', adjustmentRecordCount([], { today: '2026-11-19', windowMonths: 3 }).count === 0 && adjustmentRecordCount(undefined, { today: '2026-11-19', windowMonths: 3 }).count === 0);
+  check('調整の記録の件数:ok 入口の側: flowSection は records から数えた調整の記録の件数(既定の窓 2 か月では 1 件、読めない記録 1 件)を節の本文に出す', /価値責任者の調整の判定記録[^\n]*: 1 件\(判定日時を読めない記録 1 件/.test(String(fs5?.text)), String(fs5?.text));
+  check('調整の記録の件数:ok 調整の記録が無ければ 0 件と出る', adjustmentRecordCount([], { today: '2026-11-19', windowMonths: 3 }).count === 0 && adjustmentRecordCount(undefined, { today: '2026-11-19', windowMonths: 3 }).count === 0);
   const adjText = flowReportText({ throughput: ng, forecast: null, changes: null, adjustments: ac });
-  check('IMPL-0954:ok フローの節に件数を出し、種別は本文に書かれ機械は読まないと書く', /価値責任者の調整の判定記録[^\n]*2 件/.test(adjText) && /種別[^\n]*機械は読まない/.test(adjText) && /読めない記録 1 件/.test(adjText), adjText);
-  check('IMPL-0954:ok 入力が無い(adjustments なし)呼び出しは、既存の出力のまま', !/価値責任者の調整/.test(flowReportText({ throughput: ng, forecast: null, changes: null })));
+  check('調整の記録の件数:ok フローの節に件数を出し、種別は本文に書かれ機械は読まないと書く', /価値責任者の調整の判定記録[^\n]*2 件/.test(adjText) && /種別[^\n]*機械は読まない/.test(adjText) && /読めない記録 1 件/.test(adjText), adjText);
+  check('調整の記録の件数:ok 入力が無い(adjustments なし)呼び出しは、既存の出力のまま', !/価値責任者の調整/.test(flowReportText({ throughput: ng, forecast: null, changes: null })));
 
   // IMPL-0500
   const line = pickupUndecidedLine('2026-11-18', 'state:needs-dev');

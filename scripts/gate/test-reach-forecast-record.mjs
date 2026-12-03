@@ -134,7 +134,7 @@ const reachLines = (out) => out.split('\n').filter((l) => /到達の見込み/.t
   const D = DEFAULT_DONE_CONDITION;
   const thr = (counts) => ({ computable: true, n: counts.length, min: Math.min(...counts), max: Math.max(...counts), periods: counts.map((c) => ({ completed: c })) });
   const ngCond = completionThroughput({ doneCondition: '別の文', units: [], today: '2026-11-18', periodDays: 14, windowMonths: 2 });
-  check('IMPL-0377:ng 完了の条件が既定の文と違う案件(IMPL-0374 で算定できない)は、算定できない組', reachForecast({ throughput: ngCond, remainingUnits: 5, remainingPeriods: 9 }).klass === '算定できない');
+  check('IMPL-0377:ng 完了の条件が既定の文と違う案件(完了スループットの集計 で算定できない)は、算定できない組', reachForecast({ throughput: ngCond, remainingUnits: 5, remainingPeriods: 9 }).klass === '算定できない');
   check('IMPL-0377:ng 窓の中の単位期間が 3 つに満たなければ算定できない', reachForecast({ throughput: thr([2, 3]), remainingUnits: 5, remainingPeriods: 9 }).klass === '算定できない');
   check('IMPL-0377:ng 入力の無い組(比べる残りの期間なし)は算定できない。端は出す', (() => { const r = reachForecast({ throughput: thr([2, 3, 4]), remainingUnits: 8 }); return r.klass === '算定できない' && r.slow === 4 && r.fast === 2; })());
   check('IMPL-0377:ng 未完了の SC-M の個数を読めなければ算定できない', reachForecast({ throughput: thr([2, 3, 4]), remainingUnits: null, remainingPeriods: 5 }).klass === '算定できない');
