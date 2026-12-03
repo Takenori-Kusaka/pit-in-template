@@ -5864,7 +5864,7 @@ if (isMain) {
     claimStatement = `本${releaseWord}の変更 ${claimUnits.length} 件のうち ${claimNotEstablished} 件は、品質保証の対象外として出荷しました。`;
   }
   const claim = {
-    policy: { present: policy.present, valid: policy.valid, label: policy.label, problems: policy.problems, file: POLICY_FILE, attribution: policy.attribution ? { backed: policy.attribution.backed, how: policy.attribution.how ?? null, note: policy.attribution.note ?? null, why: policy.attribution.why ?? null, selfAttested: Boolean(policy.attribution.selfAttested) } : null },
+    policy: { present: policy.present, valid: policy.valid, label: policy.label, problems: policy.problems, signerFrom: policy.signerFrom ?? null, notices: policy.notices ?? [], file: POLICY_FILE, attribution: policy.attribution ? { backed: policy.attribution.backed, how: policy.attribution.how ?? null, note: policy.attribution.note ?? null, why: policy.attribution.why ?? null, selfAttested: Boolean(policy.attribution.selfAttested) } : null },
     scope: { declared: !cond2Reason, reason: cond2Reason },
     conditions: [
       ...releaseConditions.slice(0, 2),
@@ -6078,6 +6078,8 @@ if (isMain) {
   assurance.continuity.coreRemediation = coreRemediationState({ core: recCore, ledgerText: recordAt(debtFile) });
   if (!recPolicy.present) recordUnverifiable.push(`${POLICY_FILE} が無く(層1 なし)、層1 の記名者と事業決裁者の同一性を確かめられません`);
   else if (recPolicy.signerIsBizApprover) recordDepartures.push({ label: '層1 の記名者が事業決裁者の席の責任者と同一(テンプレ11 の要求事項5)', derived: 'policy-signer-biz-approver' });
+  // 連署で権限を補う層1。連署の記録の所在の記入だけを読み、連署者が AI の名義でないかは確かめない(名は下げず、出荷判定者が確かめる)
+  if (recPolicy.present && recPolicy.cosignUnchecked) recordUnverifiable.push('層1 は記名者の権限を連署で補っていますが、連署者が AI の名義でないかを機械では確かめていません。連署の記録の所在の先を、出荷判定者が確かめます');
   const claimForRange = {
     edition: claimBase.editionLabel,
     endRevision: claimEndRev ? claimEndRev.slice(0, 12) : null,
@@ -6277,7 +6279,7 @@ if (isMain) {
     R.push('| --- | --- |');
     R.push(`| 成立判定 | ${c.total ? `成立 ${c.established} 件 / 不成立 ${c.notEstablished} 件(変更 ${c.total} 件)` : '変更なし'} |`);
     R.push(`| 不成立の理由(条件ごとの件数) | ${[1, 2, 3, 4, 5, 6].map((id) => `条件${id} ${c.byCondition[id]}`).join(' / ')} |`);
-    R.push(`| 照らした層1 の版 | ${c.policy.present ? c.policy.label : '層1 なし'}${c.policy.present && !c.policy.valid ? '(有効でない)' : ''}${c.policy.attribution && !c.policy.attribution.backed ? `。**${policyUnattributedText(c.policy.attribution)}**` : c.policy.attribution?.selfAttested ? `。層1 の記名は自己申告(${c.policy.attribution.note})` : ''} |`);
+    R.push(`| 照らした層1 の版 | ${c.policy.present ? c.policy.label : '層1 なし'}${c.policy.present && !c.policy.valid ? '(有効でない)' : ''}${c.policy.attribution && !c.policy.attribution.backed ? `。**${policyUnattributedText(c.policy.attribution)}**` : c.policy.attribution?.selfAttested ? `。層1 の記名は自己申告(${c.policy.attribution.note})` : ''}${c.policy.present && c.policy.signerFrom === 'registry' ? '。記名者は体制の登録から確かめた(実際にその人が記名したかは、記名の記録の所在の先の会社の記録にあり、機械は読んでいない。出荷判定者が確かめる)' : ''}${c.policy.present && (c.policy.notices ?? []).length ? `。${c.policy.notices.join('。')}` : ''} |`);
     const facts = c.nonAcceptable.facts;
     R.push(
       `| 受容しない条件 | ${facts.length ? `**当たる事実 ${facts.length} 件**: ${facts.map((f) => `${f.fact}(条件「${f.condition}」。出所: ${f.source})`).join(' / ')}` : `当たる事実なし(機械で照合した条件 ${c.nonAcceptable.checked} 件)`}` +

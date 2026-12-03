@@ -1533,8 +1533,13 @@ function continuityNotes(config) {
   // 層1 の帰属(第4章「判定記録を基底ブランチへ入れる操作」。process-compass #428 / IMPL-0415)。手元ではホスティングの記録を引かないため、
   // 名簿の側で確かめられる前提(記名者が名簿の人で、数値の識別子つきのアカウントを持つ)だけを確かめ、欠けていれば移行の手順を出す。
   // 層1 を入れた PR の作成者・承認者の照合は、G-5 の pr-rules と出荷の証跡の集約が行う
-  if (policy?.present) {
-    const signer = policy.signer ? resolveSigner(config, policy.signer) : null;
+  if (policy?.present && policy.signerFrom === 'registry' && !policy.signer) {
+    notes.push(
+      '層1 の記名者が体制に登録されていない(または登録した席の責任者が未記入)。層1 は有効にならず、保証の主張の成立条件1 を満たさない(出荷は止まらない)。' +
+        `次の一手: 決定者が /process-change(種別 accountable)の governance で記名する人を 1 度だけ決める(既にある席の人が記名するなら、その席のロール ID を指す。席に置かない人は人の名簿の id で指す。読む: ${READ.artifact('11-quality-assurance-policy')} の作成の手順7)`
+    );
+  } else if (policy?.present) {
+    const signer = policy.signer ? resolveSigner(config, policy.signerId ?? policy.signer) : null;
     const withId = signer ? (Array.isArray(signer.accounts) ? signer.accounts : []).filter((a) => a && typeof a === 'object' && numericAccountId(a.id ?? null) !== null) : [];
     if (!signer || !withId.length) {
       notes.push(
@@ -1544,6 +1549,7 @@ function continuityNotes(config) {
       );
     }
   }
+  if (policy?.present) for (const n of policy.notices ?? []) notes.push(`${n}(読む: ${READ.artifact('11-quality-assurance-policy')})`);
 
   // 層1 項目4「AI の利用の拡大」の錠(委任の登録を認めない)と、構成の委任の登録の食い違い。委任の決定と承認が同一人物の記録(#288 第8巡 Y7)
   {

@@ -39,14 +39,8 @@ for (const line of (m?.[1] ?? '').split(/\r?\n/)) {
   if (kv) fm[kv[1]] = kv[2].trim().replace(/^["']|["']$/g, '');
 }
 
-// frontmatter が無くても、以降の欄の検査を続けて、不備をまとめて出す(#288)
+// 企画書の様式(標準 第6章 テンプレ6、templates/06-project-brief.md)は frontmatter を持たない。frontmatter は任意とし、書いた project_id が構成の案件 ID と違えば失敗にする(下の案件の登録の検査)
 const problems = [];
-if (!m) problems.push('G-1 企画書に frontmatter がありません(先頭に project_id・version・status を書く)');
-else {
-  for (const k of ['project_id', 'version', 'status']) {
-    if (!fm[k]) problems.push(`frontmatter の ${k} が空です`);
-  }
-}
 
 const lines = text.split(/\r?\n/);
 

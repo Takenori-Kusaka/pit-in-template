@@ -401,10 +401,10 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
 {
   const issued = { ...base, standard: { edition: '第1版' } };
   const HANDOVER_HEAD = '# 運用引き継ぎ\n\n## 2. コア機能\n\n| 機能 | 理解保持者 | 確認した者(本人以外) | 確認の記録と確認日 | 判断記録 | 関わる登録した変更種別 |\n| --- | --- | --- | --- | --- | --- |\n';
-  const claimWith = (files) => {
+  const claimWith = (files, cfg = issued) => {
     const w = workspace();
     w.commit('chore: template');
-    w.writeJson('process.config.json', sealed(issued));
+    w.writeJson('process.config.json', sealed(cfg));
     w.commit('chore: init');
     fs.mkdirSync(path.join(w.dir, 'docs'), { recursive: true });
     for (const f of ['docs/handover.md', 'docs/quality-assurance-policy.md']) fs.rmSync(path.join(w.dir, f), { force: true });
@@ -425,6 +425,19 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
   const BIZ = { 'docs/quality-assurance-policy.md': '# 層1\n\n| 項目 | 値 |\n| --- | --- |\n| 版 | v1 |\n| 記名 | 名簿 戊 |\n| 記名日 | 2026-10-01 |\n' };
   const c2 = claimWith(BIZ);
   check('集約(v): 層1 の記名者 = 事業決裁者は、名が適用の表明・離脱の一覧に出る', c2.name === '適用の表明' && c2.unlistedDepartures.some((l) => /層1 の記名者が事業決裁者/.test(l)), JSON.stringify(c2));
+  // 新しい様式の層1(記名者は体制の登録 governance.qaPolicySigner から読む。文書は氏名も日付も持たない)
+  const NEWP = (cosign) =>
+    ['# 層1', '', '| 項目 | 値 |', '| --- | --- |', '| 版 | v1 |', '| 記名の記録の所在 | 決裁 QA-1 |', ...(cosign ? ['| 記名者の権限(ア) 単位の予算と要員の配置 | 連署(副社長) |', '| 連署 | 決裁 QA-2 |'] : []), ''].join('\n');
+  const regCfg = (signer) => ({ ...issued, governance: { ...(issued.governance ?? {}), qaPolicySigner: signer } });
+  // IMPL-0521:ng(違反の入力: 登録された記名者 = 事業決裁者の席の責任者。文書に氏名が無くても開示へ出る)
+  const c2r = claimWith({ 'docs/quality-assurance-policy.md': NEWP(false) }, regCfg('p4'));
+  check('集約(v-新): 登録された記名者 = 事業決裁者は、名が適用の表明・離脱の一覧に出る', c2r.name === '適用の表明' && c2r.unlistedDepartures.some((l) => /層1 の記名者が事業決裁者/.test(l)), JSON.stringify(c2r));
+  // IMPL-0521:ok(適合の入力: 別の人を登録。離脱に出さない)
+  const c2o = claimWith({ 'docs/quality-assurance-policy.md': NEWP(false) }, regCfg('p3'));
+  check('集約(v-新): 登録された記名者が事業決裁者と別の人なら離脱に出さない', !c2o.unlistedDepartures.some((l) => /層1 の記名者が事業決裁者/.test(l)), JSON.stringify(c2o));
+  // 連署で権限を補う層1: 連署者の名義は機械が確かめず、確かめていない記録へ載せる(名は下げない)
+  const c2c = claimWith({ 'docs/quality-assurance-policy.md': NEWP(true) }, regCfg('p3'));
+  check('集約(連署): 連署で権限を補う層1 は、連署者の名義を確かめていない旨を出し、名は下げない', c2c.unverifiable.some((l) => /連署者が AI の名義でないかを機械では確かめていません/.test(l)) && !c2c.unlistedDepartures.some((l) => /連署/.test(l)), JSON.stringify(c2c));
   const c3 = claimWith({});
   // IMPL-0521:ok(適合の入力: 記録が無い。名を下げず確かめられない旨を出す)
   check('集約(vi): 引き継ぎ文書も層1 も無いときは、離脱に数えず、確かめられない旨を出す', !c3.unlistedDepartures.some((l) => /保持者|記名者/.test(l)) && c3.unverifiable.length === 2 && c3.blockers.some((b) => /この項目では名を下げません/.test(b)), JSON.stringify(c3));

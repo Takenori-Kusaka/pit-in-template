@@ -163,6 +163,7 @@ try {
 
   // 企画書は承認予定者の欄を持たない(様式に無い欄を必須にしない)
   let r = run('scripts/gate/check-g1.mjs');
+  check('企画書: 様式(templates/06)に frontmatter が無くても、frontmatter の欠落を失敗にしない', !/frontmatter/.test(r.out), r.out);
   check('企画書: frontmatter の approver が無くても、approver を欠落として出さない', !/approver/.test(r.out), r.out);
 
   // (d) 登録なし・評価書が要らない案件(表を置かない) → 承認の検査は何も出ない

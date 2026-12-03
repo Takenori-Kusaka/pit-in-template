@@ -546,7 +546,10 @@ function runScenes(config, { keep = false } = {}) {
     // (c) 層1 の AI の名義の記名
     if (policyText) {
       const t = policyText.replace(/^(\|\s*記名(\([^)]*\))?\s*\|)\s*[^|]*\|/m, '$1 Claude |');
-      const p = readPolicy(config, { text: t });
+      // 記名者は体制の登録から読む。AI の名義の人を名簿へ足して記名者に登録した構成で読む(旧い様式 × 登録なしの文書は、上の置き換えで記名の欄を AI の名義にする)
+      const roster = Array.isArray(config.people) ? config.people : [];
+      const trialConfig = { ...config, people: [...roster, { id: 'trial-signer', name: 'Claude' }], governance: { ...(config.governance ?? {}), qaPolicySigner: 'trial-signer' } };
+      const p = readPolicy(trialConfig, { text: t });
       parts.push({ part: '層1 の AI の名義の記名', ok: !p.valid && p.problems.some((x) => /AI/.test(x)) });
     } else parts.push({ part: '層1 の AI の名義の記名', ok: null });
     const ran = parts.filter((x) => x.ok !== null);

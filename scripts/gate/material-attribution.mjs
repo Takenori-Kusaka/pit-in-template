@@ -639,8 +639,9 @@ export function pullInfoOf({ number = null, author = null, reviews = null, head 
  */
 export function policyAttribution(config, policy, { git = null, rev = null, hosting = null, file = 'docs/quality-assurance-policy.md', pull = null } = {}) {
   if (!policy?.present) return null;
-  const signer = policy.signer ? resolveSigner(config, policy.signer) : null;
-  if (!signer) return { backed: false, why: `層1 の記名者 "${policy.signer ?? '未記入'}" が人の名簿(people[])の人へ対応づかない。記名者のアカウントを確かめられない`, signer: policy.signer ?? null, commit: null };
+  // 記名者は構成の governance.qaPolicySigner(体制の登録)から読む(旧い様式 × 登録なしの間だけ、文書の記名の欄)。起点は登録された人
+  const signer = policy.signer ? resolveSigner(config, policy.signerId ?? policy.signer) : null;
+  if (!signer) return { backed: false, why: policy.signerFrom === 'registry' || policy.signer == null ? `層1 の記名者を体制の登録(governance.qaPolicySigner)から読めない、または人の名簿(people[])の人へ対応づかない(${policy.signer ?? '未登録'})。記名者のアカウントを確かめられない` : `層1 の記名者 "${policy.signer}" が人の名簿(people[])の人へ対応づかない。記名者のアカウントを確かめられない`, signer: policy.signer ?? null, commit: null };
   const sha = git && rev ? lastCommitOfFile(git, rev, file) : null;
   const info = pull ?? (sha && hosting ? hosting.prOfCommit(sha) : null);
   return { ...introducedBacking(config, signer, info, { what: '層1' }), signer: signer.name, commit: sha };

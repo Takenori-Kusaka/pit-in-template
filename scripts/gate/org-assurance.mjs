@@ -26,7 +26,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, parseLedger, isFilledValue, isRealDay, nameProblems, resolveSigner, aiNameBlocked, signerKey, loadConfig, localDay, aiNameReason, personKey, personName } from './config.mjs';
+import { ROOT, parseLedger, isFilledValue, isRealDay, nameProblems, resolveSigner, aiNameBlocked, signerKey, loadConfig, localDay, aiNameReason, personKey, personName, approvalRoleOf } from './config.mjs';
 
 export const POLICY_FILE = 'docs/quality-assurance-policy.md';
 export const BRIEF_FILE = 'docs/project-brief.md';
@@ -406,11 +406,21 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
   // text を渡すと、ファイルの代わりにその本文を読む(G-5 が基底ブランチの層1 を読む場合)。null は「層1 なし」
   const text = given === undefined ? readText(POLICY_FILE, root) : given === null ? null : String(given).replace(/\r\n/g, '\n');
   if (!text) {
-    return { present: false, valid: false, problems: [`${POLICY_FILE} が無い(層1 なし)`], version: null, signer: null, signedAt: null, label: '層1 なし', conditions: [], authority: [], escalation: [], tolerance: parseTolerance(null), cycle: NO_CYCLE, requiredBlank: [], signerIsBizApprover: false, delegationLock: { locked: false, unclear: false, level: null } };
+    return { present: false, valid: false, problems: [`${POLICY_FILE} が無い(層1 なし)`], version: null, signer: null, signedAt: null, label: '層1 なし', format: null, notices: [], cosignUnchecked: false, conditions: [], authority: [], escalation: [], tolerance: parseTolerance(null), cycle: NO_CYCLE, requiredBlank: [], signerIsBizApprover: false, delegationLock: { locked: false, unclear: false, level: null } };
   }
   const version = rowValueRe(text, /^版$/);
-  const signer = rowValueRe(text, /^記名(\s*[((][^))]*[))])?$/);
-  const signedAt = rowValueRe(text, /^記名日$/);
+  // 記名者は構成の governance.qaPolicySigner(体制の登録)から読む。文書は氏名も日付も持たず、記名の記録の所在だけを書く。
+  // 様式は行で見分ける: 「記名の記録の所在」があれば新しい様式。「記名(記名者)」「記名日」があれば旧い様式(登録が無い間は旧い欄を従来どおり読む)
+  const locationRow = rowValueRe(text, /^記名の記録の所在$/);
+  const oldSignerRow = rowValueRe(text, /^記名(\s*[((][^))]*[))])?$/);
+  const oldSignedAtRow = rowValueRe(text, /^記名日$/);
+  const format = locationRow !== null ? 'new' : oldSignerRow !== null || oldSignedAtRow !== null ? 'old' : 'new';
+  const role = approvalRoleOf(config, 'qaPolicySigner');
+  // 登録から確かめる形: 新しい様式、または登録がある旧い様式(旧い欄は読まない)。旧い様式 × 登録なしだけ、旧い欄を今の検査で読む
+  const byRegistry = format === 'new' || role.registered;
+  const signer = byRegistry ? (role.registered ? role.who : null) : oldSignerRow;
+  const signedAt = byRegistry ? null : oldSignedAtRow;
+  const notices = [];
   const item1 = Object.fromEntries(tableRows(sectionLines(text, /1\.\s*保証の相手と範囲の方針/)).map((r) => [r[0], r[1] ?? '']));
   // 冒頭の欄(テンプレ11 の要求事項1〜4)。保証の相手は、旧い様式の項目1 の行も読む
   const orgUnit = rowValueRe(text, /^適用範囲の組織単位/);
@@ -446,10 +456,22 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
   if (!isFilledValue(version)) problems.push('版が未記入');
   if (!isFilledValue(orgUnit)) problems.push('冒頭の「適用範囲の組織単位」が未記入(テンプレ11 の要求事項1)');
   if (!isFilledValue(assuredParty)) problems.push('冒頭の「保証の相手」が未記入(テンプレ11 の要求事項1)');
-  if (!isFilledValue(signer)) problems.push('記名者(適用範囲の組織単位を最高位で指揮し管理する者)の記名が無い');
-  else problems.push(...nameProblems(config, signer, { checkRoster: false }).map((p) => `記名: ${p}`));
-  if (!isRealDay(signedAt)) problems.push('記名日が日付(YYYY-MM-DD)でない');
-  else if (today && signedAt > today) problems.push(`記名日 ${signedAt} が、判定の日(${today})より後`);
+  if (byRegistry) {
+    if (!role.registered) {
+      const why = role.problems.length ? role.problems.join('。') : role.via === 'seat' ? `記名者として登録した席(${role.seatName})の責任者が未記入です` : '記名する人が体制に登録されていません';
+      problems.push(
+        `記名者(適用範囲の組織単位を最高位で指揮し管理する者)を、体制から読めません(${why})。この方針は有効になりません(出荷は止まりません)。/process-change(種別 accountable)の governance で、記名する人を 1 度だけ決めます(例: { "qaPolicySigner": "p1" }。既にある席の人が記名するなら、その席のロール ID を指すだけで足ります)。体制の外のトップマネジメントは、先に人の名簿へ組織上の任命権者として置きます`
+      );
+    } else problems.push(...nameProblems(config, role.who, { requireRoster: true }).map((p) => `記名者(体制の登録): ${p}`));
+    if (format === 'new' && !isFilledValue(locationRow)) problems.push('記名の記録の所在が未記入(組織の決裁の仕組みの記録、または PR の承認への参照を書く)');
+    if (format === 'old') notices.push('層1 は旧い様式です(記名・記名日の行)。記名者は体制の登録から確かめ、この行は読んでいません。2 行を消し、記名の記録の所在の行へ替えてください(templates/11-quality-assurance-policy.md)');
+  } else {
+    if (!isFilledValue(signer)) problems.push('記名者(適用範囲の組織単位を最高位で指揮し管理する者)の記名が無い');
+    else problems.push(...nameProblems(config, signer, { checkRoster: false }).map((p) => `記名: ${p}`));
+    if (!isRealDay(signedAt)) problems.push('記名日が日付(YYYY-MM-DD)でない');
+    else if (today && signedAt > today) problems.push(`記名日 ${signedAt} が、判定の日(${today})より後`);
+    notices.push('層1 は旧い様式(記名・記名日の行)です。今は旧い行を読んで確かめています。/process-change(種別 accountable)で記名する人を体制に登録し、層1 を templates/11-quality-assurance-policy.md の形(記名の記録の所在の行)へ改めてください');
+  }
   // 記名者の3つの権限(要求事項3)。持たない権限は、連署か上申先の指定に結びつける。どれでもない権限は約束できない
   const cosignFilled = isFilledValue(cosign);
   const cosignNone = /^なし$/.test(nfkc(cosign));
@@ -457,7 +479,7 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
     const v = nfkc(p.value);
     if (/^有/.test(v)) continue;
     if (/^連署/.test(v)) {
-      if (!cosignFilled) problems.push(`記名者の権限(${p.id})${p.label}を連署で補うが、「連署」の欄に連署者の氏名と連署日が無い`);
+      if (!cosignFilled) problems.push(`記名者の権限(${p.id})${p.label}を連署で補うが、「連署」の欄に${byRegistry ? '連署の記録の所在' : '連署者の氏名と連署日'}が無い`);
       continue;
     }
     if (/上申先/.test(v)) continue;
@@ -465,12 +487,19 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
   }
   if (cosign === null) problems.push('冒頭の「連署」の欄が無い(連署が無ければ「なし」と書く)');
   else if (!cosignFilled && !cosignNone) problems.push('冒頭の「連署」が未記入(連署が無ければ「なし」と書く)');
-  else if (cosignFilled) {
+  else if (cosignFilled && !byRegistry) {
     if (!/\d{4}-\d{2}-\d{2}/.test(nfkc(cosign))) problems.push('「連署」に連署日(YYYY-MM-DD)が無い');
     problems.push(...nameProblems(config, nfkc(cosign).replace(/\d{4}-\d{2}-\d{2}.*$/, '').replace(/[、,]\s*$/, ''), { checkRoster: false }).filter((x) => /AI/.test(x)).map((x) => `連署: ${x}`));
   }
   if (!isFilledValue(qmsRelation)) problems.push('冒頭の「全社の品質方針との関係」が未記入(全社の品質マネジメントシステムが無ければ「全社の品質マネジメントシステムなし」と書く。要求事項4)');
-  else if (/下位文書/.test(nfkc(qmsRelation)) && !/\d{4}-\d{2}-\d{2}/.test(nfkc(qmsRelation))) problems.push('「全社の品質方針との関係」が下位文書だが、整合を確認した全社の品質保証部門の者と確認日が無い(要求事項4)');
+  else if (/下位文書/.test(nfkc(qmsRelation))) {
+    if (!byRegistry) {
+      if (!/\d{4}-\d{2}-\d{2}/.test(nfkc(qmsRelation))) problems.push('「全社の品質方針との関係」が下位文書だが、整合を確認した全社の品質保証部門の者と確認日が無い(要求事項4)');
+    } else {
+      const inner = clean(nfkc(qmsRelation).match(/下位文書\s*[((]([^))]*)[))]/)?.[1] ?? '');
+      if (!inner || inner === '整合を確認した記録の所在') problems.push('「全社の品質方針との関係」が下位文書だが、整合を確認した記録の所在が無い(要求事項4)');
+    }
+  }
   if (delegationBasis === null || (!isFilledValue(delegationBasis) && !/^なし$/.test(nfkc(delegationBasis)))) problems.push('冒頭の「権限の委譲の根拠」が未記入(委譲を受けていなければ「なし」と書く。要求事項4)');
   if (!isFilledValue(item1['組織として品質を保証する対象'])) problems.push('項目1 の保証する対象が未記入');
   if (!conditions.length) problems.push('項目2 の受容しない条件が1件も無い(<例: …> の行は記入に数えない)');
@@ -489,7 +518,13 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
     version: isFilledValue(version) ? version : null,
     signer: isFilledValue(signer) ? signer : null,
     signedAt: isRealDay(signedAt) ? signedAt : null,
-    label: `${isFilledValue(version) ? version : '版の記載なし'}(記名日 ${isRealDay(signedAt) ? signedAt : '記載なし'})`,
+    label: byRegistry ? (isFilledValue(version) ? version : '版の記載なし') : `${isFilledValue(version) ? version : '版の記載なし'}(記名日 ${isRealDay(signedAt) ? signedAt : '記載なし'})`,
+    format,
+    signerFrom: byRegistry ? 'registry' : 'document',
+    signerId: byRegistry && role.person ? role.person.id : null,
+    notices,
+    // 連署で権限を補う層1 は、連署者の名義(AI の名義でないか)を機械が確かめられない。集約の「機械では確かめていない記録」へ出す
+    cosignUnchecked: byRegistry && cosignFilled && powers.some((p) => /^連署/.test(nfkc(p.value))),
     orgUnit: isFilledValue(orgUnit) ? orgUnit : null,
     assuredParty: isFilledValue(assuredParty) ? assuredParty : null,
     powers: powers.map((p) => ({ id: p.id, label: p.label, value: p.value })),
@@ -1760,7 +1795,10 @@ if (isMain) {
     const L = [];
     L.push('## 層1(品質保証の方針と受容の基準)と組織継続の状態(単体の読み取り。出荷の集約と同じ関数)');
     L.push('');
-    L.push(`- 層1: ${policy.present ? `${POLICY_FILE}(版 ${policy.label}。記名者 ${policy.signer ?? '未記入'})` : `無し(${POLICY_FILE} が無い)`} → ${policy.valid ? '有効' : '**無効**'}`);
+    L.push(`- 層1: ${policy.present ? `${POLICY_FILE}(版 ${policy.label}。記名者 ${policy.signer ?? '未記入'}${policy.signerFrom === 'registry' ? '(体制の登録)' : ''})` : `無し(${POLICY_FILE} が無い)`} → ${policy.valid ? '有効' : '**無効**'}`);
+    if (policy.present && policy.signerFrom === 'registry') L.push('  - 記名者は、承認する役割の人を体制の登録から確かめた。記名の記録の所在は記入の有無だけを読み、実際にその人が記名したかは読んでいない(出荷判定者が確かめる)');
+    if (policy.present && policy.cosignUnchecked) L.push('  - 連署者が AI の名義でないかは、機械では確かめていない(連署の記録の所在の先を、出荷判定者が確かめる)');
+    for (const n of policy.notices ?? []) L.push(`  - ${n}`);
     for (const p of policy.problems) L.push(`  - ${p}`);
     L.push(`- 項目4 の必須行の空欄: ${(policy.requiredBlank ?? []).length ? `**${policy.requiredBlank.length} 行**(${policy.requiredBlank.join(' / ')})` : 'なし'}`);
     L.push(`- 検出能力の未測定を許容する期間(項目1): ${policy.tolerance?.raw ?? '未記入(許容しないとして扱う)'}`);
