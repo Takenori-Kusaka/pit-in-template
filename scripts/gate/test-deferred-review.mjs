@@ -291,7 +291,7 @@ const s2Cfg = (over = {}) => ({
   // 範囲の中(承認が無ければ落ち、別人の承認があれば通る)
   const inRows = [
     ['R1', edits.ui, { risk: 'R1', confirm: '佐藤 花子' }, /リスク区分が R1/],
-    ['コア機能', edits.core, {}, /コア機能・確約範囲のパス/],
+    ['コア機能', edits.core, {}, /コア機能・保護するパス/],
     ['判断記録の要否の規則', edits.api, {}, /判断記録の要否の規則のパス/],
     ['統制の設定', edits.control, {}, /統制の設定\(プロセスの構成のファイルを含む\)・エージェントへの指示/],
     ['仕様', edits.spec, {}, /機能仕様/],
@@ -489,7 +489,7 @@ if (process.platform === 'win32') {
     // IMPL-1070:ng(違反の入力: 範囲の外の R2 に区分の確定者の記名が無い変更は、記録の欠落に数える)
     check('範囲の外の R2 に確定者の記名が無ければ、記録の欠落に数える', h.confirmGap(1) !== null, dbg(h));
     check('範囲の外の R2 に、作成を指示した者以外の名簿の人の確定者の記名があれば、記名の欠落に数えない', h.confirmGap(2) === null && h.prGap(2) !== null, dbg(h));
-    check('コア機能に当たる PR は、取り込む前に人が読む範囲の変更として識別する(確定者の欠落には数えない)', h.pr(3)?.deferredReview?.preRead === true && /取り込む前に人が読む範囲の変更: コア機能・確約範囲のパス/.test(h.prGap(3) ?? '') && h.confirmGap(3) === null, dbg(h));
+    check('コア機能に当たる PR は、取り込む前に人が読む範囲の変更として識別する(確定者の欠落には数えない)', h.pr(3)?.deferredReview?.preRead === true && /取り込む前に人が読む範囲の変更: コア機能・保護するパス/.test(h.prGap(3) ?? '') && h.confirmGap(3) === null, dbg(h));
     check('R1 の PR は、範囲の内として識別する', h.pr(4)?.deferredReview?.preRead === true && h.pr(4).deferredReview.hits.some((x) => x.id === 'risk'), JSON.stringify(h.pr(4)?.deferredReview));
     check('PR を経ないコミットは、範囲の外に数えず、現行どおり欠落に数える', h.commitGap('src/misc/c.js') !== null, dbg(h));
     const line = (re) => h.report.split('\n').find((l) => re.test(l)) ?? '';

@@ -1684,7 +1684,7 @@ function continuityNotes(config) {
     const teams = (config.people ?? []).some((p) => typeof p.team === 'string' && p.team.trim());
     const paths = Array.isArray(config.delegation?.protectedPaths);
     const parts = [];
-    if (core) parts.push(`コア機能(確約範囲・コア指定のパス${paths ? '' : '。**未宣言**。/process-change の種別 mode で protectedPaths を宣言する'})の独立レビューに、作成を指示した者と別の所属の人を含める(構成 review.mode)`);
+    if (core) parts.push(`コア機能(保護するパス${paths ? '' : '。**未宣言**。/process-change の種別 mode で protectedPaths を宣言する'})の独立レビューに、作成を指示した者と別の所属の人を含める(構成 review.mode)`);
     if (qaMode) parts.push('出荷判定は QA 部門・専任者(構成 approverMode: dedicated-qa)');
     parts.push('機能責任者への仕様承認の委譲は機械で確かめない(台帳に「降りていない」と開示)');
     // 直近の出荷の集約の項目1 の件数(同じ文。#288 第7巡 U)。集約の出力が無ければ、件数は集約で読む旨だけを出す

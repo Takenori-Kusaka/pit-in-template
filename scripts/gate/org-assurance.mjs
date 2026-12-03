@@ -1670,7 +1670,7 @@ export function coreReviewText(cr) {
   if (cr.why) return `判定できない(${cr.why})`;
   const same = Array.isArray(cr.sameTeamOnly) ? cr.sameTeamOnly : [];
   const und = Array.isArray(cr.undetermined) ? cr.undetermined : [];
-  return `コア機能(確約範囲・コア指定のパス)に触れ、独立した人の確認に数えた変更 ${cr.coreChanges} 件のうち、作成を指示した者と別の所属の承認者を含む ${cr.withOtherTeam} 件 / 同じ所属の承認者だけ ${same.length} 件${same.length ? `(${same.join(', ')})` : ''} / 判定できない ${und.length} 件${und.length ? `(${und.join(', ')})` : ''}`;
+  return `コア機能(保護するパス)に触れ、独立した人の確認に数えた変更 ${cr.coreChanges} 件のうち、作成を指示した者と別の所属の承認者を含む ${cr.withOtherTeam} 件 / 同じ所属の承認者だけ ${same.length} 件${same.length ? `(${same.join(', ')})` : ''} / 判定できない ${und.length} 件${und.length ? `(${und.join(', ')})` : ''}`;
 }
 
 /** 出荷判定は QA 部門・専任者か(構成 approverMode: dedicated-qa)の値の文。qa は集約が出す independence.qaAffiliation */

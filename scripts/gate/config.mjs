@@ -2296,7 +2296,7 @@ export const DEPENDENCY_MANIFESTS = [
   'composer.json',
 ];
 
-/** 確約範囲とコア指定のパス(delegation.protectedPaths[])の形式上の問題を返す。キーが無い構成は未宣言 */
+/** 保護するパス(delegation.protectedPaths[])の形式上の問題を返す。キーが無い構成は未宣言 */
 export function protectedPathsProblems(config) {
   const list = config.delegation?.protectedPaths;
   if (list === undefined) return [];
@@ -2489,7 +2489,7 @@ export function behaviorSummaryKey(text) {
 // ---------------------------------------------------------------- コア機能のパスと、コア機能の変更に要する承認者の数(第8章 軸C 高。#288 第8巡 Z7)
 //
 // 「コア機能」の機械の判定は、構成に既にある2つの宣言だけから導く(新しい欄を作らない)。
-//   - 確約範囲・コア指定のパス(delegation.protectedPaths。委任を適用しない案件でも種別 mode で宣言できる)
+//   - 保護するパス(delegation.protectedPaths。委任を適用しない案件でも種別 mode で宣言できる)
 //   - 区分の下限の規則のパス(riskFloor.rules[].paths。下限 R1・R2 のいずれも。kinds は見ない)
 // どちらも無い構成では「未宣言」であり、コア機能の変更を判定できない(黙って通さず、未宣言と表示する)
 // 宣言したパスが追跡中のファイルに1件も当たらなければ、そのパスは効いていない(誤記・移動の取り残し)。
@@ -2612,9 +2612,9 @@ export function sumNumstat(text) {
  * 1つの規則がすべてのファイルを覆う場合に限り、該当とする。規則で分類できない変更は
  * 該当なし(協働)へ落とす。行為する AI 自身に該当を判定させないための関数であり、
  * 条件3・4(G-5 の全通過、取り消しの実績)はここでは判定しない。条件5 は、構成に登録された
- * 確約範囲とコア指定のパス(delegation.protectedPaths[])に触れる変更を対象外にする。
+ * 保護するパス(delegation.protectedPaths[])に触れる変更を対象外にする。
  * キーが無い構成は未宣言であり、ここでは条件5 を判定しない(protectedPathsChecked: false)。
- * 未宣言の構成を該当なしとする判定は、delegation.mjs が行う。空の配列は「確約範囲・コア指定なし」の宣言
+ * 未宣言の構成を該当なしとする判定は、delegation.mjs が行う。空の配列は「保護するパスなし」の宣言
  */
 export function classifyDelegation(config, files, ruleId = null, changedLines = null, { seat: seatRole = null } = {}) {
   const d = config.delegation ?? {};
@@ -2632,7 +2632,7 @@ export function classifyDelegation(config, files, ruleId = null, changedLines = 
   if (touched.length) {
     return {
       rule: null,
-      reasons: [`確約範囲またはコア指定のパスに触れる(${touched.slice(0, 5).join(', ')})。委任の対象にできない(第5章 5.5.4 条件5)`],
+      reasons: [`保護するパスに触れる(${touched.slice(0, 5).join(', ')})。委任の対象にできない(第5章 5.5.4 条件5)`],
     };
   }
   // 委任は変更単位の規模の上限を緩めない(第8章「対象にできる変更の境界」)

@@ -705,7 +705,7 @@ export function buildDelegation(answers, prev = {}) {
     rules: prev?.rules ?? [],
     // 標準変更カタログへ登録した変更種別(第3章 3.7.4)。規則の changeType は、この一覧にあるものだけを受け付ける
     changeTypes: prev?.changeTypes ?? [],
-    // 確約範囲とコア指定のパス(第5章 5.5.4 条件5)。触れる変更は委任の対象にしない。
+    // 保護するパス(第5章 5.5.4 条件5)。触れる変更は委任の対象にしない。
     // キーが無いあいだは未宣言であり、条件5 を判定できないため、どの変更も委任に該当しない。
     // 該当するパスが無い案件は、空の配列を宣言する。宣言するのは人である
     ...(Array.isArray(prev?.protectedPaths) ? { protectedPaths: prev.protectedPaths } : {}),
@@ -2324,24 +2324,24 @@ export function diffConfig(before, after, opts = {}) {
     else if (JSON.stringify(bt[id]) !== JSON.stringify(t)) diff.push(`標準変更カタログ: 変更種別「${id}」の登録の記録を改める`);
   }
   for (const id of Object.keys(bt)) if (!(id in at)) push(`標準変更カタログ: 変更種別「${id}」を削除`, 0, 1);
-  // 確約範囲とコア指定のパス。外すと、委任の対象にできる変更が広がる
+  // 保護するパス。外すと、委任の対象にできる変更が広がる
   const bpp = bd.protectedPaths;
   const app = ad.protectedPaths;
   if (!Array.isArray(bpp) && Array.isArray(app)) {
     // 未宣言のあいだは、どの変更も委任に該当しない。宣言は、委任を適用できる状態へ進める決定である
     push(
-      `確約範囲・コア指定のパスを宣言する(${app.length ? app.join(' / ') : 'なし'})。宣言するまでは、委任の条件5 を判定できず、どの変更も委任に該当しない`,
+      `保護するパスを宣言する(${app.length ? app.join(' / ') : 'なし'})。宣言するまでは、委任の条件5 を判定できず、どの変更も委任に該当しない`,
       1,
       0
     );
   } else if (Array.isArray(bpp) && Array.isArray(app)) {
-    for (const g of app) if (!bpp.includes(g)) push(`確約範囲・コア指定のパス: 追加 ${g}`, 0, 1);
-    for (const g of bpp) if (!app.includes(g)) push(`確約範囲・コア指定のパス: 削除 ${g}`, 1, 0);
+    for (const g of app) if (!bpp.includes(g)) push(`保護するパス: 追加 ${g}`, 0, 1);
+    for (const g of bpp) if (!app.includes(g)) push(`保護するパス: 削除 ${g}`, 1, 0);
   }
 
   if ((ad.rules ?? []).length && ad.allowed && !Array.isArray(ad.protectedPaths)) {
     remaining.push(
-      '確約範囲とコア指定のパス(delegation.protectedPaths)を登録する(無ければ、空の一覧を明示する)。未宣言のあいだ、委任の条件5 を判定できないため、どの変更も委任に該当しない。' +
+      '保護するパス(delegation.protectedPaths)を登録する(無ければ、空の一覧を明示する)。未宣言のあいだ、委任の条件5 を判定できないため、どの変更も委任に該当しない。' +
         `宣言は、${structureDeciderLabel(after)}の記名と理由を要する`
     );
   }
@@ -3456,12 +3456,12 @@ export function renderD0Section(key, config, { legacy = false, before430 = false
         }`
       );
       L.push(
-        `- 確約範囲とコア指定のパス: ${
+        `- 保護するパス: ${
           !Array.isArray(d.protectedPaths)
             ? '未宣言(委任の条件5 を判定できないため、どの変更も委任に該当しない)'
             : d.protectedPaths.length
               ? d.protectedPaths.map((g) => `\`${g}\``).join(' ')
-              : 'なし(「確約範囲・コア指定なし」と宣言済み)'
+              : 'なし(「保護するパスなし」と宣言済み)'
         }`
       );
     }
@@ -4211,12 +4211,12 @@ export function renderProfileMd(config, result) {
     );
     L.push('');
     L.push(
-      `確約範囲とコア指定のパス: ${
+      `保護するパス: ${
         !Array.isArray(d.protectedPaths)
           ? '**未宣言**(委任の条件5 を判定できないため、どの変更も委任に該当しません。該当するパスが無い場合は、空の配列を宣言します)'
           : d.protectedPaths.length
             ? d.protectedPaths.map((g) => `\`${g}\``).join(' ')
-            : 'なし(「確約範囲・コア指定なし」と宣言済み)'
+            : 'なし(「保護するパスなし」と宣言済み)'
       }`
     );
     L.push('');
@@ -4603,7 +4603,7 @@ export function renderProcessRules(config) {
     const teams = (config.people ?? []).some((p) => typeof p.team === 'string' && p.team.trim());
     L.push(
       `- **10名以上の規則**(第8章 軸A): ` +
-        (core ? `コア機能(確約範囲・コア指定のパス: ${paths})の独立レビューに、作成を指示した者と別の所属(名簿の \`team\`${teams ? '' : '。**未記入**'})の人を含める(構成 review.mode)。` : '') +
+        (core ? `コア機能(保護するパス: ${paths})の独立レビューに、作成を指示した者と別の所属(名簿の \`team\`${teams ? '' : '。**未記入**'})の人を含める(構成 review.mode)。` : '') +
         (qa ? `出荷判定は QA 部門・専任者(構成 gates.g7.params.approverMode: dedicated-qa。出荷判定者の所属は名簿の \`team\` で示す)。` : '') +
         '機能責任者への仕様承認の委譲は機械で確かめない(G-4 の判定者は価値責任者の席のまま。実装の台帳に「降りていない」と開示)。出荷の証跡の集約が項目1 に、所属の有無と判定の結果を出す'
     );
@@ -6409,7 +6409,7 @@ if (isMain) {
       return Boolean(a) && JSON.stringify(strip(a)) === JSON.stringify(strip(b));
     };
     const staleRules = [];
-    // 判定では常に対象外になるパスを指す規則(確約範囲・コア指定の内側、強制層・構成の正本)。登録は拒否しないが警告する
+    // 判定では常に対象外になるパスを指す規則(保護するパスの内側、強制層・構成の正本)。登録は拒否しないが警告する
     const ruleWarnings = [];
     for (const r of config.delegation.rules ?? []) {
       const id = r.id ?? '(id なし)';
@@ -6437,7 +6437,7 @@ if (isMain) {
         const guarded = overlap(NEVER_DELEGATED);
         const inside = overlap((config.delegation.protectedPaths ?? []).filter((x) => typeof x === 'string' && x.trim()));
         if (guarded.length) ruleWarnings.push(`委任の規則 ${id}: 対象のパス ${guarded.join(' / ')} は、強制層・構成の正本・判定の記録に当たります。判定では常に委任の範囲の外になります`);
-        if (inside.length) ruleWarnings.push(`委任の規則 ${id}: 対象のパス ${inside.join(' / ')} は、確約範囲・コア指定のパスに重なります。重なる変更は、判定では常に委任の範囲の外になります(第5章 5.5.4 条件5)`);
+        if (inside.length) ruleWarnings.push(`委任の規則 ${id}: 対象のパス ${inside.join(' / ')} は、保護するパスに重なります。重なる変更は、判定では常に委任の範囲の外になります(第5章 5.5.4 条件5)`);
       }
     }
     const priorTypes = new Set((prior.delegation?.changeTypes ?? []).map((t) => JSON.stringify(t)));

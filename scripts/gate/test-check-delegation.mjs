@@ -118,7 +118,7 @@ const cases = [
   ['G-5 未完了', (i) => (i.checks[0] = { name: 'gate-g5', status: 'in_progress', conclusion: null }), false, ['条件3']],
   ['G-5 の結果が無い', (i) => (i.checks = []), false, ['条件3']],
   [
-    '確約範囲・コア指定のパスに触れる(規則の範囲の内側でも対象外)',
+    '保護するパスに触れる(規則の範囲の内側でも対象外)',
     (i) => {
       i.files = [{ path: 'src/core/a.js', additions: 1, deletions: 0 }];
       for (const r of i.config.delegation.rules) r.paths = ['src/**'];
@@ -253,17 +253,17 @@ for (const [label, mutate, eligible, unmetIds, handling = eligible ? 'post-hoc' 
 // 条件4・6 を判定していない旨が、出力に必ず載る
 const r0 = judgeDelegatedMerge(base());
 check('条件4・条件6 を判定していない旨を出力する', r0.notJudged.map((n) => n.id).join() === '条件4,条件6');
-// 確約範囲とコア指定のパスのキーが無い構成は、条件5 を判定できないため該当しない。空の配列は宣言として通す
+// 保護するパスのキーが無い構成は、条件5 を判定できないため該当しない。空の配列は宣言として通す
 {
   const absent = base();
   delete absent.config.delegation.protectedPaths;
   const r1 = judgeDelegatedMerge(absent);
   const c5 = r1.conditions.find((c) => c.id === '条件5');
-  check('確約範囲・コア指定: パスのキーが無い構成は、判定できないものとして該当しない', !r1.eligible && r1.handling === 'collab' && c5 && !c5.ok && /判定できない/.test(c5.problems[0]));
+  check('保護するパス: パスのキーが無い構成は、判定できないものとして該当しない', !r1.eligible && r1.handling === 'collab' && c5 && !c5.ok && /判定できない/.test(c5.problems[0]));
   const declared = base();
   declared.config.delegation.protectedPaths = [];
   const r2 = judgeDelegatedMerge(declared);
-  check('確約範囲・コア指定: 空の配列は「なし」の宣言として通す', r2.eligible && /宣言済み/.test(r2.conditions.find((c) => c.id === '条件5').label));
+  check('保護するパス: 空の配列は「なし」の宣言として通す', r2.eligible && /宣言済み/.test(r2.conditions.find((c) => c.id === '条件5').label));
 }
 check('先へ進めた記録の文が「承認ではない」を含む', /承認ではない/.test(r0.record ?? ''));
 

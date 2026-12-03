@@ -127,7 +127,7 @@ if (process.argv.includes('--delegation')) {
   ].filter(Boolean);
   const lines = sumNumstat(git(['diff', '--numstat', mergeBase]));
   // 証跡の集約と、PR 上の判定(check-delegation)と同じ判定を通す。ここだけ別の結論を出すと、案内どおりに
-  // トレーラを書いた変更が、集約で「委任の条件に反する変更」になる。規則の範囲に加えて、確約範囲とコア指定の
+  // トレーラを書いた変更が、集約で「委任の条件に反する変更」になる。規則の範囲に加えて、保護するパスの
   // パスの宣言、決定した者、AI維持管理者の承認、変更種別の登録者まで確かめる
   const rules = config.delegation?.rules ?? [];
   const reasons = [];
@@ -604,7 +604,7 @@ if (!Array.isArray(config.seats)) {
     }
   }
 
-  // 標準変更カタログへ登録した変更種別と、確約範囲・コア指定のパス。過去の登録者は現在の名簿と
+  // 標準変更カタログへ登録した変更種別と、保護するパス。過去の登録者は現在の名簿と
   // 照合しない(離任した人の登録を残すため)。AI の名義だけを拒否する
   // 基底の構成に既にあった4点目(enforcement)の欠けと R1・R2 の規則との同一のパターンは、注記にとどめる(IMPL-0834・IMPL-0664)。
   // 委任の停止(autonomy.mjs)は常に働くため、取り込みの PR 以外の PR を落とさない。新しく足す・変える登録の欠けだけを失敗にする。
@@ -624,7 +624,7 @@ if (!Array.isArray(config.seats)) {
   for (const p of delegationSamplingProblems(config)) problems.push(p);
   if (delegation.allowed && rules.length && !Array.isArray(delegation.protectedPaths)) {
     notes.push(
-      '確約範囲とコア指定のパス(delegation.protectedPaths)が未宣言です。委任の条件5(確約範囲とコア指定に触れない)を判定できないため、どの変更も委任に該当しません。該当するパスが無い場合は、/process-change で空の配列を宣言してください'
+      '保護するパス(delegation.protectedPaths)が未宣言です。委任の条件5(保護するパスに触れない)を判定できないため、どの変更も委任に該当しません。該当するパスが無い場合は、/process-change で空の配列を宣言してください'
     );
   }
   // D-0 表1 の決定者の席

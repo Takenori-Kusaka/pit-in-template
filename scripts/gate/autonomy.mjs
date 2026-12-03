@@ -200,7 +200,7 @@ export function windowOf(m, months = WINDOW_MONTHS) {
 
 /**
  * 変更(ファイルの一覧)が、登録した変更種別の範囲に入るか。種別を指す規則のいずれかの範囲に、すべてのファイルが
- * 入ること。強制層・構成の正本・判定の記録、確約範囲とコア指定のパスに触れる変更は、どの種別にも入らない
+ * 入ること。強制層・構成の正本・判定の記録、保護するパスに触れる変更は、どの種別にも入らない
  */
 export function changeInType(config, typeId, files) {
   const list = (files ?? []).filter(Boolean);

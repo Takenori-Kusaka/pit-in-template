@@ -1877,7 +1877,7 @@ if (isMain) {
   const g6AppliedStructure = ['required', 'simplified'].includes(config.gates?.g6?.state) && !g6Unmet && !reviewerIsDeveloper;
   const reviewersRequired = g6AppliedStructure ? REVIEWERS_REQUIRED : 1;
   // コア機能の変更に要する承認者の数(第8章 軸C 高の coreReviewerCount。規制業の reviewerCount 2 とは大きいほう。#288 第8巡 Z7)。
-  // コア機能の判定は、確約範囲・コア指定のパス(delegation.protectedPaths)と区分の下限の規則のパス(riskFloor.rules[].paths)による。
+  // コア機能の判定は、保護するパス(delegation.protectedPaths)と区分の下限の規則のパス(riskFloor.rules[].paths)による。
   // どちらも未宣言なら「判定できない」と出し、黙って全変更の数で通さない
   const coreReviewersRequired = g6AppliedStructure ? REVIEWERS_OF_CONFIG.core : 1;
   // 宣言したパスが追跡中のファイルに1件も当たらなければ未宣言として扱う(#296 L-9)
@@ -1960,7 +1960,7 @@ if (isMain) {
     const atParent = touchesCore(before, files, { tracked: trackedAt(parentRev) });
     if (!atHead || !atParent) {
       const where = !atHead && !atParent ? '変更の親の版と HEAD の版' : !atParent ? '変更の親の版' : 'HEAD の版';
-      return full(`コア機能のパス(確約範囲・コア指定のパスと区分の下限の規則のパス)が${where}の構成で未宣言のため、範囲を限らずに数えた`);
+      return full(`コア機能のパス(保護するパスと区分の下限の規則のパス)が${where}の構成で未宣言のため、範囲を限らずに数えた`);
     }
     const hitFiles = [...new Set([...atHead.files, ...atParent.files])];
     if (hitFiles.length) return full(null, { hit: true, files: hitFiles, atHead: atHead.hit, atParent: atParent.hit });
@@ -4288,7 +4288,7 @@ if (isMain) {
   const confirmedUnits = changeUnits.filter((c) => c.independent.counted);
 
   // 10名以上の規則(第8章 軸A。#288 第6巡 Q)。構成の値が実行層で何も変えていなかったため、確かめられる範囲を降ろす。
-  //   reviewMode internal-plus-core-external: コア機能(確約範囲・コア指定のパス = delegation.protectedPaths)に触れる変更の、
+  //   reviewMode internal-plus-core-external: コア機能(保護するパス = delegation.protectedPaths)に触れる変更の、
   //     数えた承認者に、作成を指示した者と別の所属(名簿の team)の人を含むか。所属の欄が無い名簿、コア指定のパスの未宣言は
   //     「判定できない」と出す(欠落にはしない。第8章の表は手引きの位置づけ)
   //   approverMode dedicated-qa: 出荷判定者の席の責任者の所属が、開発者の席の責任者の所属と別か(名簿の team)
@@ -4303,7 +4303,7 @@ if (isMain) {
     const protectedPaths = Array.isArray(config.delegation?.protectedPaths) ? config.delegation.protectedPaths : null;
     const out = { mode: config.review.mode, protectedPathsDeclared: Boolean(protectedPaths), rosterHasTeam, coreChanges: 0, withOtherTeam: 0, sameTeamOnly: [], undetermined: [], why: null };
     if (!protectedPaths) {
-      out.why = 'コア機能のパス(構成 delegation.protectedPaths。確約範囲・コア指定)が未宣言のため、どの変更がコア機能に当たるかを判定できない(/process-change の種別 mode で protectedPaths を宣言する。委任を適用しない案件でも宣言できる)';
+      out.why = 'コア機能のパス(構成 delegation.protectedPaths)が未宣言のため、どの変更がコア機能に当たるかを判定できない(/process-change の種別 mode で protectedPaths を宣言する。委任を適用しない案件でも宣言できる)';
       return out;
     }
     if (!protectedPaths.length) {
@@ -4465,7 +4465,7 @@ if (isMain) {
       // 未適用の厳格化(現行の規則で再導出すると厳しくなるゲート。#318 突合 X-4)
       pendingTightenings: tightenings.map(({ gate, from, to, blocking, text }) => ({ gate, from, to, blocking, text })),
       // コア機能の変更に要する承認者の数(第8章 軸C 高 coreReviewerCount。#288 第8巡 Z7)。構成に値が無ければ null。
-      // パス(確約範囲・コア指定 + 区分の下限の規則)が未宣言なら、コア機能の変更を判定できない(undeclared)
+      // パス(保護するパス + 区分の下限の規則)が未宣言なら、コア機能の変更を判定できない(undeclared)
       core: REVIEWERS_OF_CONFIG.coreDeclared
         ? {
             required: coreReviewersRequired,
@@ -4650,7 +4650,7 @@ if (isMain) {
     return `${head}。集約の計上: 範囲の外として欠落に数えなかった PR の変更 ${out} 件 / コア機能に当たり数えた PR の変更 ${coreHit} 件 / 範囲を限らず全変更として数えた PR の変更 ${fullCount} 件${why} / 範囲を限らない PR を経ないコミット ${directProduct.length} 件`;
   };
   const G6_SCOPE_COUNTING = [
-    '集約の数え方: 変更の親の版の構成が S1 でコア機能に限る PR のうち、コア機能のパス(確約範囲・コア指定のパスと区分の下限の規則のパス。変更の親の版と HEAD の版の和。名前の変更の元のパスを含む)に当たらない変更は、独立した人の確認の欠落に数えない(R1 の変更は例外承認を要する)。' +
+    '集約の数え方: 変更の親の版の構成が S1 でコア機能に限る PR のうち、コア機能のパス(保護するパスと区分の下限の規則のパス。変更の親の版と HEAD の版の和。名前の変更の元のパスを含む)に当たらない変更は、独立した人の確認の欠落に数えない(R1 の変更は例外承認を要する)。' +
       'PR を経ないコミット、親の版の構成が S0 の変更、範囲の限定の数え方へ移った後の最初の出荷(S0 → S1、S2 → S1、範囲 all → core-only のいずれも)、パスが親の版か HEAD の版で未宣言の変更、安全重要度 CL1 以上の構成は、範囲を限らず全変更を数える',
     approvalByCorePaths(config)
       ? 'ブランチ保護の必須の承認数は 0 で、承認はコア機能のパスに触れる PR にだけ、基底から読む判定(gate-g5-base)が必須にする(パスが未宣言なら全 PR。品質「高」ではコア機能に 2 名)。承認の後は gate-g5-base の最後の実行を再実行する。承認の取り下げでは再実行されないため、出荷の証跡の集約が最後の状態で照らす。事業ステージの宣言が実際の規模より低い(S2 の規模の組織が S1 と宣言し続ける)と、コア機能に触れない変更が取り込む前の独立の確認なしに入り、その件数が増える。機械ではステージの宣言の真偽を確かめられないため止められない(開示で受ける)'

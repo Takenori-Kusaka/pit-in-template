@@ -10,8 +10,8 @@
 //         PR のリスク区分が R3。席が委任を宣言し、適合性確認が有効。
 //         独立レビュアの席の規則にも該当する(G-6 の判定の時点を事後へ移せる)
 //   条件3 G-5 の必須チェックが通過している
-//   条件5 確約範囲とコア指定のパスに触れない(構成にパスのキーが無ければ、判定できないものとして該当しない。
-//         空の配列は「確約範囲・コア指定なし」の宣言として通す)
+//   条件5 保護するパスに触れない(構成にパスのキーが無ければ、判定できないものとして該当しない。
+//         空の配列は「保護するパスなし」の宣言として通す)
 //   条件7 すべてのコミットにトレーラ Delegated: <規則ID> がある
 // G-6 を事後へ移す変更で、開発者の席がその変更について協働である(開発者の席の規則に当たらない)場合は、
 // 開発者の席の人による検証が変更ごとに要る(第5章 5.5.6)。機械がマージを実行する条件に、開発者の席の
@@ -142,13 +142,13 @@ export function ruleStandingProblems(config, ruleId) {
 }
 
 /**
- * 確約範囲(SC-M)とコア指定のパス(delegation.protectedPaths)が、構成に宣言されているか(標準 第5章 5.5.4 条件5)。
+ * 保護するパス(delegation.protectedPaths)が、構成に宣言されているか(標準 第5章 5.5.4 条件5)。
  *
  * キーが無い構成では、触れていないことを機械で判定できない。規則で分類できない変更は協働へ落とす
- * (条件2)ため、該当なしとして扱う。空の配列は「確約範囲・コア指定なし」の宣言として受け付ける
+ * (条件2)ため、該当なしとして扱う。空の配列は「保護するパスなし」の宣言として受け付ける
  */
 export const PROTECTED_PATHS_UNDECLARED =
-  '条件5 を判定できない: 確約範囲とコア指定のパス(delegation.protectedPaths)が構成に未登録である。該当するパスが無い場合は、空の配列を宣言する';
+  '条件5 を判定できない: 保護するパス(delegation.protectedPaths)が構成に未登録である。該当するパスが無い場合は、空の配列を宣言する';
 export function protectedPathsDeclared(config) {
   return Array.isArray(config?.delegation?.protectedPaths);
 }
@@ -304,19 +304,19 @@ export function judgeDelegatedMerge({ config, pr = {}, files = [], commits = [],
   put('条件3', `G-5 の必須チェック(${REQUIRED_CHECK})が通過している`, [...new Set(c3)]);
 
   // 条件5。キーが無い構成では判定できないため、該当しない(規則で分類できない変更は協働へ落とす)。
-  // 空の配列は「確約範囲・コア指定なし」の宣言として通す。宣言が正しいかは、機械で確かめない
+  // 空の配列は「保護するパスなし」の宣言として通す。宣言が正しいかは、機械で確かめない
   const notJudged = [...NOT_JUDGED];
   if (!protectedPathsDeclared(cfg)) {
-    put('条件5', '確約範囲(SC-M)とコア指定のパスに触れない', [PROTECTED_PATHS_UNDECLARED.replace(/^条件5 を判定できない: /, '判定できない。')]);
+    put('条件5', '保護するパスに触れない', [PROTECTED_PATHS_UNDECLARED.replace(/^条件5 を判定できない: /, '判定できない。')]);
   } else {
     const protectedGlobs = cfg.delegation.protectedPaths.filter((g) => typeof g === 'string' && g.trim());
     const hits = paths.filter((f) => protectedGlobs.some((g) => matchGlob(g, f)));
     put(
       '条件5',
       protectedGlobs.length
-        ? '確約範囲(SC-M)とコア指定のパスに触れない'
-        : '確約範囲(SC-M)とコア指定のパスに触れない(構成が「確約範囲・コア指定なし」と宣言済み)',
-      hits.length ? [`確約範囲またはコア指定のパスに触れる(${hits.slice(0, 5).join(', ')})`] : []
+        ? '保護するパスに触れない'
+        : '保護するパスに触れない(構成が「保護するパスなし」と宣言済み)',
+      hits.length ? [`保護するパスに触れる(${hits.slice(0, 5).join(', ')})`] : []
     );
   }
 

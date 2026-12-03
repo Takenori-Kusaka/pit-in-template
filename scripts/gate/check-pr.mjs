@@ -32,7 +32,7 @@
 //      **基準値の超過は失敗にしない**(遮断として運用しない)。超過した PR は、(a) size:over を結果に出し、(b) 区分の下限を
 //      R2 へ引き上げる(7)。読み切れるかは G-6 のレビュアが確かめ、読み切れない変更は差し戻して分け直す(機械は判定しない)。
 //      本文に専用の欄は求めない(以前の様式の「規模の確認」の節が残っていても読まない)。基準値は null(基準なし)を取れる。null が効くのは、L2 の宣言と根拠が
-//      実在し、R3 で、確約範囲・コア指定のパスに触れない変更だけである。基底の構成が未設定の初回(chore/process-init)は判定しない。
+//      実在し、R3 で、保護するパスに触れない変更だけである。基底の構成が未設定の初回(chore/process-init)は判定しない。
 //      基底ブランチの台帳に有効な例外承認の行がある PR は、従来どおり区分の下限を上げない(過去の記録を壊さない)
 //   3. 閾値・除外設定と製品のコードの同時変更(第4章 G-5「基準値と除外設定の変更」): 基底に既にある閾値・除外設定のファイルと、製品の
 //      コードが、同じ PR でともに変わった場合だけ失敗させる。閾値だけの PR と、初回の設定(基底に無いファイル、
@@ -1326,7 +1326,7 @@ export function fixedUserLookup(ids, { at } = {}) {
 export const PRE_READ_ROWS = {
   risk: 'リスク区分が R1(記載または区分の下限)',
   'risk-unknown': 'リスク区分を読めない(R1 かを確かめられない)',
-  core: 'コア機能・確約範囲のパス',
+  core: 'コア機能・保護するパス',
   'core-undeclared': 'コア機能のパスが未宣言(コア機能に触れるかを確かめられない)',
   decision: '判断記録の要否の規則のパス',
   control: '統制の設定(プロセスの構成のファイルを含む)・エージェントへの指示のファイル',
@@ -1594,7 +1594,7 @@ export function preReadRangeOf(config, facts) {
 export function approverFindings(config, pr, files = null, tracked = null, range = null) {
   const g6Active = ['required', 'simplified'].includes(config.gates?.g6?.state);
   const counts = reviewersRequiredOf(config);
-  // コア機能の変更(構成のコア機能のパス = 確約範囲・コア指定 + 区分の下限の規則のパス)は coreReviewerCount と reviewerCount の大きいほう(#288 第8巡 Z7)。
+  // コア機能の変更(構成のコア機能のパス = 保護するパス + 区分の下限の規則のパス)は coreReviewerCount と reviewerCount の大きいほう(#288 第8巡 Z7)。
   // パスが未宣言なら、コア機能かどうかを確かめられない(core.declared が偽)。黙って全変更の数で通さず、呼び出し側がその旨を出す
   const coreOf = counts.coreDeclared && counts.core > counts.all && Array.isArray(files) ? touchesCore(config, files, { tracked }) : null;
   const core = counts.coreDeclared && counts.core > counts.all ? { configured: counts.core, declared: Boolean(coreOf), hit: coreOf?.hit ?? null, files: coreOf?.files ?? [], paths: coreOf?.paths ?? [] } : null;
