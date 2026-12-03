@@ -1,4 +1,4 @@
-// 承認までの時間と規模の比の通しの試験(process-compass #355 束4。IMPL-0136 の観測)
+// 承認までの時間と規模の比の通しの試験(process-compass #355 束4。散文の観測 の観測)
 //
 //   node scripts/gate/test-approval-pace.mjs
 //
@@ -20,7 +20,7 @@
 // 偽の gh を PATH に置く形は Windows では動かせない。読み飛ばす(終了コード 0)。Windows の自前の環境では、この通しが黙って抜ける。
 // login を観測に出さないことは、Windows でも動く純関数の試験(test-size-observation.mjs)が確かめる。CI の Linux で通しを確かめる。実機の GitHub の挙動は含まない。
 //
-// IMPL-0136 は check=manual のため、標準の実装マークは test= を持たない。ここの目印は通しの場面の対を示すだけで、
+// 散文の観測 は check=manual のため、標準の実装マークは test= を持たない。ここの目印は通しの場面の対を示すだけで、
 // check-impl.mjs が数える目印ではない
 
 import fs from 'node:fs';
@@ -156,10 +156,10 @@ check('承認者を特定する値(login)を観測・品質レポートの観測
 // 最後の人の承認(#6。人の承認が 60 分後と 900 分後の2件。最後は 900 分 / 450 行 = 200 分 / 100 行。最小の 60 分を取ると 13.3 になる)
 check('人の承認が2件の #6 は最後の承認(900 分)で数える: 401〜1000 行の区間に 1 件、200 分 / 100 行', byRange['401〜1000 行']?.count === 1 && byRange['401〜1000 行']?.medianPer100 === 200, JSON.stringify(pace));
 // 文書と製品のコードが混ざった変更(#6)は、文書だけに数えず、比に出る
-check('IMPL-0136:ng 文書と製品のコードが混ざった #6 は docOnly に入らず、比に出る(docOnly は #2 の 1 件のまま)', so?.docOnly?.count === 1 && pace?.points?.some((p) => p.number === 6 && p.lines === 450 && p.minutes === 900), JSON.stringify({ doc: so?.docOnly, points: pace?.points }));
+check('散文の観測:ng 文書と製品のコードが混ざった #6 は docOnly に入らず、比に出る(docOnly は #2 の 1 件のまま)', so?.docOnly?.count === 1 && pace?.points?.some((p) => p.number === 6 && p.lines === 450 && p.minutes === 900), JSON.stringify({ doc: so?.docOnly, points: pace?.points }));
 // 強制層・構成だけの変更(#5)は、文書だけに数えない。算定行数 0 として比を持たない側に出る
-check('IMPL-0136:ng ワークフローだけの #5 は docOnly に入らず、算定行数 0 の側(noDenominator)に数える', so?.docOnly?.count === 1 && pace?.noDenominator === 1 && !pace?.points?.some((p) => p.number === 5), JSON.stringify({ doc: so?.docOnly, pace }));
-check('IMPL-0136:ng 品質レポートの文書だけの行に、強制層のファイルを含まない旨・指示の文書を文書に数える旨と件数 1 を出す', /算定から除いた文書だけの変更\(文書の置き場の文書・データの拡張子のファイルと直下の \*\.md。担い手への指示の文書[^)]*強制層のスクリプト・ワークフロー・設定ファイル・ロックファイルは含まない[^)]*\) 1 件/.test(r.report), r.report.slice(0, 300));
+check('散文の観測:ng ワークフローだけの #5 は docOnly に入らず、算定行数 0 の側(noDenominator)に数える', so?.docOnly?.count === 1 && pace?.noDenominator === 1 && !pace?.points?.some((p) => p.number === 5), JSON.stringify({ doc: so?.docOnly, pace }));
+check('散文の観測:ng 品質レポートの文書だけの行に、強制層のファイルを含まない旨・指示の文書を文書に数える旨と件数 1 を出す', /算定から除いた文書だけの変更\(文書の置き場の文書・データの拡張子のファイルと直下の \*\.md。担い手への指示の文書[^)]*強制層のスクリプト・ワークフロー・設定ファイル・ロックファイルは含まない[^)]*\) 1 件/.test(r.report), r.report.slice(0, 300));
 // PR の記録を読めなかった #7 は、母数から黙って消さず、番号で開示する
 check('PR の記録を読めなかった #7 は、観測に入らなかったものとして番号で開示する(evidence.json と品質レポート)', JSON.stringify(so?.notObserved) === '[7]' && /取得できず、観測に入らなかったもの 1 件\(#7。/.test(r.report), JSON.stringify({ n: so?.notObserved, log: r.log.slice(-200) }));
 
@@ -167,12 +167,12 @@ check('PR の記録を読めなかった #7 は、観測に入らなかったも
 const lostLine = r.report.split('\n').filter((l) => /取得できず/.test(l)).join('');
 check('記録だけの #8 と、gh で読めた #9 の Revert は、「読めなかった」に出ない(evidence.json・品質レポート・外へ渡す開示)', lostLine.length > 0 && !so?.notObserved?.includes(8) && !so?.notObserved?.includes(9) && !/#8\b|#9\b/.test(lostLine) && !/取得できず[^\n]*#(8|9)\b/.test(r.external), JSON.stringify(so?.notObserved));
 
-// IMPL-0136:ok(観測の場面。文書だけの変更は件数と時間の区間だけ。比を持たない)
-check('IMPL-0136:ok 文書だけの #2(50 時間)は docOnly に 1 件、96 時間以内の区間。approvalPace に入らない(noDenominator の 1 件は #5 のワークフローだけの変更)', so?.docOnly?.count === 1 && so?.docOnly?.hours?.join() === '0,0,1,0' && pace?.noDenominator === 1, JSON.stringify(so?.docOnly));
-check('IMPL-0136:ok 保証の開示に2つの見出し(観測。判定でない)を出す', /承認までの時間と規模の比\(観測。/.test(r.report) && /文書だけの変更の承認までの時間\(観測。SLA の判定ではない/.test(r.report), r.report.slice(0, 300));
-// IMPL-0136:ng(違反の場面。「超過」の語と件数を出さない)
+// 散文の観測:ok(観測の場面。文書だけの変更は件数と時間の区間だけ。比を持たない)
+check('散文の観測:ok 文書だけの #2(50 時間)は docOnly に 1 件、96 時間以内の区間。approvalPace に入らない(noDenominator の 1 件は #5 のワークフローだけの変更)', so?.docOnly?.count === 1 && so?.docOnly?.hours?.join() === '0,0,1,0' && pace?.noDenominator === 1, JSON.stringify(so?.docOnly));
+check('散文の観測:ok 保証の開示に2つの見出し(観測。判定でない)を出す', /承認までの時間と規模の比\(観測。/.test(r.report) && /文書だけの変更の承認までの時間\(観測。SLA の判定ではない/.test(r.report), r.report.slice(0, 300));
+// 散文の観測:ng(違反の場面。「超過」の語と件数を出さない)
 const section = r.report.split('\n').filter((l) => /承認までの時間|文書だけ/.test(l)).join('\n');
-check('IMPL-0136:ng 文書だけの変更の観測に「超過」の語を(見出しの定型句を除いて)出さず、前回との比較を出さない', section.length > 0 && !/超過/.test(section.replace(/それを超える値から超過は読めない/g, '')) && !/前回/.test(section.replace(/前回との比較は出さない/g, '')), section);
+check('散文の観測:ng 文書だけの変更の観測に「超過」の語を(見出しの定型句を除いて)出さず、前回との比較を出さない', section.length > 0 && !/超過/.test(section.replace(/それを超える値から超過は読めない/g, '')) && !/前回/.test(section.replace(/前回との比較は出さない/g, '')), section);
 
 if (failed) {
   console.error(`\n${failed} 件失敗`);

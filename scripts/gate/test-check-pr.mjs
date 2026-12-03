@@ -106,13 +106,13 @@ const noticedEarly = (re) => (r) => (r.notices.some((x) => re.test(x)) ? [] : [`
 const testListed = (count) => (r) => (r.testChanges.length === count ? [] : [`既存のテストの変更の件数 ${r.testChanges.length}(期待 ${count})`]);
 
 // ---------------------------------------------------------------- 通る場面(誤検出の候補)
-// IMPL-0203:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0203:ok(違反と適合の対。process-compass #314)
 scenario('テストを先に書いた PR(新しいテストの追加だけ。既存のテストは変えない)', {}, () => {
   write('test/b.test.js', "test('new', () => {\n  expect(1).toBe(1);\n});\n");
   write('src/b.js', lines(5, 'b'));
 }, passes(testListed(0)));
 const NEG = (f = {}) => `## 統制の設定の陰性の確認\n\n通した違反の場面: ${f.scene ?? '未使用の変数を含むファイルを push した'}\n結果: ${f.result ?? '止まった'}\n確かめた者: ${f.checker ?? '鈴木 一郎'}\n\n`;
-// IMPL-0202:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0202:ok(違反と適合の対。process-compass #314)
 scenario('閾値だけの PR(既存の除外設定だけを変える。陰性の確認の記録あり)', { body: `閾値の変更\n\n${RISK('R2\n\n確定した者: 鈴木 一郎')}${NEG()}` }, () => {
   write('.eslintrc.json', '{ "rules": { "no-unused-vars": "warn" } }\n');
 }, passes((r) => (r.thresholds.changed.length === 1 ? [] : ['閾値の変更として識別していない'])));
@@ -196,9 +196,9 @@ const rewindBase = () => {
   git('switch', '-q', 'main');
   git('reset', '-q', '--hard', 'HEAD~1');
 };
-// IMPL-0049:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0049:ok(違反と適合の対。process-compass #314)
 scenario('基準値を超え、区分が R2 で確定者がいる → 専用の欄が無くても通る。size:over と R2 の下限が出る', { body: OVER_BODY() }, () => write('src/big.js', lines(450, 'x')), passes(overOk));
-// IMPL-0049:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0049:ng(違反と適合の対。process-compass #314)
 scenario('基準値を 1 行超え、区分が R3 のまま(下限 R2 より低い)', {}, () => write('src/big.js', lines(401, 'x')), failsWith(/区分の下限: 記載された区分 R3.*size:over/));
 scenario('基準値を超え、区分が R3 のまま(下限 R2 より低い)', { body: OVER_BODY('', 'R3') }, () => write('src/big.js', lines(450, 'x')), failsWith(/区分の下限: 記載された区分 R3.*size:over/));
 scenario('以前の様式の「規模の確認」の節が本文に残っていても、読まずに通す', { body: OVER_BODY(OLD_SECTION) }, () => write('src/big.js', lines(450, 'x')), passes(overOk));
@@ -223,16 +223,16 @@ scenario('担保水準 L1 の宣言と根拠が実在すれば、読む範囲を
   write('src/big.js', lines(450, 'x'));
 }, passes(overOk, (r) => (r.notices.some((m) => /担保水準 L1 の宣言に根拠\(docs\/assurance\.md\)が実在する/.test(m)) ? [] : ['根拠の所在を出していない'])));
 rewindBase();
-// IMPL-0494:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// 基準なしの定型文:ng(違反と適合の対。process-compass #314)
 scenario('基準なし(null): 根拠の無い L2 の宣言では効かず、既定値で判定する', { body: OVER_BODY() }, () => {
   const cfg = JSON.parse(read('process.config.json'));
   cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null, assurance: { level: 'L2', basis: 'docs/none.md', reviewAt: '2099-01-01' } };
   write('process.config.json', cfg);
   advanceBase('null');
   write('src/big.js', lines(450, 'x'));
-}, passes(overOk, (r) => (r.notices.some((m) => /基準値 null.*既定値/.test(m)) ? [] : ['null が効かない旨を出していない']), (r) => (r.notices.some((m) => /担保水準の根拠の中身は機械で確かめていない/.test(m)) ? ['基準なしが効かない PR に IMPL-0494 の定型の文を出した'] : [])));
+}, passes(overOk, (r) => (r.notices.some((m) => /基準値 null.*既定値/.test(m)) ? [] : ['null が効かない旨を出していない']), (r) => (r.notices.some((m) => /担保水準の根拠の中身は機械で確かめていない/.test(m)) ? ['基準なしが効かない PR に 基準なしの定型文 の定型の文を出した'] : [])));
 rewindBase();
-// IMPL-0267:ok IMPL-0281:ok IMPL-0494:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0267:ok 基準なしの宣言パス:ok 基準なしの定型文:ok(違反と適合の対。process-compass #314)
 scenario('基準なし(null): L2 の宣言と根拠が実在し、R3 でコア外の変更は、規模の判定を受けない', {}, () => {
   const cfg = JSON.parse(read('process.config.json'));
   cfg.task = { ...cfg.task, maxChangedLines: null, maxChangedFiles: null, assurance: { level: 'L2', basis: 'docs/assurance.md', declaredBy: '鈴木 一郎', declaredAt: '2026-10-01', reviewAt: '2099-01-01' } };
@@ -242,9 +242,9 @@ scenario('基準なし(null): L2 の宣言と根拠が実在し、R3 でコア�
   write('src/auth/login.js', lines(3, 'l'));
   advanceBase('null-l2');
   write('src/big.js', lines(450, 'x'));
-}, passes((r) => (!r.size.sizeOver && r.size.maxLines === null ? [] : ['基準なしが効いていない']), (r) => (r.notices.some((m) => /担保水準の根拠の中身は機械で確かめていない/.test(m)) && r.size.assuranceContentUnchecked ? [] : ['IMPL-0494 の定型の文が出ていない'])));
+}, passes((r) => (!r.size.sizeOver && r.size.maxLines === null ? [] : ['基準なしが効いていない']), (r) => (r.notices.some((m) => /担保水準の根拠の中身は機械で確かめていない/.test(m)) && r.size.assuranceContentUnchecked ? [] : ['基準なしの定型文 の定型の文が出ていない'])));
 rewindBase();
-// IMPL-0267:ng IMPL-0281:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0267:ng 基準なしの宣言パス:ng(違反と適合の対。process-compass #314)
 scenario('基準なし(null): コア指定のパスが追跡中のファイルに1件も当たらなければ未宣言として扱い、効かない(#296 L-9)', { body: OVER_BODY() }, () => {
   const cfg = JSON.parse(read('process.config.json'));
   cfg.riskFloor = { rules: [{ id: 'auth', paths: ['src/authz/**'], floor: 'R1', why: '認証・認可(誤記で何にも当たらない)' }] };
@@ -271,7 +271,7 @@ scenario('別集計の抜け道: テスト・fixture が基準行数の 5 倍を
 scenario('別集計の抜け道: 5 倍以内は超過にしない', {}, () => {
   write('test/fixtures/big.json', lines(1900, 'd'));
 }, passes((r) => (!r.size.sizeOver ? [] : ['5 倍以内で超過にしている'])));
-// IMPL-0271:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// 文書の置き場の反転:ng(違反と適合の対。process-compass #314)
 scenario('文書の置き場に置いたコード(docs/ の .js)は製品として数える', {}, () => {
   write('docs/hidden.js', lines(450, 'h'));
 }, failsWith(/区分の下限.*size:over/, (r) => (r.size.lines >= 450 ? [] : [`算定 ${r.size.lines}`])));
@@ -288,7 +288,7 @@ scenario('文書の置き場の拡張子の無いファイルで shebang が無�
 scenario('文書の置き場のデータ(docs/ の .csv)は数えない', {}, () => {
   write('docs/data.csv', lines(3000, 'c'));
 }, passes((r) => (r.size.lines === 0 ? [] : [`算定 ${r.size.lines}`])));
-// IMPL-0271:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// 文書の置き場の反転:ok(違反と適合の対。process-compass #314)
 scenario('文書の置き場の .md は従来どおり数えない', {}, () => {
   write('docs/big.md', lines(3000, 'd'));
 }, passes((r) => (r.size.lines === 0 ? [] : [`算定 ${r.size.lines}`])));
@@ -362,7 +362,7 @@ git('reset', '-q', '--hard', 'HEAD');
 git('switch', '-q', 'main');
 git('reset', '-q', '--hard', 'HEAD~1');
 scenario('上限を超え、例外承認の承認した者が PR の作成者 → 効かない', { number: 7, author: 'suzuki' }, () => write('src/big.js', lines(450, 'x')), (r) => (r.notices.some((m) => /承認した者が PR の作成者/.test(m)) && has(r, /区分の下限.*size:over/) ? [] : ['理由を出していない']));
-// IMPL-0202:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0202:ng(違反と適合の対。process-compass #314)
 scenario('閾値・除外設定と製品のコードを同じ PR で変える', {}, () => {
   write('.eslintrc.json', '{ "rules": {} }\n');
   write('src/a.js', lines(21));
@@ -378,7 +378,7 @@ scenario('トレーラ Spec が実装計画に無いタスクを指す', { body:
 scenario('トレーラ Spec が無い仕様を指す', { body: BODY('Spec: F-404 / Task-1') }, () => write('src/a.js', lines(21)), failsWith(/仕様 specs\/F-404\/spec.md がありません/));
 
 // ---------------------------------------------------------------- 既存のテストの変更(一覧。失敗にしない)
-// IMPL-0203:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0203:ng(違反と適合の対。process-compass #314)
 const r1 = scenario('既存のテストの期待値を書き換える(一覧に出る。失敗にはしない)', {}, () => {
   write('test/a.test.js', read('test/a.test.js').replace('expect(line1).toBe(1)', 'expect(line1).toBe(2)'));
   write('src/a.js', lines(21));
@@ -397,7 +397,7 @@ if (!md.startsWith('<!-- pit-in:g6-test-changes -->') || !md.includes('test/a.te
 const W = (r) => r.weakening ?? { skips: [], xfails: [], pairs: [], removedAssertions: [], newTestFiles: [], strictErrors: [], expectation: { rows: [], unlisted: [] } };
 const expect_ = (cond, msg) => (r) => (cond(r) ? [] : [typeof msg === 'function' ? msg(r) : msg]);
 const PY_TEST = (mark, note = '') => `import pytest\n\n${note}${mark}\ndef test_x():\n    assert 1 == 2\n`;
-// IMPL-0204:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0204:ng(違反と適合の対。process-compass #314)
 scenario('既存のテストへ skip の行を足すだけ(削除行が無くても一覧に出る。失敗にはしない)', {}, () => {
   write('test/a.test.js', read('test/a.test.js').replace("test('b', () => {", "test.skip('b', () => {\n  // skipped\n});\ntest('c', () => {"));
   write('src/a.js', lines(21));
@@ -417,7 +417,7 @@ scenario('注釈の行の should の削除はアサーションに数えない',
   write('src/a.js', lines(21));
 }, passes(expect_((r) => W(r).removedAssertions.length === 0, (r) => `注釈の should を数えた: ${JSON.stringify(W(r).removedAssertions)}`)));
 rewindBase();
-// IMPL-0204:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0204:ok(違反と適合の対。process-compass #314)
 const rW0 = scenario('弱める変更の無い PR でも、検出の限界の定型の文を出す(0 件)', {}, () => {
   write('test/b.test.js', "test('new', () => {\n  expect(1).toBe(1);\n});\n");
   write('src/b.js', lines(5, 'b'));
@@ -433,7 +433,7 @@ const rW0 = scenario('弱める変更の無い PR でも、検出の限界の定
 // 題の文字列・宣言の名前を検証の語に数えない(R-2)。既存の IMPL-0204(削除行のアサーション)の場面を壊さないことは、上の場面が確かめる
 const NOASSERT = (r) => W(r).noAssertionTests ?? [];
 const INCOMPLETE = (r) => W(r).incompleteMarks ?? [];
-// IMPL-1059:ng(違反と適合の対。標準の実装マーク。process-compass #454)
+// IMPL-1059:ng(違反と適合の対。process-compass #454)
 scenario('検証の語の無い追加のテスト: 題の文字列の should だけのファイルを出す', {}, () => {
   write('test/e.test.js', "it('should do x', () => {});\n");
   write('src/c.js', lines(5, 'c'));
@@ -451,7 +451,7 @@ scenario('題の文字列の should は、削除したアサーションの対�
   write('test/a.test.js', read('test/a.test.js').replace('  expect(2).toBe(2);\n', "  it('should x', () => {});\n"));
   write('src/a.js', lines(21));
 }, passes(expect_((r) => W(r).removedAssertions.length === 1 && W(r).pairs.length === 0, (r) => `${JSON.stringify(W(r).removedAssertions)} / ${JSON.stringify(W(r).pairs)}`)));
-// IMPL-1058:ng(違反と適合の対。標準の実装マーク。process-compass #454)
+// IMPL-1058:ng(違反と適合の対。process-compass #454)
 scenario('未完了の語: 製品のコードの行注釈の TODO と未実装の例外を出す。文字列の中の語・文書・テストは出さない', {}, () => {
   write('src/c.js', "export const a = 1; // TODO: 後で\nexport function f() {\n  throw new Error('not implemented');\n}\nexport const s = 'TODO';\n");
   write('docs/note.md', '// TODO: 文書\n');
@@ -571,7 +571,7 @@ scenario('期待値の改め: 実在する ADR と受入基準・条項を引い
 
 // 落ちることを期待する印の注釈(IMPL-0488。表示)と、pytest の strict(IMPL-0489。G-5 の失敗)
 const KF = (review = '2026-12') => `# pit-in: known-failure issue=#42 match="ZeroDivisionError" review=${review}\n`;
-// IMPL-0488:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0488:ng(違反と適合の対。process-compass #314)
 scenario('印の注釈: 注釈の無い xfail の付与を出す(表示。合否に使わない)', { today: '2026-11-12' }, () => {
   write('tests/test_x.py', PY_TEST('@pytest.mark.xfail(strict=True)'));
   write('src/a.js', lines(21));
@@ -584,12 +584,12 @@ scenario('印の注釈: 見直しの時期を過ぎた注釈と、欄の欠け�
   const by = (f) => W(r).xfails.find((x) => x.file === f)?.problems.join() ?? '';
   return /review=2026-10 を過ぎている/.test(by('tests/test_x.py')) && /match=/.test(by('tests/test_y.py'));
 }, (r) => JSON.stringify(W(r).xfails))));
-// IMPL-0488:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0488:ok(違反と適合の対。process-compass #314)
 scenario('印の注釈: 3つの欄を持ち、見直しの時期の前の注釈は問題を出さない', { today: '2026-11-12' }, () => {
   write('tests/test_x.py', PY_TEST('@pytest.mark.xfail(strict=True)', KF('2026-11')));
   write('src/a.js', lines(21));
 }, passes(expect_((r) => W(r).xfails.length === 1 && W(r).xfails[0].problems.length === 0, (r) => JSON.stringify(W(r).xfails))));
-// IMPL-0489:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0489:ng(違反と適合の対。process-compass #314)
 scenario('pytest の strict: strict=True も構成の xfail_strict も無い xfail の付与は失敗', { today: '2026-11-12' }, () => {
   write('tests/test_x.py', PY_TEST('@pytest.mark.xfail(reason="bug")', KF()));
   write('src/a.js', lines(21));
@@ -612,7 +612,7 @@ scenario('pytest の strict: import pytest as pt の @pt.mark.xfail と、代入
   write('tests/test_x.py', `import pytest as pt\n\nxfail = pt.mark.xfail\n\n${KF()}@pt.mark.xfail(reason="a")\ndef test_x():\n    assert 1 == 2\n\n${KF()}@xfail\ndef test_y():\n    assert 1 == 2\n`);
   write('src/a.js', lines(21));
 }, failsWith(/別名 pt\.mark\.xfail.*strict=True が無く/, (r) => (W(r).strictErrors.length === 2 && W(r).strictErrors.some((e) => /別名 @xfail/.test(e)) && W(r).xfails.length === 2 ? [] : [`別名の検出: ${JSON.stringify(W(r).strictErrors)} / ${W(r).xfails.length} 件`])));
-// IMPL-0489:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0489:ok(違反と適合の対。process-compass #314)
 scenario('pytest の strict: ASCII 以外の名前の新しいテストに strict=True の xfail を足すと通り、一覧に正しい名で出る(突合 X-1)', { today: '2026-11-12' }, () => {
   write('tests/test_日本.py', PY_TEST('@pytest.mark.xfail(strict=True)', KF()));
   write('src/a.js', lines(21));
@@ -636,11 +636,11 @@ scenario('Jest の test.failing・Vitest の test.fails は strict を検査せ�
 }, passes(expect_((r) => W(r).xfails.length === 2 && W(r).xfails.every((x) => !x.problems.length) && W(r).notes.some((x) => /枠組みが試験を失敗にする/.test(x)), (r) => JSON.stringify(W(r)))));
 
 // 製品のコードを変えずに既存のテストを変えた変更(IMPL-0486。表示。静的な近似)
-// IMPL-0486:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0486:ng(違反と適合の対。process-compass #314)
 scenario('テストだけの変更: 製品のコードを変えずに既存のテストを変えた PR を出す(失敗にはしない)', {}, () => {
   write('test/a.test.js', read('test/a.test.js').replace('expect(line1).toBe(1)', 'expect(line1).toBe(2)'));
 }, passes(expect_((r) => r.testOnly?.detected === true && r.testOnly.files.includes('test/a.test.js'), (r) => JSON.stringify(r.testOnly))));
-// IMPL-0486:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0486:ok(違反と適合の対。process-compass #314)
 const rT0 = scenario('テストだけの変更: 製品のコードも変えた PR は検出せず、拾わない形の定型の文を出す', {}, CHANGE_A, passes(expect_((r) => r.testOnly?.detected === false && /同じ PR で製品とテストを変えた場合、ローカルで解消した失敗は拾わない/.test(r.testOnly.limit), (r) => JSON.stringify(r.testOnly))));
 {
   const ok = /同じ PR で製品とテストを変えた場合、ローカルで解消した失敗は拾わない/.test(renderG6Material(rT0)) && /検出なし/.test(renderG6Material(rT0));
@@ -652,7 +652,7 @@ const rT0 = scenario('テストだけの変更: 製品のコードも変えた P
 git('switch', '-q', 'main');
 write('specs/F-001/plan.md', '# 実装計画\n\n## タスク\n\n| ID | 内容 | 対応する受入基準 | 変更の対象パス |\n| --- | --- | --- | --- |\n| Task-1 | 招待 | 1 | `src/a.js`, `src/inv/**` |\n| Task-2 | 一覧 | 2 | 一覧の画面 |\n');
 git('commit', '-q', '-am', 'plan targets');
-// IMPL-0205:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0205:ng(違反と適合の対。process-compass #314)
 scenario('対象のパス: 計画の対象パスの外の変更を出し、テストのパスを分けて出す', {}, () => {
   write('src/b.js', lines(5, 'b'));
   write('src/inv/x.js', lines(2, 'i'));
@@ -667,7 +667,7 @@ scenario('対象のパス: 既定ブランチの計画に無いタスク(この 
   write('specs/F-001/plan.md', read('specs/F-001/plan.md') + '| Task-3 | 追加 | 3 | `src/b.js` |\n');
   write('src/b.js', lines(5, 'b'));
 }, passes(expect_((r) => r.planTrace?.notInBase.some((x) => /Task-3/.test(x)) && r.planTrace.columnChanges.some((c) => c.task === 'Task-3' && c.before === null), (r) => JSON.stringify(r.planTrace))));
-// IMPL-0205:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0205:ok(違反と適合の対。process-compass #314)
 scenario('対象のパス: 計画の対象パスの中だけの変更は、差が無い', {}, () => {
   write('src/a.js', lines(21));
   write('src/inv/deep/y.js', lines(2, 'y'));
@@ -713,9 +713,9 @@ for (const v of [200, '200']) {
 }
 
 // ---------------------------------------------------------------- 区分の下限と確定者(第3章 3.8.1。#288 第2巡)
-// IMPL-0062:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0062:ng(違反と適合の対。process-compass #314)
 scenario('区分の下限: 規則(src/auth/**、下限 R1)に当たる変更を R3 と記載', { body: BODY('Spec: F-001 / Task-1', RISK('R3')) }, () => write('src/auth/login.js', lines(3, 'l')), failsWith(/区分の下限: 記載された区分 R3 は、変更の対象から導いた下限 R1 より低い/));
-// IMPL-0062:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0062:ok(違反と適合の対。process-compass #314)
 scenario('区分の下限: 下限以上(R1)で、指示した者以外の確定者がいれば通る', { body: BODY('Spec: F-001 / Task-1', RISK('R1\n\n確定した者: 佐藤 花子')) }, () => write('src/auth/login.js', lines(3, 'l')), passes());
 scenario('確定者: R2 で「確定した者」が無い', { body: BODY('Spec: F-001 / Task-1', RISK('R2')) }, () => write('src/a.js', lines(23)), failsWith(/リスク区分の確定者: R2 の区分は/));
 scenario('確定者: 確定した者が作成を指示した者', { body: BODY('Spec: F-001 / Task-1', RISK('R1\n\n確定した者: 山田 太郎')) }, () => write('src/a.js', lines(23)), failsWith(/作成を指示した者である/));
@@ -734,7 +734,7 @@ const withDecisionRules = (rules, extra = {}) => {
 const API_RULE = [{ id: 'public-api', paths: ['src/api/**'], why: '公開インタフェース' }];
 const APPROVE = (login, extra = {}) => ({ author: { login, id: UID[login], is_bot: false }, state: 'APPROVED', body: '挙動を確かめた', ...extra });
 const ADR_BODY = (ids = 'ADR-0001') => BODY(`Spec: F-001 / Task-1\nADR: ${ids}`);
-// IMPL-0384:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0384:ng(違反と適合の対。process-compass #314)
 scenario('判断記録の要否: 規則(src/api/**)に当たる変更にトレーラ ADR が無い', {}, () => {
   withDecisionRules(API_RULE);
   write('src/api/handler.js', lines(5, 'h'));
@@ -745,7 +745,7 @@ scenario('判断記録の要否: トレーラ ADR が指す判断記録が conte
   write('src/api/handler.js', lines(5, 'h'));
 }, failsWith(/ADR-0007\)が context\/decisions\/ に無い/));
 rewindBase();
-// IMPL-0384:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0384:ok(違反と適合の対。process-compass #314)
 scenario('判断記録の要否: トレーラ ADR が実在する判断記録を指せば通る(「ADR-1」の書き方も 4 桁へ読む)', { body: ADR_BODY('ADR-1'), reviews: [APPROVE('suzuki', { body: 'G-3: 通過\n\n確かめた' })] }, () => {
   withDecisionRules(API_RULE);
   write('src/api/handler.js', lines(5, 'h'));
@@ -1231,14 +1231,14 @@ const onBase = (mutate) => {
 };
 onBase(() => write('process.config.json', { ...config, seats: [{ role: 'biz-approver', accountable: '佐藤 花子' }, { role: 'qa-gatekeeper', accountable: '鈴木 一郎' }] }));
 const stopNo = n + 1;
-// IMPL-0059:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0059:ng(違反と適合の対。process-compass #314)
 scenario('停止の申し立て: ラベルが付いた PR は、解除の記録が無ければ失敗', { labels: STOP }, () => write('docs/x.md', 'x\n'), failsWith(/停止の申し立て: ラベル state:stop-requested が付いている/));
 onBase(() => write(`docs/gates/stop-${stopNo + 1}.md`, release(100 + stopNo + 1, 'Claude')));
 scenario('停止の申し立て: AI の名義の解除は受け付けない', { labels: STOP }, () => write('docs/x.md', 'x\n'), failsWith(/AI/));
 onBase(() => write(`docs/gates/stop-${stopNo + 2}.md`, release(100 + stopNo + 2, '佐藤 花子', { declined: '退けた' })));
 scenario('停止の申し立て: 見解を退けた解除に上申先と日付が無ければ受け付けない', { labels: STOP }, () => write('docs/x.md', 'x\n'), failsWith(/上申先と日付/));
 onBase(() => write(`docs/gates/stop-${stopNo + 3}.md`, release(100 + stopNo + 3, '佐藤 花子')));
-// IMPL-0059:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0059:ok(違反と適合の対。process-compass #314)
 scenario('停止の申し立て: 層1 が無ければ事業決裁者の席の責任者の解除で通す(その旨を出す)', { labels: STOP }, () => write('docs/x.md', 'x\n'), passes((r) => (r.notices.some((x) => x.includes('みなした')) ? [] : ['事業決裁者をみなした旨が出ていない'])));
 scenario('停止の申し立て: ラベルを外しただけでは解けない(履歴から検出する)', { labels: [], labelEvents: [{ event: 'labeled', label: 'state:stop-requested', at: '2026-10-03T00:00:00Z' }, { event: 'unlabeled', label: 'state:stop-requested', at: '2026-10-03T01:00:00Z' }] }, () => write('docs/x.md', 'x\n'), failsWith(/ラベルを外しただけでは解除にならない/));
 scenario('停止の申し立て: PR の中で足した解除の記録は数えない', { labels: STOP }, () => write(`docs/gates/stop-${stopNo + 5}.md`, release(100 + stopNo + 5, '佐藤 花子')), failsWith(/対象のマージを保留する/));
@@ -1253,11 +1253,11 @@ const baseRelease = () => onBase(() => write(`docs/gates/stop-attr-${n + 1}.md`,
 const RELEASE_BODY = '停止の解除: 解除\n\n| 欄 | 記載 |\n| --- | --- |\n| 申し立てた者 | 山田 太郎 |\n| 解除の理由 | 原因を除いた |\n| 申し立てた者の見解を退けたか | 退けていない |\n| 上申先と日付(退けた場合) | 該当なし |\n';
 // 基底の解除の記録が名前だけで書かれ、記録を入れた PR に解除した者本人の操作が無い(名前を借りる経路。#380 品質監査 F-1・F-3)
 baseRelease();
-// IMPL-0413:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0413:ng(違反と適合の対。process-compass #314)
 scenario('帰属: 基底ブランチの解除の記録を入れた PR に、解除した者本人の作成・承認が無ければ数えない', { labels: STOP, hostingLookup: { prOfCommit: () => ({ number: 2, author: 'yamada', authorId: UID.yamada, approvers: [acct('suzuki')] }) } }, () => write('docs/x.md', 'x\n'), failsWith(/帰属を確かめられない/));
 baseRelease();
 scenario('帰属: ホスティングの記録を読めなければ、基底ブランチの解除の記録を数えない', { labels: STOP, hostingLookup: null }, () => write('docs/x.md', 'x\n'), failsWith(/ホスティングから読めない/));
-// IMPL-0413:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0413:ok(違反と適合の対。process-compass #314)
 scenario('帰属: 対象の PR の上の、権限者本人の解除のレビューで保留を解く(基底ブランチの記録なし)', () => ({ labels: STOP, labelEvents: LABELED, hostingLookup: null, ...reviewed('sato', RELEASE_BODY) }), () => write('docs/x.md', 'x\n'), passes((r) => (r.stop?.released ? [] : ['保留を解いていない'])));
 scenario('帰属: 権限者でない人の解除のレビューは数えない', () => ({ labels: STOP, labelEvents: LABELED, hostingLookup: null, ...reviewed('suzuki', RELEASE_BODY) }), () => write('docs/x.md', 'x\n'), failsWith(/対象のマージを保留する/));
 scenario('帰属: 作成者本人の解除のレビューは数えない', () => ({ labels: STOP, labelEvents: LABELED, hostingLookup: null, author: 'sato', ...reviewed('sato', RELEASE_BODY) }), () => write('docs/x.md', 'x\n'), failsWith(/対象のマージを保留する/));
@@ -1290,12 +1290,12 @@ const noticed = (re) => (r) => (r.notices.some((x) => re.test(x)) ? [] : [`${re}
 const notWarned = (re) => (r) => (r.warnings.some((w) => re.test(w)) ? [`${re} の警告が出ている`] : []);
 const rv = (login, body = '挙動要約: 差分を読み、招待の失効の分岐を自分で確かめた', state = 'APPROVED') => ({ author: acct(login), state, body });
 scenario('承認者の数: レビューを読めないときは、その旨を出す(黙って通さない)', {}, () => write('src/a.js', lines(24)), passes(noticed(/G-6 の承認者の数: PR のレビューを読めない/)));
-// IMPL-0078:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0078:ng(違反と適合の対。process-compass #314)
 scenario('承認者の数: 独立した人の承認 1 名 / 要求 2 名 → 警告(失敗にはしない)', { reviews: [rv('suzuki')] }, () => write('src/a.js', lines(24)), passes(warned(/G-6 の承認者 1 名 \/ 要求 2 名/)));
-// IMPL-0112:ok IMPL-0078:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0112:ok IMPL-0078:ok(違反と適合の対。process-compass #314)
 scenario('承認者の数: 2 名が各自の挙動要約つきで承認 → 要求を満たす', { reviews: [rv('suzuki'), rv('sato', '挙動要約: 失効した招待を開くと再発行の画面へ進むことを、手元で操作して確かめた')] }, () => write('src/a.js', lines(24)), passes(notWarned(/G-6 の承認者/), noticed(/G-6 の承認者 2 名 \/ 要求 2 名/)));
 // 同一の文の挙動要約は、2件目に数えない(標準 第4章 G-6。#305 / ADR-0067 決定3)。空白・記号・見出し語の違いは同一として扱う
-// IMPL-0112:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0112:ng(違反と適合の対。process-compass #314)
 scenario('承認者の数: 2 名が同一の文の挙動要約で承認 → 2件目を数えない', { reviews: [rv('suzuki'), rv('sato')] }, () => write('src/a.js', lines(24)), passes(warned(/G-6 の承認者 1 名 \/ 要求 2 名.*同一の文/)));
 scenario('承認者の数: 空白と記号だけが違う挙動要約も同一の文として扱う', { reviews: [rv('suzuki'), rv('sato', '差分を読み、 招待の失効の分岐を、自分で確かめた。')] }, () => write('src/a.js', lines(24)), passes(warned(/G-6 の承認者 1 名 \/ 要求 2 名.*同一の文/)));
 scenario('承認者の数: 作成を指示した者(山田)の承認と挙動要約の無い承認は数えない', { reviews: [rv('yamada'), rv('sato', ''), rv('suzuki')] }, () => write('src/a.js', lines(24)), passes(warned(/G-6 の承認者 1 名 \/ 要求 2 名.*作成を指示した者.*挙動要約が無い/)));
@@ -1327,7 +1327,7 @@ scenario('変更要求: 理由の無い変更要求のあと承認し直した(�
   const rows = [
     ['スタック: 既定ブランチから読むと、下の層で緩めた基準値で上の層を判定しない(size:over を出す)', () => {
       const r = analyzePr({ root: TMP, base: 'stack-lower', policyBase: 'main', pr });
-      // IMPL-0249:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+      // IMPL-0249:ok(違反と適合の対。process-compass #314)
       return r.size?.sizeOver === true && r.policy?.ref === 'main' && r.policy.sameAsBase === false && r.notices.some((x) => /既定ブランチ\(main\)の先端から読む/.test(x));
     }],
     ['スタック: 既定ブランチを渡さない(手元)と、基底(下の層)の基準値で判定する(差を確かめる対照)', () => {
@@ -1344,7 +1344,7 @@ scenario('変更要求: 理由の無い変更要求のあと承認し直した(�
     }],
     ['スタック: 既定ブランチを解決できなければ失敗する(黙って基底から読まない)', () => {
       const r = analyzePr({ root: TMP, base: 'stack-lower', policyBase: 'origin/no-such-branch', pr });
-      // IMPL-0249:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+      // IMPL-0249:ng(違反と適合の対。process-compass #314)
       return r.errors.some((e) => /既定ブランチ origin\/no-such-branch を解決できません/.test(e));
     }],
   ];
@@ -1471,8 +1471,8 @@ ${instr}
   const ok = approverFindings(cfg, { body: body('山田 太郎'), author: 'yamada', reviews: rv({ author_association: 'COLLABORATOR' }) });
   const ng = approverFindings(cfg, { body: body('山田 太郎'), author: 'yamada', reviews: rv({ author_association: 'NONE' }) });
   const unres = approverFindings(cfg, { body: body('@yamada-old'), author: 'yamada', reviews: rv() });
-  // IMPL-0425:ok(違反と適合の対。標準の実装マーク。process-compass #314)
-  // IMPL-0425:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0425:ok(違反と適合の対。process-compass #314)
+  // IMPL-0425:ng(違反と適合の対。process-compass #314)
   for (const [name, pass] of [
     ['承認者: 書き込みの権限を持つ関係(COLLABORATOR)の承認は数える', ok.counted === 1],
     ['承認者: 書き込みの権限を持たない関係(NONE。名簿のログイン名を他人が取得した疑い)の承認は数えない', ng.counted === 0 && ng.notCounted.some((x) => /NONE/.test(x))],
@@ -1506,7 +1506,7 @@ ${instr}
     write('src/app/core.py', 'def add(a, b):\n    return a + b\n');
   });
   const PY_CODE = 'def add(a, b):\n    return a + b\n\n\ndef sub(a, b):\n    return a - b\n';
-  // IMPL-0202:ng(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0202:ng(違反と適合の対。process-compass #363)
   scenario('pyproject.toml の [tool.ruff] の除外を広げ、製品のコードも変える', {}, () => {
     write('pyproject.toml', PYPROJECT({ exclude: '"legacy", "src"' }));
     write('src/app/core.py', PY_CODE);
@@ -1518,7 +1518,7 @@ ${instr}
   scenario('pyproject.toml の [tool.ruff] だけを変える PR は、閾値の変更として陰性の確認を求める(記録なし)', { body: `閾値の変更\n\n${RISK('R2\n\n確定した者: 鈴木 一郎')}` }, () => {
     write('pyproject.toml', PYPROJECT({ exclude: '"legacy", "build"' }));
   }, failsWith(/統制の設定の陰性の確認/));
-  // IMPL-0202:ok(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0202:ok(違反と適合の対。process-compass #363)
   scenario('pyproject.toml の依存だけを変え、製品のコードも変える(閾値の表は変えない)', {}, () => {
     write('pyproject.toml', PYPROJECT({ deps: '"requests", "httpx"' }));
     write('src/app/core.py', PY_CODE);
@@ -1527,12 +1527,12 @@ ${instr}
     write('pyproject.toml', PYPROJECT({ exclude: '"legacy", "build"' }));
   }, passes((r) => (r.thresholds.changed.includes('pyproject.toml([tool.ruff])') ? [] : ['閾値の変更として識別していない'])));
   // 基底に在るファイルへ閾値の表を新しく足す変更は、初回の設定ではなく閾値の変更に数える(突合 X-2)
-  // IMPL-0202:ng(違反と適合の対。標準の実装マーク。process-compass #363 の突合 X-2)
+  // IMPL-0202:ng(違反と適合の対。process-compass #363 の突合 X-2)
   scenario('基底に在る pyproject.toml へ [tool.mypy] の表を新しく足し、製品のコードも変える', {}, () => {
     write('pyproject.toml', `${PYPROJECT()}\n[tool.mypy]\nignore_errors = true\n`);
     write('src/app/core.py', PY_CODE);
   }, failsWith(/基準値と除外設定の変更.*pyproject\.toml\(\[tool\.mypy\]\)\(表を新しく足した\)/));
-  // IMPL-0202:ok(違反と適合の対。標準の実装マーク。process-compass #363 の突合 X-2)
+  // IMPL-0202:ok(違反と適合の対。process-compass #363 の突合 X-2)
   scenario('pyproject.toml のファイルそのものを新しく作る(下の階層。初回の設定)と、製品のコードも変える', {}, () => {
     write('services/api/pyproject.toml', '[project]\nname = "api"\n\n[tool.ruff]\nextend-exclude = ["gen"]\n');
     write('src/app/core.py', PY_CODE);
@@ -1566,12 +1566,12 @@ ${instr}
   // 製品のスタックの除外の一覧(.github/stack-exclusions.json。標準 第4章 G-5「製品のすべてのスタック」。process-compass #363 / ADR-0121)。
   // 除外の変更と製品のコードの変更が同じ PR にあれば失敗にする。基底に無い一覧を新しく置く変更も、初回の設定として外さない
   const EXCL = (p) => `${JSON.stringify({ exclusions: [{ path: p, category: 'non-product', reason: '文書の生成の道具', decidedBy: '鈴木 一郎' }] }, null, 2)}\n`;
-  // IMPL-0478:ng(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0478:ng(違反と適合の対。process-compass #363)
   scenario('製品のスタックの除外の一覧を新しく置き、製品のコードも変える', {}, () => {
     write('.github/stack-exclusions.json', EXCL('tools'));
     write('src/app/core.py', PY_CODE);
   }, failsWith(/基準値と除外設定の変更.*\.github\/stack-exclusions\.json/));
-  // IMPL-0478:ok(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0478:ok(違反と適合の対。process-compass #363)
   scenario('製品のスタックの除外の一覧だけを置く PR(陰性の確認の記録あり)は通り、閾値・除外設定の変更として数える', { body: `除外の登録\n\n${RISK('R2\n\n確定した者: 鈴木 一郎')}${NEG()}` }, () => {
     write('.github/stack-exclusions.json', EXCL('tools'));
   }, passes((r) => (r.thresholds.changed.includes('.github/stack-exclusions.json') ? [] : [`除外の一覧の変更として識別していない: ${JSON.stringify(r.thresholds)}`])));
@@ -1594,7 +1594,7 @@ ${instr}
   const shown = (re) => (r) => (re.test(renderG6Material(r)) ? [] : [`表示に ${re} が出ていない`]);
   const noShown = () => (r) => (/基底にある機能仕様の受入基準/.test(renderG6Material(r)) ? ['表示が出てはならない'] : []);
   const edit = (f) => write(SPEC, f(read(SPEC)));
-  // IMPL-0520:ng(違反と適合の対。標準の実装マーク。process-compass #334)
+  // IMPL-0520:ng(違反と適合の対。process-compass #334)
   scenario('機能仕様の表示: 基底にある仕様の受入基準を書き換えると表示が出る(合否は変えない)', {}, () => {
     edit((t) => t.replace('| 1 | 常時 | x |', '| 1 | 常時 | y |'));
   }, passes(specCount(1, ['受入基準']), shown(/F-001\/spec\.md`: 受入基準/), shown(/G-4 の判定を受ける/), shown(/判定記録の有無も読んでいない/)));
@@ -1612,7 +1612,7 @@ ${instr}
     git('mv', SPEC, 'specs/F-002/spec.md');
     write('specs/F-002/spec.md', read('specs/F-002/spec.md').replace('| 1 | 常時 | x |', '| 1 | 常時 | z |'));
   }, passes((r) => (r.specChanges.length === 1 && r.specChanges[0].file === SPEC && r.specChanges[0].to === 'specs/F-002/spec.md' ? [] : [`移動の検出: ${JSON.stringify(r.specChanges)}`])));
-  // IMPL-0520:ok(違反と適合の対。標準の実装マーク。process-compass #334)
+  // IMPL-0520:ok(違反と適合の対。process-compass #334)
   scenario('機能仕様の表示: 基底に無い新しい仕様を足しても出ない', {}, () => {
     write('specs/F-099/spec.md', SPEC_BASE);
   }, passes(specCount(0), noShown()));
@@ -1699,7 +1699,7 @@ ${instr}
   u('specSections: 同じ見出しが複数あれば出現順につなぐ', dup.includes('a') && dup.includes('c') && !dup.includes('b'));
   u('changedSpecSections: 見出しの語は前方一致(「前提条件」「スコープ外(やらないこと)」の変更を数える。#355)', changedSpecSections('## 前提条件\n\na\n', '## 前提条件\n\nb\n').join() === '前提' && changedSpecSections('## スコープ外(やらないこと)\n\na\n', '## スコープ外(やらないこと)\n\nb\n').join() === 'スコープ外');
   u('changedSpecSections: 空白なしの「##前提」は見出しに数えない', changedSpecSections('##前提\n\na\n', '##前提\n\nb\n').length === 0);
-  // 散文の文書だけの判定(承認までの時間の観測 IMPL-0136。強制層・構成は文書だけに数えない)
+  // 散文の文書だけの判定(承認までの時間の観測 散文の観測。強制層・構成は文書だけに数えない)
   u('isProseDocument: 文書の置き場の md と直下の *.md は真', isProseDocument('docs/guide.md') && isProseDocument('README.md') && isProseDocument('specs/F-001/spec.md') && isProseDocument('docs/data.yaml'));
   u('isProseDocument: 強制層・構成(ワークフロー・scripts/gate・process.config.json・.claude)は偽', !isProseDocument('.github/workflows/zz.yml') && !isProseDocument('scripts/gate/zz-extra.mjs') && !isProseDocument('process.config.json') && !isProseDocument('.claude/settings.json'));
   u('isProseDocument: 強制層の置き場の *.md は偽(.github の様式・スキル・scripts/gate の README)', !isProseDocument('.github/PULL_REQUEST_TEMPLATE.md') && !isProseDocument('.claude/skills/pit/SKILL.md') && !isProseDocument('scripts/gate/README.md'));
@@ -1863,7 +1863,7 @@ ${instr}
   commitMsg('docs: 古い説明\n\nSeeded-Error: SE-OLD\n');
   const shaOf = (ref) => git('rev-parse', ref).trim();
   const rows = [
-    // IMPL-0191:ng(違反と適合の対。標準の実装マーク。process-compass #356)
+    // IMPL-0191:ng(違反と適合の対。process-compass #356)
     ['ng1: 基底=既定ブランチで標識あり → 短い SHA を出し、識別子・例外承認の案内を出さない', () => {
       prBranch('mk-ng1', 'mk-default', ['feat: x\n\nSeeded-Error: SE-1\n']);
       const e = markerErrors(run('mk-default', 'mk-default'));
@@ -1887,7 +1887,7 @@ ${instr}
       git('update-ref', 'refs/remotes/origin/mk-default', shaOf('mk-default'));
       return markerErrors(run('origin/mk-default', 'mk-default')).length === 1;
     }],
-    // IMPL-0191:ok(違反と適合の対。標準の実装マーク。process-compass #356)
+    // IMPL-0191:ok(違反と適合の対。process-compass #356)
     ['ok1: 標識の無いコミット → 標識の errors なし', () => {
       prBranch('mk-ok1', 'mk-default', ['feat: x\n']);
       return markerErrors(run('mk-default', 'mk-default')).length === 0;

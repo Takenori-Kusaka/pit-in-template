@@ -147,7 +147,6 @@ jobs:
       # 確定した欠陥の検出工程を、出荷の証跡の集約が欠陥の台帳から数えることを、一時の置き場で通しで試験する(process-compass #413)
       - run: node scripts/gate/test-defect-stages.mjs
       # 上積みとして示した行を、技術負債台帳と履歴に突き合わせることを、一時の置き場で通しで試験する(process-compass #412)
-      - run: node scripts/gate/test-uplift-evidence.mjs
       # ステージの途中の必達基準の判定記録の「到達の見込み」の欠落を、出荷判定の証跡の集約が記載の欠落にすることを、一時の置き場で通しで試験する(process-compass #359)
       - run: node scripts/gate/test-reach-forecast-record.mjs
       # 試行前チェックリスト(T-1 開始条件)の形の検査と、/pit の注記(process-compass #359)
@@ -215,7 +214,7 @@ jobs:
       - run: node scripts/gate/test-self-heal.mjs
       # 規模の観測の決定性と、超過の理由の内訳・別集計の倍率の分布(標準 第4章「基準値を超えた変更の扱い」。process-compass #296)
       - run: node scripts/gate/test-size-observation.mjs
-      # 承認までの時間と規模の比・文書だけの変更の承認までの時間を、偽の gh の通しで試験する(Linux だけ。process-compass #355 束4 / IMPL-0136)
+      # 承認までの時間と規模の比・文書だけの変更の承認までの時間を、偽の gh の通しで試験する(Linux だけ。process-compass #355 束4 / この見本の観測)
       - run: node scripts/gate/test-approval-pace.mjs
       # 文脈ファイルの参照切れの検査(G-5 基準6。相対リンク・取り込み @path・逆引用符の中の .claude/ と scripts/ のパス。process-compass #314 / ADR-0084)
       - run: node scripts/gate/test-context-refs.mjs

@@ -2765,8 +2765,9 @@ export function classifyDelegation(config, files, ruleId = null, changedLines = 
   }
   // 委任は変更単位の規模の上限を緩めない(第8章「対象にできる変更の境界」)
   // 委任は自動マージのため、規模の基準値の超過を人の確認で扱う形に代えられない。null(基準なし)でも既定値で縛る(#295)
-  const maxFiles = Number.isInteger(config.task?.maxChangedFiles) ? config.task.maxChangedFiles : DEFAULT_MAX_CHANGED_FILES;
-  const maxLines = Number.isInteger(config.task?.maxChangedLines) ? config.task.maxChangedLines : DEFAULT_MAX_CHANGED_LINES;
+  // 既定値と、組織が置き換えた値の、小さいほうを超えない(値の引き上げを委任へ及ぼさない)
+  const maxFiles = Number.isInteger(config.task?.maxChangedFiles) ? Math.min(config.task.maxChangedFiles, DEFAULT_MAX_CHANGED_FILES) : DEFAULT_MAX_CHANGED_FILES;
+  const maxLines = Number.isInteger(config.task?.maxChangedLines) ? Math.min(config.task.maxChangedLines, DEFAULT_MAX_CHANGED_LINES) : DEFAULT_MAX_CHANGED_LINES;
   if (maxFiles && files.length > maxFiles) {
     return { rule: null, reasons: [`変更ファイル数 ${files.length} が上限 ${maxFiles} を超えている`] };
   }

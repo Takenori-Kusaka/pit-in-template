@@ -354,7 +354,7 @@ export const isNonProduct = (f, head = null) => {
   return NON_PRODUCT.some((g) => (g === '*.md' ? /\.md$/i.test(f) : matchGlob(g, f)));
 };
 /**
- * 変更規模の算定から除くか(標準 第4章「タスクの分割基準」。ADR-0072)。除くのは、文書の置き場(DOC_ONLY_DIRS)と
+ * 変更規模の算定から除くか(この見本の算定の選択。ADR-0072)。除くのは、文書の置き場(DOC_ONLY_DIRS)と
  * リポジトリの直下にある散文(*.md)と、強制層・構成のファイル。置き場の外(src/ など製品のディレクトリ)に置いた *.md は数える。
  * 製品のディレクトリへ *.md を置いて、算定と区分の下限 R2 から外す経路を塞ぐ(#289 D-10)。同時変更の判定(isNonProduct)は変えない
  */
@@ -367,7 +367,7 @@ export const isExcludedFromSize = (f, head = null) => {
   return NON_PRODUCT.some((g) => g !== '*.md' && matchGlob(g, f));
 };
 /**
- * 散文の文書だけか(標準 第4章「文書だけの変更」: 文書の置き場にある散文のファイル。承認までの時間の観測 IMPL-0136 の識別)。
+ * 散文の文書だけか(文書の置き場にある散文のファイル。承認までの時間の観測の識別)。
  * 判定の根拠: 算定から除く(isExcludedFromSize)うち、文書の置き場(DOC_ONLY_DIRS)のファイルと、リポジトリの直下の *.md だけを真にする。
  * 強制層・構成(.github・.claude・scripts/gate・adapters・process.config.json ほか)と、ロックファイル・生成物は偽。
  * 偽のものだけの変更は「文書だけ」に数えない(比を持たないものとして別に数える)
@@ -1864,7 +1864,7 @@ export function measureCommitSize({ git, parent, commit, config = null, risk = n
   const eff = effectiveSizeLimits(config, { assurance, risk, floor: riskFloorOf(config.riskFloor?.rules, changes).floor, touched: all.flatMap((e) => (e.from ? [e.path, e.from] : [e.path])), tracked: (() => { const t = git(['ls-tree', '-r', '-z', '--name-only', commit]); return t === null ? null : t.split('\0').filter(Boolean); })() });
   out.changes = changes;
   out.limits = { lines: eff.maxLines, files: eff.maxFiles };
-  // 超過の理由の内訳(行・ファイル・別集計)と、別集計の基準行数に対する倍率(EV-0084 の差し替え条件の観測。#296)
+  // 超過の理由の内訳(行・ファイル・別集計)と、別集計の基準行数に対する倍率(この見本の観測。#296)
   out.overReasons = {
     lines: Boolean(eff.maxLines && lines > eff.maxLines),
     files: Boolean(eff.maxFiles && counted.length > eff.maxFiles),
@@ -2031,7 +2031,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     }
   } else if (maxLines === null || maxFiles === null) {
     result.notices.push('変更規模: 基準値が null(基準なし)で、この変更に効く(担保水準 L2 の宣言と根拠が実在し、確約範囲・コア指定のパスが宣言され、R3 でコア外の変更)');
-    // IMPL-0494: 基準なしが効いた PR には毎回、根拠の中身を機械で確かめていないことを定型で出す(process-compass #360 H-6)
+    // 基準なしが効いた PR には毎回、根拠の中身を機械で確かめていないことを定型で出す(process-compass #360 H-6)
     size.assuranceContentUnchecked = ASSURANCE_CONTENT_UNCHECKED;
     result.notices.push(`変更規模: ${ASSURANCE_CONTENT_UNCHECKED}`);
   }
@@ -2992,10 +2992,10 @@ export function incompleteMarkFindings({ diffText, isTest, atHead = () => null }
   return out;
 }
 
-/** 担保水準 L2 で規模の基準なし(null)が効いた PR に毎回出す定型の文(IMPL-0494) */
+/** 担保水準 L2 で規模の基準なし(null)が効いた PR に毎回出す定型の文 */
 export const ASSURANCE_CONTENT_UNCHECKED =
   '担保水準の根拠の中身は機械で確かめていない: 機械が確かめたのは L2 の宣言の根拠のパスの実在と見直し日だけである。根拠が L2 の条件(記録で示す)を満たすかは、' +
-  '変化点の決定者が /process-change の種別 settings の手順で根拠の中身を読んで確かめる(L2 の採点の稼働を機械で検証することは課さない)';
+  '変化点の決定者が /process-change の種別 settings の手順で根拠の中身を読んで確かめる(L2 の採点の稼働は機械で検証しない)';
 /** 対象のパスの突合の限界の定型の文(IMPL-0205) */
 export const PLAN_TRACE_LIMIT = '計画は既定ブランチの先端から読む。差・列の変更は合否に使わない。glob は ** と * だけを読む({a,b}・? は読まない)';
 

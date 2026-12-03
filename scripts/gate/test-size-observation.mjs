@@ -33,7 +33,7 @@ const b = summarizeSizeObservation([...prs].reverse());
 check('決定性: 同じ入力を2回与えると同じ出力', JSON.stringify(summarizeSizeObservation(prs)) === JSON.stringify(a));
 check('決定性: 入力の並びに依らない', JSON.stringify(a) === JSON.stringify(b), JSON.stringify([a.overPrs, b.overPrs]));
 check('決定性: 表の文字列も同じ', renderSizeObservation(a).join('\n') === renderSizeObservation(b).join('\n'));
-// IMPL-0270:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// 規模の観測の内訳:ok(違反と適合の対。process-compass #314)
 check('内訳: 行・ファイル・別集計・ファイル数だけ・理由不明', JSON.stringify(a.overReasons) === JSON.stringify({ lines: 1, files: 1, test: 1, filesOnly: 1, unknown: 1 }), JSON.stringify(a.overReasons));
 const ratio = Object.fromEntries(a.testRatio.over.map((o) => [o.factor, o.count]));
 check('倍率: 1 倍超 2 件・2 倍超 2 件・5 倍超 1 件(倍率の無い PR は数えない)', ratio[1] === 2 && ratio[2] === 2 && ratio[5] === 1 && a.testRatio.measured === 4, JSON.stringify(a.testRatio));
@@ -41,10 +41,10 @@ check('読めない PR は別に数える', a.unreadable.length === 1 && a.unrea
 check('超過の件数', a.over === 4);
 const text = renderSizeObservation(a).join('\n');
 check('表: 超過の理由の内訳と倍率を出す', /ファイル/.test(text) && /5 倍/.test(text), text.slice(0, 800));
-// IMPL-0270:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// 規模の観測の内訳:ng(違反と適合の対。process-compass #314)
 check('表: 前回との比較を出さない', !/前回/.test(text.replace(/前回の集約との比較は出さない[^\n]*/g, '')), text.slice(0, 800));
 
-// 承認までの時間と規模の比と、文書だけの変更の承認までの時間(IMPL-0136 の観測)。純関数の確認。通しは test-approval-pace.mjs
+// 承認までの時間と規模の比と、文書だけの変更の承認までの時間(散文の観測 の観測)。純関数の確認。通しは test-approval-pace.mjs
 {
   const sz = (lines) => ({ lines, files: 1, testLines: 0, over: false, overReasons: { lines: false, files: false, test: false }, testRatio: 0 });
   const set = [
@@ -67,7 +67,7 @@ check('表: 前回との比較を出さない', !/前回/.test(text.replace(/前
   check('比: 101〜400 行の区間は #5 だけ(10 分 / 100 行)', ap.byLines[1].count === 1 && ap.byLines[1].medianPer100 === 10, JSON.stringify(ap.byLines[1]));
   check('比: 承認なしは unmeasured、算定行数 0 は noDenominator(文書だけの変更は入らない)', ap.unmeasured === 1 && ap.noDenominator === 1, JSON.stringify(ap));
   check('比: points は番号・算定行数・分だけ', ap.points.length === 5 && ap.points.every((p) => JSON.stringify(Object.keys(p)) === '["number","lines","minutes"]'), JSON.stringify(ap.points));
-  // IMPL-0136:ok(観測。文書だけの変更は件数と時間の区間だけ)
+  // 散文の観測:ok(観測。文書だけの変更は件数と時間の区間だけ)
   check('文書だけ: 3 件、50 時間は 96 時間以内、100 時間は 96 時間超、取れなかった 1 件', s.docOnly.count === 3 && s.docOnly.hours.join() === '0,0,1,1' && s.docOnly.unmeasured === 1, JSON.stringify(s.docOnly));
   // PR の記録を読めず観測に入らなかったものは、母数から黙って消さず、番号で開示する
   const lost = summarizeSizeObservation(set, { notObserved: [12, 11] });
