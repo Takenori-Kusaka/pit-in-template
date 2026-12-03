@@ -136,7 +136,7 @@ const IMPACT_ROWS = [
   { key: 'signs', label: '顕在化が分かる兆候', names: ['顕在化が分かる兆候'] },
   { key: 'recovery', label: '回復に要する時間', names: ['回復に要する時間'] },
   { key: 'revocable', label: '取り消しの可否', names: ['取り消しの可否'] },
-  { key: 'criteria', label: '影響する必達基準', names: ['影響する必達基準'] },
+  { key: 'criteria', label: '影響する止める条件', names: ['影響する止める条件', '影響する必達基準'] },
 ];
 const REVOCABLE_OPTIONS = ['自動で戻せる', '人手で戻せる', '相手方の同意を要する'];
 

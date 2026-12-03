@@ -21,30 +21,30 @@ function check(name, ok, detail = '') {
 }
 
 const passedG1 = [{ gate: 'G-1 企画承認', result: '通過' }];
-const brief = (esc, auto) =>
-  ['## 指標の閾値と予算区分(G-1 基準4)', '', '| 項目 | 記載 |', '| --- | --- |', esc === null ? '' : `| エスカレーション閾値 | ${esc} |`, auto === null ? '' : `| 自動的な上程の閾値 | ${auto} |`].join('\n');
+const brief = (esc) =>
+  ['## 判定に使う値(G-1 基準4)', '', '| 項目 | 記載 |', '| --- | --- |', esc === null ? '' : `| エスカレーション閾値 | ${esc} |`].join('\n');
 
 // 違反: 様式のまま(説明 <…> が残る)
-let p = briefThresholdProblems(brief('<第7章 7.6 の値>', '<第7章 7.7.4 の値>'), [], isFilledValue);
-check('様式の説明のままの2行は、G-1 の前は失敗にする', p.length === 2 && p.every((x) => x.problem === 'blank' && x.state === 'required'), JSON.stringify(p));
+let p = briefThresholdProblems(brief('<第7章 7.6 の値>'), [], isFilledValue);
+check('様式の説明のままの行は、G-1 の前は失敗にする', p.length === 1 && p.every((x) => x.problem === 'blank' && x.state === 'required'), JSON.stringify(p));
 // 違反: 空欄
-p = briefThresholdProblems(brief('', ''), [], isFilledValue);
-check('空欄の2行は、G-1 の前は失敗にする', p.length === 2 && p.every((x) => x.state === 'required'), JSON.stringify(p));
+p = briefThresholdProblems(brief(''), [], isFilledValue);
+check('空欄の行は、G-1 の前は失敗にする', p.length === 1 && p.every((x) => x.state === 'required'), JSON.stringify(p));
 // 違反: 行が無い
-p = briefThresholdProblems(brief(null, null), [], isFilledValue);
-check('行が無い企画書は、行の欠落として失敗にする', p.length === 2 && p.every((x) => x.problem === 'missing'), JSON.stringify(p));
+p = briefThresholdProblems(brief(null), [], isFilledValue);
+check('行が無い企画書は、行の欠落として失敗にする', p.length === 1 && p.every((x) => x.problem === 'missing'), JSON.stringify(p));
 // G-1 を通過済み: 遡って失敗させず欠落にする
-p = briefThresholdProblems(brief('', null), passedG1, isFilledValue);
-check('G-1 を通過済みの企画書は、欠落(gap)として出す', p.length === 2 && p.every((x) => x.state === 'gap'), JSON.stringify(p));
+p = briefThresholdProblems(brief(''), passedG1, isFilledValue);
+check('G-1 を通過済みの企画書は、欠落(gap)として出す', p.length === 1 && p.every((x) => x.state === 'gap'), JSON.stringify(p));
 check('欠落の文は、遡って失敗させないことを書く', briefThresholdMessage(p[0]).includes('遡って失敗させません'), briefThresholdMessage(p[0]));
 // 適合: 値を書いた
-p = briefThresholdProblems(brief('予算 10%・20%・30% の見込み、SC-M 量を問わない・15%・25%、日程 1週間・2週間・主要工程', '消化進捗比 1.3 超が2期連続、残20%未満、150%超、上限の2倍超が3期連続'), [], isFilledValue);
-check('値を書いた2行は、問題にしない', p.length === 0, JSON.stringify(p));
+p = briefThresholdProblems(brief('予算 10%・20%・30% の見込み、SC-M 量を問わない・15%・25%、日程 1週間・2週間・主要工程'), [], isFilledValue);
+check('値を書いた行は、問題にしない', p.length === 0, JSON.stringify(p));
 // 企画書が無い
 check('企画書が無いときは、何も出さない', briefThresholdProblems(null, [], isFilledValue).length === 0);
 
 // ---------------------------------------------------------------- 停止条件の値(標準 第3章 3.12.10 の要求事項4。process-compass #359 / IMPL-0280)
-const stopBrief = (v) => ['## 指標の閾値と予算区分(G-1 基準4)', '', '| 項目 | 記載 |', '| --- | --- |', v === null ? '' : `| ${BRIEF_STOP_ROW} | ${v} |`].join('\n');
+const stopBrief = (v) => ['## 判定に使う値(G-1 基準4)', '', '| 項目 | 記載 |', '| --- | --- |', v === null ? '' : `| ${BRIEF_STOP_ROW} | ${v} |`].join('\n');
 {
   // IMPL-0280:ng(違反と適合の対。標準の実装マーク)
   let s = briefStopConditionState(stopBrief(null), [], isFilledValue, {});
@@ -90,19 +90,19 @@ function workspace() {
   const W = workspace();
   const form = fs.readFileSync(path.join(ROOT, 'templates/06-project-brief.md'), 'utf8');
   W.write('docs/project-brief.md', form);
-  // IMPL-0371:ng(G-1 の前の企画書は、閾値の2行の説明のままで失敗する)
+  // IMPL-0371:ng(G-1 の前の企画書は、閾値の行の説明のままで失敗する)
   let r = W.g1();
   check('入口: G-1 の前の企画書は、停止条件の値の説明のままで失敗する', !r.ok && r.out.includes('「停止条件の値」が未記入です'), r.out);
-  check('入口: G-1 の前の企画書は、閾値の2行の説明のままで失敗し、2行を出す', !r.ok && r.out.includes('「エスカレーション閾値」が未記入です') && r.out.includes('「自動的な上程の閾値」が未記入です') && r.out.includes('閾値は組織が定める値です'), r.out);
-  // IMPL-0371:ok(値を書いた企画書は、閾値の2行を指摘しない)
-  W.write('docs/project-brief.md', form.replace(/^\| エスカレーション閾値 \| .*$/m, '| エスカレーション閾値 | 予算 10%・20%・30% の見込み |').replace(/^\| 自動的な上程の閾値 \| .*$/m, '| 自動的な上程の閾値 | 消化進捗比 1.3 超が2期連続 |'));
+  check('入口: G-1 の前の企画書は、閾値の行の説明のままで失敗する', !r.ok && r.out.includes('「エスカレーション閾値」が未記入です') && r.out.includes('閾値は組織が定める値です'), r.out);
+  // IMPL-0371:ok(値を書いた企画書は、閾値の行を指摘しない)
+  W.write('docs/project-brief.md', form.replace(/^\| エスカレーション閾値 \| .*$/m, '| エスカレーション閾値 | 予算 10%・20%・30% の見込み |'));
   r = W.g1();
-  check('入口: 閾値の2行に値を書いた企画書は、その欄を指摘しない', !r.out.includes('閾値」が未記入') && !r.out.includes('閾値」がありません'), r.out);
+  check('入口: 閾値の行に値を書いた企画書は、その欄を指摘しない', !r.out.includes('閾値」が未記入') && !r.out.includes('閾値」がありません'), r.out);
   // IMPL-0371:ok(G-1 を通過済みの企画書は、遡って失敗に数えず欠落として出す)
   W.write('docs/project-brief.md', form);
   W.write('docs/gates/g1.md', ['# ゲート判定記録', '', '| 項目 | 値 |', '| --- | --- |', '| ゲート | G-1 企画承認 |', '| 対象 | P-001 |', '| 判定者 | 判定 花子 |', '| 判定日時 | 2026-11-04 10:00 |', '| 結果 | 通過 |', '| 確定の形態 | 人確定 |', '| 参照した D-0 の版 | v1.0 |', ''].join('\n'));
   r = W.g1();
-  check('入口: G-1 を通過済みの企画書は、閾値の2行を欠落として出し、問題に数えない', r.out.includes('遡って失敗させません') && !r.out.includes('閾値は組織が定める値です'), r.out);
+  check('入口: G-1 を通過済みの企画書は、閾値の行を欠落として出し、問題に数えない', r.out.includes('遡って失敗させません') && !r.out.includes('閾値は組織が定める値です'), r.out);
   // カバレッジの基準値の行(#337 項目1): G-1 の前は行と記入を必須にし、通過済みで行が無いときは warn も失敗も出さずに飛ばす
   const noBase = form.split(/\r?\n/).filter((l) => !l.startsWith('| カバレッジの基準値')).join('\n');
   W.write('docs/project-brief.md', noBase);
@@ -119,6 +119,38 @@ function workspace() {
   W.write('docs/project-brief.md', form);
   r = W.g1();
   check('入口: G-1 の前の企画書の基準値の行が説明のままなら、未記入として失敗にする', !r.ok && r.out.includes('「カバレッジの基準値(G-5 基準3)」が未記入です'), r.out);
+  fs.rmSync(W.dir, { recursive: true, force: true });
+}
+
+// ---------------------------------------------------------------- 投資の欄が無い企画書(標準 第6章 テンプレ6)
+// 投資の評価の項目(戦略整合・自社が勝てる理由・期待効果・総費用の内訳・見積りの記録・AI の利用の拡大と停止の基準など)は組織の決まりによる。
+// 欄が無い・空の企画書で、G-1 の検査が欠落に数えないことを固定する。品質の約束と保証範囲・識別子・判定に使う値の欠けは、今までどおり欠落にする
+{
+  const W = workspace();
+  const noInvest = (over = {}) => [
+    '---', 'project_id: P-001', 'version: v1', 'approver: 承認 花子', 'status: 承認待ち', '---', '', '# 企画書', '',
+    '## 価値と裏づけ', '', '| 裏づけ | 出所の区分 | 観測の記録への到達先 |', '| --- | --- | --- |', '| 利用者へのヒアリング | 実在の顧客・利用者の観測 | interviews/1.md |', '',
+    '## 品質の約束と保証範囲(層2 / G-1 基準2)', '', '| 項目 | 記載 |', '| --- | --- |',
+    '| 想定する利用者・目的・利用状況・制約 | 社内の担当者が業務で使う |', '| 壊してはならない品質条件 | 下の表による |', '| 保証範囲と範囲外 | 組織として保証しない |', `| この案件に掛かる外枠 | ${over.frame ?? '該当なし'} |`, '',
+    '### 壊してはならない品質条件(識別子)', '', '| 識別子 | 条件(観測可能な事象) | 区分 |', '| --- | --- | --- |', '| QC-01 | 権限の無い利用者は招待を取り消せない | 権限 |', '',
+    '## 判定に使う値(G-1 基準4)', '', '| 項目 | 記載 |', '| --- | --- |',
+    '| エスカレーション閾値 | 予算 10%・20%・30% |', '| 停止条件の値 | 連続失敗の上限 3 回 / 無進捗の上限 2 回 / 累積消費の上限 基盤の設定 |',
+    '| AI の利用で期待する成果 | 欠陥の流出を減らす |', '| AI を使わない場合との比較の基準値 | 基準値なし |', '',
+  ].join('\n');
+  const g1 = () => W.g1().out;
+  W.write('docs/project-brief.md', noInvest());
+  let out = g1();
+  const INVEST = ['総費用の内訳', '投資対効果', '拡大と停止の基準', 'G-1 の時点の見積り', '観点1', '観点2', '見積りの記録'];
+  check('投資の欄(投資対効果・総費用の内訳・見積りの記録・観点1・2)が無い企画書を、G-1 の検査は欠落に数えない', INVEST.every((k) => !out.includes(k)), out);
+  W.write('docs/project-brief.md', noInvest({ frame: '' }));
+  out = g1();
+  check('投資の欄が無くても、品質の約束と保証範囲の4欄の欠けは今までどおり欠落にする', out.includes('「この案件に掛かる外枠」が未記入です'), out);
+  W.write('docs/project-brief.md', noInvest().replace(/^\| 停止条件の値 \|.*$/m, ''));
+  out = g1();
+  check('投資の欄が無くても、判定に使う値(停止条件の値)の欠けは今までどおり欠落にする', out.includes('停止条件の値'), out);
+  W.write('docs/project-brief.md', noInvest().replace(/^\| QC-01 \|.*$/m, '| | 権限の無い利用者は招待を取り消せない | 権限 |'));
+  out = g1();
+  check('投資の欄が無くても、壊してはならない品質条件の識別子の欠けは今までどおり欠落にする', out.includes('識別子(QC-NN)を持たない条件'), out);
   fs.rmSync(W.dir, { recursive: true, force: true });
 }
 

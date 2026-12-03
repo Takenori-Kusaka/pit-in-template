@@ -67,30 +67,6 @@ function workspace() {
 }
 const brief = (g1) => `---\nproject_id: P-001\nversion: v1\napprover: 承認 花子\nstatus: 承認待ち\n---\n\n# 企画書\n\n${costTable(g1)}`;
 const g1Record = (ver) => ['# ゲート判定記録', '', '| 項目 | 値 |', '| --- | --- |', '| ゲート | G-1 企画承認 |', '| 対象 | P-001 |', '| 判定者 | 承認 花子 |', '| 判定日時 | 2026-11-04 10:00 |', '| 結果 | 通過 |', '| 確定の形態 | 人確定 |', '| 参照した D-0 の版 | v1.0 |', `| 参照した企画書の版 | ${ver} |`, ''].join('\n');
-{
-  const W = workspace();
-  // IMPL-0366:ng(G-1 の前に G-1 の時点の見積りが空欄の企画書は失敗する)
-  W.write('docs/project-brief.md', brief({ 教育: '' }));
-  let r = W.g1();
-  check('入口: G-1 の前は、G-1 の時点の見積りの空欄で失敗する', !r.ok && r.out.includes('「G-1 の時点の見積り」に空欄の区分があります(教育)'), r.out);
-  // G-1 を通過した企画書の版を記録する
-  W.write('docs/project-brief.md', brief({}));
-  const ver = W.commit('docs: 企画書');
-  W.write('docs/gates/g1.md', g1Record(ver));
-  W.commit('docs: G-1 の判定記録');
-  // IMPL-0366:ok(書き換えていない企画書は、上書きを指摘しない)
-  r = W.g1();
-  check('入口: G-1 の後に列を書き換えていなければ、上書きを指摘しない', !r.out.includes('書き換えられています'), r.out);
-  // IMPL-0366:ng(G-1 の後に G-1 の時点の見積りを書き換えた企画書は失敗する)
-  W.write('docs/project-brief.md', brief({ 検証: '25時間' }));
-  r = W.g1();
-  check('入口: G-1 の後に列を書き換えると失敗し、区分と前後の値を出す', !r.ok && r.out.includes('書き換えられています(検証: 10時間 → 25時間)'), r.out);
-  // 参照した企画書の版が無い判定記録は、確かめられないことを出す
-  W.write('docs/gates/g1.md', g1Record('該当なし'));
-  r = W.g1();
-  check('入口: 参照した企画書の版が無ければ、確かめられないことを出す', r.out.includes('確かめられません') && !r.out.includes('書き換えられています'), r.out);
-  fs.rmSync(W.dir, { recursive: true, force: true });
-}
 
 // 完了スループットの集計: 完了の条件の欄の読み(既定の文との完全な一致だけを見る。文の意味は読まない)
 {
@@ -109,7 +85,7 @@ const g1Record = (ver) => ['# ゲート判定記録', '', '| 項目 | 値 |', '|
   check('滞留の観測:ng 値があるのに書式が読めない(しばらく・0日・3営業日)は unreadable', ['しばらく', '0日', '3営業日', '2.5日'].every((v) => stagnationThresholdOf(sf(v)).kind === 'unreadable'));
 }
 
-// IMPL-0801・IMPL-0878・IMPL-0884: 企画書の一般語のみの欄、前案件との同一、立ち上げの順序(入口 check-g1 を一時の git で通す)
+// IMPL-0884: 立ち上げの順序(入口 check-g1 を一時の git で通す)
 {
   const view = (goal, win, alt) => `## 戦略整合(観点1)
 
@@ -142,37 +118,7 @@ ${view(goal, win, alt)}${costTable({})}`;
     const r = spawnSync(process.execPath, ['scripts/gate/check-g1.mjs'], { cwd: W.dir, encoding: 'utf8', env: { ...process.env, ...env } });
     return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
   };
-  // IMPL-0801
-  W.write('docs/project-brief.md', brief2('成長', GOOD[1], GOOD[2]));
-  let r = run();
-  check('IMPL-0801:ng 戦略目標が「成長」のみなら失敗する', !r.ok && r.out.includes('一般語「成長」のみ'), r.out);
-  W.write('docs/project-brief.md', brief2(GOOD[0], '知見がある', GOOD[2]));
-  r = run();
-  check('IMPL-0801:ng 観点2が「知見がある」のみなら失敗する', !r.ok && r.out.includes('一般語「知見がある」のみ'), r.out);
-  W.write('docs/project-brief.md', brief2(GOOD[0], GOOD[1], 'ない'));
-  r = run();
-  check('IMPL-0801:ng 代替手段が「ない」のみなら失敗する', !r.ok && r.out.includes('「ない」のみ'), r.out);
-  W.write('docs/project-brief.md', brief2('「成長」。', GOOD[1], '（無し）'));
-  r = run();
-  check('IMPL-0801:ng 句読点・括弧・全角を除いて一致すれば同じ扱い', !r.ok && r.out.includes('「成長」のみ') && r.out.includes('「ない」のみ'), r.out);
-  W.write('docs/project-brief.md', brief2(...GOOD));
-  r = run();
-  check('IMPL-0801:ok 具体を書いた欄は通る(一般語の検査で止めない)', !r.out.includes('のみです'), r.out);
-  const ver0 = W.commit('docs: 企画書');
-  // IMPL-0878
-  check('IMPL-0878:ok 前案件を与えないときは、確認していない旨を出す', r.out.includes('PREVIOUS_BRIEF') && r.out.includes('確認をしていません'), r.out);
-  fs.mkdirSync(path.join(W.dir, 'prev'), { recursive: true });
-  W.write('prev/brief.md', brief2('別の戦略目標', '別の資産', '別の手段'));
-  r = run({ PREVIOUS_BRIEF: 'prev/brief.md' });
-  check('IMPL-0878:ok 異なる文の欄は同一として出さない', !r.out.includes('欄「対応する戦略目標」が前案件') && !r.out.includes('欄「資産・能力」が前案件') && !r.out.includes('欄「現在の代替手段」が前案件'), r.out);
-  W.write('prev/brief.md', brief2(GOOD[0], GOOD[1], '別の手段'));
-  r = run({ PREVIOUS_BRIEF: 'prev/brief.md' });
-  check('IMPL-0878:ng 前案件と同じ文の欄は警告に出し、失敗にはしない', r.out.includes('欄「対応する戦略目標」が前案件の企画書') && r.out.includes('欄「資産・能力」が前案件の企画書') && !r.out.includes('欄「現在の代替手段」が前案件'), r.out);
-  W.commit('docs: 前案件');
-  r = run({ PREVIOUS_BRIEF: `${ver0}:docs/project-brief.md` });
-  check('IMPL-0878:ng git の版(<ref>:<path>)でも読める', r.out.includes('欄「現在の代替手段」が前案件の企画書'), r.out);
-  r = run({ PREVIOUS_BRIEF: 'prev/ない.md' });
-  check('IMPL-0878:ng 読めない所在は、確認していない旨を出す', r.out.includes('読めないため'), r.out);
+  let r;
   // IMPL-0884: 最初の G-1(通過の記録が無い)だけ順序を比べる。D-0 と企画書を同じコミットに入れて版を作る
   const d0 = (approved, judged) => `---
 project_id: P-001

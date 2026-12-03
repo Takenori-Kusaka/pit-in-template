@@ -361,8 +361,8 @@ ${r.out}`);
     const s5 = doneConditionSource({ brief, records: [sgOk, form('SG', '2026-11-01 10:00', 'あとの条件', '差し戻し')] });
     check('完了スループットの集計:ng 通過の後に別の SG の差し戻しがあっても、企画書の欄へ戻らず最新の通過の記録を読む', s5.source === 'sg' && s5.value === D && s5.periodDays === 14, JSON.stringify(s5));
     check('完了スループットの集計:ng 差し戻しの SG は通過に数えず企画書の欄を読む', doneConditionSource({ brief, records: [form('SG', '2026-10-01 10:00', D, '差し戻し')] }).source === 'brief');
-    check('IMPL-0377:ok SG の欄の既定の文なら、見込みの区分まで出せる', reachForecast({ throughput: completionThroughput({ ...base, doneCondition: s1.value }), remainingUnits: 2, remainingPeriods: 9 }).klass !== '算定できない');
-    check('IMPL-0377:ng SG の欄が未記入なら、見込みは算定できない組', reachForecast({ throughput: { computable: false, reason: s2.reason }, remainingUnits: 2, remainingPeriods: 9 }).klass === '算定できない');
+    check('SG の欄の既定の文なら、見込みの区分まで出せる', reachForecast({ throughput: completionThroughput({ ...base, doneCondition: s1.value }), remainingUnits: 2, remainingPeriods: 9 }).klass !== '算定できない');
+    check('SG の欄が未記入なら、見込みは算定できない組', reachForecast({ throughput: { computable: false, reason: s2.reason }, remainingUnits: 2, remainingPeriods: 9 }).klass === '算定できない');
     check('完了スループットの集計:ok SG の欄の既定の文は算定できる', completionThroughput({ ...base, doneCondition: s1.value }).computable === true);
   }
   check('完了スループットの集計:ng 窓の外で閉じたものは数えない', completionThroughput({ ...base, doneCondition: D, units: [closed(9, '2026-01-05', true)] }).periods.every((p) => p.completed === 0));

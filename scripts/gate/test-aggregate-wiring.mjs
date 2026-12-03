@@ -69,8 +69,8 @@ const form04 = (r, over) => {
   return t;
 };
 
-// ---------------------------------------------------------------- 判定記録の読み(IMPL-0638 暫定任命の併記・IMPL-0667 必達基準の回数)
-if (want('0638 0667')) {
+// ---------------------------------------------------------------- 判定記録の読み(IMPL-0638 暫定任命の併記)
+if (want('0638')) {
   const r = makeRepo({ config: buildCfg({ 'q-criticality': 'cl1' }, { stack: 'node' }) });
   const withD0Row = (row) => {
     const lines = r.read('docs/D-0-governance.md').replace(/\r\n/g, '\n').split('\n');
@@ -101,20 +101,6 @@ if (want('0638 0667')) {
   r.commitAll('chore: after');
   const outside = r.runAggregate(['--from', 'mid', '--to', 'HEAD']);
   check('IMPL-0638:ok 集約: 併記のない判定が範囲の外の記録なら、出荷を止めない(R2-05 m03)', !hit(outside.gaps, HOLD).some((g) => /併記/.test(g)), JSON.stringify(outside.gaps.filter((g) => /併記/.test(g))));
-  // IMPL-0667: 必達基準の判定(乙の継続)の回数
-  const reach = (i, over = {}) => form04(r, { ゲート: '必達基準の判定', 対象: `ステージ ${i}`, 判定者: '名簿 丁', 判定日時: `2026-0${i}-01 10:00`, 結果: '通過', 区分: '期間 乙 / 案件 乙', 判定: '継続', ...over });
-  const reachScene = (n, over) => {
-    r.resetTo('base');
-    for (let i = 1; i <= n; i++) r.write(`docs/gates/reach-${i}.md`, reach(i, over));
-    r.commitAll('docs: reach');
-    return agg(r);
-  };
-  const four = reachScene(4);
-  check('IMPL-0667:ng 集約: 様式 04 を埋めた乙の継続 4 件で、4 回目が欠落になる', hit(four.gaps, /4 回目/).length === 1, JSON.stringify(four.gaps.filter((g) => /回目/.test(g))));
-  const three = reachScene(3);
-  check('IMPL-0667:ok 集約: 3 件なら欠落にならず、項目7 に回数が出る', hit(three.gaps, /回目/).length === 0 && /必達基準/.test(lineWith(three.report, '必達基準')), lineWith(three.report, '必達基準').slice(0, 240));
-  const blank = reachScene(4, { 判定: '継続 / 中止 / 保留 / 差し戻し' });
-  check('IMPL-0667:ok 集約: 判定が様式のまま(未記入)の記録は継続に数えず、欠落にならない', hit(blank.gaps, /回目/).length === 0);
   r.done();
 }
 
@@ -302,17 +288,18 @@ if (want('0628 0612 0669')) {
 }
 
 
-// ---------------------------------------------------------------- 開示の行(IMPL-0622・0739・0683・R1-15)
-if (want('0622 0739 0683')) {
+// ---------------------------------------------------------------- 開示の行(IMPL-0739・0683・R1-15)
+if (want('0739 0683')) {
   const r = makeRepo({ config: buildCfg({ 'q-biz-phase': 'mvp' }, { stack: 'node' }) });
-  // IMPL-0622: S1 以降は、案件に関与していない者による点検(棚卸し)の記録が無ければ注意を出す。記録があれば経過日数を出す
-  const none = agg(r);
-  check('IMPL-0622:ng 集約: S1 で棚卸しの判定記録が無ければ点検の注意が項目7 に出る', /棚卸しの判定記録なし/.test(lineWith(none.report, '案件に関与していない者による点検')), lineWith(none.report, '点検').slice(0, 300));
-  r.resetTo('base');
-  r.write('docs/gates/inventory.md', form04(r, { ゲート: '棚卸し', 対象: '案件全体', 判定者: '名簿 丁', 判定日時: '2026-10-01 10:00', 結果: '通過' }));
+  // 投資・予算・中止の欄(標準 第7章 7.7)は、判定記録に無くても記載の欠落にしない(ステージ移行ゲート・棚卸し・ステージの途中の判定)
+  for (const [i, gate] of ['ステージ移行ゲート', '棚卸し', '会議体の判定(ステージの途中)'].entries()) {
+    r.write(`docs/gates/inv-${i}.md`, form04(r, { ゲート: gate, 対象: '案件全体', 判定者: '名簿 丁', 判定日時: '2026-10-01 10:00' }));
+  }
   r.commitAll('docs: inventory');
-  const inv = agg(r);
-  check('IMPL-0622:ok 集約: 棚卸しの記録があれば経過日数が出る', /経過 \d+ 日/.test(lineWith(inv.report, '案件に関与していない者による点検')), lineWith(inv.report, '点検').slice(0, 300));
+  const invest = agg(r);
+  check('ステージ移行ゲート・棚卸し・途中の判定の記録に、見積りと実績の差・到達の見込み・AI の利用の評価の節が無くても、記載の欠落にしない', !invest.gaps.some((g) => /見積りと実績の差|到達の見込み|AI の利用の評価|上積み|回目/.test(g)), JSON.stringify(invest.gaps.filter((g) => /見積り|到達|AI の利用|上積み|回目/.test(g))));
+  r.resetTo('base');
+  const none = agg(r);
   // IMPL-0739: G-6 未達のまま入った R2 の変更の件数(止めない)
   r.resetTo('base');
   r.write('a.js', 'export const a = 1;\n');

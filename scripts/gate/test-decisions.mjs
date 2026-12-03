@@ -142,7 +142,7 @@ scenario('番号の重複(置き場と保管領域)', {
 // 入口は node scripts/gate/check-decisions.mjs --root <一時> を子として走らせ、終了コードと出力を見る
 const impactSection = (o = {}, heading = '## 事業への影響') => {
   const v = { users: '決済を使う全利用者の購入', signs: '決済の失敗率が 2% を超える', recovery: '30分〜4時間', revocable: '人手で戻せる', criteria: '該当なし', ...o };
-  return `\n${heading}\n\n| 項目 | 内容 |\n| --- | --- |\n| 影響を受ける利用者・業務 | ${v.users} |\n| 顕在化が分かる兆候 | ${v.signs} |\n| 回復に要する時間 | ${v.recovery} |\n| 取り消しの可否 | ${v.revocable} |\n| 影響する必達基準 | ${v.criteria} |\n`;
+  return `\n${heading}\n\n| 項目 | 内容 |\n| --- | --- |\n| 影響を受ける利用者・業務 | ${v.users} |\n| 顕在化が分かる兆候 | ${v.signs} |\n| 回復に要する時間 | ${v.recovery} |\n| 取り消しの可否 | ${v.revocable} |\n| 影響する止める条件 | ${v.criteria} |\n`;
 };
 const runCheck = (files, extra = []) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-decisions-cli-'));
@@ -163,8 +163,8 @@ const fieldCase = (name, files, wantFail, re) => {
 };
 const blankTemplate = fs.readFileSync(path.join(ROOT, 'templates/02-adr.md'), 'utf8').replace(/^# ADR-NNNN:.*$/m, '# ADR-0001: 白紙').replace('採用(YYYY-MM-DD)', '採用(2026-10-01)');
 // IMPL-0132:ng(違反の入力。標準の実装マーク)
-fieldCase('白紙の様式の写しは、事業影響の5欄すべてが空として落ちる', { [D('0001-a.md')]: blankTemplate }, true, /影響を受ける利用者・業務.*空[\s\S]*顕在化が分かる兆候.*空[\s\S]*回復に要する時間.*空[\s\S]*取り消しの可否[\s\S]*影響する必達基準.*空/);
-for (const [key, label] of [['users', '影響を受ける利用者・業務'], ['signs', '顕在化が分かる兆候'], ['recovery', '回復に要する時間'], ['revocable', '取り消しの可否'], ['criteria', '影響する必達基準']]) {
+fieldCase('白紙の様式の写しは、事業影響の5欄すべてが空として落ちる', { [D('0001-a.md')]: blankTemplate }, true, /影響を受ける利用者・業務.*空[\s\S]*顕在化が分かる兆候.*空[\s\S]*回復に要する時間.*空[\s\S]*取り消しの可否[\s\S]*影響する止める条件.*空/);
+for (const [key, label] of [['users', '影響を受ける利用者・業務'], ['signs', '顕在化が分かる兆候'], ['recovery', '回復に要する時間'], ['revocable', '取り消しの可否'], ['criteria', '影響する止める条件']]) {
   fieldCase(`欄が空白: ${label}`, withImpact({ [key]: '' }), true, new RegExp(`「${label}」が空`));
   fieldCase(`欄が「—」: ${label}`, withImpact({ [key]: '—' }), true, new RegExp(`「${label}」が空`));
 }
@@ -177,7 +177,7 @@ fieldCase('旧い様式(「## ステータス」の節だけ)の採用の記録�
 // IMPL-0132:ok(適合の入力。標準の実装マーク)
 fieldCase('全記入の記録は、欄の文が出ず終了 0', withImpact({}), false);
 fieldCase('標準の見出しと欄の名で全記入', { [D('0001-a.md')]: adr({ num: '0001', state: '採用(2026-10-01)' }) + impactSection({}, '## 事業影響(G-3 判定基準5)').replace('影響を受ける利用者・業務', '影響する利用者と業務') }, false);
-fieldCase('必達基準「該当なし」は通る', withImpact({ criteria: '該当なし' }), false);
+fieldCase('止める条件「該当なし」は通る', withImpact({ criteria: '該当なし' }), false);
 fieldCase('兆候「更新がなしのまま 3 日続く」は通る', withImpact({ signs: '更新がなしのまま 3 日続く' }), false);
 fieldCase('幅の別の書き方(から・2-3日)は通る', withImpact({ recovery: '数分から数十分' }), false);
 fieldCase('保管領域の節の無い記録は見ない', { [A('0001-a.md')]: adr({ num: '0001', state: '廃止(2026-10-03)' }) }, false);

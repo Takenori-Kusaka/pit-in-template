@@ -142,7 +142,7 @@ import {
   derivedUnmet,
 } from './config.mjs';
 import { validDay, exceptionStanding, lapsedExceptions, lapsedGapText, countRangeExceptions, unjudgedGateExceptions, mutationBreachPrOf, mutationBreachMarkOf, extendedDueRows, extendedDueGapText, lapsedSimilarRows, lapsedSimilarGapText, extensionVerdict, fastTrackMetrics, fastTrackMetricsText, stageQuotaUse, latestStageGatePass, exceptionQuotaText } from './exception-expiry.mjs';
-import { reachRecordOf, reachCounts, reachCountsText, inventoryNotice, provisionalGaps, provisionalUnmetText, cosignShipEntries } from './judgement-records.mjs';
+import { provisionalGaps, provisionalUnmetText, cosignShipEntries } from './judgement-records.mjs';
 import { riskClassOf, classifyByRule, classifyForSeat, REVIEWER_SEAT, DEVELOPER_SEAT } from './delegation.mjs';
 import { samplingMonthly, samplingMonthlyText, typeOfRule } from './post-hoc-confirmation.mjs';
 import { autonomyState, readAutonomyRecords, warningLines, stopsText, rejectionText, reworkText, l3ScopeIds, approvalCountOfCopy, specLinesOf, defectUnregisteredDisclosure } from './autonomy.mjs';
@@ -202,7 +202,6 @@ import { readAggregate, machineCheckStatus } from './g5-aggregate.mjs';
 import { mutationThresholdNote } from './mutation-stage.mjs';
 import { unrunStreak, streakText, computeUnrunStreaks } from './unrun-streak.mjs';
 import { summarizeSizeObservation, renderSizeObservation } from './size-observation.mjs';
-import { estimateGapBlank } from './brief-estimates.mjs';
 import { checkSafetyRecord, safetyRecordResultText } from './check-safety-record.mjs';
 import { readClJudgment, clJudgmentText, clStopText, gateRecordsForCl, readF2Q1 } from './cl-judgment.mjs';
 
@@ -5142,117 +5141,8 @@ if (isMain) {
     }
   }
 
-  // ステージ移行ゲートの判定記録の「見積りと実績の差」(第7章 7.7.9 の要求事項4 / テンプレ4。process-compass #416)。節の欠落と空欄は記載の欠落
-  for (const g of gateRecordList.filter((r) => /ステージ移行|^SG/.test(String(r.gate ?? '').normalize('NFKC')) && (!recordsInRange || recordsInRange.has(r.file)))) {
-    const blankGap = estimateGapBlank(fs.readFileSync(path.join(ROOT, g.file), 'utf8'), filled);
-    if (blankGap === null) gaps.push(`${g.file}: ステージ移行ゲートの判定記録に「見積りと実績の差」の節がありません。記載の欠落です(第7章 7.7.9 の要求事項4。テンプレ4)`);
-    else if (blankGap.length) gaps.push(`${g.file}: 「見積りと実績の差」に空欄の欄があります(${blankGap.join(' / ')})。記載の欠落です(第7章 7.7.9 の要求事項4)`);
-  }
-
-  // 上積みとして示した行の突合(第7章 7.7.8 の要求事項11 (b)。process-compass #412 / ADR-0092)。示してよいのは、評価の期間の開始
-  // (直前のステージ移行ゲート・棚卸しの判定の日。初回は G-1 の判定の日)より前に技術負債台帳の区分「負債」「未解決」へ登録され、
-  // 返却済みと記録され、返却の変更(PR の番号かコミットの識別子)を示せる行だけ。登録の日は、台帳へ行を足したコミットの日で確かめる
-  // (台帳に書いた日付は、後から書き換えられるため使わない)。示した行の数を件数・率として出さない
-  const dayOf = (v) => (String(v ?? '').normalize('NFKC').match(/\d{4}-\d{2}-\d{2}/) ?? [null])[0];
-  const evalRecords = gateRecordList.filter((r) => /ステージ移行|^SG|棚卸し/.test(String(r.gate ?? '').normalize('NFKC')) && dayOf(r.judgedAt));
-  const g1Days = gateRecordList.filter((r) => /^G-?1\b|企画承認/.test(String(r.gate ?? '').normalize('NFKC')) && dayOf(r.judgedAt)).map((r) => dayOf(r.judgedAt)).sort();
-  const firstAddedDay = new Map();
-  const ledgerAddedDay = (id) => {
-    if (!firstAddedDay.has(id)) {
-      const out = git(['log', '--reverse', '--format=%cs', '-S', `| ${id} |`, '--', debtFile]).split('\n').filter(Boolean);
-      firstAddedDay.set(id, out[0] ?? null);
-    }
-    return firstAddedDay.get(id);
-  };
-  function upliftProblems(g, value) {
-    const v = String(value ?? '').normalize('NFKC').trim();
-    if (!v || /^なし$/.test(v)) return [];
-    const where = `${g.file}: 「AI の利用の評価」の「上積みとして示した品質の活動」`;
-    const day = dayOf(g.judgedAt);
-    if (!day) return [`${where}: 判定記録の判定日時が無く、評価の期間の開始を導けません。記載の欠落です(第7章 7.7.8 の要求事項11)`];
-    const earlier = evalRecords.map((r) => dayOf(r.judgedAt)).filter((d) => d < day).sort();
-    const start = earlier.length ? earlier[earlier.length - 1] : g1Days[0] ?? null;
-    if (!start) return [`${where}: 評価の期間の開始(直前の評価の日、初回は G-1 の判定の日)を判定記録から導けません。記載の欠落です(第7章 7.7.8 の要求事項11)`];
-    const ids = [...new Set(v.match(/D-\d+/g) ?? [])];
-    const refs = [...new Set(v.match(/#\d+|\b[0-9a-f]{7,40}\b/gi) ?? [])];
-    const out = [];
-    if (!ids.length) out.push(`${where}: 技術負債台帳の行の識別子(D-NNN)がありません`);
-    if (!refs.length) out.push(`${where}: 返却の変更(PR の番号 #NNN またはコミットの識別子)がありません`);
-    for (const id of ids) {
-      const row = ledgerRows ? ledgerRows.find((r) => r.id === id) : null;
-      if (!row) {
-        out.push(`${where}: ${id} が技術負債台帳(${debtFile})にありません`);
-        continue;
-      }
-      if (!/^(負債|未解決)/.test(row.kind)) out.push(`${where}: ${id} の区分は「${row.kind}」です(示せるのは区分「負債」「未解決」の行)`);
-      if (!/返却済み/.test(row.state)) out.push(`${where}: ${id} の状態は「${row.state}」です(示せるのは返却済みの行)`);
-      const added = ledgerAddedDay(id);
-      if (!added) out.push(`${where}: ${id} を台帳へ足したコミットを履歴から確かめられません`);
-      else if (added >= start) out.push(`${where}: ${id} を台帳へ足したのは ${added} で、評価の期間の開始(${start})より前ではありません`);
-    }
-    for (const ref of refs) {
-      const ok = ref.startsWith('#') ? Boolean(git(['log', '-1', '--format=%h', `--grep=${ref}\\b`, '--all'])) : Boolean(git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]));
-      if (!ok) out.push(`${where}: 返却の変更 ${ref} を履歴から確かめられません`);
-    }
-    return out.map((m) => `${m}。記載の欠落です(第7章 7.7.8 の要求事項11 (b))`);
-  }
-
-  // ステージ移行ゲート・案件に関与していない者による棚卸しの判定記録の「AI の利用の評価」(第7章 7.7.8 / テンプレ4)。節の欠落と空欄は記載の欠落
-  const AI_EVAL_ROWS = ['評価の単位', '下流の指標と比較の基準値', '総費用の内訳', '評価に用いなかった入力', '上積みとして示した品質の活動', '判定', '縮小・停止の基準に当たる状態での継続'];
-  for (const g of gateRecordList.filter((r) => /ステージ移行|^SG|棚卸し/.test(String(r.gate ?? '').normalize('NFKC')) && (!recordsInRange || recordsInRange.has(r.file)))) {
-    const text = fs.readFileSync(path.join(ROOT, g.file), 'utf8');
-    const sec = mdSection(text, 'AI\\s*の利用の評価');
-    if (sec === null) {
-      gaps.push(`${g.file}: ステージ移行ゲート・棚卸しの判定記録に「AI の利用の評価」の節がありません。記載の欠落です(第7章 7.7.8。テンプレ4)`);
-      continue;
-    }
-    const blank = AI_EVAL_ROWS.filter((k) => {
-      const v = rowValue(sec, k, false);
-      return !filled(v) && !(k === '縮小・停止の基準に当たる状態での継続' && /該当なし/.test(String(v ?? ''))) && !(k === '上積みとして示した品質の活動' && /^なし$/.test(String(v ?? '').normalize('NFKC').trim()));
-    });
-    if (blank.length) gaps.push(`${g.file}: 「AI の利用の評価」に空欄の欄があります(${blank.join(' / ')})。記載の欠落です(第7章 7.7.8)`);
-    gaps.push(...upliftProblems(g, rowValue(sec, '上積みとして示した品質の活動', false)));
-  }
-
-  // ステージの途中の必達基準の判定記録の「到達の見込み」(第7章 7.7.3 必達基準2 / テンプレ4。process-compass #359 / IMPL-0381)。
-  // ゲート欄の値「必達基準の判定(ステージの途中)」で記録を見分け、節の欠落と空欄を「到達の見込みの記録が無い」(必達基準2 を満たさない)として
-  // 記載の欠落に数える。ステージ移行ゲートの記録には掛けない(#415 の裁定 M2-9)。ゲート欄にこの値を書かなかった途中の判定は見分けられない
-  const REACH_ROWS = ['判定の契機', '比べる対象', '実測スループットの端', '期間の見込み', '費用の見込み', '比べる残り', '区分', '端の取り方', '7.7.5 の回数', '確かめた者'];
-  for (const g of gateRecordList.filter((r) => /必達基準の判定/.test(String(r.gate ?? '').normalize('NFKC')) && (!recordsInRange || recordsInRange.has(r.file)))) {
-    const sec = mdSection(fs.readFileSync(path.join(ROOT, g.file), 'utf8'), '到達の見込み');
-    if (sec === null) {
-      gaps.push(`${g.file}: ステージの途中の必達基準の判定記録に「到達の見込み」の節がありません。到達の見込みの記録が無い判定は、必達基準2 を満たしません。記載の欠落です(第7章 7.7.3。テンプレ4)`);
-      continue;
-    }
-    // 区分が「算定できない」「対象外」のときは、見込みと残りの3行を「該当なし(理由)」と書いてよい(7.7.3 はこの2つを合格とも不合格とも書かない)
-    // 区分の行に甲・乙・丙が1つも無く、算定できない・対象外だけのとき(案件の区分が算定できない・対象外)に限り、
-    // 見込みと残りの3行の「該当なし(理由)」を受け付ける。理由の無い「該当なし」は受け付けない(突合の再確認 新-5)
-    // 案件の区分(「案件 <区分>」)があればそれで、無ければ括弧の中を除いた区分の欄に甲・乙・丙が無いかで決める(7.7.3: 算定できた組に
-    // 乙・丙が無ければ案件は算定できない。突合の再確認 2回目 中)
-    const cls = String(rowValue(sec, '区分', false) ?? '').normalize('NFKC').replace(/\([^()]*\)/g, '');
-    const caseCls = cls.match(/案件(?:の区分)?\s*(?:[::]|は)?\s*(甲|乙|丙|算定できない|対象外)/)?.[1] ?? null;
-    const undetermined = caseCls ? /算定できない|対象外/.test(caseCls) : /算定できない|対象外/.test(cls) && !/[甲乙丙]/.test(cls);
-    const OPTIONAL_WHEN_UNDETERMINED = new Set(['期間の見込み', '費用の見込み', '比べる残り']);
-    const blank = REACH_ROWS.filter((k) => {
-      const v = String(rowValue(sec, k, false) ?? '').normalize('NFKC');
-      if (OPTIONAL_WHEN_UNDETERMINED.has(k) && /^該当なし/.test(v.trim())) {
-        // 算定できない・対象外の案件だけが、理由つきの「該当なし」を書ける。甲・乙・丙の組がある記録の「該当なし」は欠けに数える
-        return !(undetermined && /該当なし\s*\([^)]*\S[^)]*\)/.test(v));
-      }
-      return !filled(v);
-    });
-    if (blank.length) gaps.push(`${g.file}: 「到達の見込み」に空欄の欄があります(${blank.join(' / ')})。到達の見込みの記録が欠けた判定は、必達基準2 を満たしません。記載の欠落です(第7章 7.7.3)`);
-  }
-
-  // 判定記録の回数・点検・併記(IMPL-0667・IMPL-0622・IMPL-0638。束 B20)。回数は人が書いた欄ではなく、記録の区分と判定から数える
+  // 判定記録の併記(IMPL-0638)。回数は人が書いた欄ではなく、記録の区分と判定から数える
   const judgementRecords = (() => {
-    const reachRecs = gateRecordList
-      .filter((r) => /必達基準の判定/.test(String(r.gate ?? '').normalize('NFKC')))
-      .map((r) => reachRecordOf({ file: r.file, text: fs.readFileSync(path.join(ROOT, r.file), 'utf8'), judgedAt: r.judgedAt, inRange: !recordsInRange || recordsInRange.has(r.file) }));
-    const reach = reachCounts(reachRecs);
-    for (const g of reach.gaps) gaps.push(g);
-    const stage = stageOf(config);
-    const inventory = inventoryNotice({ records: gateRecordList, stage, day: releaseDay });
     const d0Text = exists('docs/D-0-governance.md') ? fs.readFileSync(path.join(ROOT, 'docs/D-0-governance.md'), 'utf8') : '';
     const roleByLabel = (label) => (config.roles ?? []).find((r) => r.name === label || r.id === label) ?? null;
     const holderOf = (label) => {
@@ -5278,7 +5168,7 @@ if (isMain) {
     });
     // 止める未達(IMPL-0738): 設定の未達、G-2(価値責任者を置かない委託)、範囲の中の併記の未達。G-3 など体制に由来しない未達は開示だけ
     for (const g of unmetShipGaps(config, { extra: [...unmet.filter((u) => u.gate === 'g2'), ...cosignShipEntries(provisional.unmet)] })) gaps.push(g);
-    return { reach: { text: reachCountsText(reach), total: reach.total, unreadable: reach.unreadable.length }, inventory, provisional: { text: provisionalUnmetText(provisional), unmet: provisional.unmet.length, checked: provisional.checked, unconfirmed: provisional.unconfirmed } };
+    return { provisional: { text: provisionalUnmetText(provisional), unmet: provisional.unmet.length, checked: provisional.checked, unconfirmed: provisional.unconfirmed } };
   })();
 
   // 測定の記録(docs/adoption-trial/seeded-errors.json、または evidence/seeded-errors.json)は、human / ai のキーを持てば層ごとに読む。
@@ -7245,8 +7135,6 @@ if (isMain) {
     R.push(`- 制限された状態での例外決裁(7.9.4)の行: ${A.exceptionUse.restricted.count} 件(うち印の無い行 ${A.exceptionUse.restricted.unmarked.length} 件${A.exceptionUse.restricted.unmarked.length ? ': ' + A.exceptionUse.restricted.unmarked.join(', ') : ''}。印の無い行は欠落にしない)${A.exceptionUse.restricted.unconfirmed.length ? ` / 承認した者が B-2 の決定者かを確認できない ${A.exceptionUse.restricted.unconfirmed.join(', ')}` : ''}`);
     R.push(`- ${A.exceptionUse.quota}`);
     if (A.exceptionUse.unverifiedExtensions) R.push(`- 指示者と照合できない延長 ${A.exceptionUse.unverifiedExtensions} 件(類似検知の対象を変更の作成を指示した者へ解決できず、承認者との照合をしていない。IMPL-1008)`);
-    R.push(`- ${A.judgementRecords.reach.text}`);
-    R.push(`- ${A.judgementRecords.inventory.text}`);
     R.push(`- 指示資産(CLAUDE.md・.claude)の最終変更: ${A.generation.instructionAssets}`);
     if (!A.generation.changeLogPresent) {
       R.push(`- 期間中の体制の変化点: ${NO_RECORD}(構成に changeLog がない)`);

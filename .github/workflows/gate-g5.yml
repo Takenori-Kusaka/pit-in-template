@@ -130,7 +130,7 @@ jobs:
       - run: node scripts/gate/test-roster-rules.mjs
       # 外部の確認者を置ける席・(イ)の条件の記録・承認権限の一時制限・段の反証・受託の価値責任者(process-compass #357 / ADR-0127)
       - run: node scripts/gate/test-roster-conditions.mjs
-      # 企画書の閾値の行(7.6 のエスカレーション閾値と 7.7.4 の自動的な上程の閾値)の記入の検査(process-compass #419 / ADR-0097)
+      # 企画書の閾値の行(7.6 のエスカレーション閾値)の記入の検査(process-compass #419 / ADR-0097)
       - run: node scripts/gate/test-brief-thresholds.mjs
       # 当初の見積りの保存(G-1 の時点の見積りの空欄と書き換え)と、見積りと実績の差の記録(process-compass #416 / ADR-0093)
       - run: node scripts/gate/test-brief-estimates.mjs
@@ -147,7 +147,7 @@ jobs:
       # 確定した欠陥の検出工程を、出荷の証跡の集約が欠陥の台帳から数えることを、一時の置き場で通しで試験する(process-compass #413)
       - run: node scripts/gate/test-defect-stages.mjs
       # 上積みとして示した行を、技術負債台帳と履歴に突き合わせることを、一時の置き場で通しで試験する(process-compass #412)
-      # ステージの途中の必達基準の判定記録の「到達の見込み」の欠落を、出荷判定の証跡の集約が記載の欠落にすることを、一時の置き場で通しで試験する(process-compass #359)
+      # 投資・予算・中止の欄が判定記録に無くても、出荷判定の証跡の集約が記載の欠落にしないことを、一時の置き場で通しで試験する(process-compass #359)
       - run: node scripts/gate/test-reach-forecast-record.mjs
       # 試行前チェックリスト(T-1 開始条件)の形の検査と、/pit の注記(process-compass #359)
       - run: node scripts/gate/test-trial-checklist.mjs

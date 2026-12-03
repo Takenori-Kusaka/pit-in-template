@@ -1,10 +1,6 @@
 // 判定記録の読み取り(出荷の証跡の集約。process-compass #355 / 束 B20)。純関数である。git も gh も呼ばない。
-//   IMPL-0667 必達基準2 の継続・保留の通算の回数(第7章 7.7.5 要求事項4)。人が書いた回数ではなく、記録の区分と判定から数える
-//   IMPL-0622 案件に関与していない者による点検(7.7.6)の経過の表示。止めない
 //   IMPL-0638 暫定任命の期間中の判定の併記(第3章 3.4.1)。併記を置けない判定は未達として表示する
 //
-// 限界(根拠水準マークで開示する): 機械が数えるのは必達基準2 の乙・丙の継続・保留だけである。甲へ戻した継続と、必達基準 1・3・4・5 は
-// 数える材料が無く、manual(IMPL-0667 の分けた行)で確かめる。欄「7.7.5 の回数」の値は数えた回数を下げる向きには使えない。
 
 const nf = (s) => String(s ?? '').normalize('NFKC');
 
@@ -18,116 +14,6 @@ function cellOf(text, key) {
 function exactCellOf(text, key) {
   const m = String(text ?? '').match(new RegExp(`^\\|\\s*\\**${key}\\**\\s*\\|\\s*(.*?)\\s*\\|\\s*$`, 'm'));
   return m ? m[1].trim() : null;
-}
-
-const CLASSES = ['甲', '乙', '丙'];
-const VERDICTS = ['継続', '保留', '中止', '差し戻し'];
-
-/**
- * 必達基準の判定記録 1 件から、数えるための値を読む。
- *   cls: 案件の区分(甲・乙・丙)。「案件 乙」とあればそれ、無ければ区分の欄に丙・乙・甲の順で含まれる最初のもの
- *   verdict: 判定の欄(継続・保留・中止・差し戻し)
- *   declared: 欄「7.7.5 の回数」の先頭の「通算 N 回」の N。読めなければ null
- *   readable: 区分と判定の両方を読めたか
- */
-export function reachRecordOf({ file, text, judgedAt, inRange = true }) {
-  const sec = String(text ?? '').split(/^##\s*到達の見込み.*$/m)[1]?.split(/^##\s/m)[0] ?? '';
-  const clsCell = nf(cellOf(sec, '区分') ?? '').replace(/\([^()]*\)/g, '');
-  const caseCls = clsCell.match(/案件(?:の区分)?\s*(?:[::]|は)?\s*(甲|乙|丙)/)?.[1] ?? null;
-  const cls = caseCls ?? (['丙', '乙', '甲'].find((c) => clsCell.includes(c)) ?? null);
-  // 判定は節「会議体の判定の記録」(無ければ全文)から、欄名の完全一致で読む。判定の語がちょうど 1 つで先頭にあるときだけ採る
-  // (様式の未記入の行「継続 / 中止 / 保留 / 差し戻し」を継続と読まない。冒頭の表の「判定者」に当たらない)
-  const t0 = String(text ?? '');
-  const bodyAt = t0.search(/^##\s*会議体の判定の記録/m);
-  const verdictScope = bodyAt >= 0 ? (t0.slice(bodyAt).split(/\n##\s/)[0] ?? '') : t0;
-  const verdictCell = nf(exactCellOf(verdictScope, '判定') ?? '');
-  const found = VERDICTS.filter((v) => verdictCell.includes(v));
-  const verdict = found.length === 1 && verdictCell.startsWith(found[0]) ? found[0] : null;
-  const declaredCell = nf(cellOf(String(text ?? ''), '7\\.7\\.5 の回数') ?? '');
-  const declared = declaredCell.match(/^通算\s*(\d+)\s*回/)?.[1];
-  return {
-    file,
-    judgedAt,
-    cls,
-    verdict,
-    declared: declared === undefined ? null : Number(declared),
-    inRange,
-    readable: Boolean(cls && verdict),
-  };
-}
-
-/**
- * 必達基準の判定記録(ゲート欄が「必達基準の判定」)を判定日時の順に見て、乙・丙で判定が継続・保留のものを数える。
- * 欄「通算 N 回」が読めるとき、N が数えた回数より大きければ N から続けて数える。N が数えた回数より小さい記録(範囲の中)は欠落にする。
- * 数えた回数が 4 回目以降の記録(範囲の中)は欠落にする。区分か判定を読めない記録は未確認として数えない。
- */
-export function reachCounts(records) {
-  const sorted = [...(records ?? [])].sort((a, b) => String(a.judgedAt ?? '').localeCompare(String(b.judgedAt ?? '')));
-  const gaps = [];
-  const unreadable = [];
-  const items = [];
-  let running = 0;
-  for (const r of sorted) {
-    if (!r.readable) {
-      unreadable.push(r.file);
-      items.push({ file: r.file, counted: false, count: running });
-      continue;
-    }
-    const counted = ['乙', '丙'].includes(r.cls) && ['継続', '保留'].includes(r.verdict);
-    if (!counted) {
-      items.push({ file: r.file, counted: false, count: running });
-      continue;
-    }
-    running += 1;
-    if (r.declared !== null && r.declared !== undefined) {
-      if (r.declared < running) {
-        if (r.inRange) {
-          gaps.push(
-            `${r.file}: 必達基準2 の継続・保留の通算が ${running} 回に当たるのに、欄「7.7.5 の回数」が「通算 ${r.declared} 回」です。回数は必達基準の番号ごとに通算し、数え直せません。記載の欠落です(第7章 7.7.5 要求事項4)`
-          );
-        }
-      } else if (r.declared > running) {
-        running = r.declared;
-      }
-    }
-    if (running >= 4 && r.inRange) {
-      gaps.push(
-        `${r.file}: 必達基準2 の不合格に対する継続・保留の判定が通算 ${running} 回目(4 回目以降)です。3 回を超えて継続または保留と判定できません。記載の欠落です(第7章 7.7.5 要求事項4。解く道: 中止か、甲へ戻る変更を判定に同時に記録する)`
-      );
-    }
-    items.push({ file: r.file, counted: true, count: running });
-  }
-  return { items, gaps, unreadable, total: running };
-}
-
-/** 項目7 に出す 1 行。止める条件は gaps だけで、この行は表示である */
-export function reachCountsText(res) {
-  const n = res.items.length;
-  return (
-    `必達基準2 の継続・保留の通算の回数(第7章 7.7.5): 判定記録 ${n} 件、乙・丙の継続・保留を ${res.total} 回と数えた。` +
-    `判定か区分を読めない記録は未確認 ${res.unreadable.length} 件。機械が数えるのは必達基準2 の乙・丙だけで、甲へ戻した継続と必達基準 1・3・4・5 は数えない`
-  );
-}
-
-const dayDiff = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
-const VALID_DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-/**
- * 案件に関与していない者による点検(第7章 7.7.6)の経過の表示。S1 以降だけが対象。
- * 棚卸しの判定記録(ゲート欄に「棚卸し」を含む)の最終の判定日と、突合の日までの経過日数を出す。記録なしか 365 日超は注意で、止めない。
- */
-export function inventoryNotice({ records, stage, day }) {
-  if (!stage || stage === 'S0') return { level: 'na', text: `案件に関与していない者による点検(7.7.6): 事業ステージ ${stage ?? '不明'} は対象外(S1 以降の規定)` };
-  const days = (records ?? [])
-    .filter((r) => /棚卸し/.test(nf(r.gate)))
-    .map((r) => nf(r.judgedAt).slice(0, 10))
-    .filter((d) => VALID_DAY.test(d) && d <= day)
-    .sort();
-  const last = days.at(-1);
-  if (!last) return { level: 'attention', text: '案件に関与していない者による点検(7.7.6): 棚卸しの判定記録なし(注意。年 1 回以上の点検が要る。出荷は止めない)' };
-  const elapsed = dayDiff(last, day);
-  if (elapsed > 365) return { level: 'attention', text: `案件に関与していない者による点検(7.7.6): 最終 ${last}、経過 ${elapsed} 日(365 日超。注意。出荷は止めない)` };
-  return { level: 'ok', text: `案件に関与していない者による点検(7.7.6): 最終 ${last}、経過 ${elapsed} 日(出荷は止めない)` };
 }
 
 const rowsOfTable = (lines, from) => {

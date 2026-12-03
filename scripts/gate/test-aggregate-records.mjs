@@ -675,50 +675,8 @@ const config = {
   check('IMPL-0669:ok 枠が件数として読めない、またはステージの累計を読めないとき、確認できないと出す',/枠: 確認できない/.test(exceptionQuotaText({ briefText: '| 例外の枠(事業ステージあたり) | <件数> |', used: 1 })) && /累計を確認できない/.test(exceptionQuotaText({ briefText: brief, used: 0, usedReadable: false })));
 }
 
-// ---------------------------------------------------------------- 判定記録(IMPL-0667・IMPL-0622・IMPL-0638)
+// ---------------------------------------------------------------- 判定記録(IMPL-0638)
 {
-  const rec = (file, judgedAt, cls, verdict, declared = null, inRange = true) => ({ file, judgedAt, cls, verdict, declared, inRange, readable: true });
-  // IMPL-0667:ng(違反の入力。乙の継続が 4 件目。先行の計数 3 件なのに欄が「通算 1 回」)
-  const four = [rec('a', '2026-01-01 10:00', '乙', '継続', null, false), rec('b', '2026-02-01 10:00', '丙', '保留', null, false), rec('c', '2026-03-01 10:00', '乙', '継続', null, false), rec('d', '2026-04-01 10:00', '乙', '継続')];
-  const r4 = JR.reachCounts(four);
-  check('IMPL-0667:ng 乙・丙の継続・保留が 4 件目の記録(範囲の中)を欠落にする', r4.gaps.length === 1 && /d/.test(r4.gaps[0]) && /4 回目/.test(r4.gaps[0]), JSON.stringify(r4.gaps));
-  const low = JR.reachCounts([...four.slice(0, 2), rec('c', '2026-03-01 10:00', '乙', '継続', 1)]);
-  check('IMPL-0667:ng 欄の「通算 1 回」が数えた回数 3 より小さい記録を欠落にする(人が書いた回数を下げる向きに使えない)', low.gaps.length === 1 && /通算 1 回/.test(low.gaps[0]), JSON.stringify(low.gaps));
-  // IMPL-0667:ok(適合の入力。3 件目の継続。甲へ戻した継続・中止は数えない。欄が大きければ欄を使う。読めない判定は件数に出す)
-  const three = JR.reachCounts(four.slice(0, 3).map((r) => ({ ...r, inRange: true })));
-  check('IMPL-0667:ok 3 件目の継続は欠落にならない', three.gaps.length === 0 && three.total === 3, JSON.stringify(three));
-  const mixed = JR.reachCounts([rec('a', '2026-01-01 10:00', '乙', '継続'), rec('b', '2026-02-01 10:00', '甲', '継続'), rec('c', '2026-03-01 10:00', '丙', '中止'), rec('d', '2026-04-01 10:00', '乙', '保留'), rec('e', '2026-05-01 10:00', '乙', '継続')]);
-  check('IMPL-0667:ok 甲の継続と中止は数えない(乙・丙の継続・保留の 3 件)', mixed.total === 3 && mixed.gaps.length === 0, JSON.stringify(mixed));
-  const carry = JR.reachCounts([rec('a', '2026-01-01 10:00', '乙', '継続', 2), rec('b', '2026-02-01 10:00', '乙', '継続'), rec('c', '2026-03-01 10:00', '乙', '継続')]);
-  check('IMPL-0667:ok 欄の値が数えた回数より大きければ欄の値から続けて数える(欄「通算 2 回」の次の 2 件で 4 回目)', carry.gaps.length === 1 && /c/.test(carry.gaps[0]), JSON.stringify(carry.gaps));
-  const unread = JR.reachCounts([{ file: 'x', judgedAt: '2026-01-01 10:00', cls: null, verdict: null, declared: null, inRange: true, readable: false }]);
-  check('IMPL-0667:ok 判定の欄が読めない記録は未確認として件数に出し、欠落にしない', unread.unreadable.length === 1 && unread.gaps.length === 0 && /未確認 1 件/.test(JR.reachCountsText(unread)), JR.reachCountsText(unread));
-  const parsed = JR.reachRecordOf({ file: 'docs/gates/p.md', judgedAt: '2026-03-01 10:00', inRange: true, text: '| 判定 | 継続 |\n| 7.7.5 の回数 | 通算 2 回。丙のまま |\n\n## 到達の見込み\n\n| 区分 | 期間 丙 / 案件 乙 |\n' });
-  check('IMPL-0667:ok 判定記録の本文から、案件の区分・判定・欄の「通算 N 回」を読む', parsed?.cls === '乙' && parsed.verdict === '継続' && parsed.declared === 2, JSON.stringify(parsed));
-  // F-01: 実物の様式 04 の全文を入力にする(冒頭の表の「判定者」「判定日時」が「判定」より先にある配置)
-  {
-    const form = fs.readFileSync(path.join(ROOT, 'templates/04-gate-record.md'), 'utf8').replace(/\r\n/g, '\n');
-    const filled = (verdict) => form
-      .replace(/^\| 判定 \| 継続 \/ 中止[^\n]*$/m, `| 判定 | ${verdict} |`)
-      .replace(/^\| 区分 \| <組ごとの区分[^\n]*$/m, '| 区分 | 期間 乙 / 案件 乙 |');
-    const real = JR.reachRecordOf({ file: 'docs/gates/real.md', judgedAt: '2026-03-01 10:00', inRange: true, text: filled('継続') });
-    check('IMPL-0667:ng 様式 04 の全文を埋めた記録から、判定(継続)と区分(乙)を読める(判定者の行に当たらない)', real.verdict === '継続' && real.cls === '乙' && real.readable === true, JSON.stringify(real));
-    const four = [1, 2, 3, 4].map((i) => JR.reachRecordOf({ file: 'r' + i, judgedAt: '2026-0' + i + '-01 10:00', inRange: true, text: filled('継続') }));
-    const cnt = JR.reachCounts(four);
-    check('IMPL-0667:ng 様式 04 の全文を埋めた乙の継続 4 件で、4 回目が欠落になる', cnt.total === 4 && cnt.gaps.length === 1 && cnt.unreadable.length === 0, JSON.stringify(cnt));
-    const blank = JR.reachRecordOf({ file: 'docs/gates/blank.md', judgedAt: '2026-03-01 10:00', inRange: true, text: form.replace(/^\| 区分 \| <組ごとの区分[^\n]*$/m, '| 区分 | 期間 乙 / 案件 乙 |') });
-    check('IMPL-0667:ok 様式のままの判定の行(継続 / 中止 / 保留 / 差し戻し)は継続と読まず、未確認に数える', blank.verdict === null && blank.readable === false, JSON.stringify(blank));
-    check('IMPL-0667:ok 判定と同時に確定した事項の行を判定として読まない', JR.reachRecordOf({ file: 'x', judgedAt: '2026-03-01 10:00', inRange: true, text: '| 判定者 | 甲 |\n| 判定と同時に確定した事項 | 継続 |\n\n## 到達の見込み\n\n| 区分 | 案件 乙 |\n' }).verdict === null);
-  }
-  // IMPL-0622:ng(違反の入力。S1 で記録なしなのに注意が出ない)
-  const none = JR.inventoryNotice({ records: [{ gate: '必達基準の判定(ステージの途中)', judgedAt: '2026-01-01 10:00' }], stage: 'S1', day: '2026-11-18' });
-  check('IMPL-0622:ng S1 以降で棚卸しの判定記録が無いとき、注意を出す(止めない)', none.level === 'attention' && /記録なし/.test(none.text) && /止めない/.test(none.text), JSON.stringify(none));
-  const old = JR.inventoryNotice({ records: [{ gate: '棚卸し', judgedAt: '2025-10-01 10:00' }], stage: 'S2', day: '2026-11-18' });
-  check('IMPL-0622:ng 最終の棚卸しから 365 日を超えたとき、経過日数とともに注意を出す', old.level === 'attention' && /最終 2025-10-01/.test(old.text) && /413 日/.test(old.text), JSON.stringify(old));
-  // IMPL-0622:ok(適合の入力。最終 2026-03-01、経過 262 日。S0 は対象外)
-  const okN = JR.inventoryNotice({ records: [{ gate: '棚卸し', judgedAt: '2026-03-01 10:00' }, { gate: '棚卸し', judgedAt: '2025-01-01 10:00' }], stage: 'S1', day: '2026-11-18' });
-  check('IMPL-0622:ok 最終 2026-03-01、経過 262 日と出る。注意にしない', okN.level === 'ok' && /最終 2026-03-01/.test(okN.text) && /262 日/.test(okN.text), JSON.stringify(okN));
-  check('IMPL-0622:ok S0 は対象外と出す(S1 以降の規定)', JR.inventoryNotice({ records: [], stage: 'S0', day: '2026-11-18' }).level === 'na');
   // IMPL-0638:ng(違反の入力。暫定任命の期間内の G-3 に併記が無い。AI の名義・判定者本人・名簿の人でない)
   const d0 = [
     '## 9. 代行者(代理者)と後継', '',

@@ -1,9 +1,9 @@
-// G-1(企画書・事業意図)の前提条件を検査する。
+// G-1(企画書)の前提条件を検査する。
 //
-// 企画承認(G-1)の審議開始前に、観点1(戦略整合)および観点2(自社が勝てる理由)の空欄検査を機械が行います。
-// 品質の約束と保証範囲(層2)の4欄と、AI の利用の評価の3行(標準 第4章 G-1・第6章 テンプレ6)も、空欄と
-// 様式の説明(<…>)を残したままの欄を検出します。壊してはならない品質条件の識別子(QC-NN)の欠落と重複、
-// 総費用の内訳の5区分の空欄も検出します。記述の内容は判定しません(第5章 5.7.4)。
+// 品質の約束と保証範囲(層2)の4欄と、AI の利用の効果を比べる指標と値の2行(標準 第4章 G-1・第6章 テンプレ6)は、
+// 空欄と様式の説明(<…>)を残したままの欄を検出します。壊してはならない品質条件の識別子(QC-NN)の欠落と重複、
+// 指標の閾値・停止条件の値も検出します。投資の評価の欄(戦略整合・期待効果・総費用の内訳など)は、組織の決まりに
+// よるので、検査しません。記述の内容は判定しません(第5章 5.7.4)。
 // (scripts/gate/check-g1.mjs としてコピーして使用してください)
 
 import fs from 'node:fs';
@@ -13,7 +13,6 @@ import { loadConfig, ROOT, fail, notice, warn, isFilledValue, readGateRecords, r
 import { readBriefQuality } from './verification-trace.mjs';
 import { BRIEF_SCOPE_ROW, briefScopeRowState, BRIEF_SCOPE_GAP_TEXT, BRIEF_BASELINE_ROW } from './coverage-check.mjs';
 import { briefThresholdProblems, briefThresholdMessage, briefStopConditionState, briefStopConditionMessages } from './brief-thresholds.mjs';
-import { g1EstimateBlank, briefVersionOf, g1EstimateChanges, fileAtVersion } from './brief-estimates.mjs';
 import { briefEvidenceProblems } from './customer-voice.mjs';
 import { sraApprovalProblems, sraResidualProblems, parseClRecord, dateOnly } from './cl-judgment.mjs';
 import { g1PassState } from './records.mjs';
@@ -51,60 +50,21 @@ else {
 
 const lines = text.split(/\r?\n/);
 
-let inView1 = false;
-let inView2 = false;
-let view1Lines = [];
-let view2Lines = [];
-
-for (const line of lines) {
-  if (/^##\s+.*観点1/i.test(line)) {
-    inView1 = true;
-    inView2 = false;
-    continue;
-  }
-  if (/^##\s+.*観点2/i.test(line)) {
-    inView1 = false;
-    inView2 = true;
-    continue;
-  }
-  if (/^##\s+/i.test(line)) {
-    inView1 = false;
-    inView2 = false;
-  }
-
-  if (inView1) view1Lines.push(line);
-  if (inView2) view2Lines.push(line);
-}
-
-// 観点1と観点2の特定の空欄チェック
-const emptyView1Cells = view1Lines
-  .filter((l) => /^\|/.test(l) && !/^[|:-]+$/.test(l) && /\|\s*(TBD|未定|\?\?\?|)\s*\|/i.test(l));
-const emptyView2Cells = view2Lines
-  .filter((l) => /^\|/.test(l) && !/^[|:-]+$/.test(l) && /\|\s*(TBD|未定|\?\?\?|)\s*\|/i.test(l));
-
-if (emptyView1Cells.length) {
-  problems.push(`観点1(戦略整合)に未記入の欄があります(TBD / 未定 / ??? / 空欄)`);
-}
-if (emptyView2Cells.length) {
-  problems.push(`観点2(自社が勝てる理由)に未記入の欄があります(TBD / 未定 / ??? / 空欄)`);
-}
-
-// 品質の約束と保証範囲(層2)の4欄と、AI の利用の評価の3行。行が無い、空欄、様式の説明を残したままの欄を検出する。
+// 品質の約束と保証範囲(層2)の4欄と、AI の利用の効果を比べる指標と値の2行。行が無い、空欄、様式の説明を残したままの欄を検出する。
 // 「組織として保証しない」「層1 なし」「基準値なし」は記入として受け付ける(その案件の変更は保証の主張の成立条件を満たさない)
 const REQUIRED_ROWS = [
   ['品質の約束と保証範囲', '想定する利用者・目的・利用状況・制約'],
   ['品質の約束と保証範囲', '壊してはならない品質条件'],
   ['品質の約束と保証範囲', '保証範囲と範囲外'],
   ['品質の約束と保証範囲', 'この案件に掛かる外枠'],
-  ['投資対効果', 'AI の利用で期待する成果'],
-  ['投資対効果', 'AI を使わない場合との比較の基準値'],
-  ['投資対効果', 'AI の利用の拡大と停止の基準'],
+  ['判定に使う値', 'AI の利用で期待する成果'],
+  ['判定に使う値', 'AI を使わない場合との比較の基準値'],
   // 基準3 の基準値は、測る範囲を併せて企画時に決めて記録する(標準 第4章 G-5。#296)。構成との一致は契約検査が確かめる。
   // G-1 を通過済みの企画書に行が無い場合は、遡って失敗させず欠落として出す(突合 X-4)
-  ['指標の閾値と予算区分', BRIEF_SCOPE_ROW],
+  ['判定に使う値', BRIEF_SCOPE_ROW],
   // 基準値の行(#337 項目1)。G-1 の前の企画書では行と記入を必須にする。G-1 を通過済みの企画書に行が無い場合は、warn も gaps も出さずに飛ばす
   // (基準値は既に自由記述で記録されている。構造化のために既存の採用者の G-7 を落とさない)
-  ['指標の閾値と予算区分', BRIEF_BASELINE_ROW],
+  ['判定に使う値', BRIEF_BASELINE_ROW],
 ];
 // G-1 を通過済みか。基底ブランチの docs/gates/ と、記録用ブランチ records の records/gates/(判定記録の正本)の両方を読む
 // (process-compass #359 の独立の突合 高-1)。記録用ブランチを読めず、基底ブランチにも通過の記録が無い間は、G-1 の前とも通過済みとも
@@ -151,7 +111,7 @@ for (const [section, key] of REQUIRED_ROWS) {
   if (!isFilledValue(value)) problems.push(`「${section}」の欄「${key}」が未記入です(空欄、または様式の説明 <…> のまま)`);
 }
 
-// 7.6 のエスカレーション閾値と 7.7.4 の自動的な上程の閾値(組織が定める値。標準 第1章 1.7.7、第7章 7.6・7.7.2。#419 / ADR-0097)。
+// 7.6 のエスカレーション閾値(組織が定める値。標準 第1章 1.7.7、第7章 7.6)。
 // 記録の無い企画書は G-1 の基準4 を満たさない。G-1 を通過済みの企画書は遡って失敗させず、欠落として出す
 for (const p of briefThresholdProblems(text, gateRecs, isFilledValue)) {
   if (p.state === 'gap') warn(briefThresholdMessage(p));
@@ -176,8 +136,7 @@ for (const m of briefStopConditionMessages(briefStopConditionState(text, gateRec
   }
 }
 
-// 壊してはならない品質条件の識別子(QC-NN)と、総費用の内訳(5区分)。標準 第6章 テンプレ6、第4章 G-7
-// 「壊してはならない品質条件の突合」、第7章 7.7.8 の要求事項4。識別子の欠落と重複、5区分の空欄を検出する
+// 壊してはならない品質条件の識別子(QC-NN)。標準 第6章 テンプレ6、第4章 G-7「壊してはならない品質条件の突合」。識別子の欠落と重複を検出する
 const quality = readBriefQuality({ text });
 if (quality.missingIds.length) {
   problems.push(
@@ -186,112 +145,12 @@ if (quality.missingIds.length) {
   );
 }
 if (quality.duplicates.length) problems.push(`「壊してはならない品質条件」の識別子が重複しています(${[...new Set(quality.duplicates)].join(', ')})`);
-if (!quality.cost.present) problems.push('「総費用の内訳」の表がありません(templates/06-project-brief.md の様式から写す。AI の実行・検証・修正・教育・管理の5区分)');
-else if (quality.cost.blank.length) problems.push(`「総費用の内訳」に記入の無い区分があります(${quality.cost.blank.join(' / ')})。記録から取れない区分は「見積り」と書き、算定の方法を出所へ書く`);
-
-// 総費用の内訳の「G-1 の時点の見積り」の列(標準 第7章 7.7.9 の要求事項3。process-compass #416 / ADR-0093)。
-// 空欄は G-1 の前は失敗、G-1 を通過済みは欠落として出す。通過済みの企画書は、G-1 の判定記録の「参照した企画書の版」と比べ、
-// 列が書き換えられていれば失敗させる(当初の見積りを上書きしない)。版を読めなければ、確かめられないことを出す
-{
-  const g1Recs = gateRecs.filter((r) => /^G-1(?!\d)/.test(r.gate ?? '') && r.result === '通過');
-  const blankG1 = g1EstimateBlank(text, isFilledValue);
-  if (blankG1 === null && quality.cost.present) {
-    const msg = '「総費用の内訳」に列「G-1 の時点の見積り」がありません(templates/06-project-brief.md の様式から写す。標準 第7章 7.7.9 の要求事項3)';
-    if (g1Recs.length) warn(`${msg}。G-1 を通過済みのため遡って失敗させません。記載の欠落です`);
-    else g1Dependent(msg);
-  } else if (blankG1 && blankG1.length) {
-    const msg = `「総費用の内訳」の列「G-1 の時点の見積り」に空欄の区分があります(${blankG1.join(' / ')})。G-1 の時点では「値」と同じ値を書きます(標準 第7章 7.7.9 の要求事項3)`;
-    if (g1Recs.length) warn(`${msg}。G-1 を通過済みのため遡って失敗させません。記載の欠落です`);
-    else g1Dependent(msg);
-  }
-  for (const r of g1Recs) {
-    const ver = briefVersionOf(r.text ?? fs.readFileSync(path.join(ROOT, r.file), 'utf8'));
-    if (!ver) {
-      warn(`${r.file}: 「参照した企画書の版」にコミットの識別子が無いため、G-1 の時点の見積りが書き換えられていないかを確かめられません(標準 第7章 7.7.9 の要求事項3)`);
-      continue;
-    }
-    const base = fileAtVersion(ROOT, ver, 'docs/project-brief.md');
-    if (base === null) {
-      warn(`${r.file}: 参照した企画書の版 ${ver} の docs/project-brief.md を読めません。G-1 の時点の見積りが書き換えられていないかを確かめられません`);
-      continue;
-    }
-    const changed = g1EstimateChanges(base, text);
-    if (changed.length) {
-      problems.push(`総費用の内訳の「G-1 の時点の見積り」が、G-1 の判定(${r.file}。参照した企画書の版 ${ver})の後に書き換えられています(${changed.map((c) => `${c.label}: ${c.before} → ${c.after || '空欄'}`).join(' / ')})。当初の見積りは上書きしません。実績は「値」と「実績 / 見積り」の列へ書きます(標準 第7章 7.7.9 の要求事項3)`);
-    }
-  }
-}
 
 // 本文全体での TBD / 未定 / ??? 検査
 const generalEmpty = lines
   .filter((l) => /^\|/.test(l) && !/^[|:-]+$/.test(l) && /\|\s*(TBD|未定|\?\?\?)\s*\|/i.test(l));
 if (generalEmpty.length) {
   problems.push(`企画書本文に未記入の欄が ${generalEmpty.length} 件あります(TBD / 未定 / ???)`);
-}
-
-// 禁止した一般語のみの欄と、前案件の企画書との同一(標準 第6章 テンプレ6。IMPL-0801・IMPL-0878)。
-// 見るのは形式だけ: 欄の値を NFKC にし、空白・句読点・括弧を除いた文字列が様式の名指す語と完全に一致するか、前案件の同じ欄と完全に一致するか。
-// 意味は読まない。ほかの一般語のみの記述は G-1 の判定者が確かめる。同一は警告で、承認可否に使わない(同じ組織で目標が同じことがある)
-{
-  const squash = (s) => String(s ?? '').replace(/\*/g, '').normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu, '');
-  const cellsOf = (l) => l.split('|').slice(1, -1).map((c) => c.replace(/\*/g, '').trim());
-  const dataRows = (ls) => ls.filter((l) => /^\|/.test(l) && !/^[|:\-\s]+$/.test(l)).map(cellsOf).filter((c) => c.length >= 2);
-  const viewsOf = (all) => {
-    const v = { 1: [], 2: [] };
-    let cur = 0;
-    for (const l of all) {
-      if (/^##\s+.*観点1/.test(l)) cur = 1;
-      else if (/^##\s+.*観点2/.test(l)) cur = 2;
-      else if (/^##\s+/.test(l)) cur = 0;
-      else if (cur) v[cur].push(l);
-    }
-    return v;
-  };
-  const GOAL = '対応する戦略目標';
-  const ALT = '現在の代替手段';
-  const v = viewsOf(lines);
-  const goalRow = dataRows(v[1]).find((c) => c[0] === GOAL);
-  if (goalRow && squash(goalRow[1]) === '成長') problems.push(`観点1「${GOAL}」が一般語「成長」のみです。組織が定めた目標を識別できる形で書いてください(標準 第6章 テンプレ6。一般語は様式が名指す語に限って検査します)`);
-  for (const c of dataRows(v[2])) {
-    if (c[0] === ALT || c[0] === '項目') continue;
-    for (const cell of c.slice(1)) {
-      if (['知見がある', '実績がある'].includes(squash(cell))) problems.push(`観点2「${c[0]}」が一般語「${squash(cell)}」のみです。何の知見・何の実績かを書いてください(標準 第6章 テンプレ6)`);
-    }
-  }
-  const altRow = lines.map((l) => (/^\|/.test(l) ? cellsOf(l) : [])).find((c) => c[0] === ALT);
-  if (altRow && ['ない', 'なし', '無い', '無し'].includes(squash(altRow[1]))) problems.push(`「${ALT}」が「ない」のみです。手作業でも代替手段です。何で代替しているかを書いてください(標準 第6章 テンプレ6)`);
-
-  // 前案件の企画書は採用者が環境変数 PREVIOUS_BRIEF で与える(リポジトリの中のパス、または git show で読める <ref>:<path>)
-  const prevSpec = (process.env.PREVIOUS_BRIEF ?? '').trim();
-  if (!prevSpec) {
-    notice('前案件の企画書(環境変数 PREVIOUS_BRIEF)を与えていないため、前案件の記述との同一の確認をしていません');
-  } else {
-    let prev = null;
-    try {
-      const abs = path.resolve(ROOT, prevSpec);
-      if (abs.startsWith(ROOT) && fs.existsSync(abs) && fs.statSync(abs).isFile()) prev = fs.readFileSync(abs, 'utf8');
-      else prev = execFileSync('git', ['show', prevSpec], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-    } catch {
-      prev = null;
-    }
-    if (prev === null) warn(`PREVIOUS_BRIEF(${prevSpec})を読めないため、前案件の記述との同一の確認をしていません`);
-    else {
-      const pl = prev.split(/\r?\n/);
-      const pv = viewsOf(pl);
-      const fieldsOf = (ls, vs) => {
-        const map = new Map();
-        for (const c of [...dataRows(vs[1]), ...dataRows(vs[2]), ...ls.filter((l) => /^\|/.test(l)).map(cellsOf).filter((c) => c[0] === ALT)]) {
-          if (c[0] !== '項目' && c.length >= 2) map.set(c[0], squash(c[1]));
-        }
-        return map;
-      };
-      const cur = fieldsOf(lines, v);
-      const old = fieldsOf(pl, pv);
-      for (const [k, val] of cur) {
-        if (val && isFilledValue(val) && old.get(k) === val) warn(`欄「${k}」が前案件の企画書(${prevSpec})と同一です。写しのまま判定を受けていないか確かめてください(同一を承認可否に使いません)`);
-      }
-    }
-  }
 }
 
 // 立ち上げの順序(標準 第2章 2.8・第5章 5.7 案件の立ち上げ手順。IMPL-0884)。日付の前後だけを見る:

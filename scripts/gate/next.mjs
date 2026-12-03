@@ -1729,7 +1729,7 @@ function stepLine(s) {
 
 /** 確約範囲(SC-M)の作業単位の Issue に付けるラベル名。母集団はラベルで数える。SG で記名した一覧との照合は人が行う(機械は意味を読まない) */
 export const SC_M_LABEL = 'SC-M';
-/** 到達の見込みの算定に要る窓の中の単位期間の最小数(標準 第7章 7.7.3) */
+/** 到達の見込みの算定に要る窓の中の単位期間の最小数(任意の道具) */
 export const FORECAST_MIN_PERIODS = 3;
 
 const DAY_MS = 86400000;
@@ -1772,8 +1772,8 @@ export function completionThroughput({ doneCondition, units = [], today, periodD
 }
 
 /**
- * 到達の見込み(必達基準2。7.7.3)。remainingUnits は未完了の SC-M の作業単位の個数、remainingPeriods は比べる残りの期間(単位期間の数。
- * 確定した期日からの導出は機械が読まない=呼び出す側が与える。無ければ区分は算定できない)。費用の組は IMPL-0499(採用者)が入力する
+ * 到達の見込み(任意の道具)。remainingUnits は未完了の SC-M の作業単位の個数、remainingPeriods は比べる残りの期間(単位期間の数。
+ * 確定した期日からの導出は機械が読まない=呼び出す側が与える。無ければ区分は算定できない)。費用の組は採用者が入力する
  * 区分: 甲(遅い側の端でも収まる)/ 乙(遅い側は超え、速い側は収まる)/ 丙(速い側でも超える)/ 算定できない / 対象外
  */
 export function reachForecast({ throughput, remainingUnits, remainingPeriods = null }) {
@@ -1786,7 +1786,7 @@ export function reachForecast({ throughput, remainingUnits, remainingPeriods = n
   const slow = throughput.min > 0 ? Math.ceil(remainingUnits / throughput.min) : null;
   const fast = throughput.max > 0 ? Math.ceil(remainingUnits / throughput.max) : null;
   const out = { ...base, slow, fast };
-  if (!Number.isInteger(remainingPeriods) || remainingPeriods < 0) return { ...out, klass: '算定できない', reason: '比べる残りの期間の入力が無い、または読めない(--remaining-periods には 0 以上の整数だけを渡す。3.5 のような小数は受けない。期間の組の区分だけ。費用の組は IMPL-0499)' };
+  if (!Number.isInteger(remainingPeriods) || remainingPeriods < 0) return { ...out, klass: '算定できない', reason: '比べる残りの期間の入力が無い、または読めない(--remaining-periods には 0 以上の整数だけを渡す。3.5 のような小数は受けない。期間の組の区分だけ。費用の組は採用者の入力)' };
   if (slow !== null && slow <= remainingPeriods) return { ...out, klass: '甲', reason: '遅い側の端でも残りに収まる' };
   if (fast !== null && fast <= remainingPeriods) return { ...out, klass: '乙', reason: '遅い側の端は残りを超えるが、速い側の端は収まる' };
   return { ...out, klass: '丙', reason: '速い側の端でも残りを超える' };
@@ -1837,7 +1837,7 @@ export function scMVariationRate({ baseline, added, removed }) {
   return baseline > 0 ? (added + removed) / baseline : null;
 }
 
-/** 見込みの報告の Issue の節「材料の集計」へ置く文面(IMPL-0377・0614)。評価と発火の判断は書かない */
+/** 見込みの報告の Issue の節「材料の集計」へ置く文面(IMPL-0614)。評価と発火の判断は書かない */
 export const ADJUSTMENT_GATE = '価値責任者の調整';
 
 /**
@@ -1878,7 +1878,7 @@ export function flowReportText({ throughput, forecast, changes = null, confirmed
     L.push(`- 残る作業単位(未完了の SC-M): ${Number.isInteger(f.remainingUnits) ? `${f.remainingUnits} 件` : '読めない'}`);
     const edge = (v) => (v === null ? (f.klass === '算定できない' || f.klass === '対象外' ? '—' : '果てしない(完了 0 の期がある)') : `${v} 期`);
     L.push(`- 残る期間の見込み: 遅い側 ${edge(f.slow)} / 速い側 ${edge(f.fast)}。比べる残り ${Number.isInteger(f.remainingPeriods) ? `${f.remainingPeriods} 期` : '(入力なし)'}`);
-    L.push(`- 区分(期間の組): ${f.klass}(${f.reason})。費用の組は採用者の入力(IMPL-0499)が無いため算定しない`);
+    L.push(`- 区分(期間の組): ${f.klass}(${f.reason})。費用の組は採用者の入力が無いため算定しない`);
   }
   if (!changes && changesError) {
     L.push(`- SC-M の変動率: 算定できない(SC-M の履歴を読めない: ${changesError})`);
