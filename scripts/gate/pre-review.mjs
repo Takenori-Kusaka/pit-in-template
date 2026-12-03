@@ -1,48 +1,36 @@
-// 意見を集める場の見本: 受付・起票・通知と、応答の揃いの確認(IMPL-0571・0217・0214)。
+// 意見の応答の揃いの確認の見本(IMPL-0214)と、意見を聞く担当の導出(IMPL-0217)。
 //
-// 標準 3.10 が定めるのは(この見本では、意見を聞く担当を「必須応答の者」と呼ぶ)、意見を聞く担当の記名の応答が揃うまで判定へ進まないことと、R1 の応答が揃うまで進まないこと、AI の名義を応答に数えないことだけである。
-// 期間の長さ・判定資料の形・通知の時点・一覧は、この見本の選択であり、標準の定めではない。会社の決まりがあればそれに従い、使わなくてよい。
+// この検査は実装の例である。ほかの方法で確かめてもかまわない。標準 3.10 が求めるのは、意見を聞く担当(この見本では「必須応答の者」と呼ぶ)の記名の応答が揃うまで判定へ進まないこと、R1 の応答が揃うまで進まないこと、AI の名義を応答に数えないことだけである。
+// 期間の長さ・判定資料の形・通知の時点は標準の定めではなく、この見本は持たない。会社の決まりがあればそれに従う。
 //
-// 運び手は Issue の様式 .github/ISSUE_TEMPLATE/pre-review.yml で起票した Issue(ラベル pre-review)である。
-// 機械が決めるのは、日時の比較・件数・有無・欄の空だけである。コメントと記名(@login)で知らせるだけで、合否を持たない。
-// 通知は必須チェックにしない(ADR-0200 決定4)。止める検査は下位命令 responded が持ち、これも既定で必須にしない(必須にするかは採用者がブランチ保護で決める)。
-// 内容の確定・意見の採否・措置(代理の指名)は人が行う。AI の担い手のコメントは、意見にも応答にも数えない。
+// 運び手は Issue の様式 .github/ISSUE_TEMPLATE/pre-review.yml で起票した Issue である。ラベルには頼らず、様式の欄の見出しで上程を見つける。
+// 機械が決めるのは、記録と上程の結び付け・欄の有無・応答の宣言行の揃いだけである。内容の確定・意見の採否・措置(代理の指名)・判定へ進めてよいかは人が行う。AI の担い手のコメントは、意見にも応答にも数えない。
+// 止める検査は下位命令 responded が持ち、既定で必須にしない(必須にするかは採用者がブランチ保護で決める)。
 //
 //   - 対象 種別が B-1〜B-4 と工程ゲートの Issue を対象にし、標準変更を外す
-//   - 起票 判定予定日 T の5営業日前(R1 は10営業日前)に、判定資料の Issue を草案の印つきで起票する(見本の選択)。各項目の中身は起案者が書く
-//   - 通知 締切の2営業日前と前営業日に未応答の者へ通知し(見本の選択)、誰がいつ通知を受け、いつ最初に応答したかの一覧を残す。締切を過ぎて未応答が残れば、3.9.3 の措置の宛先へ通知する
-//   - 意見の欄 意見のコメントの雛形(賛否:・理由:・代替案または充足条件:)の欄の空を示す。注意の喚起に限る
-//   - 0217 判定資料の所在が PR を指すとき、その変更ファイルに当たる CODEOWNERS の行の所有者を意見を聞く担当として記載し、指名レビュアに含まれない者を示す。
-//          締切で記名の応答が無い担当を、通知の宛先へ通知する。止める検査は responded
+//   - 0217 判定資料の所在が PR を指すとき、その変更ファイルに当たる CODEOWNERS の行の所有者を、意見を聞く担当として導出し、検査の出力に出す。
+//          ロール・依存関係・設定の種別などから導く担当は導出しない(人が確かめる)
 //   - 0214 下位命令 responded: 判定の記録(docs/gates/*.md)を基底ブランチへ入れる PR で、結べた上程の応答の宣言行の揃いを確かめる。R1 の上程は指名レビュアの全員、
-//          意見を聞く担当を記載できる上程は担当の全員。上程と結べない PR は失敗にせず「確かめていない」。応答の中身とブランチ保護の回避は確かめない
+//          意見を聞く担当を導出できる上程は担当の全員。上程と結べない PR は失敗にせず「確かめていない」。応答の中身とブランチ保護の回避は確かめない
 //
-// 日付・時刻は引数で渡し、時計を読まない。暦の日は business-days.mjs(UTC の暦、明示した差で直す)で求める。
-// GitHub への読み書きは差し替えられる(fetchIssues・postComment など)。通知は冪等である(同じ印のコメントがあれば出さない)。
+// 日付・時刻は引数で渡し、時計を読まない。GitHub への読み取りは差し替えられる(fetchIssues など)。この道具は GitHub へ書かない。
 //
-// 使い方: node scripts/gate/pre-review.mjs [notify|responded] [--pr N] [--dry-run] [--now ISO] [--offset-minutes 540]
+// 使い方: node scripts/gate/pre-review.mjs responded --pr N [--offset-minutes 540]
 //   環境変数: GITHUB_REPOSITORY, GH_TOKEN
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, loadConfig, aiAccountCheck, dedicatedSeatOf, CODEOWNERS_PLACES } from './config.mjs';
-import { addBusinessDays, dayOf, isRealDate, isBusinessDay, loadHolidays, HOLIDAYS_FILE, DEFAULT_OFFSET_MINUTES } from './business-days.mjs';
-import { escalationTarget, ghCli, json, BOT_LOGIN } from './review-queue.mjs';
+import { dayOf, isRealDate, DEFAULT_OFFSET_MINUTES } from './business-days.mjs';
+import { ghCli, json } from './review-queue.mjs';
 import { parseCodeowners, codeownersMatch } from './roster-ids.mjs';
-
-const D0_FILE = 'docs/D-0-governance.md';
-export const MARKER = 'pit-in:pre-review';
-export const LABEL = 'pre-review';
-export const MATERIAL_LABEL = 'pre-review-material';
-export const DRAFT_PREFIX = '[草案] ';
 
 /** Issue の様式の欄の見出し(pre-review.yml の label と一致させる) */
 export const FIELDS = {
   kind: '種別',
   gate: '工程ゲート',
   risk: 'リスク区分',
-  due: '判定予定日 T',
   author: '起案者',
   reviewers: '指名レビュア',
   material: '判定資料の所在',
@@ -63,6 +51,12 @@ export function parseIssueForm(body) {
   return out;
 }
 
+/** 様式で起票された上程の本文か。ラベルに頼らず、様式の必須の欄の見出し(種別・指名レビュア)の有無で見る */
+export function isProposalForm(body) {
+  const f = parseIssueForm(body);
+  return FIELDS.kind in f && FIELDS.reviewers in f;
+}
+
 /** 記名(@login)を読む。電子メールの `@ドメイン` と、チームの `@組織/名前` は login に数えない */
 const rawLoginTokens = (text) => [...String(text ?? '').matchAll(/(?<![A-Za-z0-9._%+-])@([A-Za-z0-9_-]+)(?![A-Za-z0-9_-]|\/)/g)].map((m) => m[1]);
 /** GitHub の login は英数字とハイフンだけ(先頭は英数字、39 文字まで)。成り立たない綴り(`bob_x` など)は login と読まない */
@@ -72,7 +66,6 @@ const badLoginsOf = (text) => rawLoginTokens(text).filter((t) => !isLogin(t));
 
 /** 起票者の GitHub 上の関係のうち、機械が対象にするもの(公開リポジトリで外部の者の起票を対象にしない) */
 export const TRUSTED_ASSOCIATIONS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
-/** 月は YYYY-MM(月次の集計の引数) */
 const uniq = (list) => [...new Map(list.map((l) => [l.toLowerCase(), l])).values()];
 
 /**
@@ -91,20 +84,6 @@ export function targetOf(fields) {
 export function riskOf(fields) {
   const m = /^R([1-3])/.exec(norm(fields[FIELDS.risk]));
   return m ? `R${m[1]}` : null;
-}
-
-/** 見本の時点を営業日で求める。T は判定日。R1 は T−10 営業日の公開・T−5 営業日の締切、それ以外は T−5・T−2 */
-export function timelineOf(T, risk, holidays = new Set()) {
-  const r1 = risk === 'R1';
-  const publishDay = addBusinessDays(T, r1 ? -10 : -5, holidays);
-  const deadlineDay = addBusinessDays(T, r1 ? -5 : -2, holidays);
-  return {
-    publishDay,
-    deadlineDay,
-    notice2Day: addBusinessDays(deadlineDay, -2, holidays),
-    notice1Day: addBusinessDays(deadlineDay, -1, holidays),
-    answerDay: addBusinessDays(T, -1, holidays),
-  };
 }
 
 /** 担い手(AI)のアカウントか。bot・AI を示す語・専用と申告した担い手のアカウントのいずれか */
@@ -128,21 +107,6 @@ export function parseOpinion(body) {
   });
   return { stance: out['賛否'] ?? '', reason: out['理由'] ?? '', alt: out['代替案または充足条件'] ?? '' };
 }
-
-/** 意見の様式の欄の空。賛否が反対のときだけ、代替案または充足条件の空も数える*/
-export function opinionGaps(op) {
-  const gaps = [];
-  if (!op.stance) gaps.push('賛否');
-  if (!op.reason) gaps.push('理由');
-  if (/^反対/.test(norm(op.stance)) && !op.alt) gaps.push('代替案または充足条件');
-  return gaps;
-}
-
-const OWN_MARK = new RegExp(`<!-- ${MARKER}`);
-/** 印は機械(github-actions)のコメントのものだけを読む。人が印を書いて通知を止めたり、一覧の時刻を偽ったりできないようにする */
-export const isMachine = (c) => Boolean(c?.bot) && c.login === BOT_LOGIN;
-const hasKey = (comments, key) => (comments ?? []).some((c) => isMachine(c) && typeof c.body === 'string' && c.body.includes(`<!-- ${MARKER} ${key} -->`));
-const stamp = (key, text) => `<!-- ${MARKER} ${key} -->\n${text}`;
 
 /** 起案者の応答の宣言行 `応答: <意見のコメントの URL>` が結ぶ意見のコメントの id  の集合 */
 export function respondedIds(comments, author, config) {
@@ -204,33 +168,20 @@ export function requiredOwners(codeownersText, files) {
   return { logins: [...logins.values()], teams: [...teams], emails: [...emails], unowned };
 }
 
-/** 判定資料の Issue の履歴から、草案の印を外した(題名を改めた)時刻。外した記録が無ければ null。複数あれば最後(草案へ戻して公開し直したときは、最後の公開を採る。最初の公開より遅くなる) */
-export function publishedAtOf(events) {
-  const hit = (events ?? [])
-    .filter((e) => e.event === 'renamed' && String(e.rename?.from ?? '').startsWith(DRAFT_PREFIX.trim()) && !String(e.rename?.to ?? '').startsWith(DRAFT_PREFIX.trim()) && Number.isFinite(Date.parse(e.created_at)))
-    .map((e) => e.created_at)
-    .sort()
-    .at(-1);
-  return hit ?? null;
-}
-
-/** Issue 1件の事前レビューの状態を読む(純関数) */
-export function readProposal(issue, { config, holidays = new Set(), repo = null }) {
+/** Issue 1件の上程の状態を読む(純関数) */
+export function readProposal(issue, { config, repo = null }) {
   const fields = parseIssueForm(issue.body);
   const t = targetOf(fields);
   const risk = riskOf(fields);
-  const T = norm(fields[FIELDS.due]);
-  const out = { number: issue.number, fields, ...t, risk, T: isRealDate(T) ? T : null, problems: [], cautions: [] };
+  const out = { number: issue.number, fields, ...t, risk, problems: [], cautions: [] };
   const ref = prRefOf(fields[FIELDS.material], repo);
   out.materialPr = ref.number;
   if (!t.target) return out;
   if (issue.association !== undefined && !TRUSTED_ASSOCIATIONS.includes(issue.association)) {
-    return { ...out, target: null, reason: `起票者の関係(${issue.association || '不明'})が OWNER・MEMBER・COLLABORATOR ではないため、対象にしない(外部の者の起票で機械が通知を出さないため)` };
+    return { ...out, target: null, reason: `起票者の関係(${issue.association || '不明'})が OWNER・MEMBER・COLLABORATOR ではないため、対象にしない(外部の者の起票を上程に数えない)` };
   }
   if (ref.foreign) out.cautions.push(`判定資料の所在が別のリポジトリの PR(${ref.foreign})を指すため、変更ファイルを読まず、必須応答を導出しない(別のリポジトリの同じ番号の PR と取り違えない)`);
   if (!risk) out.problems.push('リスク区分を読めない(R1〜R3)');
-  if (!out.T) out.problems.push('判定予定日 T を読めない(YYYY-MM-DD)');
-  else if (!isBusinessDay(out.T, holidays)) out.cautions.push(`判定予定日 T(${out.T})が営業日ではない(土日・祝日。祝日は ${HOLIDAYS_FILE} がある場合だけ数える)。意図した日かを起案者が確かめる(各時点は T から営業日を遡って求める)`);
   if (t.target === 'gate' && !/^G-[1-8]$/.test(norm(fields[FIELDS.gate]))) out.problems.push('工程ゲートの欄を読めない(G-1〜G-8)');
   for (const f of [FIELDS.author, FIELDS.reviewers]) {
     const bad = badLoginsOf(fields[f]);
@@ -242,20 +193,11 @@ export function readProposal(issue, { config, holidays = new Set(), repo = null 
   out.aiReviewers = named.filter((l) => isAiActor(config, { login: l }));
   out.reviewers = named.filter((l) => !out.aiReviewers.includes(l));
   if (!out.reviewers.length) out.problems.push('指名レビュアを読めない(@login)');
-  if (out.risk && out.T) out.timeline = timelineOf(out.T, risk, holidays);
-  const humans = (issue.comments ?? []).filter((c) => !(isMachine(c) && OWN_MARK.test(c.body ?? '')) && !isAiActor(config, c));
+  const humans = (issue.comments ?? []).filter((c) => !isAiActor(config, c));
   out.opinions = humans
     .map((c) => ({ c, op: parseOpinion(c.body) }))
     .filter((x) => x.op && x.c.login?.toLowerCase() !== out.author?.toLowerCase())
     .map((x) => ({ id: x.c.id, login: x.c.login, at: x.c.at, ...x.op }));
-  out.responded = new Set(out.opinions.filter((o) => o.stance).map((o) => o.login.toLowerCase()));
-  out.firstResponse = new Map();
-  for (const c of humans) {
-    const op = parseOpinion(c.body);
-    if (!op || !op.stance) continue;
-    const k = c.login.toLowerCase();
-    if (!out.firstResponse.has(k) || Date.parse(c.at) < Date.parse(out.firstResponse.get(k))) out.firstResponse.set(k, c.at);
-  }
   out.answeredIds = respondedIds(humans, out.author, config);
   return out;
 }
@@ -292,208 +234,6 @@ export function respondedUpTo(p, cutoffDay = null, offsetMinutes = DEFAULT_OFFSE
   );
 }
 
-const draftBody = (p) =>
-  [
-    `<!-- ${MARKER} material of=#${p.number} -->`,
-    '> 先頭の行(HTML コメント)と題名の「判定資料: #番号」は、機械がこの資料を見つける目印です。消さないでください。',
-    `> **草案です。** 起案者が内容を確定したら、題名の先頭の「${DRAFT_PREFIX.trim()}」を外してください。外すまで「公開」に数えません。`,
-    `> 対象: #${p.number} / 判定予定日 T: ${p.T} / リスク区分(申請 Issue の記載): ${p.risk}`,
-    '> 各項目の中身は起案者が書きます。機械は見出しを置いただけで、記載の内容を埋めていません。経緯の記述は評価対象にしません。',
-    '',
-    '## 1. 判定基準の項目ごとの充足状況(充足・未充足・該当なし)',
-    '',
-    '(起案者が記入する)',
-    '',
-    '## 2. 未解決の論点と、それぞれの現時点の扱い',
-    '',
-    '(起案者が記入する)',
-    '',
-    '## 3. 自動検査が検出した高リスク事項(認証・認可・個人データ・不可逆な変更・基準の不充足)',
-    '',
-    '(起案者が記入する)',
-    '',
-    '## 4. リスク区分(R1〜R3)の判定と、その根拠となる事実',
-    '',
-    '(起案者が記入する)',
-    '',
-    '## 5. 決定者に求める判断の明示',
-    '',
-    '(起案者が記入する)',
-    '',
-  ].join('\n');
-
-/** 判定資料の Issue を探す。本文の印か、題名の `判定資料: #N`(起案者が本文の先頭の印を消しても、もう1件起票しない) */
-const materialOf = (materials, n) =>
-  (materials ?? []).find((m) => new RegExp(`<!-- ${MARKER} material of=#${n} -->`).test(m.body ?? '') || new RegExp(`判定資料: #${n}(?!\\d)`).test(m.title ?? '')) ?? null;
-
-/** 判定資料が公開されているか。資料の Issue があり題名に草案の印が無いか、申請 Issue の「判定資料の所在」が書かれている */
-export function publishedState(p, materials) {
-  const m = materialOf(materials, p.number);
-  if (norm(p.fields[FIELDS.material])) return { published: true, why: '判定資料の所在が書かれている' };
-  if (!m) return { published: false, why: '判定資料の Issue が無い' };
-  if (String(m.title ?? '').startsWith(DRAFT_PREFIX.trim())) return { published: false, why: `判定資料 #${m.number} は草案の印が付いたまま` };
-  return { published: true, why: `判定資料 #${m.number}` };
-}
-
-/** 一覧: 誰がいつ通知を受け、いつ最初に応答したか。通知は印つきの通知コメントの「通知先:」の行から読む */
-export function ledgerBody(p, { issue, materials, nowDay, holidaysNote }) {
-  const notices = (issue.comments ?? []).filter((c) => isMachine(c) && /<!-- pit-in:pre-review (?:notice|measure)[: ]/.test(c.body ?? ''));
-  const noticedAt = new Map();
-  for (const c of notices) {
-    const line = /^通知先:\s*(.*)$/m.exec(c.body ?? '')?.[1] ?? '';
-    for (const l of loginsOf(line)) {
-      const k = l.toLowerCase();
-      noticedAt.set(k, [...(noticedAt.get(k) ?? []), c.at]);
-    }
-  }
-  const pub = publishedState(p, materials);
-  const rows = p.reviewers.map((l) => `| ${l} | ${(noticedAt.get(l.toLowerCase()) ?? []).join('<br>') || '(通知なし)'} | ${p.firstResponse.get(l.toLowerCase()) ?? '(応答なし)'} |`);
-  return stamp(
-    'ledger',
-    [
-      `事前レビューの記録(自動。${nowDay} 時点)。誰がいつ通知を受け、いつ最初に応答したかの一覧です。この一覧は個人の評価に使いません。`,
-      '',
-      `- 種別: ${p.target === 'gate' ? '工程ゲート(非同期コメント期間のみ)' : 'B-1〜B-4 の上程'} / リスク区分: ${p.risk} / 判定予定日 T: ${p.T}`,
-      `- 判定資料の公開: ${p.timeline.publishDay} / 意見の受付の締切: ${p.timeline.deadlineDay} / 応答の確定: ${p.timeline.answerDay}`,
-      `- 判定資料の状態: ${pub.published ? '公開' : '未公開'}(${pub.why})`,
-      ...(holidaysNote ? [`- 注意: ${holidaysNote}`] : []),
-      '',
-      '| 指名レビュア | 通知を受けた時刻(UTC) | 最初の応答の時刻(UTC。賛否の欄が書かれた意見) |',
-      '| --- | --- | --- |',
-      ...rows,
-      '',
-    ].join('\n'),
-  );
-}
-
-const SPLIT_PROMPT = '1つの論点につき1つのスレッドを立てます。複数の論点を1つの意見に混ぜているときは、分けてください(論点の数は機械が数えません)。';
-
-/**
- * 事前レビューの起票・通知・一覧・注意を決める(純関数)。
- * issues: { number, state, title, body, labels[], comments:[{id, body, login, userId, bot, at}] }[](ラベル pre-review の Issue)
- * materials: 判定資料の Issue(ラベル pre-review-material)。{ number, title, body, publishedAt? }[]
- * prFiles: 判定資料の所在が指す PR の変更ファイル。{ [PR番号]: string[] | null }(null は読めなかった)。codeownersText: 既定ブランチの CODEOWNERS(無ければ null)
- * prCreated: 判定資料の所在が指す PR の作成の時刻。{ [PR番号]: ISO 時刻 }。repo: owner/name(別のリポジトリの PR の URL を読み分ける)
- * materials の createdAt: 判定資料の Issue の作成の時刻(公開の時刻の判定に使う。無ければ使わない)。issues の createdAt: 上程の作成の時刻
- * 戻り値: { actions, notes }。action は { kind: 'create-issue'|'comment'|'update-comment', ... }
- */
-export function planNotify({ issues, materials = [], now, config, d0Text = '', holidays = new Set(), offsetMinutes = DEFAULT_OFFSET_MINUTES, holidaysNote = null, prFiles = {}, prCreated = {}, repo = null, codeownersText = null }) {
-  const nowDay = dayOf(now, offsetMinutes);
-  const notes = [];
-  const actions = [];
-  if (holidaysNote) notes.push(holidaysNote);
-  if (!nowDay) return { actions, notes: [...notes, '現在の時刻を読めない'] };
-  const esc = escalationTarget(d0Text, config);
-  for (const issue of issues.filter((i) => i.state === 'open')) {
-    const p = readProposal(issue, { config, holidays, repo });
-    if (!p.target) {
-      notes.push(`#${issue.number}: ${p.reason}`);
-      continue;
-    }
-    if (p.aiReviewers.length) notes.push(`#${issue.number}: 指名レビュアの ${p.aiReviewers.map(mention).join('・')} は AI の担い手の名義のため、通知と一覧に数えない`);
-    if (p.problems.length) {
-      notes.push(`#${issue.number}: ${p.problems.join('・')}。起票・通知をしない`);
-      continue;
-    }
-    for (const c of p.cautions) notes.push(`#${issue.number}: ${c}`);
-    const tl = p.timeline;
-    const push = (key, text) => {
-      if (!hasKey(issue.comments, key) && !actions.some((a) => a.issue === issue.number && a.key === key)) actions.push({ kind: 'comment', issue: issue.number, key, body: stamp(key, text) });
-    };
-
-    // 判定資料の起票(T の5営業日前。R1 は10)。草案の印つき。同じ資料があれば作らない
-    if (nowDay >= tl.publishDay && nowDay <= p.T && !materialOf(materials, p.number) && !actions.some((a) => a.kind === 'create-issue' && a.of === p.number)) {
-      actions.push({ kind: 'create-issue', of: p.number, key: `material:#${p.number}`, title: `${DRAFT_PREFIX}判定資料: #${p.number}`, body: draftBody(p), labels: [MATERIAL_LABEL] });
-    }
-
-    // 0213・0219 締切の通知(2営業日前・前営業日)と、締切後の措置の宛先への通知
-    const waiting = p.reviewers.filter((l) => !p.responded.has(l.toLowerCase()));
-    const roster = p.reviewers.map((l) => (p.responded.has(l.toLowerCase()) ? `${l}(応答済み)` : mention(l))).join('、');
-    const noticeText = (when) =>
-      [
-        `意見の受付の締切(${tl.deadlineDay})の${when}です。指名レビュア: ${roster}`,
-        `通知先: ${waiting.map(mention).join(' ')}`,
-        '意見は雛形(`賛否:`・`理由:`・`代替案または充足条件:`)で書いてください。賛否の欄が書かれたコメントを応答として数えます。',
-      ].join('\n');
-    if (waiting.length) {
-      // 鍵に締切の日を含める: T を改めて締切が動いたら、新しい締切で一度ずつ出る(同じ締切では重ねて出さない)
-      if (nowDay >= tl.notice2Day && nowDay < tl.notice1Day) push(`notice:n2:${tl.deadlineDay}`, noticeText('2営業日前'));
-      if (nowDay >= tl.notice1Day && nowDay <= tl.deadlineDay) {
-        const escLine = esc.login ? `\nD-0 節6「ゲート判定・会議体の決定が期限を超過」の判定する者: ${mention(esc.login)}` : '';
-        push(`notice:n1:${tl.deadlineDay}`, `${noticeText('前営業日')}${escLine}`);
-      }
-      if (nowDay > tl.deadlineDay && nowDay <= p.T) {
-        const effect =
-          p.risk === 'R1'
-            ? 'R1 は応答が揃うまで判定へ進めません(標準 3.10)。3.9.3 の措置(D-0 表3 に記名した者への通知と、代理の指名)を、宛先の方はお願いします。'
-            : `${p.risk} は応答が揃わなくても判定へ進めます。意見を聞く担当を決めた変更は R1 と同じく、必須応答の者の応答が揃うまで進めません(標準 3.10)。3.9.3 の措置(D-0 表3 に記名した者への通知と、代理の指名)が要るかを、宛先の方が判断してください。`;
-        const escTo = esc.login ? `${mention(esc.login)} ` : '';
-        push(
-          `measure:${tl.deadlineDay}`,
-          `${escTo}意見の受付の締切(${tl.deadlineDay})を過ぎても未応答の指名レビュアがいます: ${waiting.map(mention).join(' ')}\n${effect}指名は人が行います。自動の再割り当てはしません。\n通知先: ${waiting.map(mention).join(' ')}`,
-        );
-      }
-    }
-    if (!esc.login && waiting.length) notes.push(`#${issue.number}: D-0 節6 の宛先を解決できない(${esc.why})。記名なしで知らせる`);
-
-    // 必須応答(検出と記載・通知。判定へ進めない強制は作らない)。CODEOWNERS の行の所有者を、判定資料の所在が指す PR の変更ファイルから導く
-    if (p.materialPr && nowDay >= tl.publishDay && nowDay <= p.T) {
-      const files = prFiles?.[p.materialPr];
-      if (!Array.isArray(files)) notes.push(`#${issue.number}: 判定資料の所在が指す PR #${p.materialPr} の変更ファイルを読めない。必須応答を導出しない`);
-      else if (codeownersText === null || codeownersText === undefined) notes.push(`#${issue.number}: CODEOWNERS が既定ブランチに無い。必須応答を導出しない`);
-      else {
-        const own = requiredOwners(codeownersText, files);
-        const authorKey = p.author?.toLowerCase();
-        const required = own.logins.filter((l) => l.toLowerCase() !== authorKey && !isAiActor(config, { login: l }));
-        const nominated = new Set(p.reviewers.map((l) => l.toLowerCase()));
-        const missing = required.filter((l) => !nominated.has(l.toLowerCase()));
-        if (own.teams.length) notes.push(`#${issue.number}: CODEOWNERS の所有者のうち、チーム(${own.teams.join('・')})は個人に解決できないため必須応答に数えない`);
-        if (own.emails.length) notes.push(`#${issue.number}: CODEOWNERS の所有者のうち、電子メール(${own.emails.join('・')})は個人の login に解決できないため必須応答に数えない`);
-        if (own.unowned.length) notes.push(`#${issue.number}: PR #${p.materialPr} の変更ファイルのうち、CODEOWNERS のどの行にも当たらないもの: ${own.unowned.slice(0, 3).join('、')}${own.unowned.length > 3 ? ` ほか ${own.unowned.length - 3} 件` : ''}`);
-        if (required.length) {
-          const sorted = required.map((l) => l.toLowerCase()).sort();
-          push(
-            `required:${p.materialPr}:${sorted.join(',')}${missing.length ? `:missing=${missing.map((l) => l.toLowerCase()).sort().join(',')}` : ''}`,
-            [
-              `必須応答(CODEOWNERS から導出。PR #${p.materialPr} の変更ファイル ${files.length} 件に当たる行の所有者): ${required.map(mention).join(' ')}`,
-              missing.length ? `指名レビュアに含まれていません: ${missing.map(mention).join(' ')}。指名は人が行います(起案者は、指名レビュアの欄へ加えるかを決めてください)。` : '全員が指名レビュアに含まれています。',
-              '記名の応答は、この Issue の意見のコメント(`賛否:` の欄が書かれたもの)だけを数えます。PR 上のレビューは読みません。',
-              `通知先: ${missing.map(mention).join(' ')}`.trimEnd(),
-              '標準 3.10 は、意見を聞く担当(必須応答の者)の記名の応答が揃うまで判定へ進めないと定めています。機械は既定で止めません(必須にするかは採用者が決めます)。進めてよいかは決定者が確かめてください。',
-              '判定資料への転記は起案者が行います。機械の記載はこの Issue のコメントに置き、判定資料の本文は編集しません。この記載は指名レビュアの時点のものです(指名を直したときは、新しい記載が出ます)。',
-            ].join('\n'),
-          );
-        }
-        // 締切で記名の応答が無い必須の者を、0219 の宛先へ通知する
-        const silent = required.filter((l) => !p.responded.has(l.toLowerCase()));
-        if (silent.length && nowDay > tl.deadlineDay) {
-          const escTo = esc.login ? `${mention(esc.login)} ` : '';
-          push(
-            `required-miss:${tl.deadlineDay}`,
-            `${escTo}意見の受付の締切(${tl.deadlineDay})を過ぎても、記名の応答が無い必須応答の者がいます: ${silent.map(mention).join(' ')}\n措置(3.9.3。D-0 表3 に記名した者への通知と、代理の指名)が要るかを、宛先の方が判断してください。標準 3.10 は担当の記名の応答が揃うまで判定へ進めないと定めていますが、機械は既定で止めません(必須にするかは採用者が決めます)。進めてよいかは決定者が確かめてください。\n通知先: ${silent.map(mention).join(' ')}`,
-          );
-        }
-      }
-    }
-
-    // 意見の様式の欄の空(注意の喚起に限る)
-    for (const o of p.opinions) {
-      const gaps = opinionGaps(o);
-      if (gaps.length) push(`opinion:${o.id}`, `${mention(o.login)} さん、意見の欄が空です: ${gaps.join('・')}。埋めてください。${SPLIT_PROMPT}\nこれは注意の喚起です。意見として扱うかは機械が決めません(起案者が応答に理由を添えて記録し、決定者が判定記録で確かめます)。`);
-    }
-
-    // 一覧(1件のコメントを更新する。内容が変わらなければ何もしない)
-    if (nowDay >= tl.publishDay) {
-      const existing = (issue.comments ?? []).find((c) => isMachine(c) && (c.body ?? '').includes(`<!-- ${MARKER} ledger -->`));
-      const strip = (b) => String(b ?? '').replace(/（自動。[^）]*時点）|\(自動。[^)]*時点\)/, '');
-      const full = ledgerBody(p, { issue, materials, nowDay, holidaysNote });
-      if (!existing) actions.push({ kind: 'comment', issue: issue.number, key: 'ledger', body: full });
-      else if (strip(existing.body) !== strip(full)) actions.push({ kind: 'update-comment', issue: issue.number, key: 'ledger', commentId: existing.id, body: full });
-    }
-  }
-  return { actions, notes };
-}
-
 // ---- 判定の記録と上程の結び付け(IMPL-0214) ----
 
 /**
@@ -525,12 +265,13 @@ export function bindRecord(rec, proposals) {
 
 /**
  * 応答の揃いの検査(IMPL-0214)。判定の記録を基底ブランチへ入れる PR の記録ファイルごとに、結べた上程の宣言行を照らす。
- * 範囲: R1 の上程は指名レビュアの全員、必須応答を記載できる上程は担当の全員。
+ * 範囲: R1 の上程は指名レビュアの全員、必須応答を導出できる上程は担当の全員。
+ * 結べた上程ごとに、導出した意見を聞く担当を出力の行に出す(起案者が判定の前に見られるように)。
  * 上程と結べない記録は失敗にせず「確かめていない」。応答の中身・ブランチ保護の回避は確かめない。
  * 戻り値: { status: 'fail'|'pass'|'out'|'unverified', lines }
  */
-export function respondedCheck({ records, issues, config, holidays = new Set(), repo = null, prFiles = {}, codeownersText = null, offsetMinutes = DEFAULT_OFFSET_MINUTES, listUnreadable = null }) {
-  const proposals = issues.map((i) => readProposal(i, { config, holidays, repo })).filter((p) => p.target && !p.problems.length);
+export function respondedCheck({ records, issues, config, repo = null, prFiles = {}, codeownersText = null, offsetMinutes = DEFAULT_OFFSET_MINUTES, listUnreadable = null }) {
+  const proposals = issues.map((i) => readProposal(i, { config, repo })).filter((p) => p.target && !p.problems.length);
   const lines = [];
   const seen = new Set();
   const flagged = [];
@@ -560,14 +301,18 @@ export function respondedCheck({ records, issues, config, holidays = new Set(), 
     }
     const req = requiredLoginsOf(p, { prFiles, codeownersText, config });
     const isR1 = p.risk === 'R1';
+    // 導出した意見を聞く担当は、結果の行の後に出す(起案者が判定の前に見る出口)
+    const derived = `${r.path}: 上程 #${p.number} の意見を聞く担当(CODEOWNERS から導出): ${req.logins === null ? `導出できない(${req.why})` : req.logins.length ? req.logins.map(mention).join(' ') : '(当たる所有者なし)'}${isR1 ? `。R1 の指名レビュア: ${p.reviewers.map(mention).join(' ')}` : ''}。ロール・依存関係・設定の種別から導く担当は導出しない(起案者が判定資料へ書き、決定者が確かめる)`;
     if (!isR1 && req.logins === null) {
       unv(`${r.path}: 上程 #${p.number}(${p.risk})。必須応答の者を導出できない(${req.why})ため、担当の範囲かを確かめていない`);
+      lines.push(derived);
       continue;
     }
     const needed = uniq([...(isR1 ? p.reviewers : []), ...(req.logins ?? [])]);
     if (!needed.length) {
       seen.add('out');
       lines.push(`${r.path}: 上程 #${p.number}(${p.risk})は R1 でも必須応答の記載を要する上程でもないため、この検査の範囲外`);
+      lines.push(derived);
       continue;
     }
     const got = respondedUpTo(p, rec.day, offsetMinutes);
@@ -587,6 +332,7 @@ export function respondedCheck({ records, issues, config, holidays = new Set(), 
       seen.add('pass');
       lines.push(`${r.path}: 上程 #${p.number}(${p.risk})。宣言行が揃った(${cut}。${needed.length} 名)。応答の中身は確かめていない`);
     }
+    lines.push(derived);
   }
   // 優先: 失敗 > 確かめていない > 合格 > 範囲外(確かめていないものが混ざる PR を合格に見せない)
   const status = ['fail', 'unverified', 'pass', 'out'].find((s) => seen.has(s));
@@ -594,15 +340,22 @@ export function respondedCheck({ records, issues, config, holidays = new Set(), 
 }
 
 export const VERDICTS = { fail: '失敗: 応答の宣言行が揃っていない', pass: '合格: 宣言行が揃った(応答の中身は確かめていない)', out: '範囲外(この検査は確かめない)', unverified: '確かめていない(理由は個別の行を見よ。失敗にはしない)' };
-// ---- GitHub からの読み取りと書き込み(差し替えられる) ----
+/** 検査の出力に出す、実装の例である旨(採用者がほかの方法で確かめてもよい) */
+export const EXAMPLE_NOTE = 'この検査は実装の例です。ほかの方法で確かめてもかまいません(標準が求めるのは、意見を聞く担当の応答が揃うまで判定へ進まないことです)。機械が確かめるのは宣言行の揃いまでで、機械が導出しない担当と、判定へ進めてよいかは人が確かめます。';
+
+// ---- GitHub からの読み取り(差し替えられる) ----
 
 // ページ送りは `gh api --paginate --slurp`(ページごとの配列を平らにする。本文の中の文字列は触らない。review-queue.mjs の json)
 const parse = json;
 const commentOf = (c) => ({ id: c.id, body: c.body ?? '', login: c.user?.login ?? '', userId: c.user?.id ?? null, bot: c.user?.type === 'Bot', at: c.created_at });
 
-/** ラベルつきの Issue(PR を除く)をコメントつきで読む。gh は差し替えられる */
-export function fetchIssues(gh, repo, { label, state = 'all' }) {
-  const raw = parse(gh, [`repos/${repo}/issues?state=${state}&labels=${encodeURIComponent(label)}&per_page=100`]).filter((i) => !i.pull_request);
+/**
+ * Issue(PR を除く)をコメントつきで読む。gh は差し替えられる。
+ * label を渡さなければラベルで絞らない。accept(Issue)が false のものは、コメントを読まずに外す(様式の上程だけにコメントの読み取りを使う)
+ */
+export function fetchIssues(gh, repo, { label = null, state = 'all', accept = null } = {}) {
+  const q = `state=${state}${label ? `&labels=${encodeURIComponent(label)}` : ''}&per_page=100`;
+  const raw = parse(gh, [`repos/${repo}/issues?${q}`]).filter((i) => !i.pull_request && (!accept || accept({ number: i.number, title: i.title, body: i.body ?? '' })));
   return raw.map((i) => ({
     number: i.number,
     state: i.state,
@@ -615,6 +368,11 @@ export function fetchIssues(gh, repo, { label, state = 'all' }) {
   }));
 }
 
+/** 様式で起票された上程(ラベルに依らない)をコメントつきで読む。gh は差し替えられる */
+export function fetchProposals(gh, repo) {
+  return fetchIssues(gh, repo, { state: 'all', accept: (i) => isProposalForm(i.body) });
+}
+
 /** 判定資料の所在が指す PR の変更ファイルのパスを読む。読めなければ null。gh は差し替えられる */
 export function fetchPrFiles(gh, repo, n) {
   try {
@@ -622,32 +380,6 @@ export function fetchPrFiles(gh, repo, n) {
   } catch {
     return null;
   }
-}
-
-/** 判定資料の所在が指す PR の作成の時刻。読めなければ null。gh は差し替えられる */
-export function fetchPrCreated(gh, repo, n) {
-  try {
-    const r = parse(gh, [`repos/${repo}/pulls/${n}`]);
-    const at = (Array.isArray(r) ? r[0] : r)?.created_at;
-    return Number.isFinite(Date.parse(at)) ? at : null;
-  } catch {
-    return null;
-  }
-}
-
-/** 判定資料の Issue に、草案の印を外した時刻 publishedAt を足す(題名の改めの履歴から。読めなければ足さない)。gh は差し替えられる */
-export function withPublishedAt(gh, repo, materials) {
-  return materials.map((m) => {
-    if (String(m.title ?? '').startsWith(DRAFT_PREFIX.trim())) return m;
-    try {
-      const at = publishedAtOf(parse(gh, [`repos/${repo}/issues/${m.number}/events?per_page=100`]));
-      // 草案の印を外した履歴が無い非草案の資料は、草案を経ずに作られた(作成の時刻が公開の時刻)。履歴を読めなかったときは足さない
-      if (at) return { ...m, publishedAt: at };
-      return Number.isFinite(Date.parse(m.createdAt)) ? { ...m, publishedAt: m.createdAt } : m;
-    } catch {
-      return m;
-    }
-  });
 }
 
 const decodeContent = (r) => {
@@ -718,36 +450,14 @@ export function fetchGateRecords(gh, repo) {
   return out;
 }
 
-export function postComment(gh, repo, n, body) {
-  gh(['api', '-X', 'POST', `repos/${repo}/issues/${n}/comments`, '--input', '-'], { input: JSON.stringify({ body }) });
-}
-export function patchComment(gh, repo, commentId, body) {
-  gh(['api', '-X', 'PATCH', `repos/${repo}/issues/comments/${commentId}`, '--input', '-'], { input: JSON.stringify({ body }) });
-}
-export function createIssue(gh, repo, { title, body, labels }) {
-  gh(['api', '-X', 'POST', `repos/${repo}/issues`, '--input', '-'], { input: JSON.stringify({ title, body, labels }) });
-}
-
-/** 計画を実行する。dry なら書かずに行を返すだけ。gh は差し替えられる */
-export function applyActions(gh, repo, actions, { dry = false } = {}) {
-  const lines = [];
-  for (const a of actions) {
-    lines.push(`${a.kind === 'create-issue' ? `判定資料の起票(#${a.of})` : `Issue #${a.issue}`}: ${a.key}${dry ? '(dry-run)' : ''}`);
-    if (dry) continue;
-    if (a.kind === 'create-issue') createIssue(gh, repo, a);
-    else if (a.kind === 'update-comment') patchComment(gh, repo, a.commentId, a.body);
-    else postComment(gh, repo, a.issue, a.body);
-  }
-  return lines;
-}
-
 /** 応答の揃いの検査の入口(IMPL-0214)。--pr <番号>(判定の記録を基底ブランチへ入れる PR)。失敗は終了コード 1、確かめていないは 0 */
-function respondedMain({ opt, repo, issues, config, hol, offset }) {
+function respondedMain({ opt, repo, config, offset }) {
   const n = Number(opt('--pr') ?? process.env.PR_NUMBER);
   if (!Number.isInteger(n) || n <= 0) {
     console.error('--pr <番号> を渡してください(判定の記録を基底ブランチへ入れる PR)');
     process.exit(2);
   }
+  const issues = fetchProposals(ghCli, repo);
   let records = [];
   let listUnreadable = null;
   try {
@@ -757,22 +467,22 @@ function respondedMain({ opt, repo, issues, config, hol, offset }) {
   }
   const prFiles = {};
   for (const i of issues) {
-    const rp = readProposal(i, { config, holidays: hol.days, repo });
+    const rp = readProposal(i, { config, repo });
     if (rp.target && rp.materialPr && !(rp.materialPr in prFiles)) prFiles[rp.materialPr] = fetchPrFiles(ghCli, repo, rp.materialPr);
   }
   const coPlace = CODEOWNERS_PLACES.find((f) => fs.existsSync(path.join(ROOT, f)));
   const codeownersText = coPlace ? fs.readFileSync(path.join(ROOT, coPlace), 'utf8') : null;
-  const r = respondedCheck({ records, issues, config, holidays: hol.days, repo, prFiles, codeownersText, offsetMinutes: offset, listUnreadable });
-  if (hol.note) console.log(`注意: ${hol.note}`);
+  const r = respondedCheck({ records, issues, config, repo, prFiles, codeownersText, offsetMinutes: offset, listUnreadable });
   for (const l of r.lines) console.log(l);
   const verdict = `応答の揃いの検査: ${VERDICTS[r.status]}。ブランチ保護の回避は確かめない。実物の GitHub では確かめていない。`;
   console.log(verdict);
+  console.log(EXAMPLE_NOTE);
   // 確かめていない(終了コードは 0 で、チェックは緑になる)ものが、チェックの画面で合格に見えないよう、注記と要約へ出す。記録を含まない PR(一覧を読めて、記録のパスが無い。全 PR で動く)だけは注記を出さない。変更ファイルの一覧や記録を読めないときは出す
   if (r.status === 'unverified' && !r.noRecords) {
     console.log(`::warning title=pre-review-responded::確かめていない: ${r.flagged.join(' / ')}`);
     if (process.env.GITHUB_STEP_SUMMARY) {
       try {
-        fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## pre-review-responded: 確かめていない\n\n合格ではありません。次の点を確かめていません(失敗にもしていません)。\n\n${r.lines.map((l) => `- ${l}`).join('\n')}\n`);
+        fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## pre-review-responded: 確かめていない\n\n合格ではありません。次の点を確かめていません(失敗にもしていません)。\n\n${r.lines.map((l) => `- ${l}`).join('\n')}\n\n${EXAMPLE_NOTE}\n`);
       } catch {
         // 要約を書けなくても検査の結果は変えない
       }
@@ -782,40 +492,18 @@ function respondedMain({ opt, repo, issues, config, hol, offset }) {
 }
 
 function main(argv) {
-  const mode = argv.find((a) => a === 'notify' || a === 'responded') ?? 'notify';
+  if (!argv.includes('responded')) {
+    console.error('使い方: node scripts/gate/pre-review.mjs responded --pr <番号> [--offset-minutes 540]');
+    process.exit(2);
+  }
   const opt = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
   const repo = process.env.GITHUB_REPOSITORY;
   if (!repo) {
     console.error('GITHUB_REPOSITORY が未設定です');
     process.exit(2);
   }
-  const dry = argv.includes('--dry-run');
-  const now = opt('--now') ?? new Date().toISOString();
   const offset = opt('--offset-minutes') !== null ? Number(opt('--offset-minutes')) : DEFAULT_OFFSET_MINUTES;
-  const config = loadConfig();
-  const hol = loadHolidays(ROOT);
-  const issues = fetchIssues(ghCli, repo, { label: LABEL, state: mode === 'notify' ? 'open' : 'all' });
-  if (mode === 'responded') return respondedMain({ opt, repo, issues, config, hol, offset });
-  const materials = withPublishedAt(ghCli, repo, fetchIssues(ghCli, repo, { label: MATERIAL_LABEL, state: 'all' }));
-  const prFiles = {};
-  const prCreated = {};
-  for (const i of issues) {
-    const rp = readProposal(i, { config, holidays: hol.days, repo });
-    // 対象でない上程(外部の者の起票を含む)の PR は読まない
-    if (rp.target && rp.materialPr && !(rp.materialPr in prFiles)) {
-      prFiles[rp.materialPr] = fetchPrFiles(ghCli, repo, rp.materialPr);
-      prCreated[rp.materialPr] = fetchPrCreated(ghCli, repo, rp.materialPr);
-    }
-  }
-  const coPlace = CODEOWNERS_PLACES.find((f) => fs.existsSync(path.join(ROOT, f)));
-  const codeownersText = coPlace ? fs.readFileSync(path.join(ROOT, coPlace), 'utf8') : null;
-  const d0 = path.join(ROOT, D0_FILE);
-  const d0Text = fs.existsSync(d0) ? fs.readFileSync(d0, 'utf8') : '';
-  const r = planNotify({ issues, materials, now, config, d0Text, holidays: hol.days, offsetMinutes: offset, holidaysNote: hol.note, prFiles, prCreated, repo, codeownersText, ledgerText });
-  if (!issues.length) console.log(`注意: ラベル ${LABEL} の開いている Issue が無い(様式で起票していないか、ラベルが付いていない)`);
-  for (const n of r.notes) console.log(`注意: ${n}`);
-  for (const l of applyActions(ghCli, repo, r.actions, { dry })) console.log(l);
-  console.log(`実行 ${r.actions.length} 件。措置(代理の指名)・判定資料の内容の確定・意見の採否は人が行う。実物の GitHub では確かめていない(束 B21 単位11・12)。`);
+  respondedMain({ opt, repo, config: loadConfig(), offset });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2));
