@@ -148,7 +148,7 @@ export function ruleStandingProblems(config, ruleId) {
  * (条件2)ため、該当なしとして扱う。空の配列は「保護するパスなし」の宣言として受け付ける
  */
 export const PROTECTED_PATHS_UNDECLARED =
-  '条件5 を判定できない: 保護するパス(delegation.protectedPaths)が構成に未登録である。該当するパスが無い場合は、空の配列を宣言する';
+  '条件5 を判定できない: 保護するパス(delegation.protectedPaths。確約範囲(SC-M)とコア指定の機能に当たるコードの場所)が構成に未登録である。該当するパスが無い場合は、空の配列を宣言する';
 export function protectedPathsDeclared(config) {
   return Array.isArray(config?.delegation?.protectedPaths);
 }
@@ -314,7 +314,7 @@ export function judgeDelegatedMerge({ config, pr = {}, files = [], commits = [],
     put(
       '条件5',
       protectedGlobs.length
-        ? '保護するパスに触れない'
+        ? '保護するパス(確約範囲(SC-M)とコア指定の機能に当たるコードの場所)に触れない'
         : '保護するパスに触れない(構成が「保護するパスなし」と宣言済み)',
       hits.length ? [`保護するパスに触れる(${hits.slice(0, 5).join(', ')})`] : []
     );

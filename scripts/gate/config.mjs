@@ -325,7 +325,7 @@ export function preflightMissingNote(configAtInit) {
   const first = Array.isArray(configAtInit?.changeLog) ? configAtInit.changeLog[0] : undefined;
   if (first?.kind !== 'init') return null; // 初期化の記録そのものの欠けは initRecordProblem が出す
   if (first.preflight && typeof first.preflight === 'object') return null;
-  return '適用の開始の記録(changeLog[0])に、事前点検の結果(preflight)がありません。初期化を経ずに構成を置いた(複製・--dry-run の出力の流用)か、事前点検を足す前の初期化です';
+  return '適用の開始の記録(changeLog[0])に、事前点検の結果(preflight)がありません。初期化を経ずに構成を置いた(複製・--dry-run の出力の流用)か、事前点検の記録を始めた 2026-10-24 より前の初期化です';
 }
 
 /**
@@ -640,7 +640,7 @@ export function nameConfirmationProblems(config) {
       out.push(
         `人の名簿 ${p.name} の氏名の確認(nameConfirmed)は確認待ちです。本人以外が記名した変化点の記録がありません。体制の内の人が2名以上の名簿では、この確認は効かず、名義は AI の名義として拒否されます` +
           '(1名の体制の本人の記名と未記録の確認は、2人目が名簿に加わると確認待ちになります)。確認されるまで、契約検査と出荷の証跡の集約は欠落として扱います。' +
-          `次の変化点で確認します: ${RECORD_NAME_CONFIRMATION}。記名するのは本人以外の、その変化点より前から名簿にいる人です(2人目を足した変化点と同じ PR に入れてかまいません。旧い版で書いた確認も、記名し直します)`
+          `次の変化点で確認します: ${RECORD_NAME_CONFIRMATION}。記名するのは本人以外の、その変化点より前から名簿にいる人です(2人目を足した変化点と同じ PR に入れてかまいません。2026-10-23 より前の版で書いた確認も、記名し直します)`
       );
     }
   }

@@ -201,7 +201,7 @@ jobs:
           echo "::notice::AI レビューの実装は未設定です。使いたい仕組みをこのステップへ追加してください(指示: ${AI_REVIEW_INSTRUCTIONS})"
 
       # 差し込んだレビューの失敗を、黙って消さずに出す(continue-on-error のため、ジョブは成功のまま)。
-      # 以前の版で PR へコメントしていた実装は、権限が read になったため 403 で失敗する(README の「process-compass #369 の更新を取り込むとき」)
+      # 以前の版で PR へコメントしていた実装は、権限が read になったため 403 で失敗する(README の「10. AI レビューの指示の読み元の更新を取り込むとき」)
       - name: レビューの失敗を表示する
         if: steps.review.outcome == 'failure'
         run: |

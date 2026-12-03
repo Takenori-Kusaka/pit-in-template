@@ -173,7 +173,7 @@ if (process.platform === 'win32') {
     delete legacy.baseJudge;
     fs.writeFileSync(path.join(w.dir, ENV_CHECK_FILE), JSON.stringify(legacy, null, 2) + '\n');
     const rd = readEnvCheck(sealed(TEAM), { root: w.dir });
-    check('基底から読む判定: 項目の無い旧い記録は「確かめていない」として読む', rd.baseJudge?.status === 'unconfirmed' && /項目を足す前/.test(rd.baseJudge?.detail ?? ''), JSON.stringify(rd.baseJudge));
+    check('基底から読む判定: 項目の無い旧い記録は「確かめていない」として読む', rd.baseJudge?.status === 'unconfirmed' && /2026-11-05 より前の env-check/.test(rd.baseJudge?.detail ?? ''), JSON.stringify(rd.baseJudge));
   }
 
   // #361 N-6: pull_request の規則が複数のルールセットから重なって返るとき、実効は厳しい方。最初の規則だけを読んで偽の不一致にしない

@@ -1144,7 +1144,7 @@ function run() {
     L.push(
       pa
         ? `- AI の担い手の名義の照合(所見。${String(pa.checkedAt ?? '').slice(0, 16) || '日時なし'}): ${pa.status === 'mismatch' ? '**一致しない**' : FINDING_STATUS_LABEL[pa.status] ?? (pa.status === 'notSpecified' ? '席の指定なし' : pa.status)}(${String(pa.detail ?? '').replace(/\|/g, '/')})。${pa.scope ?? ''}`
-        : '- AI の担い手の名義の照合: 記録に無い(識別子の照合を足す前の env-check。実行し直す)'
+        : '- AI の担い手の名義の照合: 記録に無い(2026-11-05 より前の env-check で、識別子の照合の記録が無い。実行し直す)'
     );
   }
   if (env.present) L.push(`- 実環境の識別(査察で GitHub の画面と突合する鍵): ${env.evidenceText ?? '**記録に無い**(第7巡より前の記録、または識別を返さない gh。確認済みの項目は識別が無ければ未確認に倒れる)'}`);
