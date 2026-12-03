@@ -388,7 +388,10 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
   check('値の行(ok): 作業中の版でコミットの識別があれば、識別なしの注記を出さない(先頭12字は版の表示が運ぶ)', /abcdef123456/.test(draftWith) && !/コミットの識別なし/.test(draftWith), draftWith);
   const some = statementFactsLine({ editionLabel: '第1版', edition: '第1版', unmet: ['G-5'], gapCount: 2, listed: ['L-1 兼務(第3章)'], unlisted: ['名義の共有'] });
   // IMPL-0120:ok(適合の入力: 未達1件・欠落2件・離脱あり。件数と一覧が値のとおり出る。値の出力の確認であり違反の検出ではない)
+  // IMPL-1096:ok(未達のゲートの名と、欠落の一覧の所在が、件数に併せて出る)
   check('値の行: 未達1件(ゲートの名)・欠落2件(一覧の所在)・一覧の値が出る', /未達のゲート 1 件\(G-5\)/.test(some) && /記録の欠落など 2 件\(一覧: 内側の品質レポート evidence\/quality-report\.md の「欠落」の節\)/.test(some) && /L-1 兼務/.test(some) && /名義の共有/.test(some), some);
+  // IMPL-1096:ng(件数だけの行にならない。未達が 1 件以上あるのに名を欠く形・欠落があるのに所在を欠く形を出さない)
+  check('値の行(ng): 未達・欠落があるとき、件数だけで終わる形を出さない', !/未達のゲート 1 件。/.test(some) && !/記録の欠落など 2 件。/.test(some), some);
   const none = statementFactsLine({ editionLabel: '第1版', edition: '第1版', unmet: [], gapCount: 0, listed: [], unlisted: [] });
   // IMPL-0120:ok(適合の入力: 0 件・離脱なし。0 件と「無し」を省かない)
   check('値の行(ok): 0 件と「無し」が両方出る', /未達のゲート 0 件。/.test(none) && /記録の欠落など 0 件。/.test(none) && !/quality-report/.test(none) && (none.match(/無し/g) || []).length === 2 && !/ADR-0165/.test(none), none);
