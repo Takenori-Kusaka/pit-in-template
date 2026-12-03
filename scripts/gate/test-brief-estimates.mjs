@@ -153,6 +153,25 @@ next_review: 2027-05-01
   versionWith('2026-03-01', '2026-01-02');
   r = run();
   check('IMPL-0884:ng D-0 の承認日が節16 の判定日より後なら失敗する', !r.ok && r.out.includes('立ち上げの順序が逆です') && r.out.includes('2026-03-01'), r.out);
+  // 新しい様式の D-0(approver・approved_at を持たない): D-0 の日付は構成の changeLog の最後の日付から取る
+  const d0New = (judged) => d0('x', judged).replace(/^approver:.*\n/m, '').replace(/^approved_at:.*\n/m, '');
+  const cfgWithLog = (date) => W.write('process.config.json', JSON.stringify({ configured: true, changeLog: date ? [{ kind: 'init', date }] : [] }) + '\n');
+  const versionNew = (judged) => {
+    W.write('docs/D-0-governance.md', d0New(judged));
+    W.write('docs/project-brief.md', `${brief2(...GOOD)}\n<!-- 版 ${++seqNo} -->\n`);
+    return W.commit(`docs: 新しい様式の D-0 と企画書 ${seqNo}`);
+  };
+  cfgWithLog('2026-03-01');
+  versionNew('2026-01-02');
+  r = run();
+  check('IMPL-0884:ng 新しい様式。構成の changeLog の最後の日付が節16 の判定日より後なら、順序が逆と検出する', !r.ok && r.out.includes('立ち上げの順序が逆です') && r.out.includes('2026-03-01'), r.out);
+  cfgWithLog('2026-01-01');
+  r = run();
+  check('IMPL-0884:ok 新しい様式。changeLog の最後の日付 ≤ 判定日 ≤ 企画書のコミットの日付なら順序で止めない', !r.out.includes('立ち上げの順序が逆です') && !r.out.includes('確認できない日付があり'), r.out);
+  cfgWithLog(null);
+  r = run();
+  check('IMPL-0884:ok 新しい様式で changeLog が空なら、D-0 の日付は確認できないと出し、失敗にしない', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('確認できない日付があり'), r.out);
+  W.write('process.config.json', JSON.stringify({ configured: true }) + '\n');
   versionWith('日付ではない', '日付ではない');
   r = run();
   check('IMPL-0884:ok 読めない日付は確認できないと出し、失敗にしない', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('確認できない日付があります'), r.out);

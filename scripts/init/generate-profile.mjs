@@ -6962,10 +6962,11 @@ if (isMain) {
       const bump = Boolean(change) && config.d0Version != null && String(config.d0Version) !== String(d0InFile);
       if (bump) {
         text = text.replace(/^(---\r?\n[\s\S]*?^version:)[ \t]*(.*)$/m, `$1 ${config.d0Version}`);
-        // 承認者(approver)は D-0 の承認権限者、すなわち表1「体制と運用形態」の決定者の席の責任者(既定は事業決裁者)に固定する。
-        // 変化点のたびに決定者の氏名で上書きしない(開発者の席の責任者が決めた担い手の変更で「体制図の承認者=開発者」になる。
-        // #288 第5巡 J)。変化点の決定者は節13 の列と、frontmatter の last_change_decided_by に書く。決定を要しない変化点
-        // (厳しくする向き、発生)では、その旨を last_change_decided_by に書く。承認日は、この版を定めた変化点の日付
+        // 承認者は D-0 の承認権限者、すなわち表1「体制と運用形態」の決定者の席の責任者(既定は事業決裁者)である。構成の席の責任者から
+        // 読むので、D-0 には氏名も承認日も書かない(承認の記録の所在は人が書く)。変化点の決定者は節13 の列と、frontmatter の
+        // last_change_decided_by に書く。決定を要しない変化点(厳しくする向き、発生)では、その旨を last_change_decided_by に書く。
+        // 旧い様式(frontmatter に approver・approved_at の行を持つ D-0)は、従来どおり行を更新し、移行の手順を表示する(下)。
+        // 変化点のたびに決定者の氏名で上書きしない(開発者の席の責任者が決めた担い手の変更で「体制図の承認者=開発者」になる。#288 第5巡 J)
         const last = config.changeLog.at(-1);
         const deciderSeat = (config.seats ?? []).find((s) => s.role === structureDeciderSeat(config));
         const approver = deciderSeat?.accountable
@@ -6974,15 +6975,24 @@ if (isMain) {
         const decidedBy = last.decidedBy
           ? personName(config, last.decidedBy)
           : `決定を要しない変化点(${directionLabel(last)}。${KIND_NOTE[last.kind] ?? `変化点${last.changePoint ?? ''}`})`;
-        // 「key:」の直後に必ず空白を1つ置く(空白の無い `approver:氏名` は YAML の鍵と値にならない)
-        text = text
-          .replace(/^(---\r?\n[\s\S]*?^approver:)[ \t]*(.*)$/m, `$1 ${approver}`)
-          .replace(/^(---\r?\n[\s\S]*?^approved_at:)[ \t]*(.*)$/m, `$1 ${String(last.date).slice(0, 10)}`);
+        const fmOf = (s) => s.split(/^---\s*$/m)[1] ?? '';
+        const legacyFm = /^approver:/m.test(fmOf(text)) || /^approved_at:/m.test(fmOf(text));
+        if (legacyFm) {
+          // 「key:」の直後に必ず空白を1つ置く(空白の無い `approver:氏名` は YAML の鍵と値にならない)
+          text = text
+            .replace(/^(---\r?\n[\s\S]*?^approver:)[ \t]*(.*)$/m, `$1 ${approver}`)
+            .replace(/^(---\r?\n[\s\S]*?^approved_at:)[ \t]*(.*)$/m, `$1 ${String(last.date).slice(0, 10)}`);
+          console.log(
+            `[注意] ${D0_FILE} は旧い様式です(frontmatter に approver・approved_at の行がある)。承認者は構成の決定者の席の責任者から読むため、` +
+              '次の手順で新しい様式へ移してください: 節11 の「承認者」「承認日」の行を「承認の記録の所在」の行(組織の決裁の仕組みの記録の所在の参照、または PR の承認への参照)に替え、' +
+              'frontmatter の approver・approved_at の行を削除する。氏名と日付は書きません'
+          );
+        }
         if (/^last_change_decided_by:/m.test(text.split(/^---\s*$/m)[1] ?? '')) {
           text = text.replace(/^(---\r?\n[\s\S]*?^last_change_decided_by:)[ \t]*(.*)$/m, `$1 ${decidedBy}`);
         } else {
-          // 旧い様式(行が無い)には、approved_at の次の行として足す
-          text = text.replace(/^(---\r?\n[\s\S]*?^approved_at:[^\n]*\n)/m, `$1last_change_decided_by: ${decidedBy}\n`);
+          // 行が無い D-0 には、frontmatter の version の次の行として足す
+          text = text.replace(/^(---\r?\n[\s\S]*?^version:[^\n]*\n)/m, `$1last_change_decided_by: ${decidedBy}\n`);
         }
       }
       // 案件 ID(frontmatter の project_id)は構成の projectId から埋める(#288 第6巡 P)。様式の初期値(P-001)と空欄だけを書き換える。

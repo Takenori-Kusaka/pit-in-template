@@ -1012,7 +1012,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
           read: READ.artifact('00-d0-governance'),
           roles: [
             { role: decider, action: 'D-0 の人が決める欄を記入し、承認する' },
-            { role: 'ai-agent', action: '人が決める欄(承認者・決定者・閾値)を推測で埋めない。不備の一覧は check-d0 の出力' },
+            { role: 'ai-agent', action: '人が決める欄(承認の記録の所在・決定者・閾値)を推測で埋めない。不備の一覧は check-d0 の出力' },
           ],
         });
         projectBlocked = true;

@@ -7,7 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadConfig, ROOT, fail, notice, warn, chainStarted, structureDeciderSeat, structureDeciderLabel, personName, resolveSigner } from './config.mjs';
+import { loadConfig, ROOT, fail, notice, warn, chainStarted, structureDeciderSeat, structureDeciderLabel, personName, resolveSigner, isFilledValue, nameProblems } from './config.mjs';
 import { d0SectionProblems, d0GovernanceProblems, d0OptionalSectionProblems, D0_VERSION_FORMAT } from '../init/generate-profile.mjs';
 import { readPolicy, continuityState } from './org-assurance.mjs';
 import { d0VerificationProblems } from './customer-voice.mjs';
@@ -48,22 +48,67 @@ for (const line of m[1].split(/\r?\n/)) {
 }
 
 const problems = [];
-for (const k of ['project_id', 'version', 'approver', 'approved_at', 'approval_scope', 'next_review']) {
+for (const k of ['project_id', 'version', 'approval_scope', 'next_review']) {
   if (!fm[k]) problems.push(`frontmatter の ${k} が空です`);
+}
+
+// 承認の記録の所在(節11 の表の行、または「- 承認の記録の所在: …」の行)。標準の様式の欄である。氏名と日付は書かない
+const approvalLocation = (() => {
+  for (const line of text.split(/\r?\n/)) {
+    const row = line.match(/^\|\s*承認の記録の所在\s*\|(.*)\|\s*$/);
+    if (row) return row[1].trim();
+    const bullet = line.match(/^\s*[-*]\s*承認の記録の所在\s*[:：]\s*(.*)$/);
+    if (bullet) return bullet[1].trim();
+  }
+  return null;
+})();
+// 旧い様式の D-0 は、frontmatter に approver・approved_at を持つ。読めるものは読み、直し方を出す
+const legacyForm = Object.hasOwn(fm, 'approver') || Object.hasOwn(fm, 'approved_at');
+const SEAT_UNFILLED_MARK = /未記入/; // 旧い生成が、決定者の席の責任者が空のときに approver へ書いた仮の文
+const legacyApproverFilled = Boolean(fm.approver) && !SEAT_UNFILLED_MARK.test(fm.approver) && Boolean(fm.approved_at);
+const locationFilled = isFilledValue(approvalLocation);
+const LEGACY_FIX =
+  '直し方: 節11 の「承認者」「承認日」の行を、「承認の記録の所在」の行(組織の決裁の仕組みの記録の所在の参照、または PR の承認への参照)に替え、' +
+  'frontmatter の approver・approved_at の行を削除してください。承認者は構成の決定者の席の責任者から読みます(氏名は書きません)';
+if (!locationFilled) {
+  if (!legacyForm) {
+    problems.push('節11 の「承認の記録の所在」が空です(組織の決裁の仕組みの記録の所在の参照、または PR の承認・承認レビューへの参照を書く。氏名と日付は書かない)');
+  } else if (legacyApproverFilled) {
+    warn(`節11 に「承認の記録の所在」の行がありません(旧い様式の D-0 です。frontmatter の approver・approved_at を読んで注意にとどめています)。${LEGACY_FIX}`);
+  } else {
+    if (!fm.approver || SEAT_UNFILLED_MARK.test(fm.approver)) problems.push('frontmatter の approver が空です(旧い様式)。' + LEGACY_FIX);
+    if (!fm.approved_at) problems.push('frontmatter の approved_at が空です(旧い様式)。' + LEGACY_FIX);
+  }
+} else if (legacyForm) {
+  warn(`frontmatter の approver・approved_at は、「承認の記録の所在」を置いた様式では読みません。${LEGACY_FIX}`);
 }
 if (noSpace.length) warn(`frontmatter の ${noSpace.join('・')} は、コロンの後に空白がありません(YAML として読めない書き方)。「key: 値」の形に直してください`);
 
-// 承認者(approver)は D-0 の承認権限者、すなわち表1「体制と運用形態」の決定者の席の責任者である(標準 第6章 テンプレ0)。
-// 変化点の決定者は節13 の列と last_change_decided_by にある。承認者が決定者の席の責任者と一致しない D-0 は、
-// /process-change が書いた D-0(last_change_decided_by を持つ)では失敗、旧い様式では注意にとどめる(#288 第5巡 J)
+// D-0 の承認権限者は、表1「体制と運用形態」の決定者の席の責任者である(標準 第6章 テンプレ0)。構成(席の責任者)から読む。
+// 体制(席と人)から確かめるのは、誰が承認する役割かまでである。実際に誰が承認したかは、承認の記録の所在の先(会社の記録)にあり、この検査は読まない。
+// 決定者の席の責任者が未記入、または AI の名義・人の名簿の外の名義のときは、承認する役割を果たす人がいないので失敗にする。
+// 旧い様式で approver を持つ D-0 は、席が未記入でも注意にとどめる(承認者は frontmatter から読む)。変化点の決定者は節13 と last_change_decided_by に残る
+let deciderName = null;
 {
   const deciderSeat = (config.seats ?? []).find((s) => s.role === structureDeciderSeat(config));
   const decider = deciderSeat?.accountable ? personName(config, deciderSeat.accountable) : null;
+  deciderName = decider;
   const approverPerson = fm.approver ? resolveSigner(config, fm.approver) : null;
-  if (decider && fm.approver && (!approverPerson || approverPerson.name !== decider)) {
+  const seatProblems = [];
+  if (!decider) {
+    seatProblems.push(`表1「体制と運用形態」の決定者の席の責任者(${structureDeciderLabel(config)})が、構成に記入されていません。D-0 の承認権限者を、構成の席の責任者から読めません。/process-change(種別 accountable)で記入してください`);
+  } else {
+    for (const p of nameProblems(config, deciderSeat.accountable)) seatProblems.push(`D-0 の承認権限者(${structureDeciderLabel(config)})${p}`);
+  }
+  if (seatProblems.length) {
+    if (legacyForm && legacyApproverFilled) for (const p of seatProblems) warn(`${p}(旧い様式の D-0 のため、approver を読んで注意にとどめています)`);
+    else problems.push(...seatProblems);
+  }
+  // 旧い様式: approver が決定者の席の責任者と一致しない D-0 は、/process-change が書いた D-0(last_change_decided_by を持つ)では失敗、旧い様式では注意にとどめる
+  if (decider && fm.approver && !SEAT_UNFILLED_MARK.test(fm.approver) && (!approverPerson || approverPerson.name !== decider)) {
     const msg =
       `frontmatter の approver(${fm.approver})が、表1「体制と運用形態」の決定者の席の責任者(${decider}。D-0 の承認権限者。${structureDeciderLabel(config)})と一致しません。` +
-      '承認者は変化点の決定者の氏名ではなく、D-0 の承認権限者です。変化点の決定者は節13 と last_change_decided_by に残ります。次の /process-change で生成し直すか、approver を承認権限者に直してください';
+      '承認者は変化点の決定者の氏名ではなく、D-0 の承認権限者です。変化点の決定者は節13 と last_change_decided_by に残ります。approver の行を削除し(承認者は構成の席の責任者から読みます)、「承認の記録の所在」の行を置いてください';
     if (fm.last_change_decided_by !== undefined) problems.push(msg);
     else warn(`${msg}(旧い様式のため注意にとどめています。last_change_decided_by の行を持つ D-0 では失敗します)`);
   }
@@ -194,6 +239,7 @@ if (emptyCells.length) {
 // 出荷できない状態は、体制図の検査でも表示する(体制が最小体制を割っている)
 if (config.shipBlocked) warn(`出荷できない状態です(${config.shipBlocked.since} から): ${config.shipBlocked.reason}`);
 
+notice('体制(席と人)から確かめたのは、誰が承認する役割か(決定者の席の責任者が記入済みで、人の名簿の人で、AI の名義でないこと)までです。実際に誰が承認したかは、承認の記録の所在の先(会社の記録)にあり、この検査は読んでいません。確かめるのは承認の判定者です');
 for (const p of problems) fail(p);
 if (problems.length) {
   console.log('');
@@ -204,4 +250,4 @@ if (problems.length) {
 
 const days = Math.round((Date.parse(fm.next_review) - Date.now()) / 86400000);
 if (days < 30) warn(`D-0 の見直し期限まで ${days} 日です`);
-notice(`D-0 は承認済みです(承認者: ${fm.approver}${fm.last_change_decided_by ? ` / 最後の変化点の決定者: ${fm.last_change_decided_by}` : ''} / 見直し: ${fm.next_review})`);
+notice(`D-0 の前提条件を満たしています(承認権限者: ${deciderName ?? fm.approver}${fm.last_change_decided_by ? ` / 最後の変化点の決定者: ${fm.last_change_decided_by}` : ''} / 承認の記録の所在: ${approvalLocation ?? '(旧い様式。承認者・承認日の欄)'} / 見直し: ${fm.next_review})`);

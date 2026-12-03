@@ -176,7 +176,11 @@ if (g1.passed === true) {
   const d0Path = path.join(ROOT, 'docs/D-0-governance.md');
   if (fs.existsSync(d0Path)) {
     const d0 = fs.readFileSync(d0Path, 'utf8');
-    push('D-0 の承認日(節11。frontmatter の approved_at)', day(d0.match(/^---\r?\n([\S\s]*?)\r?\n---/)?.[1]?.match(/^approved_at:\s*(.*)$/m)?.[1]));
+    // D-0 の日付は、構成の変更の履歴(changeLog)の最後の日付(この版を定めた変化点の日。初版は初期化の記録)から取る。
+    // 承認の日そのものではない(承認の日時は、承認の記録の所在の先の記録が持つ)。履歴が空で、旧い様式の approved_at を持つ D-0 は、その値を読む
+    const log = Array.isArray(config.changeLog) ? config.changeLog : [];
+    const legacy = d0.match(/^---\r?\n([\S\s]*?)\r?\n---/)?.[1]?.match(/^approved_at:[ \t]*(.*)$/m)?.[1];
+    push('D-0 の版を定めた変化点の日(構成の changeLog の最後の日付)', day(log.length ? log.at(-1)?.date : legacy));
     push('安全重要度の判定の記録の判定日(D-0 節16)', day(parseClRecord(d0).values.judgedAt));
   } else {
     unknown.push('D-0 の承認日(節11)', '安全重要度の判定の記録の判定日(D-0 節16)');
