@@ -443,7 +443,7 @@ export function recordIssues(records, gateKey, target = null, since = null) {
 }
 
 /**
- * 記録の受け皿(標準 第4章「判定の成立」。人が書く欄の受け皿は 2 つ)。対象の写しがあるゲートでは、その PR への判定者本人の
+ * 記録の受け皿(標準 第4章「判定の成立」。見本の機械が読む受け皿は 2 つ。会社の決裁の仕組みの記録は読まない)。対象の写しがあるゲートでは、その PR への判定者本人の
  * レビュー。対象が PR になり得るゲートでは両方の経路。それ以外は様式を records/gates/ へ置いて records ブランチへ push する
  */
 export function recordRoute(gateKey, target, records = []) {
