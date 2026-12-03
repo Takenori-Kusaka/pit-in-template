@@ -427,6 +427,11 @@ ${r.out}`);
   const text = flowReportText({ throughput: ok, forecast: fc, changes: ch, confirmedOn: '2026-09-30' });
   check('IMPL-0614:ok 材料(残る作業単位・実測スループット・残る期間・変動率)を出し、評価と発火の判断は書かない', /残る作業単位[^\n]*6 件/.test(text) && /最小 0・最大 3/.test(text) && /残る期間の見込み/.test(text) && /66\.7%/.test(text) && !/発火(する|しない|すべき)/.test(text), text);
   check('IMPL-0614:ng 算定できない案件は、算定できない旨を出す', /算定できない/.test(flowReportText({ throughput: ng, forecast: reachForecast({ throughput: ng, remainingUnits: 1 }) })));
+  // 区分が算定できないときは、算定に要る入力を表示に書く。理由の文に「算定できない」を重ねず、採用者が読む文に ADR 番号を出さない
+  const ngText = flowReportText({ throughput: ng, forecast: reachForecast({ throughput: ng, remainingUnits: 1 }) });
+  check('IMPL-0614:ng 区分が算定できないときは、算定に要る入力(企画書の欄 2 つ・ラベル・--remaining-periods)を書く', /区分の算定に要る入力[^\n]*作業単位の完了の条件[^\n]*単位期間の長さ[^\n]*SC-M[^\n]*--remaining-periods/.test(ngText), ngText);
+  const tl = ngText.split('\n').find((l) => l.includes('実測スループット')) ?? '';
+  check('IMPL-0614:ng 完了の条件が一致しない理由は「算定できない」を重ねず、ADR の番号を出さない', (tl.match(/算定できない/g) ?? []).length === 1 && !/ADR-/.test(ngText), ngText);
 
   // 調整の記録の件数(/pit の側): 観測の窓の中の「価値責任者の調整」の判定記録の件数
   const adj = (day, file, gate = '価値責任者の調整') => gateRecordFromText(`# ゲート判定記録\n\n| 項目 | 値 |\n| --- | --- |\n| ゲート | ${gate} |\n| 対象 | SC-B の削除 |\n| 判定者 | 山田 太郎 |\n| 判定日時 | ${day} |\n| 結果 | 通過 |\n`, file, 'base');

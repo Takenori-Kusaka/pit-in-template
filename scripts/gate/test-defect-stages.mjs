@@ -1,4 +1,4 @@
-// 確定した欠陥の検出工程(運用メトリクス「欠陥の検出工程」「重大欠陥の流出」)を、出荷判定の証跡の集約(aggregate-evidence.mjs)が
+// 確定した欠陥の検出工程(「計測: 問いと見方」の「欠陥の検出工程」「重大欠陥の流出」)を、出荷判定の証跡の集約(aggregate-evidence.mjs)が
 // 欠陥の台帳から数えることを、通しで試験する(process-compass #413 / ADR-0102。IMPL-0392)。
 //
 //   node scripts/gate/test-defect-stages.mjs

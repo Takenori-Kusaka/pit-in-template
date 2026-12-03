@@ -435,6 +435,10 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
   check('外へ渡す形: 列挙に無い離脱は件数だけで、内容(保持者の名)を出さない。内部の品質レポートは内容を出す', factsLineOf(c1.__full.external).includes(`${c1.unlistedDepartures.length} 件(内容は外へ出さない)`) && !/名簿 [甲乙]/.test(factsLineOf(c1.__full.external)) && /保持者が1名以下/.test(factsLineOf(c1.__full.report)), `${factsLineOf(c1.__full.external)}
 ${factsLineOf(c1.__full.report)}`);
 
+  // 述べられる名は、7.7 の成果の提示の記録を読まない旨を、品質レポートと外へ渡す開示の両方に出す(採用者が確かめる)
+  check('述べられる名の行: 7.7 の成果の提示の記録を読まない旨を、品質レポートと外へ渡す開示に出す', /述べられる名は、成果を経営層へ示した記録\(第7章 7\.7\)を読んでいない/.test(c1.__full.report) && /述べられる名は、成果を経営層へ示した記録\(第7章 7\.7\)を読んでいない/.test(c1.__full.external));
+  // 未測定の値の括弧は、読む範囲(欠陥注入の記録だけ)を先に述べ、「確かめていない」と読める言い方をしない
+  check('未測定の値: この見本が読む範囲を先に述べ、ほかの方法の結果を読んでいない旨を出す', /未測定\(この見本は欠陥注入の記録だけを読む。ほかの方法で確かめた結果は、この道具では読んでいない/.test(c1.__full.report) && !/ほかの方法で確かめた結果は読み取らない/.test(c1.__full.report));
   // ---- 集約の側(process-compass #348 の単位 Z4): IMPL-0645 の1行・トレーラ Spec の読み方・欠陥の台帳の登録外の ID の表示
   const aggWith = (files, msgs = []) => {
     const w = workspace();
@@ -616,6 +620,7 @@ ${factsLineOf(c1.__full.report)}`);
   const allRequired = { ...plain.config, gates: Object.fromEntries(Object.entries(plain.config.gates).map(([k, g]) => [k, { ...g, state: 'required' }])) };
   const t0 = renderProfileMd(allRequired, { ...plain.result, profile: {} });
   check('宣言: 調整が何も無い構成は「なし」と出す', /調整の宣言: \*\*なし\*\*/.test(t0.slice(t0.indexOf('## 提案書へ写す調整の宣言'))), t0.slice(t0.indexOf('## 提案書へ写す調整の宣言'), t0.indexOf('## 提案書へ写す調整の宣言') + 300));
+  check('PROCESS-PROFILE: 述べられる名は 7.7 の成果の提示の記録を読まない旨を出す', t0.includes('述べられる名は、成果を経営層へ示した記録(第7章 7.7)を読んでいません'));
 }
 
 console.log('');

@@ -1748,7 +1748,7 @@ function monthsBefore(day, months) {
  */
 export function completionThroughput({ doneCondition, units = [], today, periodDays, windowMonths }) {
   if (doneCondition == null) return { computable: false, reason: '企画書の欄「作業単位の完了の条件」が無い' };
-  if (!isDefaultDoneCondition(doneCondition)) return { computable: false, reason: '完了の条件が既定の文と一致しない。算定できない(一致する案件でだけ算定する。ADR-0173)' };
+  if (!isDefaultDoneCondition(doneCondition)) return { computable: false, reason: '完了の条件が既定の文と一致しない(一致する案件でだけ算定する)' };
   if (!periodDays) return { computable: false, reason: '企画書の欄「単位期間の長さ」を「N日」「N週間」で読めない' };
   const end = dayNum(today);
   const start = dayNum(monthsBefore(today, windowMonths));
@@ -1879,6 +1879,7 @@ export function flowReportText({ throughput, forecast, changes = null, confirmed
     const edge = (v) => (v === null ? (f.klass === '算定できない' || f.klass === '対象外' ? '—' : '果てしない(完了 0 の期がある)') : `${v} 期`);
     L.push(`- 残る期間の見込み: 遅い側 ${edge(f.slow)} / 速い側 ${edge(f.fast)}。比べる残り ${Number.isInteger(f.remainingPeriods) ? `${f.remainingPeriods} 期` : '(入力なし)'}`);
     L.push(`- 区分(期間の組): ${f.klass}(${f.reason})。費用の組は採用者の入力が無いため算定しない`);
+    if (f.klass === '算定できない') L.push(`- 区分の算定に要る入力: 企画書(docs/project-brief.md)の欄「作業単位の完了の条件」(既定の文)と「単位期間の長さ」/ ラベル ${SC_M_LABEL} を付けた Issue / 実行時の引数 --remaining-periods N(比べる残りの期間。0 以上の整数)`);
   }
   if (!changes && changesError) {
     L.push(`- SC-M の変動率: 算定できない(SC-M の履歴を読めない: ${changesError})`);

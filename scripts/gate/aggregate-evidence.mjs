@@ -1418,7 +1418,7 @@ if (isMain) {
 
   const gateRecords = listDir('docs/gates');
   // 判断記録は件数を出さない。状態ごとの件数と、置き換えの両側の参照の不一致の件数を出す(README を数えない。
-  // 運用メトリクス「採用しない指標」、標準 第6章 テンプレ2「置き換えと廃止」。process-compass #289)
+  // 「計測: 問いと見方」の「採用しない指標」、標準 第6章 テンプレ2「置き換えと廃止」。process-compass #289)
   const decisionList = loadDecisions(ROOT);
   const decisionCheck = checkDecisions(decisionList);
   {
@@ -4857,7 +4857,7 @@ if (isMain) {
   const briefQuality = readBriefQuality();
   const trace = traceVerification({ conditions: briefQuality.conditions });
   const defects = readDefectLedger(config);
-  // 確定した欠陥の検出工程(運用メトリクス。#413 / ADR-0102)。原因の変更の PR の作成を指示した者は、PR の記録から引く
+  // 確定した欠陥の検出工程(「計測: 問いと見方」。#413 / ADR-0102)。原因の変更の PR の作成を指示した者は、PR の記録から引く
   // 確定日で出荷の範囲(期間の指定ではその期間)に絞る。起点の無い初回は終点まで
   const defectStages = readDefectStages(config, {
     since: period ? period.from : from ? git(['log', '-1', '--format=%cs', from]) || null : null,
@@ -5191,13 +5191,13 @@ if (isMain) {
   else if (aiExpired) aiValue = `${UNMEASURED}(測定時点の後に担い手の識別が変わり、値は失効している。記録に測定した担い手の識別が無いため日付で比べた。測定時点の記録が無い値も同じ扱い)`;
   else if (seededAi && aiConditionsUnchecked.length) aiValue = `${UNMEASURED}(条件未確認。附属書H H.4 の条件2〜5 の確認の記録が無いか古い席がある: ${aiConditionsUnchecked.join(' / ')}。検出の層に数えない)`;
   else if (seededAiBlind) aiValue = `${UNMEASURED}(${seededAiBlind})`;
-  else aiValue = `${UNMEASURED}(欠陥注入の記録がない。この見本は欠陥注入の記録だけを読む。ほかの方法で確かめた結果は読み取らない)`;
+  else aiValue = `${UNMEASURED}(この見本は欠陥注入の記録だけを読む。ほかの方法で確かめた結果は、この道具では読んでいない。欠陥注入の記録は無い)`;
   const detection = {
     // 測定の記録の出所(docs/adoption-trial/seeded-errors.json を先に読む。evidence/seeded-errors.json は CI が置く場合の経路)
     source: seededSource,
     human: humanExpiredByFinders
       ? `${UNMEASURED}(失効: ${humanFinders.why}。測定値は測定した見つける者の値であり、現在の体制の検出能力を示さない。tally をやり直す)`
-      : (seededHumanShown ?? (seededHumanBlind ? `${UNMEASURED}(${seededHumanBlind})` : `${UNMEASURED}(欠陥注入の記録がない。この見本は欠陥注入の記録だけを読む。ほかの方法で確かめた結果は読み取らない)`)),
+      : (seededHumanShown ?? (seededHumanBlind ? `${UNMEASURED}(${seededHumanBlind})` : `${UNMEASURED}(この見本は欠陥注入の記録だけを読む。ほかの方法で確かめた結果は、この道具では読んでいない。欠陥注入の記録は無い)`)),
     // 人の層の測定した見つける者と、現在の独立レビュアの席の責任者・名簿の対応(#288 第6巡 O)。失効と注記の根拠
     humanFinders: humanFinders
       ? {
@@ -6897,6 +6897,7 @@ if (isMain) {
         (evidence.claim.blockers.length ? `。理由: ${evidence.claim.blockers.join(' / ')}` : '') +
         (evidence.claim.listedDeviations.length ? `。列挙する逸脱: ${evidence.claim.listedDeviations.join(' / ')}` : '')
     );
+    R.push('- 述べられる名は、成果を経営層へ示した記録(第7章 7.7)を読んでいない。採用者が確かめる');
     R.push('- 述べられる名が数えない認証情報の共有(第1章 1.10.2。IMPL-1004。採用者が確かめる): 構成に申告されない共有、別の自然人どうしが同じ認証情報を使う構成(個別の認証の記録の実在と突合)、ホスティングのアカウントの外の認証情報。兼務を禁止していない組の席どうし(AI の担い手どうしを含む)の共有は、離脱に数えない');
     {
       // 適用の表明に併記する事項の値(第1章 1.10.2。IMPL-0120。値だけ。表明の文は表明する者が書く)。外へ渡す形では離脱の内容(保持者の名を含みうる)を出さず件数だけにする
@@ -6922,7 +6923,7 @@ if (isMain) {
     R.push(`- 未返却の負債(技術負債台帳): ${A.residual.openDebt === NO_RECORD ? NO_RECORD : `${A.residual.openDebt} 件`}`);
     R.push(`- 既知の不具合: ${A.residual.knownDefects}`);
     {
-      // 確定した欠陥の検出工程(運用メトリクス「欠陥の検出工程」「重大欠陥の流出」。#413 / ADR-0102)
+      // 確定した欠陥の検出工程(「計測: 問いと見方」の「欠陥の検出工程」「重大欠陥の流出」。#413 / ADR-0102)
       const ds = A.residual.defectStages;
       if (!ds?.present) R.push('- 確定した欠陥の検出工程: 未測定(欠陥の台帳が無い)');
       else if (!ds.measurable) R.push(`- 確定した欠陥の検出工程: 未測定(${ds.why})`);
