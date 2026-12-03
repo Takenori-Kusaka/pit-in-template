@@ -1101,7 +1101,7 @@ rewindBase();
 // IMPL-0567:ok
 scenario('ファストトラック: 印の無い一般の例外の行は従来どおり対応づく(印の無い行は見分けられない旨を出す)', { number: 7 }, () => {
   write('src/big.js', lines(450, 'x'));
-}, passes(noticedEarly(/印「ファストトラック\(短縮: <ゲート>\)」の無い行は.*見分けられない\(ADR-0200\)/)));
+}, passes(noticedEarly(/印「ファストトラック\(短縮: <ゲート>\)」の無い行は.*見分けられない/)));
 // IMPL-0610:ng
 scenario('ファストトラック: 未回収の印の行 D-002 があり、新しい印の行 D-003 を使う', { number: 22 }, () => {
   withFtLedger(exceptionRow('D-002', 21, { content: FT('G-6') }), exceptionRow('D-003', 22, { content: FT('G-6') }));

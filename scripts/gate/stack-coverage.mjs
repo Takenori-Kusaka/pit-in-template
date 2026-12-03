@@ -116,7 +116,7 @@ export function declaredStacks(adapter, { dirExists = () => true } = {}) {
     if (adapter.id !== 'none') {
       problems.push(
         `アダプタ ${adapter.id} に stacks(手書きの要素の宣言)があります。stacks を持てるのは、コマンドを人が書く adapters/none.json だけです。` +
-          '1つの構成で複数のアダプタを回す形は、この準拠テンプレートにありません(process-compass #363 / ADR-0121)'
+          '1つの構成で複数のアダプタを回す形は、この準拠テンプレートにありません'
       );
     } else if (!Array.isArray(raw)) {
       problems.push('adapters/none.json の stacks は、{ "stack": "<スタック>", "path": "<作業の場所>" } の配列で書きます');
@@ -226,7 +226,7 @@ export function uncoveredProblems(uncovered, adapterId) {
         '直し方は2つです。(1) 製品のコードなら、スタックを宣言する(/process-change の種別 settings でアダプタを選ぶ。複数のスタックやアダプタの外の言語は、' +
         'adapters/none.json に全スタックのコマンドを手で書き、stacks に「スタック × 作業の場所」を書く。要素ごとに coverageSummary を書かなければ基準3 が未実施で失敗する。1つの構成で複数のアダプタを回す形は、この準拠テンプレートにありません。アダプタの変更は閾値・除外設定と同じく、製品のコードと別の PR にする)。' +
         `(2) 製品でないなら、${STACK_EXCLUSIONS_FILE} にパス・区分 non-product・理由・人の記名で登録する(統制の設定。AI維持管理者の承認を要し、製品のコードと同じ PR では変えられない)` +
-        '(標準 第4章 G-5「製品のすべてのスタック」。process-compass #363)'
+        '(標準 第4章 G-5「製品のすべてのスタック」)'
     );
   }
   return out;

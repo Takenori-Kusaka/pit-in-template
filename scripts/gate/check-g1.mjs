@@ -132,7 +132,7 @@ for (const m of briefStopConditionMessages(briefStopConditionState(text, gateRec
   if (ev.missing) warn('観点3 の裏づけの表(裏づけ / 出所の区分 / 観測の記録への到達先)がありません(旧い様式)。templates/06-project-brief.md の観点3 から表を写してください(標準 第6章 テンプレ6 観点3)');
   for (const p of ev.problems) {
     if (g1Passed) warn(`${p}(G-1 を通過済みのため、遡って失敗させません。次の改訂で直す)`);
-    else g1Dependent(`${p}(標準 第6章 テンプレ6 観点3、ADR-0091)`);
+    else g1Dependent(`${p}(標準 第6章 テンプレ6 観点3)`);
   }
 }
 

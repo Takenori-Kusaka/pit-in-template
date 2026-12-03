@@ -383,7 +383,7 @@ export function verificationDiffText(number) {
  */
 export function coverageScopeText(c) {
   if (!c?.scope) return '。測った範囲と分母の記録なし';
-  const parts = [`範囲 ${c.scope === 'changed' ? '変更で加えた・変えたコード' : 'コードの全体'}${c.scopeDefaulted ? '(構成に範囲が無く、既定から補った。#296 より前の構成)' : ''}`, `分母 ${c.denominator ?? '—'} 行`];
+  const parts = [`範囲 ${c.scope === 'changed' ? '変更で加えた・変えたコード' : 'コードの全体'}${c.scopeDefaulted ? '(構成に範囲が無く、既定から補った。旧い構成)' : ''}`, `分母 ${c.denominator ?? '—'} 行`];
   if (c.unmeasuredProductFiles !== undefined) parts.push(`測っていない製品のファイル ${c.unmeasuredProductFiles ?? '数えていない'} 件`);
   if (c.scope === 'whole') parts.push('**変更の未被覆は全体の被覆で薄まる**');
   if (c.scope === 'changed') parts.push(`起点 ${c.base ?? '記録なし'}`, '**取り込んだ1回の実行が測った差分の値で、出荷の範囲の全体の被覆ではない**');
@@ -6727,7 +6727,7 @@ if (isMain) {
       if (am.formerUnfixable) {
         R.push('');
         R.push(
-          `名簿から外した人の、照合の切り替え(#430)より前の承認 ${am.formerUnfixable} 件を数えていません。承認の時点の名簿にアカウントの数値の識別子が無く、現在の名簿にその人の行が無いため、識別子を足して直す手段がありません(標準 第4章 G-6 の条件1 の「在籍中に行った承認は数える」に届かない。移行期間を置かない決定の帰結)。`
+          `名簿から外した人の、照合の切り替えより前の承認 ${am.formerUnfixable} 件を数えていません。承認の時点の名簿にアカウントの数値の識別子が無く、現在の名簿にその人の行が無いため、識別子を足して直す手段がありません(標準 第4章 G-6 の条件1 の「在籍中に行った承認は数える」に届かない。移行期間を置かない決定の帰結)。`
         );
       }
       if (am.withoutId.length || am.findings.length) {

@@ -580,7 +580,7 @@ export function pickupCheck({ label, target, from = null, records = [], config =
       res(
         'hold',
         `${from} を経た ${label} に、${route.decision.gate}の記録(テンプレ4 のゲート欄「${route.decision.gate}」、対象 ${t.feature}、結果「通過」)が最新の判定として無い。未判定のまま渡ったものとして扱う(標準 第3章 3.5.5 要求事項5・9)。` +
-          `process-compass #359 の更新を取り込む前から ${label} にある作業単位も同じ扱いで、猶予は無い。${route.decision.gate}の席の責任者がこの記録を書けば着手できる(README「process-compass #359 の更新を取り込むとき」)`,
+          `判定の様式・スキル・次の一手の欠けを埋めた更新を取り込む前から ${label} にある作業単位も同じ扱いで、猶予は無い。${route.decision.gate}の席の責任者がこの記録を書けば着手できる(README「判定の様式・スキル・次の一手の欠けを埋めた更新を取り込むとき」)`,
         { required: [...active.map(gateArg), route.decision.gate], missing: [route.decision.gate], returnTo: seatOf(config, route.decision.role) }
       );
     const decisionOk = !route.decision || decisionPassed(records, route.decision.gate, (r) => forTarget(r, t.feature));
@@ -1564,7 +1564,7 @@ function continuityNotes(config) {
     if (same.length) {
       notes.push(
         `委任の規則の承認(AI維持管理者)が、委任を決定した者と同一人物の変化点: ${same.map(({ e, i }) => `changeLog[${i}](${String(e.date ?? '').slice(0, 10)}。承認 ${e.ruleApprovedBy})`).join(' / ')}。` +
-          (config.answers?.['q-team-size'] === 'size-1-2' ? '1〜2名の体制では、どの席で判断したかの記録として受け付けている(第5章 5.5.7)' : '3名以上の体制でも、どの席で判断したかの記録として受け付けている(第5章 5.5.7、ADR-0057 S50)。別の人の AI維持管理者が承認し直す(種別 mode の ruleApprovedBy)まで、この印は出続ける')
+          (config.answers?.['q-team-size'] === 'size-1-2' ? '1〜2名の体制では、どの席で判断したかの記録として受け付けている(第5章 5.5.7)' : '3名以上の体制でも、どの席で判断したかの記録として受け付けている(第5章 5.5.7)。別の人の AI維持管理者が承認し直す(種別 mode の ruleApprovedBy)まで、この印は出続ける')
       );
     }
   }

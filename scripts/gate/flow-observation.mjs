@@ -155,7 +155,7 @@ export function main(argv, { gh = ghCli, env = process.env, config = loadConfig(
     log(`Issue #${a.issue}: 滞留の通知${dry ? '(dry-run)' : ''}`);
     if (!dry) postComment(gh, repo, a.issue, a.body);
   }
-  log(`通知 ${r.actions.length} 件。着手の時点はテンプレートの定義(ADR-0173)。実物の GitHub では確かめていない(束 B18 単位10)。`);
+  log(`通知 ${r.actions.length} 件。着手の時点はテンプレートの定義。実物の GitHub では確かめていない。`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2));

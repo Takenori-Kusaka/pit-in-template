@@ -42,11 +42,11 @@ export function d0VerificationProblems(text, config) {
   if (!rows) return { problems: ['D-0 節3(決定の権限)の表がありません(templates/00-d0-governance.md から写す)'], unmatched: [] };
   const problems = [];
   const row = rows.find((r) => squeeze(r.title).startsWith(squeeze('市場・顧客仮説の検証の実施')));
-  if (!row) problems.push('D-0 節3(決定の権限)に「市場・顧客仮説の検証の実施」の行がありません。templates/00-d0-governance.md から行を写し、決定と実行を記入してください(標準 第6章 D-0、ADR-0091)');
+  if (!row) problems.push('D-0 節3(決定の権限)に「市場・顧客仮説の検証の実施」の行がありません。templates/00-d0-governance.md から行を写し、決定と実行を記入してください(標準 第6章 D-0)');
   else {
     const [decide, , , , exec] = row.cells;
-    if (blankCell(decide)) problems.push('D-0 節3 の「市場・顧客仮説の検証の実施」の「決定」が未記入です。検証を発注する主体を体制の側に置きます(標準 第6章 D-0、ADR-0091)');
-    if (blankCell(exec)) problems.push('D-0 節3 の「市場・顧客仮説の検証の実施」の「実行」が未記入です。実在の顧客・利用者を観測する担い手を書きます(標準 第6章 D-0、ADR-0091)');
+    if (blankCell(decide)) problems.push('D-0 節3 の「市場・顧客仮説の検証の実施」の「決定」が未記入です。検証を発注する主体を体制の側に置きます(標準 第6章 D-0)');
+    if (blankCell(exec)) problems.push('D-0 節3 の「市場・顧客仮説の検証の実施」の「実行」が未記入です。実在の顧客・利用者を観測する担い手を書きます(標準 第6章 D-0)');
     else {
       const tokens = String(exec).split(/[、,，/／・]/).map((t) => t.trim()).filter(Boolean);
       const humanSeat = (t) => /AI維持管理者|AI運用担当者/.test(t.normalize('NFKC').replace(/\s/g, ''));

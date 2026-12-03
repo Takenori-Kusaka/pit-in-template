@@ -439,12 +439,12 @@ for (const d of config.deviations ?? []) {
       if (pending.has(key) && !baseRead) {
         notes.push(
           `gates.${key} の状態は "${have}" で、取り込んだ知識ベースの導出は "${want}" です。基底を読めず、この変更が弱めたかどうかを確かめていません。` +
-            '表示にとどめます(PR と既定ブランチへの push の契約検査は基底と比べます。ADR-0088 決定4)'
+            '表示にとどめます(PR と既定ブランチへの push の契約検査は基底と比べます)'
         );
       } else if (pending.has(key) && sameAsBase) {
         notes.push(
           `gates.${key} の状態は "${have}" で、取り込んだ知識ベースの導出は "${want}" です。基底と状態も宣言の有無も同じで、この変更が弱めた差ではないため、` +
-            '未適用の厳格化として表示にとどめます(適用するには /process-change の種別 settings の空の入力。ADR-0088 決定4)'
+            '未適用の厳格化として表示にとどめます(適用するには /process-change の種別 settings の空の入力)'
         );
       } else {
         problems.push(
@@ -741,11 +741,11 @@ if (!Array.isArray(config.seats)) {
         problems.push(`changeLog[${i}]: 版の切り替えの記録に、切り替えた版(第N版 / 第N版 修正M)、決定した者、理由のいずれかがありません(第1章 1.10.3)`);
       }
       if (e.kind === 'migrate' && !(Number.isInteger(e.migrate?.from) && Number.isInteger(e.migrate?.to) && e.migrate.from <= e.migrate.to)) {
-        problems.push(`changeLog[${i}]: 構成の移行の記録に、移行元と移行先の形式の版がありません(種別 migrate。ADR-0085 決定5)`);
+        problems.push(`changeLog[${i}]: 構成の移行の記録に、移行元と移行先の形式の版がありません(種別 migrate)`);
       }
       // 取り込み(強制層の要約値の記録し直し)は、記名の自然人の決定である(#315 突合 X-6)
       if (e.kind === 'intake' && !(e.intake && typeof e.intake === 'object' && e.decidedBy && e.reason)) {
-        problems.push(`changeLog[${i}]: テンプレートの取り込みの記録に、取り込みの内容(intake)、決定した者、理由のいずれかがありません(種別 intake。ADR-0085 決定6)`);
+        problems.push(`changeLog[${i}]: テンプレートの取り込みの記録に、取り込みの内容(intake)、決定した者、理由のいずれかがありません(種別 intake)`);
       }
       if (e.kind === 'end' && !(e.end?.reason in END_REASONS && e.decidedBy)) {
         problems.push(`changeLog[${i}]: 適用の終了の記録に、理由の区分(${Object.keys(END_REASONS).join(' / ')})または決定した者がありません(第1章 1.10.4)`);
@@ -810,7 +810,7 @@ if (adapter) {
       `アダプタ ${adapter.id} の "secretScan" が空です。秘匿情報の検査は台帳記録による通過も対象なしによる通過も認めない基準のため、` +
         '実行するコマンドが必要です。adapters/ のファイルへ書いてください' +
         (adapter.id === 'undetermined' || adapter.id === 'none'
-          ? `。旧い準拠テンプレートの adapters/${adapter.id}.json は secretScan を空にしていました。取り込んだテンプレートの版の adapters/${adapter.id}.json の secretScan(secretlint)を写し、リポジトリの直下に .secretlintrc.json が無ければ node scripts/init/generate-profile.mjs --scaffold で作ります(process-compass #363)`
+          ? `。旧い準拠テンプレートの adapters/${adapter.id}.json は secretScan を空にしていました。取り込んだテンプレートの版の adapters/${adapter.id}.json の secretScan(secretlint)を写し、リポジトリの直下に .secretlintrc.json が無ければ node scripts/init/generate-profile.mjs --scaffold で作ります`
           : '')
     );
   }

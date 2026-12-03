@@ -105,7 +105,7 @@ export function briefScopeRowState(briefText, records) {
   return g1Passed ? 'gap' : 'required';
 }
 export const BRIEF_SCOPE_GAP_TEXT =
-  `企画書(docs/project-brief.md)に「${'カバレッジの測る範囲(G-5 基準3)'}」の行がありません(#296 で足した行。G-1 を通過済みのため遡って失敗させません)。` +
+  `企画書(docs/project-brief.md)に「${'カバレッジの測る範囲(G-5 基準3)'}」の行がありません(G-1 を通過済みのため遡って失敗させません)。` +
   '記載の欠落です。様式(templates/06-project-brief.md)から行を写し、構成の ci.coverageScope と同じ範囲を書きます(範囲の記録と構成の一致は契約検査が確かめます)';
 
 // unquoteGitPath は config.mjs へ移した(check-pr.mjs の差分の読み取りと共通。突合 X-1)。互換のため再び公開する

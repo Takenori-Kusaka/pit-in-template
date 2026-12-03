@@ -829,7 +829,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     const noForm = wz.run(succession);
     check(
       'IMPL-0342:ng 選択の欄に値が無ければ、自由な文に個人事業主と書いてあっても新任の決定者の自己の任命を受け付けず、欄を書く案内を出す',
-      fill.ok && !noForm.ok && /新任の決定者が、自分の任命を自分の記名で確定することはできません/.test(noForm.out) && /体制の法的な形態\(自己の任命の例外\)/.test(noForm.out) && /#359 より前の D-0 にはこの欄が無い/.test(noForm.out) && wz.raw() === before,
+      fill.ok && !noForm.ok && /新任の決定者が、自分の任命を自分の記名で確定することはできません/.test(noForm.out) && /体制の法的な形態\(自己の任命の例外\)/.test(noForm.out) && /旧い D-0 にはこの欄が無い/.test(noForm.out) && wz.raw() === before,
       `${fill.out}\n${noForm.out}`
     );
     // IMPL-0342:ng 選択の欄が一致しても、決裁の権限の出所が様式のまま・「—」なら受け付けない(確認 第4巡への裁定 高-1)

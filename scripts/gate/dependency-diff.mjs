@@ -44,7 +44,7 @@ export function verificationKinds(v) {
 export function resolutionState(adapter) {
   if (!adapter) return { done: false, reason: 'アダプタを読めない' };
   const cmd = String(adapter.commands?.install ?? '').trim();
-  if (!cmd) return { done: false, reason: `アダプタ ${adapter.id} の install が空(依存の解決が走らない。保証の開示 項目4 は依存の導入を対象にしない。ADR-0151)` };
+  if (!cmd) return { done: false, reason: `アダプタ ${adapter.id} の install が空(依存の解決が走らない。保証の開示 項目4 は依存の導入を対象にしない)` };
   return { done: true, reason: `install: ${cmd}` };
 }
 

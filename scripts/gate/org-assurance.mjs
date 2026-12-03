@@ -1654,7 +1654,7 @@ export const BASE_JUDGE_TEXT = { satisfied: '満たす', unsatisfied: '満たさ
 export function baseJudgeOf(record) {
   if (!record) return { status: 'unconfirmed', detail: `記録なし(${ENV_CHECK_FILE} が無い)` };
   const b = record.baseJudge;
-  if (!b || typeof b !== 'object') return { status: 'unconfirmed', detail: '記録に項目が無い(#371 より前の env-check。実行し直す)' };
+  if (!b || typeof b !== 'object') return { status: 'unconfirmed', detail: '記録に項目が無い(項目を足す前の env-check。実行し直す)' };
   const status = Object.hasOwn(BASE_JUDGE_TEXT, b.status) ? b.status : 'unconfirmed';
   return { status, detail: String(b.detail ?? ''), evidence: b.evidence && typeof b.evidence === 'object' ? b.evidence : null };
 }

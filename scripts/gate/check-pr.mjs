@@ -1982,7 +1982,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     size.exception = ex;
     if (ex.matched.length) {
       size.exceptionApproved = true;
-      result.notices.push(`size:over: ${size.over.join('、')}。台帳の例外承認(${ex.matched.map((id) => `${id}。帰属: ${ex.backing?.[id] ?? '—'}`).join(' / ')})が有効なため、区分の下限を上げない。判定完了時間と変更規模を記録し、較正の母集団に含める。内容の先頭に印「ファストトラック(短縮: <ゲート>)」の無い行は、7.4 の禁止対象かを機械は見分けられない(ADR-0200)`);
+      result.notices.push(`size:over: ${size.over.join('、')}。台帳の例外承認(${ex.matched.map((id) => `${id}。帰属: ${ex.backing?.[id] ?? '—'}`).join(' / ')})が有効なため、区分の下限を上げない。判定完了時間と変更規模を記録し、較正の母集団に含める。内容の先頭に印「ファストトラック(短縮: <ゲート>)」の無い行は、7.4 の禁止対象かを機械は見分けられない`);
     } else {
       if (ex.rejected.length) result.notices.push(`size:over: 台帳の例外承認の行は有効でない(${ex.rejected.join(' / ')})。規模の超過は例外承認でなく、区分の下限 R2 と G-6 の確認で扱う`);
       result.notices.push(
@@ -2198,7 +2198,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   const floorResult = riskFloorOf(rulesConfig.riskFloor?.rules, changes);
   // 規模の基準値の超過(size:over)は、区分の下限を R2 へ引き上げる(#295 / ADR-0058。既存の台帳の例外承認を得た PR を除く)
   if (size.sizeOver && !size.exceptionApproved) {
-    floorResult.hits.push({ id: 'size:over', floor: 'R2', why: '規模の基準値を超えた変更の下限は R2(独立した人の確認と区分の確定者を掛ける。ADR-0058)', files: size.overFiles.slice(0, 10) });
+    floorResult.hits.push({ id: 'size:over', floor: 'R2', why: '規模の基準値を超えた変更の下限は R2(独立した人の確認と区分の確定者を掛ける)', files: size.overFiles.slice(0, 10) });
     if (RISK_RANK.R2 > RISK_RANK[floorResult.floor]) floorResult.floor = 'R2';
   }
   const rulesChanged = baseConfigured && canonicalJson(baseConfig.riskFloor ?? null) !== canonicalJson(headConfig.riskFloor ?? null);
@@ -2609,7 +2609,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     if (result.accountFindings.length) {
       result.warnings.push(
         `アカウントと人の対応表: ホスティングのアカウント(ログイン名・数値の識別子)と名簿の記載が食い違う、または数値の識別子が無いため対応づけなかったものがある: ${result.accountFindings.join('、')}。` +
-          '名簿の数値の識別子は `node scripts/gate/roster-ids.mjs` の提案を確かめ、人が /process-change(種別 accountable)で記入する(ADR-0108)'
+          '名簿の数値の識別子は `node scripts/gate/roster-ids.mjs` の提案を確かめ、人が /process-change(種別 accountable)で記入する'
       );
     }
   }

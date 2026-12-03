@@ -123,7 +123,7 @@ node scripts/gate/self-heal.mjs iterate
 node scripts/gate/g5-local.mjs --no-install   # CI(gate-g5)と同じ範囲。依存を取り直すなら --no-install を外す
 ```
 
-個々の検査を選んで実行しない。CI より狭い範囲を見て「0件」と報告する誤りの元になる(#286)。PR の検査(pr-rules)まで確かめるときは `--base origin/main --pr <PR の JSON>` を足す。手元の結果は CI の代わりにならない。
+個々の検査を選んで実行しない。CI より狭い範囲を見て「0件」と報告する誤りの元になる。PR の検査(pr-rules)まで確かめるときは `--base origin/main --pr <PR の JSON>` を足す。手元の結果は CI の代わりにならない。
 
 ### 6. コミットする
 

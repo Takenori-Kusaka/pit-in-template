@@ -1144,7 +1144,7 @@ function run() {
     L.push(
       pa
         ? `- AI の担い手の名義の照合(所見。${String(pa.checkedAt ?? '').slice(0, 16) || '日時なし'}): ${pa.status === 'mismatch' ? '**一致しない**' : FINDING_STATUS_LABEL[pa.status] ?? (pa.status === 'notSpecified' ? '席の指定なし' : pa.status)}(${String(pa.detail ?? '').replace(/\|/g, '/')})。${pa.scope ?? ''}`
-        : '- AI の担い手の名義の照合: 記録に無い(#430 より前の env-check。実行し直す)'
+        : '- AI の担い手の名義の照合: 記録に無い(識別子の照合を足す前の env-check。実行し直す)'
     );
   }
   if (env.present) L.push(`- 実環境の識別(査察で GitHub の画面と突合する鍵): ${env.evidenceText ?? '**記録に無い**(第7巡より前の記録、または識別を返さない gh。確認済みの項目は識別が無ければ未確認に倒れる)'}`);
@@ -1986,8 +1986,8 @@ function envCheck() {
     performerAccountBySeat,
     // 基底から読む判定(3値。process-compass #371 / ADR-0115)
     baseJudge,
-    integrationId: '確かめていない。必須チェックの送り手(integration_id)を GitHub Actions に固定しても、PR の側のワークフローの結果と区別されない(2026-11-05 の実機の確認)。送り手の固定は適合の手段に数えない(process-compass #371 / ADR-0115)',
-    note: '実環境の gh で読んだ結果。結果は確認済み / 不一致 / 未確認(理由)/ 対象外の4値で、対象外は確認済みに数えない(#315 R-4)。項目が確認済みでない記録は、導入前の検証の記録と出荷の集約に「実環境の統制 未確認」と出続ける(附属書I I.11 要件⑦)。各項目の evidence は API の応答の識別(査察で GitHub の画面と突合する鍵)であり、識別の無い確認済みは読む側で未確認に倒れる。findings は記録用ブランチ(records)の所見で、確認済みの判定に入れない(人が読む。mismatch は強制層の縮小または保護の欠落)',
+    integrationId: '確かめていない。必須チェックの送り手(integration_id)を GitHub Actions に固定しても、PR の側のワークフローの結果と区別されない(2026-11-05 の実機の確認)。送り手の固定は適合の手段に数えない',
+    note: '実環境の gh で読んだ結果。結果は確認済み / 不一致 / 未確認(理由)/ 対象外の4値で、対象外は確認済みに数えない。項目が確認済みでない記録は、導入前の検証の記録と出荷の集約に「実環境の統制 未確認」と出続ける(附属書I I.11 要件⑦)。各項目の evidence は API の応答の識別(査察で GitHub の画面と突合する鍵)であり、識別の無い確認済みは読む側で未確認に倒れる。findings は記録用ブランチ(records)の所見で、確認済みの判定に入れない(人が読む。mismatch は強制層の縮小または保護の欠落)',
   };
   writeText(ENV_CHECK_FILE, JSON.stringify(record, null, 2) + '\n');
   for (const [id, it] of Object.entries(items)) {

@@ -148,7 +148,7 @@ node scripts/init/generate-profile.mjs --answers /tmp/answers.json --stack node 
 
 カバレッジの下限は、標準の導出値から始まります(雛形の値を引き継ぎません)。未達の代償措置として CI を強める構成では、導出値が上がります。
 
-開発の基盤(#286)はスタックごとに次のとおりです。初期化の直後に `node scripts/gate/g5-local.mjs` を実行すると、CI(gate-g5)と同じ範囲の検査を手元で確かめられます。
+開発の基盤はスタックごとに次のとおりです。初期化の直後に `node scripts/gate/g5-local.mjs` を実行すると、CI(gate-g5)と同じ範囲の検査を手元で確かめられます。
 
 | スタック | 作るもの | 初期化の出力が列挙するもの(作らない) |
 | --- | --- | --- |
@@ -226,7 +226,7 @@ gh api -X PATCH repos/{owner}/{repo} -f squash_merge_commit_title=PR_TITLE -f sq
 
 生成物と開発の基盤を、**ブランチを切って PR で main へ入れます**。main へ直接コミットしません。プロセス構成は成果物であり、強制層(`.claude/guard.json`・`.claude/settings.json`)の既定値と席の構成を含むためです。
 
-PR にする理由(#286): このスクリプトは強制層と `templates/06-project-brief.md` も書き換えるため、このコミットは「記録だけのコミット」に当たりません。独立レビュー(G-6)を適用する体制(3名以上、または作成を指示した本人以外の確認者がいる体制)では、PR を経ないコミットは、G-6 の判定記録か例外承認が対応づかない限り、出荷判定の証跡で欠落になります。初期化のコミットを集約の対象から外す方式は採りません。初期化が書くファイルの中身(強制層の既定値)を、作成を指示した本人以外が確かめる機会を残すためです。G-6 を適用しない体制でも同じ経路にします(G-5 が初期化の構成と基盤を CI で検査します)。
+PR にする理由: このスクリプトは強制層と `templates/06-project-brief.md` も書き換えるため、このコミットは「記録だけのコミット」に当たりません。独立レビュー(G-6)を適用する体制(3名以上、または作成を指示した本人以外の確認者がいる体制)では、PR を経ないコミットは、G-6 の判定記録か例外承認が対応づかない限り、出荷判定の証跡で欠落になります。初期化のコミットを集約の対象から外す方式は採りません。初期化が書くファイルの中身(強制層の既定値)を、作成を指示した本人以外が確かめる機会を残すためです。G-6 を適用しない体制でも同じ経路にします(G-5 が初期化の構成と基盤を CI で検査します)。
 
 ```bash
 git switch -c chore/process-init
@@ -270,7 +270,7 @@ node scripts/gate/next.mjs
 2. **構成への反映**: `/process-change` の種別 `settings` で、決定したスタック（`node`, `python`, `python-poetry`, `python-uv`, `go`, `none` のいずれか）を反映します。変更は `changeLog[]` へ記録されます。
    ```bash
    cat > /tmp/change.json <<'JSON'
-   { "kind": "settings", "summary": "技術スタックを確定した(ADR-001)", "settings": { "stack": "<決定したスタック>" } }
+   { "kind": "settings", "summary": "技術スタックを確定した(ADR-<番号>)", "settings": { "stack": "<決定したスタック>" } }
    JSON
    node scripts/init/generate-profile.mjs --change /tmp/change.json
    ```
