@@ -324,7 +324,7 @@ export const REQUIRED_AUTHORITY_ROWS = [
   ['有事の決定: 規制変更', /有事の決定\s*[::]\s*規制変更/],
 ];
 
-/** 記名者の3つの権限(テンプレ11 の要求事項3)。値は「有」「連署者: <氏名>」「上申先とする」のいずれか */
+/** 記名者の3つの権限(テンプレ11 の要求事項3)。値は「有」「連署(連署者の役職)」「上申先とする」のいずれか */
 const AUTHORITY_POWERS = [
   ['ア', '単位の予算と要員の配置', /記名者の権限\s*[((]ア[))]/],
   ['イ', '単位の構成員の評価の方針', /記名者の権限\s*[((]イ[))]/],
@@ -401,6 +401,13 @@ export function parseHumanRemeasure(raw) {
   };
 }
 
+/** 記名者を体制の登録から確かめたかの表示の文。確かめたとき(signerVerified)だけ「確かめた」と出し、登録が無い・受け付けられないときは、確かめていないと出す */
+export function signerDisclosure(policy) {
+  return policy.signerVerified === true
+    ? '記名者は、承認する役割の人を体制の登録から確かめた。記名の記録の所在は記入の有無だけを読み、実際にその人が記名したかは読んでいない(出荷判定者が確かめる)'
+    : '記名者は、体制の登録から確かめていない(登録が無い、または登録された人を受け付けられない。理由は問題の行)';
+}
+
 /** 層1 を読み、記名で有効かを確かめる(成立条件1) */
 export function readPolicy(config, { root = ROOT, today = null, text: given } = {}) {
   // text を渡すと、ファイルの代わりにその本文を読む(G-5 が基底ブランチの層1 を読む場合)。null は「層1 なし」
@@ -456,15 +463,28 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
   if (!isFilledValue(version)) problems.push('版が未記入');
   if (!isFilledValue(orgUnit)) problems.push('冒頭の「適用範囲の組織単位」が未記入(テンプレ11 の要求事項1)');
   if (!isFilledValue(assuredParty)) problems.push('冒頭の「保証の相手」が未記入(テンプレ11 の要求事項1)');
+  // 記名者を体制の登録から確かめられたか(登録があり、名簿の人で AI の名義でないとき)だけ true。表示の「確かめた」の条件に使う
+  let signerVerified = false;
   if (byRegistry) {
     if (!role.registered) {
       const why = role.problems.length ? role.problems.join('。') : role.via === 'seat' ? `記名者として登録した席(${role.seatName})の責任者が未記入です` : '記名する人が体制に登録されていません';
       problems.push(
         `記名者(適用範囲の組織単位を最高位で指揮し管理する者)を、体制から読めません(${why})。この方針は有効になりません(出荷は止まりません)。/process-change(種別 accountable)の governance で、記名する人を 1 度だけ決めます(例: { "qaPolicySigner": "p1" }。既にある席の人が記名するなら、その席のロール ID を指すだけで足ります)。体制の外のトップマネジメントは、先に人の名簿へ組織上の任命権者として置きます`
       );
-    } else problems.push(...nameProblems(config, role.who, { requireRoster: true }).map((p) => `記名者(体制の登録): ${p}`));
-    if (format === 'new' && !isFilledValue(locationRow)) problems.push('記名の記録の所在が未記入(組織の決裁の仕組みの記録、または PR の承認への参照を書く)');
-    if (format === 'old') notices.push('層1 は旧い様式です(記名・記名日の行)。記名者は体制の登録から確かめ、この行は読んでいません。2 行を消し、記名の記録の所在の行へ替えてください(templates/11-quality-assurance-policy.md)');
+    } else {
+      const sp = nameProblems(config, role.who, { requireRoster: true });
+      problems.push(...sp.map((p) => `記名者(体制の登録): ${p}`));
+      signerVerified = sp.length === 0;
+    }
+    // 登録があるとき、記名の記録の所在の記入を要する。旧い様式には所在の行が無いので、未記入と同じ扱いにする(旧い行は読まない)
+    if (!isFilledValue(locationRow)) {
+      problems.push(
+        format === 'old'
+          ? '記名の記録の所在の行がありません(旧い様式です)。記名者は体制の登録から確かめるので、記名・記名日の行は読んでいません。2 行を、記名の記録の所在の行(組織の決裁の仕組みの記録、または PR の承認への参照)へ書き換えてください(templates/11-quality-assurance-policy.md)'
+          : '記名の記録の所在が未記入(組織の決裁の仕組みの記録、または PR の承認への参照を書く)'
+      );
+    }
+    if (format === 'new' && (oldSignerRow !== null || oldSignedAtRow !== null)) notices.push('層1 に旧い行(記名・記名日)が残っています。記名者は体制の登録から確かめ、この行は読んでいません。消してください(templates/11-quality-assurance-policy.md)');
   } else {
     if (!isFilledValue(signer)) problems.push('記名者(適用範囲の組織単位を最高位で指揮し管理する者)の記名が無い');
     else problems.push(...nameProblems(config, signer, { checkRoster: false }).map((p) => `記名: ${p}`));
@@ -483,7 +503,7 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
       continue;
     }
     if (/上申先/.test(v)) continue;
-    problems.push(`記名者の権限(${p.id})${p.label}が「有」「連署者: <氏名>」「上申先とする」のいずれでもない(${p.value === null ? '欄が無い' : clean(p.value) || '空欄'})。連署も上申先の指定も無い権限は、この方針で約束できない(要求事項3)`);
+    problems.push(`記名者の権限(${p.id})${p.label}が「有」「連署(連署者の役職)」「上申先とする」のいずれでもない(${p.value === null ? '欄が無い' : clean(p.value) || '空欄'})。連署も上申先の指定も無い権限は、この方針で約束できない(要求事項3)`);
   }
   if (cosign === null) problems.push('冒頭の「連署」の欄が無い(連署が無ければ「なし」と書く)');
   else if (!cosignFilled && !cosignNone) problems.push('冒頭の「連署」が未記入(連署が無ければ「なし」と書く)');
@@ -496,8 +516,10 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
     if (!byRegistry) {
       if (!/\d{4}-\d{2}-\d{2}/.test(nfkc(qmsRelation))) problems.push('「全社の品質方針との関係」が下位文書だが、整合を確認した全社の品質保証部門の者と確認日が無い(要求事項4)');
     } else {
-      const inner = clean(nfkc(qmsRelation).match(/下位文書\s*[((]([^))]*)[))]/)?.[1] ?? '');
-      if (!inner || inner === '整合を確認した記録の所在') problems.push('「全社の品質方針との関係」が下位文書だが、整合を確認した記録の所在が無い(要求事項4)');
+      // 所在は、「下位文書(所在)」の括弧の中、または「下位文書 所在」のように語の後ろに書いた文字列
+      const nq = nfkc(qmsRelation);
+      const inner = clean(nq.match(/下位文書\s*[((]([^))]*)[))]/)?.[1] ?? nq.replace(/^[\s\S]*?下位文書\s*[::、,]?\s*/, ''));
+      if (!isFilledValue(inner) || inner === '整合を確認した記録の所在') problems.push('「全社の品質方針との関係」が下位文書だが、整合を確認した記録の所在が無い(要求事項4)');
     }
   }
   if (delegationBasis === null || (!isFilledValue(delegationBasis) && !/^なし$/.test(nfkc(delegationBasis)))) problems.push('冒頭の「権限の委譲の根拠」が未記入(委譲を受けていなければ「なし」と書く。要求事項4)');
@@ -521,6 +543,7 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
     label: byRegistry ? (isFilledValue(version) ? version : '版の記載なし') : `${isFilledValue(version) ? version : '版の記載なし'}(記名日 ${isRealDay(signedAt) ? signedAt : '記載なし'})`,
     format,
     signerFrom: byRegistry ? 'registry' : 'document',
+    signerVerified,
     signerId: byRegistry && role.person ? role.person.id : null,
     notices,
     // 連署で権限を補う層1 は、連署者の名義(AI の名義でないか)を機械が確かめられない。集約の「機械では確かめていない記録」へ出す
@@ -1796,7 +1819,7 @@ if (isMain) {
     L.push('## 層1(品質保証の方針と受容の基準)と組織継続の状態(単体の読み取り。出荷の集約と同じ関数)');
     L.push('');
     L.push(`- 層1: ${policy.present ? `${POLICY_FILE}(版 ${policy.label}。記名者 ${policy.signer ?? '未記入'}${policy.signerFrom === 'registry' ? '(体制の登録)' : ''})` : `無し(${POLICY_FILE} が無い)`} → ${policy.valid ? '有効' : '**無効**'}`);
-    if (policy.present && policy.signerFrom === 'registry') L.push('  - 記名者は、承認する役割の人を体制の登録から確かめた。記名の記録の所在は記入の有無だけを読み、実際にその人が記名したかは読んでいない(出荷判定者が確かめる)');
+    if (policy.present && policy.signerFrom === 'registry') L.push(`  - ${signerDisclosure(policy)}`);
     if (policy.present && policy.cosignUnchecked) L.push('  - 連署者が AI の名義でないかは、機械では確かめていない(連署の記録の所在の先を、出荷判定者が確かめる)');
     for (const n of policy.notices ?? []) L.push(`  - ${n}`);
     for (const p of policy.problems) L.push(`  - ${p}`);

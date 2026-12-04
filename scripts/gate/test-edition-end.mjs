@@ -435,6 +435,12 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
   // IMPL-0521:ok(適合の入力: 別の人を登録。離脱に出さない)
   const c2o = claimWith({ 'docs/quality-assurance-policy.md': NEWP(false) }, regCfg('p3'));
   check('集約(v-新): 登録された記名者が事業決裁者と別の人なら離脱に出さない', !c2o.unlistedDepartures.some((l) => /層1 の記名者が事業決裁者/.test(l)), JSON.stringify(c2o));
+  // 保証の開示(集約)の「照らした層1 の版」の行: 登録から確かめたときだけ「確かめた」と出す。登録が無い・AI の名義の登録では「確かめていない」と出す
+  const c2u = claimWith({ 'docs/quality-assurance-policy.md': NEWP(false) });
+  check('集約(開示): 登録された記名者を確かめたときは「体制の登録から確かめた」と出す', /記名者は体制の登録から確かめた/.test(c2o.__full.report) && !/記名者は体制の登録から確かめていない/.test(c2o.__full.report));
+  check('集約(開示): 登録が無い層1 には「確かめた」と出さず「確かめていない」と出す(外へ渡す形も同じ)', /記名者は体制の登録から確かめていない/.test(c2u.__full.report) && !/記名者は体制の登録から確かめた/.test(c2u.__full.report) && !/記名者は体制の登録から確かめた/.test(c2u.__full.external), c2u.__full.report.match(/記名者は[^\n|]{0,40}/g)?.join(' / '));
+  const c2a = claimWith({ 'docs/quality-assurance-policy.md': NEWP(false) }, { ...issued, people: [...(issued.people ?? []), { id: 'ai9', name: 'Claude' }], governance: { ...(issued.governance ?? {}), qaPolicySigner: 'ai9' } });
+  check('集約(開示): AI の名義を登録した層1 にも「確かめた」と出さない', /記名者は体制の登録から確かめていない/.test(c2a.__full.report) && !/記名者は体制の登録から確かめた/.test(c2a.__full.report), c2a.__full.report.match(/記名者は[^\n|]{0,40}/g)?.join(' / '));
   // 連署で権限を補う層1: 連署者の名義は機械が確かめず、確かめていない記録へ載せる(名は下げない)
   const c2c = claimWith({ 'docs/quality-assurance-policy.md': NEWP(true) }, regCfg('p3'));
   check('集約(連署): 連署で権限を補う層1 は、連署者の名義を確かめていない旨を出し、名は下げない', c2c.unverifiable.some((l) => /連署者が AI の名義でないかを機械では確かめていません/.test(l)) && !c2c.unlistedDepartures.some((l) => /連署/.test(l)), JSON.stringify(c2c));

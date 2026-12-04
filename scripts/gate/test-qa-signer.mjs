@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readPolicy, checkAuthority } from './org-assurance.mjs';
+import { readPolicy, checkAuthority, signerDisclosure } from './org-assurance.mjs';
 import { policyAttribution, pullInfoOf } from './material-attribution.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -145,7 +145,8 @@ const asOld = (t, signer, day = '2026-10-01') => t.replace(/^\| 記名の記録�
 {
   const c = cfg({ qaPolicySigner: 'p2' });
   const p = readPolicy(c, { text: asOld(NEW, 'Claude', '2099-01-01'), today: '2026-12-04' });
-  check('(h) 旧い様式 × 登録あり → 登録の人で確かめ、旧い行の氏名(AI の名義)・日付で失敗しない。直し方 1 行', p.valid && p.signer === 'p2' && p.signerFrom === 'registry' && p.notices.length === 1 && /読んでいません/.test(p.notices[0]), JSON.stringify([p.problems, p.notices]));
+  // 登録があるとき、記名の記録の所在の記入を要する。旧い様式には所在の行が無いので、所在が未記入の扱い(旧い行が記入済みでも無効)
+  check('(h) 旧い様式 × 登録あり → 所在の行が無いので所在が未記入の扱いで無効。旧い行(AI の名義・日付)は読まず、書き換える直し方を出す', !p.valid && p.signer === 'p2' && p.signerFrom === 'registry' && p.problems.some((x) => /記名の記録の所在の行がありません/.test(x) && /書き換えてください/.test(x)) && !p.problems.some((x) => /AI の名義|日付|判定の日/.test(x)), JSON.stringify([p.problems, p.notices]));
   const ai = readPolicy(cfg({ qaPolicySigner: 'ai1' }), { text: asOld(NEW, '鈴木 一郎'), today: '2026-12-04' });
   check('(h) 旧い行が別人でも、登録が AI の名義なら無効', !ai.valid && ai.problems.some((x) => /AI/.test(x)));
 }
@@ -174,6 +175,46 @@ const asOld = (t, signer, day = '2026-10-01') => t.replace(/^\| 記名の記録�
   check('(j) 登録なしで層1 が無効でも、委任の錠は外れない(有効のときと同じ)', reg.delegationLock.locked === true && unreg.valid === false && unreg.delegationLock.locked === true, JSON.stringify(unreg.delegationLock));
   check('(j) 登録なしでも継続の周期(自律の引き下げの入力)は同じに読む', JSON.stringify(reg.cycle) === JSON.stringify(unreg.cycle));
   check('(j) 項目4 の行は同じに読む(権限者の照合は帰属で事業決裁者へ戻る側にだけ倒れる)', JSON.stringify(reg.authority) === JSON.stringify(unreg.authority));
+}
+
+// 組み合わせの全部(登録 有/無 × 様式 新/旧/混在 × 所在 記入/空 × 旧い行 記入/空)。
+// どの組み合わせでも、「登録なし・記名なし・所在なし」と「登録あり・所在なし」は有効にならない
+{
+  const OLDROWS = (signer, day) => `| 記名(記名者) | ${signer} |\n| 記名日 | ${day} |`;
+  const cases = [];
+  for (const reg of [true, false]) {
+    const c = reg ? cfg({ qaPolicySigner: 'p2' }) : cfg();
+    for (const loc of [true, false]) cases.push({ reg, fmt: '新', loc, old: null, c, text: loc ? NEW : NEW.replace(/^\| 記名の記録の所在 \|.*$/m, '| 記名の記録の所在 | |'), valid: reg && loc });
+    for (const old of [true, false]) cases.push({ reg, fmt: '旧', loc: null, old, c, text: NEW.replace(/^\| 記名の記録の所在 \|.*$/m, old ? OLDROWS('鈴木 一郎', '2026-10-01') : OLDROWS('', '')), valid: !reg && old });
+    for (const loc of [true, false]) for (const old of [true, false]) {
+      const t = NEW.replace(/^\| 記名の記録の所在 \|.*$/m, `| 記名の記録の所在 | ${loc ? LOC : ''} |\n${old ? OLDROWS('鈴木 一郎', '2026-10-01') : OLDROWS('', '')}`);
+      cases.push({ reg, fmt: '混在', loc, old, c, text: t, valid: reg && loc });
+    }
+  }
+  for (const k of cases) {
+    const p = readPolicy(k.c, { text: k.text, today: '2026-12-04' });
+    check(`組み合わせ: 登録${k.reg ? '有' : '無'} × 様式${k.fmt} × 所在${k.loc === null ? '(行なし)' : k.loc ? '記入' : '空'} × 旧い行${k.old === null ? '(行なし)' : k.old ? '記入' : '空'} → ${k.valid ? '有効' : '無効'}`, p.valid === k.valid, JSON.stringify(p.problems));
+  }
+  const bad = cases.filter((k) => (!k.reg && !k.old && !k.loc) || (k.reg && !k.loc)).filter((k) => readPolicy(k.c, { text: k.text, today: '2026-12-04' }).valid);
+  check('不変条件: 登録なし・記名なし・所在なし、登録あり・所在なし は、新旧のどの組み合わせでも有効にならない', bad.length === 0, bad.map((k) => k.fmt).join(','));
+  const same = readPolicy(cfg({ qaPolicySigner: 'p2' }), { text: NEW.replace(/^(\| 記名の記録の所在 \|.*)$/m, `$1\n${OLDROWS('Claude', '2099-01-01')}`), today: '2026-12-04' });
+  check('混在 × 登録あり × 所在記入: 旧い行(AI の名義・未来の日付)を読まずに有効で、消すよう 1 行出す', same.valid && same.notices.some((x) => /旧い行/.test(x)), JSON.stringify([same.problems, same.notices]));
+  // 連署: 連署の記録の所在が空なら、連署で権限を補ったことにならない(権限が補われない扱い=無効)
+  const noLoc = readPolicy(cfg({ qaPolicySigner: 'p2' }), { text: NEW.replace(/^(\| 記名者の権限\(ア\)[^|]*\|).*$/m, '$1 連署(副社長) |').replace(/^(\| 連署 \|).*$/m, '$1 |') });
+  check('連署: 連署で権限を補うのに連署の記録の所在が空なら、補っていない扱い(無効)', !noLoc.valid && noLoc.problems.some((x) => /連署の記録の所在が無い/.test(x)), JSON.stringify(noLoc.problems));
+}
+
+// F3: 「記名者は体制の登録から確かめた」は、確かめたときだけ出す
+{
+  const ok = readPolicy(cfg({ qaPolicySigner: 'p2' }), { text: NEW });
+  const none = readPolicy(cfg(), { text: NEW });
+  const ai = readPolicy(cfg({ qaPolicySigner: 'ai1' }), { text: NEW });
+  const ghost = readPolicy(cfg({ qaPolicySigner: 'nobody' }), { text: NEW });
+  check('F3: 登録を確かめたとき(別の名簿の人)だけ signerVerified', ok.signerVerified === true && none.signerVerified === false && ai.signerVerified === false && ghost.signerVerified === false, JSON.stringify([ok.signerVerified, none.signerVerified, ai.signerVerified, ghost.signerVerified]));
+  check('F3: 確かめたときの表示は「確かめた」', /体制の登録から確かめた/.test(signerDisclosure(ok)) && !/確かめていない/.test(signerDisclosure(ok)));
+  for (const [n, p] of [['登録なし', none], ['AI の名義の登録', ai], ['実在しない指し先', ghost]]) check(`F3: ${n}の表示は「確かめた」と出さず「確かめていない」と出す`, /体制の登録から確かめていない/.test(signerDisclosure(p)) && !/登録から確かめた/.test(signerDisclosure(p)), signerDisclosure(p));
+  const src = fs.readFileSync(path.join(HERE, 'aggregate-evidence.mjs'), 'utf8');
+  check('F3: 保証の開示(集約)の同じ表示も signerVerified を条件にする(確かめていないときは「確かめていない」)', /signerVerified \? '。記名者は体制の登録から確かめた/.test(src) && /'。記名者は体制の登録から確かめていない/.test(src));
 }
 
 console.log(`\n品質方針の記名者(体制の登録)の試験: ${total - failures}/${total} 件が通りました`);

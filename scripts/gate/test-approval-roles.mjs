@@ -93,7 +93,7 @@ check('登録: 席と名簿の人を指せば契約検査は問題を出さな�
 // 適合の対: 登録された人が作成者と別の名簿の人で、所在と版が記入されていれば通る。確かめた範囲を 1 行出す
 {
   const r = sraApprovalCheck(withGov({ sraApprover: 'tech-lead' }), sraNew(`| 青木 一郎 | ${LOC} | 1.0 |`));
-  check('適合: 登録された承認者が作成者と別の名簿の人なら問題なし。確かめた範囲と、読んでいないことを 1 行出す', r.problems.length === 0 && r.notices.length === 1 && /体制の登録/.test(r.notices[0]) && /承認したかは/.test(r.notices[0]) && /出荷判定者/.test(r.notices[0]), JSON.stringify(r));
+  check('適合: 登録された承認者が作成者と別の名簿の人なら問題なし。確かめた範囲と、読んでいないことを 1 行出す', r.problems.length === 0 && r.notices.length === 1 && /体制の登録/.test(r.notices[0]) && /承認したかは/.test(r.notices[0]) && /G-1 の判定者/.test(r.notices[0]), JSON.stringify(r));
   const x = sraApprovalCheck(withGov({ sraApprover: 'x' }), sraNew(`| 青木 一郎 | ${LOC} | 1.0 |`));
   check('適合: 外部の確認者を名簿の id で指しても通る', x.problems.length === 0, JSON.stringify(x.problems));
 }
@@ -130,9 +130,39 @@ check('登録: 席と名簿の人を指せば契約検査は問題を出さな�
 {
   const c = withGov({ sraApprover: 'tech-lead' });
   const r = sraApprovalCheck(c, sraOld('| 青木 一郎 | Claude | 10月1日 | 1.0 |'));
-  check('(g) 旧い様式・登録あり: 旧い欄の氏名と日付は読まず、登録から確かめる(旧い欄の AI の名義で失敗しない)。直し方を 1 行出す', r.problems.length === 0 && r.notices.length === 1 && /読んでいません/.test(r.notices[0]), JSON.stringify(r));
+  // 登録があるとき、承認の記録の所在の記入を要する。旧い様式には所在の列が無いので、所在が未記入の扱い(旧い欄が記入済みでも通らない)
+  check('(g) 旧い様式・登録あり: 旧い欄が記入済みでも、所在の列が無ければ未記入の扱いで止まり、旧い欄を所在へ書き換える直し方を出す', r.problems.length === 1 && /「承認の記録の所在」の列がありません/.test(r.problems[0]) && /書き換えてください/.test(r.problems[0]), JSON.stringify(r));
+  check('(g) 旧い様式・登録あり: 旧い欄の AI の名義・不正な日付は読まない(その理由では失敗しない)', !r.problems.some((x) => /AI の名義を受け付けない|YYYY-MM-DD/.test(x)), JSON.stringify(r.problems));
   const s = sraApprovalCheck(withGov({ sraApprover: 'p0' }), sraOld('| 青木 一郎 | 大野 五郎 | 2026-10-01 | 1.0 |'));
   check('(g) 旧い様式・登録あり: 旧い欄が別人でも、登録された人が作成者と同じなら拒否する', s.problems.some((x) => /作成者と同じ人/.test(x)), JSON.stringify(s.problems));
+}
+
+// 組み合わせの全部(登録 有/無 × 様式 新/旧/混在 × 所在 記入/空 × 旧い欄 記入/空)。どの組み合わせでも、
+// 「登録なし・氏名なし・所在なし」と「登録あり・所在なし」は通らない(承認の記録が何も無いまま通らない)
+{
+  const MIX_HEAD = '| 作成者 | 承認者(作成者と別の自然人) | 承認日 | 承認の記録の所在 | 承認した版 |\n| --- | --- | --- | --- | --- |';
+  const cases = [];
+  for (const reg of [true, false]) {
+    const cfg = reg ? withGov({ sraApprover: 'tech-lead' }) : base();
+    // 新しい様式(旧い列なし)
+    for (const loc of [true, false]) cases.push({ reg, fmt: '新', loc, old: null, cfg, text: sraNew(`| 青木 一郎 | ${loc ? LOC : ''} | 1.0 |`), pass: reg && loc });
+    // 旧い様式(所在の列なし)
+    for (const old of [true, false]) cases.push({ reg, fmt: '旧', loc: null, old, cfg, text: sraOld(old ? '| 青木 一郎 | 大野 五郎 | 2026-10-01 | 1.0 |' : '| 青木 一郎 | | | 1.0 |'), pass: !reg && old });
+    // 混在(所在の列と旧い列の両方)
+    for (const loc of [true, false]) for (const old of [true, false]) {
+      cases.push({ reg, fmt: '混在', loc, old, cfg, text: sra(MIX_HEAD, `| 青木 一郎 | ${old ? '大野 五郎' : ''} | ${old ? '2026-10-01' : ''} | ${loc ? LOC : ''} | 1.0 |`), pass: reg && loc });
+    }
+  }
+  for (const k of cases) {
+    const r = sraApprovalCheck(k.cfg, k.text);
+    const name = `組み合わせ: 登録${k.reg ? '有' : '無'} × 様式${k.fmt} × 所在${k.loc === null ? '(列なし)' : k.loc ? '記入' : '空'} × 旧い欄${k.old === null ? '(列なし)' : k.old ? '記入' : '空'} → ${k.pass ? '通る' : '止まる'}`;
+    check(name, (r.problems.length === 0) === k.pass, JSON.stringify(r));
+  }
+  // 不変条件を、組み合わせの結果から直接確かめる
+  const bad = cases.filter((k) => (!k.reg && !k.old && !k.loc) || (k.reg && !k.loc)).filter((k) => sraApprovalCheck(k.cfg, k.text).problems.length === 0);
+  check('不変条件: 登録なし・氏名なし・所在なし、登録あり・所在なし は、新旧のどの組み合わせでも通らない', bad.length === 0, bad.map((k) => k.fmt).join(','));
+  const mixed = sraApprovalCheck(withGov({ sraApprover: 'tech-lead' }), sra(MIX_HEAD, `| 青木 一郎 | Claude | 10月1日 | ${LOC} | 1.0 |`));
+  check('混在 × 登録あり × 所在記入: 旧い欄の AI の名義・日付を読まずに通り、消すよう 1 行出す', mixed.problems.length === 0 && mixed.notices.some((x) => /旧い列/.test(x)), JSON.stringify(mixed));
 }
 
 // check-g1 の出力(一時の置き場)と (d)(h)

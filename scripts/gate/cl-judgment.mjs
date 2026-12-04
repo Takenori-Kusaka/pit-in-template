@@ -593,10 +593,12 @@ export function clJudgmentText(st, { external = false } = {}) {
  * 作成者と別の名簿の人で AI の名義でないこと、承認の記録の所在と承認した版が記入されていること。実際にその人が承認したかは、所在の先の
  * 会社の記録にあり、読まない。表の要否(第6章の4条件)と、危険源の洗い出しの中身は確かめない(人が判定する)。
  *
- * 様式は表の見出し行で見分ける: 「承認の記録の所在」を持てば新しい様式(作成者・所在・承認した版)。「承認者」「承認日」を持てば旧い様式。
- *   - 新しい様式 × 登録なし: 承認する人を確かめられない。未記入と同じ扱い(失敗または注意は呼び出し側が決める)
- *   - 旧い様式 × 登録なし: 旧い欄(承認者・承認日)を従来どおり読む。直し方を 1 行(notices)で出す
- *   - 旧い様式 × 登録あり: 登録から確かめ、旧い欄の氏名と日付は読まない。残っていれば直し方を 1 行出す
+ * 様式は表の見出し行で見分ける: 「承認の記録の所在」を持てば新しい様式(作成者・所在・承認した版。旧い列が残っていても新しい様式。旧い列は読まない)。
+ * 「承認者」「承認日」だけを持てば旧い様式。登録の有無と様式の組み合わせは、次のとおり(新旧のどの組み合わせでも、承認の記録が無いまま通らない):
+ *   - 登録なし × 新しい様式(旧い列の有無によらない): 承認する人を確かめられない。未記入と同じ扱い(失敗または注意は呼び出し側が決める)
+ *   - 登録なし × 旧い様式: 旧い欄(承認者・承認日)を従来どおり読む(旧い欄が空なら未記入)。直し方を 1 行(notices)で出す
+ *   - 登録あり × 新しい様式: 登録から確かめる。所在が空・様式の説明のままなら未記入
+ *   - 登録あり × 旧い様式: 所在の列が無いので、所在が未記入の扱い(旧い欄が記入済みでも、読まずに未記入)。旧い欄を所在の列へ書き換える直し方を出す
  * 返り値: { problems, notices, format: 'new' | 'old' | 'none', approver: 登録の読み }
  */
 export function sraApprovalCheck(config, text) {
@@ -610,8 +612,13 @@ export function sraApprovalCheck(config, text) {
     if (!/^\|/.test(lines[i]) || /^\|[\s|:-]+\|?\s*$/.test(lines[i])) continue;
     rows.push(lines[i].split('|').slice(1, -1).map((c) => clean(c)));
   }
-  const head = rows.find((r) => r[0] === '作成者')?.join('|') ?? '';
+  const headRow = rows.find((r) => r[0] === '作成者') ?? [];
+  const head = headRow.join('|');
   const isNew = /承認の記録の所在/.test(head);
+  const col = (re, fallback) => {
+    const i = headRow.findIndex((c) => re.test(c));
+    return i >= 0 ? i : fallback;
+  };
   const data = rows.filter((r) => r[0] !== '作成者');
   const row = data.find((r) => r.some((c) => isFilledValue(c)));
   const role = approvalRoleOf(config, 'sraApprover');
@@ -637,27 +644,35 @@ export function sraApprovalCheck(config, text) {
   };
   if (isNew) {
     if (!row) return { problems: ['安全リスクアセスメント表の「承認」の欄が未記入です(作成者・承認の記録の所在・承認した版)', ...(role.registered ? [] : [unregistered()])], notices, format: 'new', approver: role };
-    const [creator, location, version] = row;
+    const creator = row[0];
+    const location = row[col(/承認の記録の所在/, 1)];
+    const version = row[col(/承認した版/, 2)];
+    const oldCols = headRow.some((c) => /^承認者|^承認日/.test(c));
     if (!isFilledValue(creator)) out.push('安全リスクアセスメント表の「承認」の作成者が未記入です');
     if (!role.registered) out.push(unregistered());
     else checkRegistered(creator);
     if (!isFilledValue(location)) out.push('安全リスクアセスメント表の承認の記録の所在が未記入です(組織の決裁の仕組みの記録、または PR の承認への参照を書く)');
     if (!isFilledValue(version)) out.push('安全リスクアセスメント表の承認した版が未記入です');
+    if (role.registered && oldCols) notices.push('安全リスクアセスメント表に旧い列(承認者・承認日)が残っています。承認者は体制の登録から確かめ、この 2 列は読んでいません。消してください(templates/09-safety-risk-assessment.md)');
     if (role.registered && !out.length) {
       notices.push(
         `安全リスクアセスメント表: 承認者は体制の登録(${role.via === 'seat' ? `${role.seatName}の席の責任者 ` : ''}${personName(config, role.who)})から、作成者と別の名簿の人で AI の名義でないことを確かめました。` +
-          '実際にその人が承認したかは、承認の記録の所在の先の会社の記録にあり、この検査は読みません。出荷判定者が確かめます'
+          '実際にその人が承認したかは、承認の記録の所在の先の会社の記録にあり、この検査は読みません。G-1 の判定者が確かめます'
       );
     }
     return { problems: out, notices, format: 'new', approver: role };
   }
   // 旧い様式(承認者・承認日の欄)
   if (!row) return { problems: ['安全リスクアセスメント表の「承認」の欄が未記入です(作成者・承認者・承認日・承認した版)'], notices, format: 'old', approver: role };
-  const [creator, approver, approvedAt, version] = row;
+  const creator = row[0];
+  const approver = row[col(/^承認者/, 1)];
+  const approvedAt = row[col(/^承認日/, 2)];
+  const version = row[col(/承認した版/, 3)];
   if (!isFilledValue(creator)) out.push('安全リスクアセスメント表の「承認」の作成者が未記入です');
   if (role.registered) {
     checkRegistered(creator);
-    notices.push('安全リスクアセスメント表は旧い様式です。承認者は体制の登録から確かめ、表の承認者・承認日の列は読んでいません。2 列を消し、承認の記録の所在の列へ替えてください(templates/09-safety-risk-assessment.md)');
+    // 登録があるとき、承認の記録の所在の記入を要する。旧い様式には所在の列が無いので、未記入と同じ扱いにする(旧い欄は読まない)
+    out.push('安全リスクアセスメント表に「承認の記録の所在」の列がありません(旧い様式です)。承認者は体制の登録から確かめるので、承認者・承認日の列は読んでいません。2 列を、承認の記録の所在の列(組織の決裁の仕組みの記録、または PR の承認への参照)へ書き換えてください(templates/09-safety-risk-assessment.md)');
   } else {
     if (!isFilledValue(approver)) out.push('安全リスクアセスメント表の承認者が未記入です(作成者と別の自然人)');
     else {
