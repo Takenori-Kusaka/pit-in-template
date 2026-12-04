@@ -1018,22 +1018,22 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
         projectBlocked = true;
       }
       // 安全重要度の判定の記録(D-0 節16。標準 第8章 軸E「判定の記録と確認」。process-compass #373 / IMPL-0449)。初期化の回答は仮の判定で、
-      // 判定の欄と判定者の記名がそろうまで G-1 の審議を開始しない。D-0 の不備と分けて、判定者の席の人の判断待ちとして出す。
+      // 判定の欄がそろい、判定者を決定者の席から導けるまで G-1 の審議を開始しない。D-0 の不備と分けて、判定者の席の人の判断待ちとして出す。
       // 確認者の欠落は段階を止めず、注記に出す(未達)。G-1 を通過済みの旧い構成は止めない
       const cl = clJudgmentState(config, { text: fs.readFileSync(d0, 'utf8'), gateRecords: gateRecordsForCl({ branch: recBranch }), root: ROOT });
       if (cl.recordProblems.length && !cl.legacy) {
         result.project.push({
-          stage: '安全重要度の判定の記録と記名が無い(仮の判定)',
+          stage: '安全重要度の判定の記録が無い(仮の判定)',
           kind: 'human-wait',
-          what: `D-0 節16「安全重要度の判定の記録」の記入と判定者の記名(初期化の回答 ${config.answers?.['q-criticality'] ?? '未記入'} は仮の判定)`,
+          what: `D-0 節16「安全重要度の判定の記録」の記入(初期化の回答 ${config.answers?.['q-criticality'] ?? '未記入'} は仮の判定)`,
           seat: seatOf(config, decider),
-          after: '判定者が記入した後に `node scripts/gate/check-d0.mjs` で確かめる。区分を変えるなら /process-change(種別 axis)',
+          after: '席の責任者が記入した後に `node scripts/gate/check-d0.mjs` で確かめる。区分を変えるなら /process-change(種別 axis)',
           // 止めた理由と次の一手(議長の「修正の帰結への裁定」。旧い構成で止まる場合も理由を出す)
           detail: `${clStopText(cl)} / ${cl.recordProblems.slice(0, 2).join(' / ').slice(0, 300)}`,
           read: READ.artifact('00-d0-governance'),
           roles: [
-            { role: decider, action: '最悪の帰結(対策の前)・1つ上の区分に当たらない理由・附属書F F.2 の回答を書き、判定者として記名する。判定者と別の自然人に確認を頼む' },
-            { role: 'ai-agent', action: '判定の欄・判定者・確認者を推測で埋めない(人が書く欄。AI の名義を書かない)' },
+            { role: decider, action: '最悪の帰結(対策の前)・1つ上の区分に当たらない理由・附属書F F.2 の回答を書く(判定者は決定者の席の責任者として機械が導く。氏名の行は無い)。判定者と別の自然人に確認を頼み、確認者の氏名を書く' },
+            { role: 'ai-agent', action: '判定の欄・確認者を推測で埋めない(人が書く欄。AI の名義を書かない)' },
           ],
         });
         projectBlocked = true;

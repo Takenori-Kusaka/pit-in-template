@@ -62,7 +62,6 @@ const FILLED = {
   対策を入れる前の最悪の帰結: '社内の集計ツール: 集計の誤りで業務が半日止まる',
   '1つ上の区分に当たらない理由': '個人の権利・利益に影響する判定を扱わない(人事評価・与信に使わない)',
   '附属書F F.2 の回答': 'いいえ。人身への危害が生じうる制御を持たない',
-  判定者: '大野 五郎',
   判定日: '2026-10-01',
   確認者: '江藤 四郎',
   確認者の段: '段1',
@@ -108,8 +107,12 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
     st.recordProblems.some((p) => /「対策を入れる前の最悪の帰結」が未記入/.test(p)) && st.recordProblems.some((p) => /「1つ上の区分に当たらない理由」が未記入/.test(p)),
     JSON.stringify(st.recordProblems)
   );
+  // 判定者の氏名の行は無い(判定者は記録の時点の決定者の席の責任者として導く)。行が無くても記録の不備にしない
+  st = clJudgmentState(config, { text: d0() });
+  check('記録: 判定者の氏名の行が無くても記録の不備にせず、旧い様式の行の注意も出さない', st.recordProblems.length === 0 && !st.notes.some((n) => /「判定者」の行は要らなくなりました/.test(n)), JSON.stringify({ p: st.recordProblems, n: st.notes }));
+  // 旧い様式(判定者の行がある): 行は要らなくなった旨と直し方を注意に出し、氏名は席と照らす(空欄のままの行は照らすものが無い)
   st = clJudgmentState(config, { text: d0({ 判定者: '' }) });
-  check('記録: 判定者の記名が無ければ記録の不備にする', st.recordProblems.some((p) => /「判定者」が未記入/.test(p)), JSON.stringify(st.recordProblems));
+  check('記録: 旧い様式の判定者の行が空欄でも失敗させず、行は要らなくなった旨と直し方を注意に出す', st.recordProblems.length === 0 && st.notes.some((n) => /「判定者」の行は要らなくなりました.*削除/.test(n)), JSON.stringify({ p: st.recordProblems, n: st.notes }));
   st = clJudgmentState(config, { text: d0({ 判定者: '青木 一郎' }) });
   check(
     '記録: 構成の履歴を読む場所が無く、判定者が現在の決定者でなければ、照らしていないことを注意に出す',
@@ -130,26 +133,26 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
   );
   st = clJudgmentState(config, { text: d0({ '附属書F F.2 の回答': '人身への危害は無い' }) });
   check('記録: F.2 の回答は Q1 の答え(はい / いいえ)で始める', st.recordProblems.some((p) => /はい \/ いいえ/.test(p)), JSON.stringify(st.recordProblems));
-  st = clJudgmentState(config, { text: d0({ 判定者: '' }), gateRecords: G1_PASSED, since: SINCE });
+  st = clJudgmentState(config, { text: d0({ 対策を入れる前の最悪の帰結: '' }), gateRecords: G1_PASSED, since: SINCE });
   check('記録: 判定の記録を求める前に G-1 を通過した CL0・F.2 の Q1「いいえ」の旧い構成は legacy(遡って止めず、欠落に数えない)', st.legacy === true && st.g1Passed === true && !st.shipBlocking, JSON.stringify(st));
-  check('記録: 境界は ADR-0113 の採用日(既定)', clJudgmentState(config, { text: d0({ 判定者: '' }), gateRecords: G1_PASSED }).legacy === true && CL_RECORD_REQUIRED_SINCE === '2026-11-05');
+  check('記録: 境界は ADR-0113 の採用日(既定)', clJudgmentState(config, { text: d0({ 対策を入れる前の最悪の帰結: '' }), gateRecords: G1_PASSED }).legacy === true && CL_RECORD_REQUIRED_SINCE === '2026-11-05');
   // 議長の裁定 J-10: 旧い構成のほかは、判定の記録と判定者の記名の不備を、出荷の証跡の集約で欠落に数える
-  st = clJudgmentState(config, { text: d0({ 判定者: '' }), gateRecords: G1_PASSED_AFTER, since: SINCE });
-  check('記録: 判定の記録を求めた日以後に G-1 を通過した構成は旧い構成に数えず、記録の不備を欠落に数える', st.legacy === false && st.g1Passed === true && st.shipBlocking && /判定者本人が書ける欠落/.test(st.shipBlockingReason), JSON.stringify({ l: st.legacy, b: st.shipBlocking, r: st.shipBlockingReason }));
-  st = clJudgmentState(config, { text: d0({ 判定者: '' }), gateRecords: G1_PASSED_NODATE, since: SINCE });
+  st = clJudgmentState(config, { text: d0({ 対策を入れる前の最悪の帰結: '' }), gateRecords: G1_PASSED_AFTER, since: SINCE });
+  check('記録: 判定の記録を求めた日以後に G-1 を通過した構成は旧い構成に数えず、記録の不備を欠落に数える', st.legacy === false && st.g1Passed === true && st.shipBlocking && /判定の記録を書く人が直せる欠落/.test(st.shipBlockingReason), JSON.stringify({ l: st.legacy, b: st.shipBlocking, r: st.shipBlockingReason }));
+  st = clJudgmentState(config, { text: d0({ 対策を入れる前の最悪の帰結: '' }), gateRecords: G1_PASSED_NODATE, since: SINCE });
   check('記録: G-1 の判定日時を読めない構成は旧い構成に数えない', st.legacy === false && st.shipBlocking, JSON.stringify({ l: st.legacy, b: st.shipBlocking }));
   // 議長の裁定 X-3: 旧い構成の境界を、自己申告の判定日時だけで決めない。判定記録を入れたコミットの時刻も境界の前であること
-  st = clJudgmentState(config, { text: d0({ 判定者: '' }), gateRecords: G1_BACKDATED, since: SINCE });
+  st = clJudgmentState(config, { text: d0({ 対策を入れる前の最悪の帰結: '' }), gateRecords: G1_BACKDATED, since: SINCE });
   check('記録: 判定日時を境界の前へ遡らせても、判定記録を入れたコミットが境界の後なら旧い構成に数えない', st.legacy === false && st.shipBlocking, JSON.stringify({ l: st.legacy, b: st.shipBlocking }));
-  st = clJudgmentState(config, { text: d0({ 判定者: '' }), gateRecords: G1_NOCOMMIT, since: SINCE });
+  st = clJudgmentState(config, { text: d0({ 対策を入れる前の最悪の帰結: '' }), gateRecords: G1_NOCOMMIT, since: SINCE });
   check('記録: 判定記録を入れたコミットの時刻を導けない構成は旧い構成に数えない', st.legacy === false && st.shipBlocking, JSON.stringify({ l: st.legacy, b: st.shipBlocking }));
   // 議長の裁定 X-1: 旧い構成でも、CL1 以上・規制業・F.2 の Q1「はい」の案件は、判定の記録の欠落を欠落に数える(記録を消して止めを外す経路を塞ぐ)
   const cl1 = configOf({ 'q-criticality': 'cl1' });
-  st = clJudgmentState(cl1, { text: d0({ 判定した区分: 'CL1', 確認者: '未達', 判定者: '' }), gateRecords: G1_PASSED, since: SINCE });
+  st = clJudgmentState(cl1, { text: d0({ 判定した区分: 'CL1', 確認者: '未達', 対策を入れる前の最悪の帰結: '' }), gateRecords: G1_PASSED, since: SINCE });
   check('記録: 旧い構成の CL1 で判定者の欄を空にしても、出荷の止めは外れない', st.legacy === false && st.legacyConfig === true && st.shipBlocking, JSON.stringify({ l: st.legacy, b: st.shipBlocking }));
   st = clJudgmentState(cl1, { text: '# D-0\n', gateRecords: G1_PASSED, since: SINCE });
   check('記録: 旧い構成の CL1 で節16 が無くても、欠落に数える', st.legacy === false && st.shipBlocking, JSON.stringify({ l: st.legacy, b: st.shipBlocking }));
-  st = clJudgmentState(config, { text: d0({ '附属書F F.2 の回答': 'はい。停止を制御する', 確認者の段: '段2', 判定者: '' }), gateRecords: G1_PASSED, since: SINCE });
+  st = clJudgmentState(config, { text: d0({ '附属書F F.2 の回答': 'はい。停止を制御する', 確認者の段: '段2', 対策を入れる前の最悪の帰結: '' }), gateRecords: G1_PASSED, since: SINCE });
   check('記録: 旧い構成の CL0 でも F.2 の Q1 が「はい」なら、記録の不備を欠落に数える', st.legacy === false && st.shipBlocking, JSON.stringify({ l: st.legacy, b: st.shipBlocking }));
   st = clJudgmentState(configOf({ 'q-quality': 'quality-regulated' }), { text: '# D-0\n', gateRecords: G1_PASSED, since: SINCE });
   check('記録: 旧い構成の規制業で節16 が無ければ、欠落に数える', st.legacy === false && st.shipBlocking, JSON.stringify({ l: st.legacy, b: st.shipBlocking }));
@@ -161,11 +164,11 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
     /旧い構成を緩く扱うのは/.test(clStopText(st) ?? '') && /次の一手: templates\/00-d0-governance\.md の節16/.test(clStopText(st) ?? ''),
     clStopText(st)
   );
-  check('記録: 緩く扱う旧い構成では、止める文を出さない', clStopText(clJudgmentState(config, { text: d0({ 判定者: '' }), gateRecords: G1_PASSED, since: SINCE })) === null);
+  check('記録: 緩く扱う旧い構成では、止める文を出さない', clStopText(clJudgmentState(config, { text: d0({ 対策を入れる前の最悪の帰結: '' }), gateRecords: G1_PASSED, since: SINCE })) === null);
   // 突合 X-2(b): 判定日の書き方
   st = clJudgmentState(config, { text: d0({ 判定日: '2026/10/01' }) });
   check('記録: 判定日が YYYY-MM-DD でなければ記録の不備にする', st.recordProblems.some((p) => /「判定日」\(2026\/10\/01\)を YYYY-MM-DD/.test(p)), JSON.stringify(st.recordProblems));
-  st = clJudgmentState(config, { text: d0({ 判定者: '' }) });
+  st = clJudgmentState(config, { text: d0({ 対策を入れる前の最悪の帰結: '' }) });
   check('記録: G-1 の前の構成の記録の不備も、出荷の証跡の集約では欠落に数える', st.shipBlocking, JSON.stringify({ b: st.shipBlocking }));
   // IMPL-0449:ok(違反と適合の対。標準の実装マーク。process-compass #373)
   st = clJudgmentState(config, { text: d0() });
@@ -215,6 +218,23 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
   st = clJudgmentState(small, { text: d0({ 確認者: '加藤 六郎', '附属書F F.2 の回答': 'はい。設備の非常停止を制御する', 確認者の段: '段3', 段の根拠: '別の法人の評価部門' }) });
   check('確認: 1〜2名の体制でも、名簿の外部の確認者は記録した段で数える', st.confirmation.ok && st.confirmation.effective === 3, JSON.stringify(st.confirmation));
   check('表示: 組織の外へ渡す文は氏名を出さない', !/大野|江藤/.test(clJudgmentText(clJudgmentState(config, { text: d0() }), { external: true })));
+  // 判定者の氏名の行が無くなっても、導いた判定者が、確認者との同じ人の拒否と段の上限の入力へ渡る(判定者が無いことで、この 2 つが黙って外れない)
+  {
+    const teamed = PEOPLE.map((x) => (['p1', 'p4'].includes(x.id) ? { ...x, team: '開発' } : x));
+    const cl2 = configOf({ 'q-criticality': 'cl2' }, { people: teamed });
+    const row = { 判定した区分: 'CL2', 確認者: '井上 二郎', 確認者の段: '段3', 段の根拠: '別の指揮系統' };
+    st = clJudgmentState(cl2, { text: d0(row) });
+    check('確認: 判定者の行が無くても、導いた判定者と同じ所属の確認者の段を段2 までへ引き下げる', st.confirmation.effective === 2 && !st.confirmation.ok && st.confirmation.unmet.some((u) => /所属\(team: 開発\)/.test(u)), JSON.stringify(st.confirmation));
+    st = clJudgmentState(cl2, { text: d0({ ...row, 判定者: '大野 五郎' }) });
+    check('確認: 旧い様式の判定者の行があるときも、同じ所属の確認者の段を引き下げる(行の有無で結果が変わらない)', st.confirmation.effective === 2 && !st.confirmation.ok, JSON.stringify(st.confirmation));
+    const emptySeat = configOf({}, { seats: seatsOf({ 'value-owner': 'p0', 'tech-lead': 'p4', 'dev-verifier': 'p1', 'independent-reviewer': 'p2', 'qa-gatekeeper': 'p3' }) });
+    st = clJudgmentState(emptySeat, { text: d0() });
+    check('記録: 決定者の席が空で判定者を導けなければ記録の不備にする(履歴が無くても)', st.recordProblems.some((p) => /判定者.*導けません/.test(p)) && st.judge === null, JSON.stringify({ p: st.recordProblems, j: st.judge }));
+    const same = clJudgmentState(small, { text: d0({ 確認者: '大野 五郎' }) });
+    check('確認: 1〜2名の体制で、導いた判定者と確認者が同じ人なら記録の不備にし、確認に数えない', same.recordProblems.some((p) => /判定者と同じ人/.test(p)) && !same.confirmation.ok && same.judge === '大野 五郎', JSON.stringify({ p: same.recordProblems, j: same.judge }));
+    check('表示: 判定者は「記録の時点の決定者の席の責任者」と出し、実際に判定したと確かめたようには読ませない', /記録の時点の決定者の席の責任者: 大野 五郎/.test(clJudgmentText(clJudgmentState(config, { text: d0() }))) && /実際にその人が判定したかは機械では確かめない/.test(clJudgmentText(clJudgmentState(config, { text: d0() }))) && !/判定者: /.test(clJudgmentText(clJudgmentState(config, { text: d0() }))), clJudgmentText(clJudgmentState(config, { text: d0() })));
+    check('表示: 組織の外へ渡す文は、導いた判定者の氏名を出さない', !/大野/.test(clJudgmentText(clJudgmentState(config, { text: d0() }), { external: true })) && /導けた/.test(clJudgmentText(clJudgmentState(config, { text: d0() }), { external: true })));
+  }
   // 突合 X-13: 確認日が判定日より前・読めない書き方の確認は、確認に数えない
   st = clJudgmentState(config, { text: d0({ 判定日: '2026-10-05', 確認日: '2026-01-01' }) });
   check('確認: 確認日が判定日より前なら未達', !st.confirmation.ok && st.confirmation.unmet.some((u) => /判定日\(2026-10-05\)より前/.test(u)), JSON.stringify(st.confirmation));
@@ -305,11 +325,11 @@ try {
 
   // D-0 の検査: G-1 の前は、判定の記録の不備で失敗し、仮の判定である旨を出す。G-1 を通過済みなら注意にとどめる
   fs.writeFileSync(cfgPath, JSON.stringify(sealChangeLog(configOf()), null, 2) + '\n');
-  writeD0({ 判定者: '' });
+  writeD0({ 対策を入れる前の最悪の帰結: '', 判定日: '2026-08-31' });
   let r = run('scripts/gate/check-d0.mjs');
-  check('IMPL-0449:ng D-0 の検査は、G-1 の前に判定者の記名が無ければ失敗し、仮の判定の旨を出す', r.status !== 0 && /「判定者」が未記入/.test(r.out) && /仮の判定/.test(r.out), r.out);
+  check('IMPL-0449:ng D-0 の検査は、G-1 の前に判定の記録の欄が空なら失敗し、仮の判定の旨を出す', r.status !== 0 && /「対策を入れる前の最悪の帰結」が未記入/.test(r.out) && /仮の判定/.test(r.out), r.out);
   r = run('scripts/gate/check-d0.mjs', ['--no-cl']);
-  check('D-0 の検査: --no-cl では判定の記録を見ない(next.mjs が分けて出す)', !/「判定者」が未記入/.test(r.out), r.out);
+  check('D-0 の検査: --no-cl では判定の記録を見ない(next.mjs が分けて出す)', !/「対策を入れる前の最悪の帰結」が未記入/.test(r.out), r.out);
   // 次回レビュー期日の超過は SG の判定も開始させない(IMPL-0951。manual のため目印は付けない。表示の回帰を固定する)
   {
     const withReview = (v) => fs.writeFileSync(d0Path, fs.readFileSync(d0Path, 'utf8').replace(/^next_review:.*$/m, `next_review: ${v}`));
@@ -319,10 +339,10 @@ try {
     withReview('2999-01-01');
     r = run('scripts/gate/check-d0.mjs');
     check('D-0 の検査: 次回レビュー期日が先なら、SG の文を出さない', !/ステージ移行ゲート\(SG\)/.test(r.out), r.out);
-    writeD0({ 判定者: '' });
+    writeD0({ 対策を入れる前の最悪の帰結: '', 判定日: '2026-08-31' });
   }
   r = run('scripts/gate/next.mjs', ['--json']);
-  check('next.mjs: 判定の記録と記名が無いことを人の判断待ちとして出し、止めた理由と次の一手を添える', /安全重要度の判定の記録と記名が無い\(仮の判定\)/.test(r.out) && /次の一手: D-0 の節16 の欄を埋め/.test(r.out), r.out.slice(0, 2000));
+  check('next.mjs: 判定の記録が無いことを人の判断待ちとして出し、止めた理由と次の一手を添える', /安全重要度の判定の記録が無い\(仮の判定\)/.test(r.out) && /次の一手: D-0 の節16 の欄を埋め/.test(r.out), r.out.slice(0, 2000));
   // 旧い構成の境界は、G-1 の判定日時と、その判定記録を入れたコミットの時刻の両方で決める(議長の裁定 X-3)
   const commitAt = (when, msg) => {
     git('add', '-A');
@@ -332,11 +352,11 @@ try {
   fs.mkdirSync(path.join(dir, 'docs/gates'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'docs/gates/g1-P-001-2026-09-01.md'), G1_FORM);
   r = run('scripts/gate/check-d0.mjs');
-  check('D-0 の検査: G-1 の判定記録をまだコミットしていない構成は旧い構成に数えず、判定者の記名が無ければ失敗する', r.status !== 0 && /::error::.*「判定者」が未記入/.test(r.out), r.out);
+  check('D-0 の検査: G-1 の判定記録をまだコミットしていない構成は旧い構成に数えず、判定の記録の欄が空なら失敗する', r.status !== 0 && /::error::.*「対策を入れる前の最悪の帰結」が未記入/.test(r.out), r.out);
   commitAt('2026-09-01T10:00:00+09:00', 'docs: G-1 の判定記録');
   r = run('scripts/gate/check-d0.mjs');
-  const g1Passed = /「判定者」が未記入です[^\n]*判定の記録を求める前に G-1 を通過した旧い構成のため、遡って失敗させません/.test(r.out);
-  check('IMPL-0449:ok 判定の記録を求める前に G-1 を通過した CL0・F.2 の Q1「いいえ」の旧い構成は、判定の記録の不備で D-0 の検査を失敗させず注意にする', g1Passed && !/::error::.*「判定者」が未記入/.test(r.out), r.out);
+  const g1Passed = /「対策を入れる前の最悪の帰結」が未記入です[^\n]*判定の記録を求める前に G-1 を通過した旧い構成のため、遡って失敗させません/.test(r.out);
+  check('IMPL-0449:ok 判定の記録を求める前に G-1 を通過した CL0・F.2 の Q1「いいえ」の旧い構成は、判定の記録の不備で D-0 の検査を失敗させず注意にする', g1Passed && !/::error::.*「対策を入れる前の最悪の帰結」が未記入/.test(r.out), r.out);
   // 判定日時を境界の前へ遡らせた判定記録を、境界の後(今)のコミットで入れた構成は、旧い構成に数えない(突合 X-3)
   git('rm', '-q', 'docs/gates/g1-P-001-2026-09-01.md');
   git('commit', '-q', '-m', 'docs: G-1 の記録を外す');
@@ -344,7 +364,7 @@ try {
   git('add', '-A');
   git('commit', '-q', '-m', 'docs: 判定日時を遡らせた G-1 の判定記録');
   r = run('scripts/gate/check-d0.mjs');
-  check('D-0 の検査: 判定日時を遡らせても、判定記録を入れたコミットが境界の後なら旧い構成に数えず失敗する', r.status !== 0 && /::error::.*「判定者」が未記入/.test(r.out), r.out);
+  check('D-0 の検査: 判定日時を遡らせても、判定記録を入れたコミットが境界の後なら旧い構成に数えず失敗する', r.status !== 0 && /::error::.*「対策を入れる前の最悪の帰結」が未記入/.test(r.out), r.out);
   git('rm', '-q', '-r', 'docs/gates');
   git('commit', '-q', '-m', 'docs: G-1 の記録を外す');
   writeD0({});
@@ -438,7 +458,7 @@ try {
         at('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
         // IMPL-0449:ok(違反と適合の対。記録の時点の決定者の記名。process-compass #373)
         const st = judge(AOKI, hist);
-        check('判定者: 決定者の交代の前に、その時点の決定者が記名して入れた記録は効力を保つ', st.recordProblems.length === 0 && !st.notes.some((n) => /判定者/.test(n)) && st.point?.kind === 'commit', JSON.stringify({ p: st.recordProblems, n: st.notes, k: st.point?.kind }));
+        check('判定者: 決定者の交代の前に、その時点の決定者が記名して入れた記録は効力を保つ', st.recordProblems.length === 0 && !st.notes.some((n) => /照らしていません/.test(n)) && st.point?.kind === 'commit', JSON.stringify({ p: st.recordProblems, n: st.notes, k: st.point?.kind }));
       }
       // (2) 前の決定者が、交代の後に入れた記録の判定日を在任中へ遡らせても、記録を入れたコミットの時点で照らして拒否する(X-2 c)
       {
@@ -524,6 +544,75 @@ try {
         const st = judge(AOKI, nr);
         check('判定者: 構成の履歴そのものを読めない場合に限り、注意にとどめる', st.point?.kind === 'unknown' && st.recordProblems.length === 0 && st.notes.some((n) => /照らしていません/.test(n)), JSON.stringify({ k: st.point?.kind, p: st.recordProblems, n: st.notes }));
       }
+      // --- 判定者の氏名の行が無い様式(判定者は記録の時点の決定者の席の責任者として導く) ---
+      // (N1) 記録を入れた後に決定者が替わっても、記録を入れたコミットの時点の決定者(大野)を判定者に導く
+      {
+        const { p, at } = fresh();
+        at('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
+        at('2026-10-01T10:00:00+09:00', 'docs: 判定の記録(判定者の行なし)', { [D0]: d0({ 判定日: '2026-10-01' }) });
+        at('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
+        const st = judge(AOKI, p);
+        check('判定者(行なし): 交代の前に入れた記録は、その時点の決定者(大野)を判定者に導き、不備にしない', st.recordProblems.length === 0 && st.judge === '大野 五郎' && st.point?.kind === 'commit', JSON.stringify({ p: st.recordProblems, j: st.judge }));
+        // (N3: C) 判定日の行も区分の行も触らない書き換え(最悪の帰結)では、記録の時点は動かない
+        at('2026-10-20T10:00:00+09:00', 'docs: 最悪の帰結を直す', { [D0]: d0({ 判定日: '2026-10-01', 対策を入れる前の最悪の帰結: '社内の集計ツール: 誤りで業務が止まる' }) });
+        check('判定者(行なし): 判定日・区分・F.2 の行を変えない書き換えでは、記録の時点は動かない(大野のまま)', judge(AOKI, p).judge === '大野 五郎', judge(AOKI, p).judge);
+        // 判定した区分を後から変えたら、記録の時点が動く(交代の後の青木で導く)。CL1 は構成の回答と食い違うため、構成の側も CL1 にして区分の食い違いを避ける
+        at('2026-10-21T10:00:00+09:00', 'docs: 区分を CL1 へ', { [D0]: d0({ 判定日: '2026-10-01', 判定した区分: 'CL1', 確認者の段: '段2' }) });
+        const cl1c = { ...AOKI, answers: { ...AOKI.answers, 'q-criticality': 'cl1' } };
+        const moved = judge(cl1c, p);
+        check('判定者(行なし): 判定した区分を後から変えると記録の時点が動き、その時点の決定者(青木)を導く', moved.judge === '青木 一郎', JSON.stringify({ j: moved.judge, pt: moved.point?.at }));
+      }
+      {
+        const { p, at } = fresh();
+        at('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
+        at('2026-10-01T10:00:00+09:00', 'docs: 判定の記録', { [D0]: d0({ 判定日: '2026-10-01' }) });
+        at('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
+        at('2026-10-20T10:00:00+09:00', 'docs: F.2 の回答を直す', { [D0]: d0({ 判定日: '2026-10-01', '附属書F F.2 の回答': 'いいえ。人身への危害が生じうる制御を持たない(再確認済み)' }) });
+        check('判定者(行なし): F.2 の回答を後から変えると記録の時点が動き、その時点の決定者(青木)を導く', judge(AOKI, p).judge === '青木 一郎', judge(AOKI, p).judge);
+      }
+      // (N4) 旧い様式の判定者の行(大野)を消すだけのコミットでは、記録の時点が動かない(消した後も大野を導く)。行があるときは注意に直し方を出す
+      {
+        const { p, at } = fresh();
+        at('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
+        at('2026-10-01T10:00:00+09:00', 'docs: 判定の記録(旧い様式)', { [D0]: d0({ 判定者: '大野 五郎', 判定日: '2026-10-01' }) });
+        at('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
+        const before = judge(AOKI, p);
+        check('旧い様式: 判定者の行があれば、いままでどおり時点の決定者と照らし、行は要らなくなった旨と直し方を注意に出す', before.recordProblems.length === 0 && before.judge === '大野 五郎' && before.notes.some((n) => /「判定者」の行は要らなくなりました/.test(n)), JSON.stringify({ p: before.recordProblems, n: before.notes }));
+        at('2026-10-20T10:00:00+09:00', 'docs: 判定者の行を消す', { [D0]: d0({ 判定日: '2026-10-01' }) });
+        const after = judge(AOKI, p);
+        check('旧い様式: 判定者の行を消すだけのコミットで記録の時点は動かず、消した後も時点の決定者(大野)を導く', after.recordProblems.length === 0 && after.judge === '大野 五郎' && !after.notes.some((n) => /要らなくなりました/.test(n)), JSON.stringify({ p: after.recordProblems, j: after.judge, n: after.notes }));
+      }
+      // (N7) 記録の時点で決定者の席が空なら、判定者の行が無くても記録の不備にする(判定者が無いまま通さない)
+      {
+        const { p, at } = fresh();
+        at('2026-09-15T10:00:00+09:00', 'chore: 席が空', { 'process.config.json': EMPTY, [D0]: d0() });
+        at('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
+        const st = judge(AOKI, p);
+        check('判定者(行なし): 記録の時点で決定者の席が空なら、判定者を導けないとして記録の不備にし、判定者を出さない', st.recordProblems.some((x) => /照らす決定者がいません/.test(x)) && st.judge === null, JSON.stringify({ p: st.recordProblems, j: st.judge }));
+      }
+      // (N6) 浅い取得は、行が無くても導けず、記録の不備にする
+      {
+        const { p, at } = fresh();
+        at('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
+        at('2026-10-01T10:00:00+09:00', 'docs: 判定の記録', { [D0]: d0() });
+        const sh = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-cl-shallow-'));
+        roots.push(sh);
+        fs.rmSync(sh, { recursive: true, force: true });
+        execFileSync('git', ['clone', '-q', '--depth', '1', `file://${p.replace(/\\/g, '/')}`, sh], { stdio: 'ignore' });
+        const st = judge(ONO, sh);
+        check('判定者(行なし): 浅い取得では判定者を導けず、記録の不備にする', st.point?.kind === 'shallow' && st.recordProblems.some((x) => /浅い取得/.test(x)), JSON.stringify({ k: st.point?.kind, p: st.recordProblems }));
+      }
+      // (N8) リポジトリでない場所: 現在の構成の決定者の席の責任者として読み、注意に出す。導いた人は確認者の検査へ渡る
+      {
+        const nr = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-cl-norepo-'));
+        roots.push(nr);
+        fs.mkdirSync(path.join(nr, 'docs'), { recursive: true });
+        fs.writeFileSync(path.join(nr, D0), d0());
+        const st = judge(AOKI, nr);
+        check('判定者(行なし): 履歴そのものを読めない場合は、現在の構成の決定者の席の責任者として読み、注意にとどめる', st.point?.kind === 'unknown' && st.recordProblems.length === 0 && st.judge === '青木 一郎' && st.notes.some((n) => /現在の構成の決定者の席の責任者/.test(n)), JSON.stringify({ k: st.point?.kind, p: st.recordProblems, n: st.notes, j: st.judge }));
+        fs.writeFileSync(path.join(nr, D0), d0({ 確認者: '青木 一郎' }));
+        check('判定者(行なし): 導いた判定者と同じ確認者は、履歴を読めない場合も記録の不備にする', judge(AOKI, nr).recordProblems.some((x) => /判定者と同じ人/.test(x)));
+      }
     } finally {
       for (const r0 of roots) fs.rmSync(r0, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
@@ -553,9 +642,9 @@ try {
   check('集約: 求める段で確かめた判定は、確認ありと出し欠落に数えない', /確認者: 江藤 四郎/.test(clRow(a.report)) && !/\*\*未達\*\*/.test(clRow(a.report)) && !clGap(a.out), clRow(a.report));
   const ext = fs.readFileSync(path.join(dir, 'evidence/assurance-disclosure.external.md'), 'utf8');
   check('集約: 組織の外へ渡す保証の開示は、判定者と確認者の氏名を出さない', /安全重要度の判定の確認/.test(ext) && !/江藤 四郎|大野 五郎/.test(clRow(ext)), clRow(ext));
-  writeD0({ 判定者: '' });
+  writeD0({ 対策を入れる前の最悪の帰結: '' });
   a = aggregate();
-  check('集約: 旧い構成でなければ、判定者の記名の欠落を欠落に数える(G-1 の後に記録を空にする経路を塞ぐ)', clGap(a.out) && /判定者本人が書ける欠落/.test(a.out), a.out.slice(-1500));
+  check('集約: 旧い構成でなければ、判定の記録の欄の欠落を欠落に数える(G-1 の後に記録を空にする経路を塞ぐ)', clGap(a.out) && /判定の記録を書く人が直せる欠落/.test(a.out), a.out.slice(-1500));
   fs.rmSync(d0Path);
   a = aggregate();
   check('集約: 旧い構成でなければ、判定の記録が無い構成も欠落に数える', /判定の記録なし/.test(clRow(a.report)) && clGap(a.out), `${clRow(a.report)}\n${a.out.slice(-800)}`);
@@ -571,13 +660,13 @@ try {
     fs.rmSync(d0Path);
     check('D-0 の検査: 節16 を持たない旧い構成の拒否の文に、止めた理由と次の一手を出す', r.status !== 0 && /::error::[^\n]*旧い構成を緩く扱うのは[^\n]*次の一手: templates\/00-d0-governance\.md の節16/.test(r.out), r.out);
   }
-  writeD0({ 判定者: '' });
+  writeD0({ 対策を入れる前の最悪の帰結: '' });
   a = aggregate();
-  check('集約: 判定の記録を求める前に G-1 を通過した CL0・F.2 の Q1「いいえ」の旧い構成は、判定者の記名の欠落を未達と出し、欠落に数えない', /\*\*未達\*\*/.test(clRow(a.report)) && !clGap(a.out), `${clRow(a.report)}\n${a.out.slice(-800)}`);
+  check('集約: 判定の記録を求める前に G-1 を通過した CL0・F.2 の Q1「いいえ」の旧い構成は、判定の記録の欄の欠落を未達と出し、欠落に数えない', /\*\*未達\*\*/.test(clRow(a.report)) && !clGap(a.out), `${clRow(a.report)}\n${a.out.slice(-800)}`);
   fs.writeFileSync(cfgPath, JSON.stringify(sealChangeLog(configOf({ 'q-criticality': 'cl1' })), null, 2) + '\n');
-  writeD0({ 判定した区分: 'CL1', 判定者: '' });
+  writeD0({ 判定した区分: 'CL1', 対策を入れる前の最悪の帰結: '' });
   a = aggregate();
-  check('集約: 旧い構成でも CL1 なら、判定者の記名の欠落を欠落に数える(記録を消して出荷の止めを外す経路を塞ぐ)', clGap(a.out), `${clRow(a.report)}\n${a.out.slice(-800)}`);
+  check('集約: 旧い構成でも CL1 なら、判定の記録の欄の欠落を欠落に数える(記録を消して出荷の止めを外す経路を塞ぐ)', clGap(a.out), `${clRow(a.report)}\n${a.out.slice(-800)}`);
 } finally {
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

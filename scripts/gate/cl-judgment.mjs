@@ -1,19 +1,19 @@
 // 安全重要度(CL)の判定の記録と確認(D-0 の節16。標準 第6章 テンプレ0 表10、第8章 軸E「判定の記録と確認」。
 // process-compass #373 / ADR-0113)。
 //
-// 初期化の回答 q-criticality は仮の判定である。判定の記録と判定者の記名がそろうまで、G-1 の審議を開始しない
+// 初期化の回答 q-criticality は仮の判定である。判定の記録の欄がそろい、判定者(記録の時点の決定者の席の責任者)を導けるまで、G-1 の審議を開始しない
 // (D-0 の検査 check-d0.mjs が失敗させる。/pit は人の判断待ちとして出す)。確認者の欠落は他の人の手が要るため止めず、
 // 未達として表示する(出荷の証跡の集約)。CL1 以上・規制業の案件と、附属書F F.2 の Q1 が「はい」で段3 の確認が欠ける
 // 案件は、記載の欠落として出荷させない。
 //
-// 機械が確かめるもの: 欄の空欄と様式の説明のまま、判定者が記録の時点(判定日)の D-0 表1「体制と運用形態」の決定者で
-// あること(構成の履歴から導く。導けなければ注意)、判定者・確認者が AI の名義でないこと、確認者が判定者と別の名簿の人で
-// あること、記録した段と求める段の比較、区分を下げる操作の引き下げの根拠(記入と、引く ADR・機能仕様の実在)。
+// 機械が確かめるもの: 欄の空欄と様式の説明のまま、判定者(様式に氏名を書かない)を記録の時点の D-0 表1「体制と運用形態」の決定者の席の責任者として導けること
+// (構成の履歴から導く。席が空・浅い取得は不備、履歴そのものを読めなければ現在の構成で読んで注意)、確認者が AI の名義でないこと、
+// 確認者が導いた判定者と別の名簿の人であること、記録した段と求める段の比較、区分を下げる操作の引き下げの根拠(記入と、引く ADR・機能仕様の実在)。
 // 確かめないもの: 理由・帰結・F.2 の回答の中身の妥当性、段2 以上の距離そのもの(名簿に直属の上長・法人・部門・
 // リリースの権限の欄が無い。#357 / IMPL-0452)
 //
 // 旧い構成(判定の記録を求める前、CL_RECORD_REQUIRED_SINCE より前に G-1 を通過した案件)は遡って止めない。記録がそろうまで、
-// 判定の確認を未達として表示し続ける(legacy)。それ以外の構成の判定の記録と判定者の記名の不備は、G-1 の前は D-0 の検査が、
+// 判定の確認を未達として表示し続ける(legacy)。それ以外の構成の判定の記録の不備は、G-1 の前は D-0 の検査が、
 // G-1 の後は出荷の証跡の集約が欠落として止める(議長の裁定 J-10)。
 
 import { execFileSync } from 'node:child_process';
@@ -52,8 +52,8 @@ export const CL_FIELDS = {
   reduction: '区分の引き下げの根拠',
 };
 
-/** 判定者が書ける欄(欠けると G-1 を止める) */
-const JUDGE_FIELDS = ['cls', 'worst', 'notUpper', 'f2', 'judge', 'judgedAt'];
+/** 判定者が書ける欄(欠けると G-1 を止める)。判定者の氏名の行は無い(旧い様式の行は、あれば読む。CL_FIELDS の judge) */
+const JUDGE_FIELDS = ['cls', 'worst', 'notUpper', 'f2', 'judgedAt'];
 
 const CL_ORDER = ['cl0', 'cl1', 'cl2', 'cl3'];
 const CL_LABEL = { cl0: 'CL0', cl1: 'CL1', cl2: 'CL2', cl3: 'CL3' };
@@ -327,7 +327,7 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
   if (text === null) recordProblems.push('D-0(docs/D-0-governance.md)が無く、安全重要度の判定の記録を読めない');
   else if (!parsed.present) {
     recordProblems.push(
-      'D-0 に「安全重要度の判定の記録」の節がありません。templates/00-d0-governance.md の節16 を写し、判定者(D-0 表1「体制と運用形態」の決定者)が記入します(標準 第6章 テンプレ0 表10、第8章 軸E)'
+      'D-0 に「安全重要度の判定の記録」の節がありません。templates/00-d0-governance.md の節16 を写し、D-0 表1「体制と運用形態」の決定者の席の責任者が記入します(標準 第6章 テンプレ0 表10、第8章 軸E)'
     );
   } else {
     for (const k of JUDGE_FIELDS) {
@@ -395,24 +395,42 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
   const judgedAt = parsed.present && isFilledValue(v.judgedAt) ? dateOnly(v.judgedAt) : null;
   if (parsed.present && isFilledValue(v.judgedAt) && !judgedAt) recordProblems.push(`安全重要度の判定の記録の「判定日」(${clean(v.judgedAt)})を YYYY-MM-DD の形で書いてください`);
 
-  // 判定者: 記録が作られた時点の D-0 表1「体制と運用形態」の決定者(議長の裁定 J-12・X-2・X-5・X-9、ADR-0111 決定6 と同じ原則)。
-  // 記録の時点は、自己申告の判定日ではなく、節16 の判定者・判定日の行を入れたコミットから導く。決定者の交代の前に正しく
-  // 作られた記録は効力を保つ(現在の名簿に居なくてよい)。時点で決定者でなかった人の記名と、時点で決定者の席が空の記名は拒否する。
-  // 浅い取得は欠落にする。履歴そのものを読めない場合に限り注意にする
+  // 判定者: 様式に氏名の行は無い。判定者は、記録が作られた時点の D-0 表1「体制と運用形態」の決定者の席の責任者として、構成から導く
+  // (議長の裁定 J-12・X-2・X-5・X-9、ADR-0111 決定6 と同じ原則。D-0 の承認者と同じ作り)。機械が確かめるのは席の責任者までで、
+  // 実際にその人が判定したかは確かめない(G-1 の判定者が確かめる)。
+  // 記録の時点は、自己申告の判定日ではなく、節16 の「判定日」「判定した区分」「附属書F F.2 の回答」の行を入れたコミットから導く
+  // (区分・回答を後から変えれば、記録の時点が動く)。決定者の交代の前に正しく作られた記録は効力を保つ(現在の名簿に居なくてよい)。
+  // 時点で決定者の席が空・導けないときと、浅い取得は欠落にする。履歴そのものを読めない場合に限り、現在の構成で読み、注意にする。
+  // 導いた人は、確認者との同じ人の拒否と、確認者の段の上限の入力に渡す。
+  // 旧い様式(判定者の行がある): 行に氏名があれば、いままでどおり時点の決定者と照らす(食い違いは不備のまま)。行は要らなくなった旨と直し方を出す
   let judgePerson = null;
   let point = null;
-  if (parsed.present && isFilledValue(v.judge)) {
-    judgePerson = resolveSigner(config, v.judge);
-    const rows = String(text ?? '').split(/\r?\n/).filter((l) => /^\|\s*(判定者|判定日)\s*\|/.test(l));
+  const oldJudgeRow = parsed.present && 'judge' in v;
+  const oldJudgeWritten = oldJudgeRow && isFilledValue(v.judge);
+  if (oldJudgeRow) {
+    notes.push(
+      '節16 の「判定者」の行は要らなくなりました。判定者は、記録の時点の決定者の席の責任者として構成から導きます。行を削除してください(行が残っていても、書かれた氏名は記録の時点の決定者と照らし、食い違えば不備です)'
+    );
+  }
+  if (parsed.present && (isFilledValue(v.cls) || isFilledValue(v.judgedAt) || oldJudgeWritten)) {
+    if (oldJudgeWritten) judgePerson = resolveSigner(config, v.judge);
+    const rows = String(text ?? '').split(/\r?\n/).filter((l) => /^\|\s*(判定者|判定日|判定した区分|附属書F F\.2 の回答)\s*\|/.test(l));
     point = recordPoint(root, rows);
     let pointConfig = null;
     if (point.kind === 'working') pointConfig = config;
     else if (point.kind === 'commit') pointConfig = point.config;
-    if (point.kind === 'shallow') recordProblems.push(`安全重要度の判定の判定者を、記録の時点の決定者と照らせません: ${point.why}`);
+    if (point.kind === 'shallow') recordProblems.push(`安全重要度の判定の判定者(記録の時点の決定者の席の責任者)を導けません: ${point.why}`);
     else if (point.kind === 'unknown') {
       const decider = deciderOf(config);
-      if (!decider || !judgePerson || decider.id !== judgePerson.id) {
-        notes.push(`安全重要度の判定の判定者(${v.judge})を、記録の時点の決定者と照らしていません(${point.why})。判定者は記録を作る時点の D-0 表1「体制と運用形態」の決定者です(第8章 軸E)`);
+      if (oldJudgeWritten) {
+        if (!decider || !judgePerson || decider.id !== judgePerson.id) {
+          notes.push(`安全重要度の判定の判定者(${v.judge})を、記録の時点の決定者と照らしていません(${point.why})。判定者は記録を作る時点の D-0 表1「体制と運用形態」の決定者です(第8章 軸E)`);
+        }
+      } else if (!decider) {
+        recordProblems.push(`安全重要度の判定の判定者(決定者の席の責任者)を導けません(${point.why}。現在の構成にも D-0 表1「体制と運用形態」の決定者の席の責任者がいない)。席を埋めてから記録します`);
+      } else {
+        judgePerson = decider;
+        notes.push(`安全重要度の判定の判定者を、記録の時点ではなく現在の構成の決定者の席の責任者(${decider.name})として読みました(${point.why})。実際にその人が判定したかは機械では確かめません`);
       }
     } else {
       const decider = deciderOf(pointConfig);
@@ -422,13 +440,15 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
           : '記録の時点(未コミット。現在の構成)';
       if (!decider) {
         // 初期化の直後(席が全部空)は、席の責任者の任免が先に人の判断待ちに出る。記録の側の不備としては出す(突合 X-9)
-        recordProblems.push(`安全重要度の判定の判定者(${v.judge})を照らす決定者がいません(${where}に D-0 表1「体制と運用形態」の決定者の席が空、または構成が無い)。席を埋めてから記名します`);
-      } else {
+        recordProblems.push(`安全重要度の判定の判定者${oldJudgeWritten ? `(${v.judge})` : ''}を照らす決定者がいません(${where}に D-0 表1「体制と運用形態」の決定者の席が空、または構成が無い)。席を埋めてから記録します`);
+      } else if (oldJudgeWritten) {
         const same = resolveSigner(pointConfig, v.judge);
         if (!same || same.id !== decider.id) {
           recordProblems.push(`安全重要度の判定の判定者(${v.judge})は、${where}の D-0 表1「体制と運用形態」の決定者(${decider.name})ではありません。判定者は、記録を作る時点の決定者です(第8章 軸E)`);
         }
         if (!judgePerson && same) judgePerson = same;
+      } else {
+        judgePerson = decider;
       }
       // 判定日は、記録を入れたコミットの日付より後にならない(遡らせるのは構わないが、記録の時点はコミットで決まる)
       if (point.kind === 'commit' && judgedAt && judgedAt > dayOfIso(point.at)) {
@@ -436,7 +456,8 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
       }
     }
     // 記録の時点の構成の名簿で照らす(交代・離任の後も、時点で正しい記名を照らし直さない)。名簿が未記入の間は照合しない
-    for (const p of nameProblems(pointConfig ?? config, v.judge)) recordProblems.push(`安全重要度の判定の判定者の記名を受け付けられません: ${p}`);
+    const nameToCheck = oldJudgeWritten ? v.judge : judgePerson?.name;
+    if (nameToCheck) for (const p of nameProblems(pointConfig ?? config, nameToCheck)) recordProblems.push(`安全重要度の判定の判定者の席の責任者を受け付けられません: ${p}`);
   }
 
   // 確認者: 判定者と別の自然人。AI の名義と判定者本人の記名は、記録の誤りとして止める。名簿に無い記名は確認に数えない(未達)
@@ -466,7 +487,7 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
     let capNote = '1〜2名の体制の内の確認者は段1 として数える';
     if (confirmer && confirmer.external !== true && config?.answers?.['q-team-size'] === 'size-1-2' && effective !== null && effective > 1) effective = 1;
     // 構成から導ける反証(リリースの権限を持つ席、判定者と同じ所属)で引き下げる。満たす向きには使わない(#357 / ADR-0127 決定6)
-    const cap = confirmer ? stepCeiling(config, confirmer.name, [v.judge].filter(Boolean)) : { ceiling: 4, reasons: [] };
+    const cap = confirmer ? stepCeiling(config, confirmer.name, [judgePerson?.id ?? judgePerson?.name].filter(Boolean)) : { ceiling: 4, reasons: [] };
     if (effective !== null && effective > cap.ceiling) {
       effective = cap.ceiling;
       capNote = cap.reasons.join('。');
@@ -496,7 +517,7 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
     answer,
     f2q1,
     regulated,
-    judge: judgePerson?.name ?? (isFilledValue(v.judge) ? clean(v.judge) : null),
+    judge: judgePerson?.name ?? (oldJudgeWritten ? clean(v.judge) : null),
     confirmer: isFilledValue(v.confirmer) && !isUnmetText(v.confirmer) ? personName(config, v.confirmer) : null,
     recordProblems,
     notes,
@@ -509,7 +530,7 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
     shipBlockingReason: !shipBlocking
       ? null
       : recordGap
-        ? `判定の記録または判定者の記名に不備がある(${recordProblems.length} 件。${recordProblems[0]})。判定者本人が書ける欠落であり、記載の欠落に数える(第8章 軸E「判定の記録と確認」)`
+        ? `判定の記録に不備がある(${recordProblems.length} 件。${recordProblems[0]})。判定の記録を書く人が直せる欠落であり、記載の欠落に数える(第8章 軸E「判定の記録と確認」)`
         : f2q1 === true
         ? '附属書F F.2 の Q1 が「はい」の案件で、段3 の確認が欠けている。G-8 の受容で代えない(第4章 G-7 の記載の欠落)'
         : '安全重要度 CL1 以上、または規制業の案件で、判定の確認が未達である。未達のまま出荷しない(第8章「再実行の時点と向き」)',
@@ -554,15 +575,15 @@ export function readClJudgment(config, { root = ROOT, gateRecords = [] } = {}) {
  */
 export function clStopText(st) {
   if (!st.recordProblems.length || st.legacy) return null;
-  const head = '初期化の回答 q-criticality は仮の判定です。安全重要度の判定の記録と判定者の記名がそろうまで、G-1 の審議を開始できません(標準 第2章 2.8、第8章 軸E)';
+  const head = '初期化の回答 q-criticality は仮の判定です。安全重要度の判定の記録の欄がそろい、判定者(記録の時点の決定者の席の責任者)を導けるまで、G-1 の審議を開始できません(標準 第2章 2.8、第8章 軸E)';
   const why = st.legacyConfig
     ? `${head}。判定の記録を求める前(2026-11-05 より前)に G-1 を通過した構成ですが、旧い構成を緩く扱うのは、節16 の判定の記録があり、CL0 で規制業でなく、附属書F F.2 の Q1 が「いいえ」の案件に限ります。この構成は当たらないため止めます`
     : st.g1Passed
-      ? `${head}。G-1 を通過済みでも、判定の記録と判定者の記名の欠落は止めます(G-1 の後に記録を消す・書き換える経路を塞ぐため)`
+      ? `${head}。G-1 を通過済みでも、判定の記録の欠落は止めます(G-1 の後に記録を消す・書き換える経路を塞ぐため)`
       : head;
   const next = st.present
-    ? '次の一手: D-0 の節16 の欄を埋め、D-0 表1「体制と運用形態」の決定者が判定者として記名する(判定者・判定日の行を入れたコミットの時点の決定者で照らす)'
-    : '次の一手: templates/00-d0-governance.md の節16「安全重要度の判定の記録」を docs/D-0-governance.md へ写し、D-0 表1「体制と運用形態」の決定者が欄を埋めて判定者として記名する';
+    ? '次の一手: D-0 の節16 の欄を埋める(判定は D-0 表1「体制と運用形態」の決定者の席の責任者が行う。判定日・判定した区分・F.2 の回答の行を入れたコミットの時点の決定者から導く)'
+    : '次の一手: templates/00-d0-governance.md の節16「安全重要度の判定の記録」を docs/D-0-governance.md へ写し、D-0 表1「体制と運用形態」の決定者の席の責任者が欄を埋める';
   return `${why}。${next}`;
 }
 
@@ -572,7 +593,8 @@ export function clJudgmentText(st, { external = false } = {}) {
     return `**未達**(判定の記録なし。初期化の回答 ${CL_LABEL[st.answer] ?? '未記入'} は仮の判定のまま${st.legacy ? '。判定の記録を求める前に G-1 を通過した旧い構成' : ''})`;
   }
   const who = (n) => (external ? (n ? '記名あり' : '記名なし') : (n ?? '記名なし'));
-  const head = `判定 ${CL_LABEL[st.cls] ?? '不明'}(判定者: ${who(st.judge)})`;
+  const whoJudge = external ? (st.judge ? '導けた' : '導けない') : (st.judge ?? '導けない');
+  const head = `判定 ${CL_LABEL[st.cls] ?? '不明'}(記録の時点の決定者の席の責任者: ${whoJudge}。実際にその人が判定したかは機械では確かめない)`;
   if (st.recordProblems.length) {
     // 旧い構成として緩く扱った場合は、その旨と、境界が判定記録を入れたコミットの時刻(書き手が偽れる)に依ることを開示する(再確認 N-2)
     const legacyNote = st.legacy
@@ -770,7 +792,7 @@ function establishedAt(root, from) {
   if (committed === null) return false;
   const p = parseClRecord(committed);
   if (!p.present) return false;
-  return classOf(p.values.cls) === from && isFilledValue(p.values.judge);
+  return classOf(p.values.cls) === from && isFilledValue(p.values.judgedAt);
 }
 
 export function reductionProblems(config, { to, from = null, root = ROOT } = {}) {
