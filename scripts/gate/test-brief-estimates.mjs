@@ -152,22 +152,33 @@ next_review: 2027-05-01
   versionWith('2026-03-01', '2026-01-02');
   r = run();
   check('IMPL-0884:ng D-0 の承認日が節16 の判定日より後なら失敗する', !r.ok && r.out.includes('立ち上げの順序が逆です') && r.out.includes('2026-03-01'), r.out);
-  // 新しい様式の D-0(approver・approved_at を持たない): D-0 の日付は構成の changeLog の最後の日付から取る
+  // 新しい様式の D-0(approver・approved_at を持たない): D-0 の日付は、D-0 の版を上げた最後の変化点(構成の changeLog。初期化の記録は除く)の日から取る。
+  // 初版(初期化の記録しか無い)は、承認の時点を示す履歴が無いので順序に使わず、確認できない日付として出す(止めない)
   const d0New = (judged) => d0('x', judged).replace(/^approver:.*\n/m, '').replace(/^approved_at:.*\n/m, '');
-  const cfgWithLog = (date) => W.write('process.config.json', JSON.stringify({ configured: true, changeLog: date ? [{ kind: 'init', date }] : [] }) + '\n');
+  const cfgLog = (changeLog) => W.write('process.config.json', JSON.stringify({ configured: true, changeLog }) + '\n');
+  const bump = (date, from = 'v1', to = 'v2') => ({ kind: 'process-change', date, d0Before: from, d0After: to });
   const versionNew = (judged) => {
     W.write('docs/D-0-governance.md', d0New(judged));
     W.write('docs/project-brief.md', `${brief2(...GOOD)}\n<!-- 版 ${++seqNo} -->\n`);
     return W.commit(`docs: 新しい様式の D-0 と企画書 ${seqNo}`);
   };
-  cfgWithLog('2026-03-01');
+  cfgLog([{ kind: 'init', date: '2026-01-01', d0After: 'v1' }, bump('2026-03-01')]);
   versionNew('2026-01-02');
   r = run();
-  check('IMPL-0884:ng 新しい様式。構成の changeLog の最後の日付が節16 の判定日より後なら、順序が逆と検出する', !r.ok && r.out.includes('立ち上げの順序が逆です') && r.out.includes('2026-03-01'), r.out);
-  cfgWithLog('2026-01-01');
+  check('IMPL-0884:ng 新しい様式。D-0 の版を上げた変化点の日が節16 の判定日より後なら、順序が逆と検出する', !r.ok && r.out.includes('立ち上げの順序が逆です') && r.out.includes('2026-03-01'), r.out);
+  cfgLog([{ kind: 'init', date: '2026-01-01', d0After: 'v1' }, bump('2026-01-01')]);
   r = run();
-  check('IMPL-0884:ok 新しい様式。changeLog の最後の日付 ≤ 判定日 ≤ 企画書のコミットの日付なら順序で止めない', !r.out.includes('立ち上げの順序が逆です') && !r.out.includes('確認できない日付があり'), r.out);
-  cfgWithLog(null);
+  check('IMPL-0884:ok 新しい様式。変化点の日 ≤ 判定日 ≤ 企画書のコミットの日付なら順序で止めない', !r.out.includes('立ち上げの順序が逆です') && !r.out.includes('確認できない日付があり'), r.out);
+  // 版を上げない変化点(結果 no-change など)は、D-0 の版を定めた日に数えない(偽の失敗を出さない)
+  cfgLog([{ kind: 'init', date: '2026-01-01', d0After: 'v1' }, bump('2026-01-01'), { kind: 'process-change', date: '2026-03-01', d0Before: 'v2', d0After: 'v2' }]);
+  r = run();
+  check('IMPL-0884:ok 新しい様式。版を上げない変化点が最後にあっても、D-0 の日付に使わない(偽の失敗を出さない)', !r.out.includes('立ち上げの順序が逆です') && !r.out.includes('確認できない日付があり'), r.out);
+  // 初版(初期化の記録だけ): 初期化の日は承認の日ではないので、順序に使わず確認できないと出す。止めない・通ったとも言わない。
+  // 初期化の日が判定日より後でも、逆順とは出さない(承認の時点を持たないので判断しない)
+  cfgLog([{ kind: 'init', date: '2026-03-01', d0After: 'v1' }]);
+  r = run();
+  check('IMPL-0884:ok 新しい様式の初版(初期化の記録だけ)は、D-0 の承認の時点を順序に使わず、確認できないと出す(失敗にしない)', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('確認できない日付があり') && r.out.includes('D-0 の承認の時点'), r.out);
+  cfgLog([]);
   r = run();
   check('IMPL-0884:ok 新しい様式で changeLog が空なら、D-0 の日付は確認できないと出し、失敗にしない', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('確認できない日付があり'), r.out);
   W.write('process.config.json', JSON.stringify({ configured: true }) + '\n');

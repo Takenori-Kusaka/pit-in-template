@@ -89,6 +89,7 @@ if (noSpace.length) warn(`frontmatter の ${noSpace.join('・')} は、コロン
 // 決定者の席の責任者が未記入、または AI の名義・人の名簿の外の名義のときは、承認する役割を果たす人がいないので失敗にする。
 // 旧い様式で approver を持つ D-0 は、席が未記入でも注意にとどめる(承認者は frontmatter から読む)。変化点の決定者は節13 と last_change_decided_by に残る
 let deciderName = null;
+let seatChecked = true; // 決定者の席の責任者を、体制から確かめられたか(旧い様式で注意にとどめたとき・問題を出したときは false)
 {
   const deciderSeat = (config.seats ?? []).find((s) => s.role === structureDeciderSeat(config));
   const decider = deciderSeat?.accountable ? personName(config, deciderSeat.accountable) : null;
@@ -101,6 +102,7 @@ let deciderName = null;
     for (const p of nameProblems(config, deciderSeat.accountable)) seatProblems.push(`D-0 の承認権限者(${structureDeciderLabel(config)})${p}`);
   }
   if (seatProblems.length) {
+    seatChecked = false;
     if (legacyForm && legacyApproverFilled) for (const p of seatProblems) warn(`${p}(旧い様式の D-0 のため、approver を読んで注意にとどめています)`);
     else problems.push(...seatProblems);
   }
@@ -239,7 +241,11 @@ if (emptyCells.length) {
 // 出荷できない状態は、体制図の検査でも表示する(体制が最小体制を割っている)
 if (config.shipBlocked) warn(`出荷できない状態です(${config.shipBlocked.since} から): ${config.shipBlocked.reason}`);
 
-notice('体制(席と人)から確かめたのは、誰が承認する役割か(決定者の席の責任者が記入済みで、人の名簿の人で、AI の名義でないこと)までです。実際に誰が承認したかは、承認の記録の所在の先(会社の記録)にあり、この検査は読んでいません。確かめるのは承認の判定者です');
+notice(
+  seatChecked
+    ? '体制(席と人)から確かめたのは、誰が承認する役割か(決定者の席の責任者が記入済みで、人の名簿の人で、AI の名義でないこと)までです。実際に誰が承認したかは、承認の記録の所在の先(会社の記録)にあり、この検査は読んでいません。確かめるのは承認の判定者です'
+    : '決定者の席の責任者は、今回は体制から確かめられていません(上の問題・注意の行を参照)。体制から確かめられるのは、誰が承認する役割か(決定者の席の責任者が記入済みで、人の名簿の人で、AI の名義でないこと)までで、実際に誰が承認したかは、承認の記録の所在の先(会社の記録)にあり、この検査は読みません。確かめるのは承認の判定者です'
+);
 for (const p of problems) fail(p);
 if (problems.length) {
   console.log('');

@@ -170,14 +170,18 @@ if (g1.passed === true) {
   const d0Path = path.join(ROOT, 'docs/D-0-governance.md');
   if (fs.existsSync(d0Path)) {
     const d0 = fs.readFileSync(d0Path, 'utf8');
-    // D-0 の日付は、構成の変更の履歴(changeLog)の最後の日付(この版を定めた変化点の日。初版は初期化の記録)から取る。
-    // 承認の日そのものではない(承認の日時は、承認の記録の所在の先の記録が持つ)。履歴が空で、旧い様式の approved_at を持つ D-0 は、その値を読む
+    // D-0 の日付は、この版を定めた変化点の日から取る: 構成の変更の履歴(changeLog)のうち、D-0 の版を上げた最後の記録(初期化の記録は除く)。
+    // 承認の日そのものではない(承認の日時は、承認の記録の所在の先の記録が持つ)。版を上げた変化点が無い初版は、承認の時点を示す履歴が無く、
+    // 初期化の日は承認の日ではないので、順序に使わず「確認できない日付」として出す(止めない。通ったとも言わない)。旧い様式の approved_at を持つ D-0 は、その値を読む
     const log = Array.isArray(config.changeLog) ? config.changeLog : [];
+    const versioned = log.filter((e) => e?.kind !== 'init' && e?.d0After != null && String(e.d0After) !== String(e.d0Before ?? ''));
     const legacy = d0.match(/^---\r?\n([\S\s]*?)\r?\n---/)?.[1]?.match(/^approved_at:[ \t]*(.*)$/m)?.[1];
-    push('D-0 の版を定めた変化点の日(構成の changeLog の最後の日付)', day(log.length ? log.at(-1)?.date : legacy));
+    const d0Day = day(versioned.length ? versioned.at(-1)?.date : legacy);
+    if (d0Day) push('D-0 の版を定めた変化点の日(構成の changeLog の、D-0 の版を上げた最後の記録)', d0Day);
+    else unknown.push('D-0 の承認の時点(初版は承認の時点を示す履歴が無い。承認の記録の所在の先にある)');
     push('安全重要度の判定の記録の判定日(D-0 節16)', day(parseClRecord(d0).values.judgedAt));
   } else {
-    unknown.push('D-0 の承認日(節11)', '安全重要度の判定の記録の判定日(D-0 節16)');
+    unknown.push('D-0 の承認の時点(節11。承認の記録の所在の先にある)', '安全重要度の判定の記録の判定日(D-0 節16)');
   }
   const sraPath = path.join(ROOT, 'docs/safety-risk-assessment.md');
   if (fs.existsSync(sraPath)) {

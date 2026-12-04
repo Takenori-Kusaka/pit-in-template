@@ -51,7 +51,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           existing=$(gh issue list --label d0-review --state open --json number --jq '.[0].number' || true)
-          body="D-0(意思決定・エスカレーション体制図)の検査が失敗しました。承認者・承認日・見直し期限を確認してください。"
+          body="D-0(意思決定・エスカレーション体制図)の検査が失敗しました。承認の記録の所在・見直し期限を確認してください。"
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "$body ($(date -u +%F))"
           else
