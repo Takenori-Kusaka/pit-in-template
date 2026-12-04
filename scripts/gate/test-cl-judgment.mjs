@@ -233,7 +233,7 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
     const same = clJudgmentState(small, { text: d0({ 確認者: '大野 五郎' }) });
     check('確認: 1〜2名の体制で、導いた判定者と確認者が同じ人なら記録の不備にし、確認に数えない', same.recordProblems.some((p) => /判定者と同じ人/.test(p)) && !same.confirmation.ok && same.judge === '大野 五郎', JSON.stringify({ p: same.recordProblems, j: same.judge }));
     check('表示: 履歴を読めない(git が無い)ときは、現在の構成の決定者の席の責任者(記録の時点は確かめていない)と出し、記録の時点の決定者と言い切らない', /現在の構成の決定者の席の責任者\(記録の時点は確かめていない\): 大野 五郎/.test(clJudgmentText(clJudgmentState(config, { text: d0() }))) && !/記録の時点の決定者の席の責任者: /.test(clJudgmentText(clJudgmentState(config, { text: d0() }))));
-    check('表示: 旧い様式の行の氏名は、履歴を読めないとき席と照らしていない記載として出し、席の責任者と言い切らない', /判定者の行の記載: 井上 二郎\(席と照らしていない/.test(clJudgmentText(clJudgmentState(config, { text: d0({ 判定者: '井上 二郎' }) }))) && !/決定者の席の責任者: 井上/.test(clJudgmentText(clJudgmentState(config, { text: d0({ 判定者: '井上 二郎' }) }))));
+    check('表示: 旧い様式の行の氏名は、履歴を読めないとき席と照らしていない記載として出し、席の責任者と言い切らない', /判定者の行の記載: 井上 二郎\(記録の時点を確かめておらず、その時点の席と照らしていない/.test(clJudgmentText(clJudgmentState(config, { text: d0({ 判定者: '井上 二郎' }) }))) && !/決定者の席の責任者: 井上/.test(clJudgmentText(clJudgmentState(config, { text: d0({ 判定者: '井上 二郎' }) }))));
     check('表示: 記録の時点を履歴から導けたときは、記録の時点の決定者の席の責任者と出す', /記録の時点の決定者の席の責任者: 大野 五郎/.test(clJudgmentText({ ...clJudgmentState(config, { text: d0() }), point: { kind: 'commit' } })) && !/記録の時点は確かめていない/.test(clJudgmentText({ ...clJudgmentState(config, { text: d0() }), point: { kind: 'commit' } })));
     check('表示: 判定者は「記録の時点の決定者の席の責任者」と出し、実際に判定したと確かめたようには読ませない', /実際にその人が判定したかは機械では確かめない/.test(clJudgmentText(clJudgmentState(config, { text: d0() }))) && !/判定者: /.test(clJudgmentText(clJudgmentState(config, { text: d0() }))), clJudgmentText(clJudgmentState(config, { text: d0() })));
     check('表示: 組織の外へ渡す文は、導いた判定者の氏名を出さない', !/大野/.test(clJudgmentText(clJudgmentState(config, { text: d0() }), { external: true })) && /導けた/.test(clJudgmentText(clJudgmentState(config, { text: d0() }), { external: true })));
@@ -636,12 +636,71 @@ try {
         at('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
         at('2026-10-01T10:00:00+09:00', 'docs: 判定の記録', { [D0]: d0({ 判定日: '2026-10-01' }) });
         at('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
-        check('判定者(起点の行なし): recordPoint は、履歴に無い行だけを渡されたとき未コミット(working)でなく nopoint を返す', recordPoint(p, ['| 判定日 | 1999-01-01 |']).kind === 'nopoint' && recordPoint(p, []).kind === 'nopoint');
+        check('判定者(起点の行なし): recordPoint は、履歴に無い行だけを渡されたとき未コミット(working)でなく nopoint を返す', recordPoint(p, [{ line: 1, text: '| 判定日 | 1999-01-01 |' }]).kind === 'nopoint' && recordPoint(p, []).kind === 'nopoint');
+        // 起点の行は行の番号と文の両方で照らす。文だけ(番号なし)・番号の違う同じ文の行は数えない
+        const realLine = fs.readFileSync(path.join(p, D0), 'utf8').split('\n').indexOf('| 判定日 | 2026-10-01 |') + 1;
+        check('判定者(起点の行): recordPoint は、文だけの行・番号の違う同じ文の行を起点に数えず、読んだ行の番号と文が合うときだけ数える', recordPoint(p, ['| 判定日 | 2026-10-01 |']).kind === 'nopoint' && recordPoint(p, [{ line: realLine + 1, text: '| 判定日 | 2026-10-01 |' }]).kind === 'nopoint' && recordPoint(p, [{ line: realLine, text: '| 判定日 | 2026-10-01 |' }]).kind === 'commit', String(realLine));
         const st = clJudgmentState(AOKI, { text: d0({ 判定日: '2026-10-02', 判定した区分: 'CL0。別の記載', '附属書F F.2 の回答': 'いいえ。別の文' }), root: p });
         check('判定者(起点の行なし): 起点の行を履歴に見つけられないときは、未コミットに倒さず記録の不備にし、現在の決定者を判定者にしない', st.point?.kind === 'nopoint' && st.judge === null && st.recordProblems.some((x) => /判定者.*導けません/.test(x)), JSON.stringify({ k: st.point?.kind, j: st.judge, p: st.recordProblems }));
         fs.writeFileSync(path.join(p, D0), d0({ 判定日: '2026-10-02' }));
         const wk = judge(AOKI, p);
         check('判定者(未コミット): 作業ツリーにだけある変更は、今までどおり現在の構成で照らす(未コミットの扱いを保つ)', wk.point?.kind === 'working' && wk.judge === '青木 一郎', JSON.stringify({ k: wk.point?.kind, j: wk.judge }));
+      }
+      // (D1〜D5) 交代の後に、判定日の行と同じ文の行を、判定の中身を読む側が読まない所へ写しても、記録の時点は動かない。
+      // 起点は、読む側が読んだ行そのもの(節16 の中の、欄ごとに最初の行)で照らす。判定者は大野のまま、同じ人の拒否が残る
+      {
+        const ROW = '| 判定日 | 2026-10-01 |';
+        const base = d0({ 判定日: '2026-10-01', 確認者: '大野 五郎' });
+        const copies = {
+          '節16 の後の別の節': `${base}\n## 17. 付録\n\n${ROW}\n`,
+          '節16 の前の節': base.replace('本文\n', `本文\n\n${ROW}\n`),
+          '節16 の中の注釈': `${base}\n<!--\n${ROW}\n-->\n`,
+          '節16 の中のコードの囲み': `${base}\n\`\`\`\n${ROW}\n\`\`\`\n`,
+          '同じ表の 2 行目': base.replace(`${ROW}\n`, `${ROW}\n${ROW}\n`),
+        };
+        for (const [where, body] of Object.entries(copies)) {
+          const { p, at } = fresh();
+          at('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
+          at('2026-10-01T10:00:00+09:00', 'docs: 判定の記録', { [D0]: base });
+          at('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
+          at('2026-10-20T10:00:00+09:00', `docs: 判定日の行を${where}へ写す`, { [D0]: body });
+          const st = judge(AOKI, p);
+          check(`判定者(同じ文の行を${where}へ写す): 記録の時点は動かず、判定者は大野のまま、同じ人の確認者を止める`, st.point?.kind === 'commit' && st.judge === '大野 五郎' && st.recordProblems.some((x) => /判定者と同じ人/.test(x)), JSON.stringify({ k: st.point?.kind, j: st.judge, p: st.recordProblems }));
+        }
+        // 節16 が 2 つあると、どれが判定の記録かを決められない。黙ってどちらかを選ばず、記録の不備にする
+        const { p, at } = fresh();
+        at('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
+        at('2026-10-01T10:00:00+09:00', 'docs: 判定の記録', { [D0]: d0({ 判定日: '2026-10-01' }) });
+        at('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
+        at('2026-10-20T10:00:00+09:00', 'docs: 節16 を足す', { [D0]: `${d0({ 判定日: '2026-10-01' })}\n## 16. 安全重要度の判定の記録\n\n| 項目 | 記載 |\n| --- | --- |\n${ROW}\n` });
+        const two = judge(AOKI, p);
+        check('判定者(節16 が 2 つ): どれが判定の記録かを決められないため記録の不備にし、判定者を導かない', two.judge === null && two.recordProblems.some((x) => /節が 2 つあります/.test(x)) && two.recordProblems.some((x) => /導けません/.test(x)), JSON.stringify({ k: two.point?.kind, j: two.judge, p: two.recordProblems }));
+      }
+      // (D6) 旧い様式の判定者の行を、交代の後に新しい決定者(青木)へ書き換え、その後で消す。判定の中身(判定日・区分・F.2)は
+      // 大野の時点のままなので、時点は大野へ戻る。青木が大野の判定を確かめる形になり、通ってよい(同じ人ではない)
+      {
+        const { p, at } = fresh();
+        at('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
+        at('2026-10-01T10:00:00+09:00', 'docs: 判定の記録(旧い様式)', { [D0]: d0({ 判定者: '大野 五郎', 判定日: '2026-10-01', 確認者: '青木 一郎' }) });
+        at('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
+        at('2026-10-20T10:00:00+09:00', 'docs: 判定者の行を青木へ', { [D0]: d0({ 判定者: '青木 一郎', 判定日: '2026-10-01', 確認者: '青木 一郎' }) });
+        const mid = judge(AOKI, p);
+        at('2026-10-21T10:00:00+09:00', 'docs: 判定者の行を消す', { [D0]: d0({ 判定日: '2026-10-01', 確認者: '青木 一郎' }) });
+        const end = judge(AOKI, p);
+        check('旧い様式: 判定者の行を書き換えると時点が動き(青木。同じ人の確認者を止める)、行を消すと判定の中身を入れた時点(大野)へ戻る', mid.judge === '青木 一郎' && mid.recordProblems.some((x) => /判定者と同じ人/.test(x)) && end.judge === '大野 五郎' && end.recordProblems.length === 0, JSON.stringify({ mid: [mid.judge, mid.recordProblems], end: [end.judge, end.recordProblems] }));
+      }
+      // (D7) 浅い取得で旧い様式の行に氏名があるとき、席と照らしていない氏名を「記録の時点の席の責任者」と表示しない
+      {
+        const { p, at } = fresh();
+        at('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
+        at('2026-10-01T10:00:00+09:00', 'docs: 判定の記録(旧い様式)', { [D0]: d0({ 判定者: '井上 二郎', 判定日: '2026-10-01' }) });
+        const sh = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-cl-shallow-'));
+        roots.push(sh);
+        fs.rmSync(sh, { recursive: true, force: true });
+        execFileSync('git', ['clone', '-q', '--depth', '1', `file://${p.replace(/\\/g, '/')}`, sh], { stdio: 'ignore' });
+        const st = judge(ONO, sh);
+        const t = clJudgmentText(st);
+        check('表示(浅い取得・旧い様式): 行の氏名は記録の時点の席と照らしていない記載として出し、記録の不備のまま', st.point?.kind === 'shallow' && /判定者の行の記載: 井上 二郎\(記録の時点を確かめておらず/.test(t) && !/決定者の席の責任者: 井上/.test(t) && /\*\*未達\*\*/.test(t), t);
       }
     } finally {
       for (const r0 of roots) fs.rmSync(r0, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

@@ -74,24 +74,34 @@ function stripNonContent(text) {
     .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, blank);
 }
 
+/** 「安全重要度の判定の記録」の節の見出しの数(注釈・コードの囲みの中は数えない)。2 つ以上なら、どれが判定の記録かを決められない */
+export function clSectionCount(rawText) {
+  return stripNonContent(rawText).split(/\r?\n/).filter((l) => CL_SECTION_HEADING.test(l)).length;
+}
+
 /**
- * 節16 の表のうち、記録の時点を導く行(判定者・判定日・判定した区分・附属書F F.2 の回答)の原文。
- * 読み方は parseClRecord と同じ(注釈・コードの囲みを除き、節16 の範囲で、欄の名から * を除いて照らす)。
- * 欄の名を太字などで書いても、判定の中身を読める書き方なら、ここでも見つかる
+ * 記録の時点を導く行(判定者・判定日・判定した区分・附属書F F.2 の回答)。parseClRecord が値を読んだ行そのもの
+ * (注釈・コードの囲みを除き、最初の節16 の範囲で、欄ごとに最初の行)を、行の番号(1 から)と原文で返す。
+ * 同じ文の行が節16 の外・注釈やコードの中・同じ欄の 2 行目以降にあっても、起点に数えない(読む側が読まない行だから)。
+ * 節16 が 2 つ以上あるときは、どの行が判定の中身かを決められないため、空を返す(呼び出し側が不備にする)
  */
 export function clPointRows(rawText) {
   const original = String(rawText ?? '').split(/\r?\n/);
   const lines = stripNonContent(rawText).split(/\r?\n/);
+  if (lines.filter((l) => CL_SECTION_HEADING.test(l)).length !== 1) return [];
   const start = lines.findIndex((l) => CL_SECTION_HEADING.test(l));
-  if (start < 0) return [];
   const names = ['judge', 'judgedAt', 'cls', 'f2'].map((k) => CL_FIELDS[k]);
   const rows = [];
+  const seen = new Set();
   for (let i = start + 1; i < lines.length; i++) {
     const l = lines[i];
     if (/^##\s/.test(l)) break;
     if (!/^\|/.test(l) || /^\|[\s|:-]+\|?\s*$/.test(l)) continue;
     const cells = l.split('|').slice(1, -1).map((c) => clean(c));
-    if (cells.length >= 2 && names.includes(cells[0])) rows.push(original[i]);
+    if (cells.length >= 2 && names.includes(cells[0]) && !seen.has(cells[0])) {
+      seen.add(cells[0]);
+      rows.push({ line: i + 1, text: original[i] });
+    }
   }
   return rows;
 }
@@ -265,7 +275,7 @@ function deciderOf(cfg) {
 
 /**
  * 判定の記録が作られた時点(議長の裁定 J-12・X-2・X-5)。自己申告の判定日ではなく、基底ブランチの履歴から導く。
- * D-0 の節16 の「判定者」「判定日」の行を最後に変えたコミット(git blame)を記録の時点とし、そのコミットの構成
+ * D-0 の節16 の起点の行(clPointRows が返す、判定の中身を読んだ行そのもの。行の番号で照らす)を最後に変えたコミット(git blame)を記録の時点とし、そのコミットの構成
  * (process.config.json)の決定者と照らす。同じ日の交代も、コミットの順で決まる。
  *   - 行がまだコミットされていない: 記録は今つくられている。現在の構成で照らす(kind: 'working')
  *   - 浅い取得: 履歴が欠けて照合できない。記録の欠落として扱う(kind: 'shallow'。議長の裁定 X-4)
@@ -280,16 +290,22 @@ export function recordPoint(root, rowTexts) {
   }
   const blame = gitIn(root, ['blame', '--porcelain', '--', 'docs/D-0-governance.md']);
   if (blame === null) return { kind: 'working', why: null };
-  // porcelain の出力: 行ごとに「<sha> <元の行> <行> [<数>]」の見出し、続く属性、タブで始まる本文
+  // porcelain の出力: 行ごとに「<sha> <元の行> <行> [<数>]」の見出し、続く属性、タブで始まる本文。
+  // 起点の行は、判定の中身を読む側が読んだ行そのもの(行の番号)で照らす。文の一致だけでは照らさない(同じ文の行を
+  // 節16 の外や注釈へ写すと、記録の時点がずれ、判定者が現在の決定者へ入れ替わるため)。番号が合っても文が違えば数えない
+  const rows = (rowTexts ?? []).filter((r) => r && typeof r === 'object' && Number.isInteger(r.line));
   const shas = [];
   let cur = null;
+  let curLine = null;
   for (const l of blame.split('\n')) {
-    const h = l.match(/^([0-9a-f]{40}) \d+ \d+/);
-    if (h) cur = h[1];
-    else if (l.startsWith('\t') && rowTexts.some((t) => clean(l.slice(1)) === clean(t))) shas.push(cur);
+    const h = l.match(/^([0-9a-f]{40}) \d+ (\d+)/);
+    if (h) {
+      cur = h[1];
+      curLine = Number(h[2]);
+    } else if (l.startsWith('\t') && rows.some((r) => r.line === curLine && clean(l.slice(1)) === clean(r.text))) shas.push(cur);
   }
   // 起点の行が 1 つも見つからないのは、未コミットではない(未コミットの行は blame に 0 の版として出る)。現在の決定者へ黙って替えず、導けないとする
-  if (!shas.length) return { kind: 'nopoint', why: '記録の時点を導く行(判定日・判定した区分・附属書F F.2 の回答)を、履歴の中に見つけられない' };
+  if (!shas.length) return { kind: 'nopoint', why: '記録の時点を導く行(節16 の表の判定日・判定した区分・附属書F F.2 の回答)を、履歴の中に見つけられない' };
   if (shas.some((s) => /^0+$/.test(s))) return { kind: 'working', why: null };
   // 複数の行が別のコミットなら、後のコミット(子孫)を記録の時点にする
   let sha = shas[0];
@@ -359,6 +375,9 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
       if (!(k in v)) recordProblems.push(`安全重要度の判定の記録に欄「${CL_FIELDS[k]}」がありません(templates/00-d0-governance.md の節16 から写す)`);
       else if (!isFilledValue(v[k])) recordProblems.push(`安全重要度の判定の記録の「${CL_FIELDS[k]}」が未記入です(空欄、または様式の説明 <…> のまま)`);
     }
+    // 節が 2 つ以上あると、どれが判定の記録か(判定者を導く起点の行)を決められない。黙ってどちらかを選ばない
+    const sections = clSectionCount(text);
+    if (sections > 1) recordProblems.push(`D-0 に「安全重要度の判定の記録」の節が ${sections} つあります。どれが判定の記録かを決められないため、判定者を導けません。節を 1 つにまとめます`);
   }
 
   const cls = parsed.present && isFilledValue(v.cls) ? classOf(v.cls) : null;
@@ -434,7 +453,7 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
   const oldJudgeWritten = oldJudgeRow && isFilledValue(v.judge);
   if (oldJudgeRow) {
     notes.push(
-      '節16 の「判定者」の行は要らなくなりました。判定者は、記録の時点の決定者の席の責任者として構成から導きます。行を削除してください(行が残っていても、書かれた氏名は記録の時点の決定者と照らし、食い違えば不備です)'
+      '節16 の「判定者」の行は要らなくなりました。判定者は、記録の時点の決定者の席の責任者として構成から導きます。行は削除してかまいません。残す場合も、書かれた氏名は記録の時点の決定者と照らし、食い違えば不備です'
     );
   }
   if (parsed.present && (isFilledValue(v.cls) || isFilledValue(v.judgedAt) || oldJudgeWritten)) {
@@ -620,13 +639,16 @@ export function clJudgmentText(st, { external = false } = {}) {
   }
   const who = (n) => (external ? (n ? '記名あり' : '記名なし') : (n ?? '記名なし'));
   const whoJudge = external ? (st.judge ? '導けた' : '導けない') : (st.judge ?? '導けない');
-  // 記録の時点を履歴で確かめていないとき(git が無い)は、「記録の時点の」と言い切らない。旧い様式の行の氏名は、席と照らしていない記載として出す
-  const unchecked = st.point?.kind === 'unknown';
+  // 記録の時点を履歴で確かめていないとき(git が無い・浅い取得・起点の行が履歴に無い)は、「記録の時点の」と言い切らない。
+  // 旧い様式の行の氏名は、記録の時点の席と照らしていない記載として出す。git が無いときに限り、現在の構成の決定者を判定者として読む
+  const unchecked = ['unknown', 'shallow', 'nopoint'].includes(st.point?.kind);
   const label = !unchecked
     ? `記録の時点の決定者の席の責任者: ${whoJudge}`
     : st.oldJudgeWritten
-      ? `判定者の行の記載: ${whoJudge}(席と照らしていない。記録の時点は確かめていない)`
-      : `現在の構成の決定者の席の責任者(記録の時点は確かめていない): ${whoJudge}`;
+      ? `判定者の行の記載: ${whoJudge}(記録の時点を確かめておらず、その時点の席と照らしていない)`
+      : st.point?.kind === 'unknown'
+        ? `現在の構成の決定者の席の責任者(記録の時点は確かめていない): ${whoJudge}`
+        : `記録の時点の決定者の席の責任者: ${whoJudge}`;
   const head = `判定 ${CL_LABEL[st.cls] ?? '不明'}(${label}。実際にその人が判定したかは機械では確かめない)`;
   if (st.recordProblems.length) {
     // 旧い構成として緩く扱った場合は、その旨と、境界が判定記録を入れたコミットの時刻(書き手が偽れる)に依ることを開示する(再確認 N-2)

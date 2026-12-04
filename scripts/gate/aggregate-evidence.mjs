@@ -1417,8 +1417,8 @@ if (isMain) {
     return fs.existsSync(p) ? fs.readdirSync(p).filter((f) => f.endsWith('.md')) : [];
   }
 
-  // 判定記録の置き場のファイルのうち、判定者・結果・確定の形態の欄を 1 つも持たないものは、様式の判定記録に数えず、
-  // 所在の参照(中身は機械が読んでいない)として別に数える
+  // 判定記録の置き場のファイルのうち、判定者・結果・確定の形態のどの欄にも中身が無いもの(欄が無い・空・様式の案内のまま)は、
+  // 様式の判定記録に数えず、所在の参照か未記入の様式(中身は機械が読んでいない)として別に数える
   const gateReferences = readGateReferences();
   const gateRecords = listDir('docs/gates').filter((f) => !gateReferences.includes(`docs/gates/${f}`));
   // 判断記録は件数を出さない。状態ごとの件数と、置き換えの両側の参照の不一致の件数を出す(README を数えない。
@@ -6170,7 +6170,7 @@ if (isMain) {
     debt: { ledgerPresent: exists(debtFile) },
     handover: { updated: exists(handoverFile), items: handoverInfo ? handoverInfo.items.map((i) => ({ id: i.id, label: i.label, result: i.result })) : null, compared: handoverInfo ? handoverInfo.compared : null },
     gateRecords,
-    // 判定記録の置き場にあるが、様式の判定記録に数えないファイル(判定者・結果・確定の形態の欄を 1 つも持たない。所在の参照)
+    // 判定記録の置き場にあるが、様式の判定記録に数えないファイル(判定者・結果・確定の形態のどの欄にも中身が無い。所在の参照か未記入の様式)
     gateReferences: referencesInRange,
     // 当該出荷の範囲で追加された判定記録(基底の様式)。完備の判定は、これと承認レビューの写し・記録用ブランチの様式(assurance.records)を見る
     gateRecordsInRange: records.map((r) => r.file),
