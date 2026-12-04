@@ -148,7 +148,7 @@ if (generalEmpty.length) {
 }
 
 // 立ち上げの順序(標準 第2章 2.8・第5章 5.7 案件の立ち上げ手順。IMPL-0884)。日付の前後だけを見る:
-// (a) D-0 の版の日付 ≤ (b) 節16 の判定日 ≤ (d) 企画書(docs/project-brief.md)の最後のコミットの日付。様式 09 の承認日は、表が持たないので比べない(確認できない日付として出す)。
+// (a) D-0 の承認日(旧い様式で、版を上げた変化点が無い間だけ読める) ≤ (b) 節16 の判定日 ≤ (d) 企画書(docs/project-brief.md)の最後のコミットの日付。様式 09 の承認日は、表が持たないので比べない(確認できない日付として出す)。
 // 機械が失敗にするのは、G-1 の通過の記録がまだ無いとき(最初の G-1)だけ。作業ツリーの文書で比べる。
 // 通過の記録があるとき(通過の後の実行と、判定し直しの G-1)は比べない: 変化点・設定の変更で D-0 と様式 09 を承認し直すと承認日が正当に改まり、
 // 判定した版の文書は squash の取り込みの後に辿れなくなるため、決定可能な条件にならない。確かめる者は G-1 の判定者
@@ -170,15 +170,19 @@ if (g1.passed === true) {
   const d0Path = path.join(ROOT, 'docs/D-0-governance.md');
   if (fs.existsSync(d0Path)) {
     const d0 = fs.readFileSync(d0Path, 'utf8');
-    // D-0 の日付は、この版を定めた変化点の日から取る: 構成の変更の履歴(changeLog)のうち、D-0 の版を上げた最後の記録(初期化の記録は除く)。
-    // 承認の日そのものではない(承認の日時は、承認の記録の所在の先の記録が持つ)。版を上げた変化点が無い初版は、承認の時点を示す履歴が無く、
-    // 初期化の日は承認の日ではないので、順序に使わず「確認できない日付」として出す(止めない。通ったとも言わない)。旧い様式の approved_at を持つ D-0 は、その値を読む
+    // D-0 の日付: 版を上げた変化点(構成の changeLog。初期化の記録は除く)が 1 件でもあれば、順序の比べに使わず「確認できない」と出す。
+    // 版を上げた日は、初めて承認した日の根拠にならない(承認者の登録などでも版が上がるため、逆と断定できない)。
+    // 旧い様式の approved_at は、版を上げた変化点が無い間(初版の承認の自己申告)だけ読む。承認の日時は、承認の記録の所在の先の記録が持つ
     const log = Array.isArray(config.changeLog) ? config.changeLog : [];
     const versioned = log.filter((e) => e?.kind !== 'init' && e?.d0After != null && String(e.d0After) !== String(e.d0Before ?? ''));
     const legacy = d0.match(/^---\r?\n([\S\s]*?)\r?\n---/)?.[1]?.match(/^approved_at:[ \t]*(.*)$/m)?.[1];
-    const d0Day = day(versioned.length ? versioned.at(-1)?.date : legacy);
-    if (d0Day) push('D-0 の版を定めた変化点の日(構成の changeLog の、D-0 の版を上げた最後の記録)', d0Day);
-    else unknown.push('D-0 の承認の時点(初版は承認の時点を示す履歴が無い。承認の記録の所在の先にある)');
+    if (versioned.length) {
+      unknown.push('D-0 の承認の時点(D-0 の版を上げた変化点があり、その日は初めて承認した日ではないため、順序に使いません。承認の記録の所在の先にある)');
+    } else {
+      const d0Day = day(legacy);
+      if (d0Day) push('D-0 の承認日(旧い様式の approved_at)', d0Day);
+      else unknown.push('D-0 の承認の時点(初版は承認の時点を示す履歴が無い。承認の記録の所在の先にある)');
+    }
     push('安全重要度の判定の記録の判定日(D-0 節16)', day(parseClRecord(d0).values.judgedAt));
   } else {
     unknown.push('D-0 の承認の時点(節11。承認の記録の所在の先にある)', '安全重要度の判定の記録の判定日(D-0 節16)');
@@ -190,7 +194,7 @@ if (g1.passed === true) {
   }
   const iso = git(['log', '-1', '--format=%cI', '--', 'docs/project-brief.md']);
   push('企画書(docs/project-brief.md)の最後のコミットの日付', day(String(iso ?? '').slice(0, 10)));
-  if (unknown.length) notice(`立ち上げの順序のうち、確認できない日付があります(${unknown.join(' / ')})。読めた日付の間だけ前後を確かめました`);
+  if (unknown.length) notice(`立ち上げの順序のうち、確認できない日付があります(${unknown.join(' / ')})。読めた日付の間だけ前後を確かめました。確認できない日付の前後は、G-1 の判定者が確かめます`);
   for (let i = 1; i < seq.length; i++) {
     if (seq[i - 1][1] > seq[i][1]) {
       const msg = `立ち上げの順序が逆です: ${seq[i - 1][0]} ${seq[i - 1][1]} が ${seq[i][0]} ${seq[i][1]} より後です。D-0 の承認 → 安全重要度の判定 → 安全リスクアセスメント → 企画書の順に進めます(標準 第2章 2.8・第5章 5.7)`;
