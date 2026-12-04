@@ -90,12 +90,20 @@ const POLICY = (signer = '鈴木 一郎') =>
   const git = () => 'c1\n';
   const ng = policyAttribution(config, policy, { git, rev: 'main', hosting: hosting([acct('sato')]) });
   const ok = policyAttribution(config, policy, { git, rev: 'main', hosting: hosting([acct('suzuki')]) });
-  // IMPL-0415:ng(違反と適合の対。標準の実装マーク。process-compass #314)
   check('層1: 層1 を入れた PR の作成者・承認者に記名者のアカウントが無ければ、帰属を確かめられない', ng && !ng.backed && /鈴木 一郎/.test(ng.why), JSON.stringify(ng));
-  // IMPL-0415:ok(違反と適合の対。標準の実装マーク。process-compass #314)
   check('層1: 記名者本人の承認で入った層1 は裏づける', ok?.backed === true, JSON.stringify(ok));
   check('層1: 記名者が名簿の人へ対応づかなければ、帰属を確かめられない', policyAttribution(config, readPolicy(config, { text: POLICY('外部 太郎') }), { git, rev: 'main', hosting: hosting([acct('suzuki')]) }).backed === false);
   check('層1: 層1 が無ければ照合しない(null)', policyAttribution(config, readPolicy(config, { text: null }), { git, rev: 'main', hosting: hosting([]) }) === null);
+  // 体制の登録から記名者を読む経路(新しい様式。氏名の行を持たず、記名者は governance.qaPolicySigner の人)。旧い様式の場面(上)は、登録が無い構成での従来の読みとして残す
+  const NEWPOLICY = POLICY().replace(/\| 記名\(記名者\) \|.*\n\| 記名日 \|.*\n/, '| 記名の記録の所在 | 決裁システム APPR-1 |\n');
+  const regConfig = { ...config, governance: { qaPolicySigner: 'p2' } };
+  const regPolicy = readPolicy(regConfig, { text: NEWPOLICY });
+  const regNg = policyAttribution(regConfig, regPolicy, { git, rev: 'main', hosting: hosting([acct('sato')]) });
+  const regOk = policyAttribution(regConfig, regPolicy, { git, rev: 'main', hosting: hosting([acct('suzuki')]) });
+  // IMPL-0415:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  check('層1(体制の登録): 登録された記名者のアカウントが、層1 を入れた PR の作成者・承認者に無ければ、帰属を確かめられない', regPolicy.signerFrom === 'registry' && regNg && !regNg.backed && /鈴木 一郎/.test(regNg.why), JSON.stringify([regPolicy.signerFrom, regNg]));
+  // IMPL-0415:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  check('層1(体制の登録): 登録された記名者本人の承認で入った層1 は裏づける', regOk?.backed === true && regOk.signer === '鈴木 一郎', JSON.stringify(regOk));
   const re = /停止の申し立ての解除/;
   const unatt = withPolicyAttribution(policy, ng);
   const att = withPolicyAttribution(policy, ok);

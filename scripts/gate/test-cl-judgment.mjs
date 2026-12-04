@@ -226,7 +226,6 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
 {
   const config = configOf();
   const sra = (row) => `# AI エージェント安全リスクアセスメント\n\n## 5. 残留リスクの受容\n| Hz | 残留 SR | 受容の理由 | 決裁者 | 日付 |\n| --- | --- | --- | --- | --- |\n\n## 承認\n| 作成者 | 承認者(作成者と別の自然人) | 承認日 | 承認した版 |\n| --- | --- | --- | --- |\n${row}\n`;
-  // IMPL-0453:ng(違反と適合の対。標準の実装マーク。process-compass #373 突合 X-8)
   let p = sraApprovalProblems(config, sra('| | | | |'));
   check('テンプレ9: 承認の欄が空なら問題にする', p.some((x) => /「承認」の欄が未記入/.test(x)), JSON.stringify(p));
   p = sraApprovalProblems(config, sra('| 青木 一郎 | 青木 一郎 | 2026-10-01 | 1.0 |'));
@@ -236,7 +235,6 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
   p = sraApprovalProblems(config, sra('| 青木 一郎 | 大野 五郎 | 10月1日 | |'));
   check('テンプレ9: 承認日の書き方と承認した版の空欄を問題にする', p.some((x) => /承認日/.test(x)) && p.some((x) => /承認した版が未記入/.test(x)), JSON.stringify(p));
   check('テンプレ9: 承認の欄が無ければ問題にする', sraApprovalProblems(config, '# 表\n').some((x) => /「承認」の欄がありません/.test(x)));
-  // IMPL-0453:ok(違反と適合の対。標準の実装マーク。process-compass #373 突合 X-8)
   p = sraApprovalProblems(config, sra('| 青木 一郎 | 大野 五郎 | 2026-10-01 | 1.0 |'));
   check('テンプレ9: 作成者と別の名簿の人が承認日と版を書けば問題なし', p.length === 0, JSON.stringify(p));
   const tpl = fs.readFileSync(path.join(ROOT, 'templates/09-safety-risk-assessment.md'), 'utf8');
@@ -244,10 +242,12 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
   // 新しい様式(承認の記録の所在)。承認する人は構成の登録から読む。旧い様式の場面(上)は、登録が無い構成での従来の読みとして残す。詳細な場面は test-approval-roles.mjs
   const sraNew = (row) => ['# 表', '', '## 承認', '| 作成者 | 承認の記録の所在(承認者は作成者と別の自然人) | 承認した版 |', '| --- | --- | --- |', row, ''].join('\n');
   const registered = { ...config, governance: { ...config.governance, sraApprover: 'tech-lead' } };
+  // IMPL-0453:ng(違反と適合の対。標準の実装マーク。process-compass #373 突合 X-8)
   p = sraApprovalProblems(config, sraNew('| 青木 一郎 | 決裁システム APPR-1 | 1.0 |'));
   check('テンプレ9: 新しい様式で登録が無ければ、承認者を体制から読めないとして問題にする', p.some((x) => /承認者を、体制から読めません/.test(x)), JSON.stringify(p));
   p = sraApprovalProblems(registered, sraNew('| 大野 五郎 | 決裁システム APPR-1 | 1.0 |'));
   check('テンプレ9: 新しい様式で登録された承認者が作成者と同じ人なら問題にする', p.some((x) => /作成者と同じ人/.test(x)), JSON.stringify(p));
+  // IMPL-0453:ok(違反と適合の対。標準の実装マーク。process-compass #373 突合 X-8)
   p = sraApprovalProblems(registered, sraNew('| 青木 一郎 | 決裁システム APPR-1 | 1.0 |'));
   check('テンプレ9: 新しい様式で登録された承認者が作成者と別の名簿の人なら、所在と版の記入で問題なし', p.length === 0, JSON.stringify(p));
 }

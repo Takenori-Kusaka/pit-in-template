@@ -99,7 +99,7 @@ let seatChecked = true; // 決定者の席の責任者を、体制から確か�
   if (!decider) {
     seatProblems.push(`表1「体制と運用形態」の決定者の席の責任者(${structureDeciderLabel(config)})が、構成に記入されていません。D-0 の承認権限者を、構成の席の責任者から読めません。/process-change(種別 accountable)で記入してください`);
   } else {
-    for (const p of nameProblems(config, deciderSeat.accountable)) seatProblems.push(`D-0 の承認権限者(${structureDeciderLabel(config)})${p}`);
+    for (const p of nameProblems(config, deciderSeat.accountable, { requireRoster: true })) seatProblems.push(`D-0 の承認権限者(${structureDeciderLabel(config)})${p}`);
   }
   if (seatProblems.length) {
     seatChecked = false;
