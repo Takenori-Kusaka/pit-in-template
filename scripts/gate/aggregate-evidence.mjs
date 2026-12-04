@@ -73,6 +73,7 @@ import {
   matchGlob,
   canonicalJson,
   readGateRecords,
+  readGateReferences,
   KIND_NOTE,
   DIRECTION_LABEL,
   directionLabel,
@@ -1416,7 +1417,10 @@ if (isMain) {
     return fs.existsSync(p) ? fs.readdirSync(p).filter((f) => f.endsWith('.md')) : [];
   }
 
-  const gateRecords = listDir('docs/gates');
+  // 判定記録の置き場のファイルのうち、判定者・結果・確定の形態の欄を 1 つも持たないものは、様式の判定記録に数えず、
+  // 所在の参照(中身は機械が読んでいない)として別に数える
+  const gateReferences = readGateReferences();
+  const gateRecords = listDir('docs/gates').filter((f) => !gateReferences.includes(`docs/gates/${f}`));
   // 判断記録は件数を出さない。状態ごとの件数と、置き換えの両側の参照の不一致の件数を出す(README を数えない。
   // 「計測: 問いと見方」の「採用しない指標」、標準 第6章 テンプレ2「置き換えと廃止」。process-compass #289)
   const decisionList = loadDecisions(ROOT);
@@ -1568,6 +1572,11 @@ if (isMain) {
       ? new Set(git(['log', '--diff-filter=A', '--name-only', '--format=', ...logRange, '--', 'docs/gates']).split('\n').filter(Boolean))
       : null;
   const records = gateDetails.filter((r) => !recordsInRange || recordsInRange.has(r.file));
+  const referencesInRange = gateReferences.filter((f) => !recordsInRange || recordsInRange.has(f));
+  // 件数を出す所に付ける 3 つ目の読み(様式の判定記録・所在の参照だけ・何も無い)。会社の仕組みの記録は機械が読まない
+  const referenceNote = referencesInRange.length
+    ? `所在の参照 ${referencesInRange.length} 件(${referencesInRange.join('、')}。中身は機械が読んでいない。会社の決裁の仕組みの記録は、人が確かめる)`
+    : '';
 
   // 記録の読み取り元の 2 つ目(#321 D5・D6 / #54 段階 2): 記録用ブランチ records(承認レビューの写しと様式)と、基底ブランチの
   // 写しの複製(docs/records/reviews/。出荷の PR が運ぶ)。同じ PR 番号・同じファイル名が両方にあれば内容の一致を確かめる。
@@ -3965,6 +3974,8 @@ if (isMain) {
           ? `当該出荷の範囲(${range})で追加されたゲート判定記録(docs/gates/、承認レビューの写し、記録用ブランチの様式)が1件もありません。過去の出荷の記録は、今回の出荷の記録に数えません`
           : 'ゲート判定記録(docs/gates/、承認レビューの写し、記録用ブランチの様式)が1件もありません'
       );
+      // 所在の参照だけがあるときも、様式の判定記録は無い。欠落は消さず、参照があることを併せて示す
+      if (referenceNote) gaps[gaps.length - 1] += `。置き場には ${referenceNote}`;
     }
   }
 
@@ -5981,7 +5992,7 @@ if (isMain) {
         `G-5: ${g5Summary}。G-6: ${g6Summary}。G-4: トレーラ Spec が指す仕様 ${specTotal} 件のうち、機能仕様承認の判定記録が無い ${specsWithoutG4.length} 件${specBodyUnread ? '(コミットの本文を読めず、トレーラ Spec を数えていない。0 件ではない)' : ''}${specOutside.length ? `(本文の末尾の段落の外に \`Spec:\` 行を持つコミット ${specOutside.length} 件は数えていない。表示だけで、欠落に数えない)` : ''}。` +
         `判断記録の再検査(範囲で変わった判断記録。G-3 で判定した版との比較): 一致 ${decisionRecheckInfo.match} / 不一致 ${decisionRecheckInfo.mismatch} / 未確認 ${decisionRecheckInfo.unconfirmed}(文字列の一致までで、意味の変更かは確かめない。実証なし)。` +
         `確定した版の再確認(範囲で変わった機能仕様): 一致 ${specRecheckInfo.match} / 不一致 ${specRecheckInfo.mismatch} / 未確認 ${specRecheckInfo.unconfirmed}(未確認は欠落に数えない。出荷判定者が判定記録の版と突合する)。` +
-        `当該${period ? '期間' : '出荷の範囲'}の判定記録の件数: ${gatesInRange.map((g) => `${g.label} ${g.records}`).join(' / ') || 'なし'}`,
+        `当該${period ? '期間' : '出荷の範囲'}の判定記録の件数: ${gatesInRange.map((g) => `${g.label} ${g.records}`).join(' / ') || 'なし'}${referenceNote ? `(様式の判定記録の件数。${referenceNote})` : ''}`,
       humanReconcile: '適用するゲートごとの判定記録の件数が、当該の出荷に対応しているか(G-1〜G-3・G-7・G-8 の、出荷に対応する件数は機械で決められない)',
     },
     { id: 6, label: 'AI 品質指標の確認', machine: 'not-checked', result: null, humanReconcile: '第4章「AI 品質指標の扱い」に従った指標の記録' },
@@ -6159,6 +6170,8 @@ if (isMain) {
     debt: { ledgerPresent: exists(debtFile) },
     handover: { updated: exists(handoverFile), items: handoverInfo ? handoverInfo.items.map((i) => ({ id: i.id, label: i.label, result: i.result })) : null, compared: handoverInfo ? handoverInfo.compared : null },
     gateRecords,
+    // 判定記録の置き場にあるが、様式の判定記録に数えないファイル(判定者・結果・確定の形態の欄を 1 つも持たない。所在の参照)
+    gateReferences: referencesInRange,
     // 当該出荷の範囲で追加された判定記録(基底の様式)。完備の判定は、これと承認レビューの写し・記録用ブランチの様式(assurance.records)を見る
     gateRecordsInRange: records.map((r) => r.file),
     // 記録だけの PR(変更の単位に数えない。承認者と記名者の照合は assurance.records.attribution)
@@ -7336,7 +7349,7 @@ if (isMain) {
   R.push('');
   R.push(`- カバレッジ: ${coverage.measured ? `${coverage.pct ?? '—'}%(下限 ${coverage.threshold}%${coverageScopeText(coverage)})` : `未測定(${coverage.reason})`}`);
   R.push(
-    `- ゲート判定記録: 当該出荷の範囲で追加 ${records.length} 件(リポジトリの全体 ${gateRecords.length} 件)。承認レビューの写しによる判定 ${copyJudgementsInRange.length} 件、写しの G-6 の承認 ${copyG6InRange.length} 件、記録用ブランチの様式 ${branchFormsInRange.length} 件`
+    `- ゲート判定記録: 当該出荷の範囲で追加 ${records.length} 件(リポジトリの全体 ${gateRecords.length} 件)。承認レビューの写しによる判定 ${copyJudgementsInRange.length} 件、写しの G-6 の承認 ${copyG6InRange.length} 件、記録用ブランチの様式 ${branchFormsInRange.length} 件${referenceNote ? `。${referenceNote}` : ''}${!records.length && !copyJudgementsInRange.length && !copyG6InRange.length && !branchFormsInRange.length ? (referenceNote ? '。様式の判定記録は 0 件(参照だけ)' : '。判定記録は何も無い') : ''}`
   );
   R.push(`- 判断記録(状態ごと): ${countsLine(decisionCheck)}`);
   R.push(`- 判断記録の置き換えの両側の参照・状態・置き場の不一致: ${decisionCheck.problems.length} 件${decisionCheck.problems.length ? `(${decisionCheck.problems.slice(0, 3).join(' / ')}${decisionCheck.problems.length > 3 ? ' ほか' : ''})` : ''}`);

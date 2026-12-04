@@ -452,4 +452,38 @@ if (want('0763 0930')) {
   r.done();
 }
 
+// ---------------------------------------------------------------- 会社の決裁の仕組みの記録の所在の参照(判定記録の置き場にあるが、様式の欄を持たないファイル)
+if (want('ref')) {
+  const cfg = buildCfg({ 'q-criticality': 'cl1' }, { stack: 'node' });
+  const ref = (g) => `# 決裁の仕組みの記録の所在\n\n| 項目 | 値 |\n| --- | --- |\n${g ? '| ゲート | G-7 出荷判定 |\n' : ''}| 記録の所在 | 会社の決裁システム 申請 APP-2026-0042 |\n| 申請の種別 | 出荷判定 |\n| 対象の版 | v1.0.0 |\n`;
+  const form = '# ゲート判定記録\n\n| 項目 | 値 |\n| --- | --- |\n| ゲート | G-7 出荷判定 |\n| 対象 | v1.0.0 |\n| 判定者 | 名簿 戊 |\n| 判定日時 | 2026-11-04 10:00 |\n| 結果 | 通過 |\n| 確定の形態 | 人確定 |\n';
+  const NONE = /ゲート判定記録\(docs\/gates\/、承認レビューの写し、記録用ブランチの様式\)が1件もありません/;
+  const REF = /所在の参照 1 件/;
+  const r = makeRepo({ config: cfg });
+  const run = (file, text) => {
+    r.resetTo('base');
+    if (file) r.write(file, text);
+    r.commitAll('docs: x');
+    return agg(r);
+  };
+  const none = run(null, '');
+  const outside = run('docs/records/ref.md', ref(true));
+  const a1 = run('docs/gates/ref.md', ref(false));
+  const a2 = run('docs/gates/ref.md', ref(true));
+  check('参照: 何も無いとき、欠落が出て、参照の件数は出ない', hit(none.gaps, NONE).length === 1 && !REF.test(none.report) && /判定記録は何も無い/.test(none.report));
+  check('参照: 参照だけが置き場にあるとき(ゲート欄なし)、合否は参照を置き場の外に置いたときと同じ(欠落の数が同じ)', a1.gaps.length === outside.gaps.length && a1.status === outside.status, `${a1.gaps.length} / ${outside.gaps.length}`);
+  check('参照: 参照だけが置き場にあるとき(ゲート欄 G-7)も同じ。G-7 の判定記録に数えない', a2.gaps.length === outside.gaps.length && a2.status === outside.status && !/G-7 出荷判定 [1-9]/.test(a2.report), `${a2.gaps.length} / ${outside.gaps.length}`);
+  check('参照: 参照だけのとき、「記録が 1 件も無い」の欠落が消えず、所在の参照の件数が併せて出る', hit(a1.gaps, NONE).length === 1 && hit(a1.gaps, REF).length === 1 && REF.test(lineWith(a1.report, 'ゲート判定記録: 当該出荷の範囲で追加')));
+  check('参照: 参照だけのとき、「追加 1 件」「記名が自己申告の記録」に数えない', /当該出荷の範囲で追加 0 件/.test(a1.report) && !/ref\.md\(判定者の記名が無い/.test(a1.report));
+  const c = run('docs/gates/g7.md', form);
+  check('参照: 様式の判定記録があるとき、様式の判定記録 1 件として数え、参照の文は出ない', /当該出荷の範囲で追加 1 件/.test(c.report) && hit(c.gaps, NONE).length === 0 && !REF.test(c.report));
+  const judgeOnly = run('docs/gates/x.md', '# 崩れた記録\n\n| 項目 | 値 |\n| --- | --- |\n| ゲート | G-7 出荷判定 |\n| 判定者 | 名簿 戊 |\n');
+  check('参照: 欄を 1 つでも持つファイル(判定者だけ)は、今までどおり様式の判定記録に数える', /当該出荷の範囲で追加 1 件/.test(judgeOnly.report) && hit(judgeOnly.gaps, NONE).length === 0 && !REF.test(judgeOnly.report));
+  const broken = run('docs/gates/x.md', '# 崩れた記録\n\nゲート: G-7 出荷判定\n判定者: 名簿 戊\n結果: 通過\n');
+  check('参照: 欄が 1 つも読めないほど崩れた記録は、所在の参照の側に出る(記録が無い側へ倒れる。欠落が出る)', hit(broken.gaps, NONE).length === 1 && hit(broken.gaps, REF).length === 1 && broken.gaps.length === none.gaps.length);
+  const added = run('docs/gates/ref.md', ref(true) + '| 判定者 | 名簿 戊 |\n| 結果 | 通過 |\n');
+  check('参照: 参照に判定者と結果の欄を書き足したファイルは、様式の判定記録として数える(開示する残る点)', /当該出荷の範囲で追加 1 件/.test(added.report) && hit(added.gaps, NONE).length === 0);
+  r.done();
+}
+
 finish();

@@ -43,7 +43,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { overdueExceptionNote, validDay } from './exception-expiry.mjs';
-import { ROOT, resolveSigner, isGateActive, readGateRecords, personName, structureDeciderSeat, MODE_LABEL, localDay, reviewersRequiredOf, corePathsOf, hasBehaviorSummary, behaviorSummaryShortfall, aiNameReason, identifyAccount, accountsWithoutId, numericAccountId, trackedFiles, unmatchedCoreText, nameConfirmationNotices } from './config.mjs';
+import { ROOT, resolveSigner, isGateActive, readGateRecords, readGateReferences, personName, structureDeciderSeat, MODE_LABEL, localDay, reviewersRequiredOf, corePathsOf, hasBehaviorSummary, behaviorSummaryShortfall, aiNameReason, identifyAccount, accountsWithoutId, numericAccountId, trackedFiles, unmatchedCoreText, nameConfirmationNotices } from './config.mjs';
 import { readRecordsBranch, judgementsFromCopy, headMatches, parseDeclaration, recordFromForm, RECORDS_REF, REVIEWS_DIR, GATES_DIR } from './records.mjs';
 import { readLock } from './self-heal.mjs';
 import { doneConditionOf, isDefaultDoneCondition, unitPeriodDaysOf } from './brief-estimates.mjs';
@@ -330,11 +330,11 @@ export function recordsFromCopy(copy, prInfo, { config = null, file = null } = {
  * 結果(null なら読んでいない)、prInfoOf(copy) は写しの PR の記録 { info, from, failed } を返す関数。
  * 戻り値: records(揃えた記録)、prs(写しの PR と機能の対応。対応づけ不能は feature=null)、notes(読めない写し・対応づけ不能)、summary
  */
-export function collectRecords({ gateRecords = [], branch = null, prInfoOf = () => ({ info: null, from: null, failed: 'PR の記録を読んでいない' }), config = null } = {}) {
+export function collectRecords({ gateRecords = [], gateReferences = [], branch = null, prInfoOf = () => ({ info: null, from: null, failed: 'PR の記録を読んでいない' }), config = null } = {}) {
   const records = gateRecords.map((r) => ({ ...r, source: 'base', issue: null }));
   const prs = [];
   const notes = [];
-  const summary = { base: gateRecords.length, branch: { available: false, reason: branch?.reason ?? `記録用ブランチ ${RECORDS_REF} を読んでいない` } };
+  const summary = { base: gateRecords.length, baseReferences: gateReferences.length, branch: { available: false, reason: branch?.reason ?? `記録用ブランチ ${RECORDS_REF} を読んでいない` } };
   if (!branch?.available) return { records, prs, notes, summary };
   for (const g of branch.gates) records.push(gateRecordFromText(g.text, g.file));
   let judgements = 0;
@@ -960,7 +960,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
   } catch (e) {
     recBranch = { available: false, reason: `記録用ブランチ ${RECORDS_REF} を読めない(${String(e.message).split('\n')[0]})` };
   }
-  const collected = collectRecords({ gateRecords: readGateRecords(), branch: recBranch, prInfoOf: (copy) => prInfoLookup(copy, { network }), config });
+  const collected = collectRecords({ gateRecords: readGateRecords(), gateReferences: readGateReferences(), branch: recBranch, prInfoOf: (copy) => prInfoLookup(copy, { network }), config });
   const records = collected.records;
   const copiedPrs = collected.prs;
   result.records = { ...collected.summary, offline: !fetch && !network };
@@ -1461,8 +1461,11 @@ const NOT_SEEN = 'PR・ラベル・CI の状態(ローカルの git と、記録
 function recordsLine(rec) {
   if (!rec) return null;
   const b = rec.branch;
-  if (!b?.available) return `判定記録: docs/gates/ ${rec.base} 件。${b?.reason ?? `記録用ブランチ ${RECORDS_REF} を読んでいない`}(様式は docs/gates/ だけを読む)`;
-  return `判定記録: docs/gates/ ${rec.base} 件 / 記録用ブランチ ${RECORDS_REF}(${String(b.head ?? '').slice(0, 7)}): 様式 ${b.gates} 件・写し ${b.copies} 件(写しから読んだ記録 ${b.judgements} 件)${rec.offline ? '。手元の参照だけ(fetch・gh api なし)' : ''}`;
+  // 3 つの読み: 様式の判定記録がある / 所在の参照だけがある / 何も無い。参照は中身を機械が読まない(会社の決裁の仕組みの記録は人が確かめる)
+  const refs = rec.baseReferences ?? 0;
+  const baseText = refs && !rec.base ? `様式の判定記録 0 件(所在の参照だけ ${refs} 件。中身は機械が読んでいない。人が確かめる)` : `${rec.base} 件${!rec.base && !refs ? '(何も無い)' : ''}${refs ? `(ほかに所在の参照 ${refs} 件。中身は機械が読んでいない)` : ''}`;
+  if (!b?.available) return `判定記録: docs/gates/ ${baseText}。${b?.reason ?? `記録用ブランチ ${RECORDS_REF} を読んでいない`}(様式は docs/gates/ だけを読む)`;
+  return `判定記録: docs/gates/ ${baseText} / 記録用ブランチ ${RECORDS_REF}(${String(b.head ?? '').slice(0, 7)}): 様式 ${b.gates} 件・写し ${b.copies} 件(写しから読んだ記録 ${b.judgements} 件)${rec.offline ? '。手元の参照だけ(fetch・gh api なし)' : ''}`;
 }
 
 // ---------------------------------------------------------------- 変化点の後の注記(#288 第6巡 N・O・R・Q・⑦)

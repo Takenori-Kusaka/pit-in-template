@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectionValueProblems } from './detection-values.mjs';
-import { recordFromForm } from './records.mjs';
+import { recordFromForm, hasFormFields } from './records.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -2729,14 +2729,31 @@ export function classifyDelegation(config, files, ruleId = null, changedLines = 
  * 様式の選択肢を残したままの欄(「人確定 / 協働 / 委任」など)は未記入として扱う。
  */
 export function readGateRecords() {
+  return readGateDocs().records;
+}
+
+/**
+ * 判定記録の置き場(docs/gates/*.md)のうち、様式の判定記録に数えないファイルの所在(docs/gates/<名前>)。
+ * 判定者・結果・確定の形態の欄を 1 つも持たないもの。会社の決裁の仕組みの記録の所在の参照などで、中身は機械が読んでいない。
+ * 合否には使わない(置き場の外に置いたのと同じ扱い)。件数の表示だけに使う
+ */
+export function readGateReferences() {
+  return readGateDocs().references;
+}
+
+function readGateDocs() {
   const dir = path.join(ROOT, 'docs/gates');
-  if (!fs.existsSync(dir)) return [];
+  if (!fs.existsSync(dir)) return { records: [], references: [] };
   // 欄の読み方は records.mjs の recordFromForm(記録用ブランチの様式と同じ)。「対象」だけは ` / ` を許す。推奨の書き方
   // (`F-012 / PR #34`、`F-012 / 1a2b3c4`)が区切りに使うため。ほかの欄の ` / ` は様式の選択肢が残ったものとして未記入に数える(#321 段階2)
-  return fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith('.md'))
-    .map((f) => recordFromForm(fs.readFileSync(path.join(dir, f), 'utf8'), `docs/gates/${f}`, 'base'));
+  const records = [];
+  const references = [];
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.md'))) {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    if (hasFormFields(text)) records.push(recordFromForm(text, `docs/gates/${f}`, 'base'));
+    else references.push(`docs/gates/${f}`);
+  }
+  return { records, references };
 }
 
 // ---------------------------------------------------------------- 変化点の記録の連鎖
