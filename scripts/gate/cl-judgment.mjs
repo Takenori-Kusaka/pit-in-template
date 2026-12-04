@@ -74,6 +74,28 @@ function stripNonContent(text) {
     .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, blank);
 }
 
+/**
+ * 節16 の表のうち、記録の時点を導く行(判定者・判定日・判定した区分・附属書F F.2 の回答)の原文。
+ * 読み方は parseClRecord と同じ(注釈・コードの囲みを除き、節16 の範囲で、欄の名から * を除いて照らす)。
+ * 欄の名を太字などで書いても、判定の中身を読める書き方なら、ここでも見つかる
+ */
+export function clPointRows(rawText) {
+  const original = String(rawText ?? '').split(/\r?\n/);
+  const lines = stripNonContent(rawText).split(/\r?\n/);
+  const start = lines.findIndex((l) => CL_SECTION_HEADING.test(l));
+  if (start < 0) return [];
+  const names = ['judge', 'judgedAt', 'cls', 'f2'].map((k) => CL_FIELDS[k]);
+  const rows = [];
+  for (let i = start + 1; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^##\s/.test(l)) break;
+    if (!/^\|/.test(l) || /^\|[\s|:-]+\|?\s*$/.test(l)) continue;
+    const cells = l.split('|').slice(1, -1).map((c) => clean(c));
+    if (cells.length >= 2 && names.includes(cells[0])) rows.push(original[i]);
+  }
+  return rows;
+}
+
 /** D-0 の本文から節16 の表を読む。節が無ければ present: false。F.2 の行が複数あり値が違うときは conflicts.f2 を立てる */
 export function parseClRecord(rawText) {
   const text = stripNonContent(rawText);
@@ -248,6 +270,7 @@ function deciderOf(cfg) {
  *   - 行がまだコミットされていない: 記録は今つくられている。現在の構成で照らす(kind: 'working')
  *   - 浅い取得: 履歴が欠けて照合できない。記録の欠落として扱う(kind: 'shallow'。議長の裁定 X-4)
  *   - リポジトリが無い・D-0 を読めない: 導けない(kind: 'unknown'。注意)
+ *   - 履歴はあるが、起点の行を 1 つも見つけられない: 導けない(kind: 'nopoint'。記録の不備。現在の決定者へ替えない)
  */
 export function recordPoint(root, rowTexts) {
   if (!root) return { kind: 'unknown', why: '構成の履歴を読む場所が無い' };
@@ -265,7 +288,9 @@ export function recordPoint(root, rowTexts) {
     if (h) cur = h[1];
     else if (l.startsWith('\t') && rowTexts.some((t) => clean(l.slice(1)) === clean(t))) shas.push(cur);
   }
-  if (!shas.length || shas.some((s) => /^0+$/.test(s))) return { kind: 'working', why: null };
+  // 起点の行が 1 つも見つからないのは、未コミットではない(未コミットの行は blame に 0 の版として出る)。現在の決定者へ黙って替えず、導けないとする
+  if (!shas.length) return { kind: 'nopoint', why: '記録の時点を導く行(判定日・判定した区分・附属書F F.2 の回答)を、履歴の中に見つけられない' };
+  if (shas.some((s) => /^0+$/.test(s))) return { kind: 'working', why: null };
   // 複数の行が別のコミットなら、後のコミット(子孫)を記録の時点にする
   let sha = shas[0];
   for (const s of shas.slice(1)) if (s !== sha && gitIn(root, ['merge-base', '--is-ancestor', sha, s]) !== null) sha = s;
@@ -414,12 +439,12 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
   }
   if (parsed.present && (isFilledValue(v.cls) || isFilledValue(v.judgedAt) || oldJudgeWritten)) {
     if (oldJudgeWritten) judgePerson = resolveSigner(config, v.judge);
-    const rows = String(text ?? '').split(/\r?\n/).filter((l) => /^\|\s*(判定者|判定日|判定した区分|附属書F F\.2 の回答)\s*\|/.test(l));
+    const rows = clPointRows(text);
     point = recordPoint(root, rows);
     let pointConfig = null;
     if (point.kind === 'working') pointConfig = config;
     else if (point.kind === 'commit') pointConfig = point.config;
-    if (point.kind === 'shallow') recordProblems.push(`安全重要度の判定の判定者(記録の時点の決定者の席の責任者)を導けません: ${point.why}`);
+    if (point.kind === 'shallow' || point.kind === 'nopoint') recordProblems.push(`安全重要度の判定の判定者(記録の時点の決定者の席の責任者)を導けません: ${point.why}`);
     else if (point.kind === 'unknown') {
       const decider = deciderOf(config);
       if (oldJudgeWritten) {
@@ -526,6 +551,7 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
     legacyConfig,
     legacy,
     point,
+    oldJudgeWritten: Boolean(oldJudgeWritten),
     shipBlocking,
     shipBlockingReason: !shipBlocking
       ? null
@@ -594,7 +620,14 @@ export function clJudgmentText(st, { external = false } = {}) {
   }
   const who = (n) => (external ? (n ? '記名あり' : '記名なし') : (n ?? '記名なし'));
   const whoJudge = external ? (st.judge ? '導けた' : '導けない') : (st.judge ?? '導けない');
-  const head = `判定 ${CL_LABEL[st.cls] ?? '不明'}(記録の時点の決定者の席の責任者: ${whoJudge}。実際にその人が判定したかは機械では確かめない)`;
+  // 記録の時点を履歴で確かめていないとき(git が無い)は、「記録の時点の」と言い切らない。旧い様式の行の氏名は、席と照らしていない記載として出す
+  const unchecked = st.point?.kind === 'unknown';
+  const label = !unchecked
+    ? `記録の時点の決定者の席の責任者: ${whoJudge}`
+    : st.oldJudgeWritten
+      ? `判定者の行の記載: ${whoJudge}(席と照らしていない。記録の時点は確かめていない)`
+      : `現在の構成の決定者の席の責任者(記録の時点は確かめていない): ${whoJudge}`;
+  const head = `判定 ${CL_LABEL[st.cls] ?? '不明'}(${label}。実際にその人が判定したかは機械では確かめない)`;
   if (st.recordProblems.length) {
     // 旧い構成として緩く扱った場合は、その旨と、境界が判定記録を入れたコミットの時刻(書き手が偽れる)に依ることを開示する(再確認 N-2)
     const legacyNote = st.legacy

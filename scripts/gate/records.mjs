@@ -277,7 +277,7 @@ export const headOfCopy = (copy) => copy?.head_sha ?? copy?.head_sha_at_merge ??
 
 /** 欄の記載そのもの(前後の空白を除く。様式の文言のままの値を含む)。行が無ければ null */
 export function formCellRaw(text, key) {
-  return String(text ?? '').match(new RegExp(`^\\|\\s*${key}\\s*\\|\\s*(.*?)\\s*\\|\\s*$`, 'm'))?.[1]?.trim() ?? null;
+  return String(text ?? '').match(new RegExp(`^\\|\\s*\\**${key}\\**\\s*\\|\\s*(.*?)\\s*\\|\\s*$`, 'm'))?.[1]?.trim() ?? null;
 }
 
 /**
@@ -314,11 +314,12 @@ export const judgeOfForm = (text) => {
 };
 
 /**
- * 判定記録の置き場のファイルが、見本の様式の判定記録か。判定者・結果・確定の形態のいずれかの欄(表の行)を 1 つでも持てば、
- * 様式の判定記録として数える(欄が空でも、様式が崩れていても、欄の行が読めれば数える)。どれも持たないファイルは、
- * 会社の決裁の仕組みの記録の所在の参照などで、中身を機械は読んでいない。様式の判定記録に数えない
+ * 判定記録の置き場のファイルが、見本の様式の判定記録か。判定者・結果・確定の形態のいずれかの欄に中身があれば、
+ * 様式の判定記録として数える(様式が崩れていても、中身が読めれば数える)。3 つの欄のどれにも中身が無いファイル
+ * (欄の行が無い・空・様式の記入の案内の文字のまま)は、会社の決裁の仕組みの記録の所在の参照か、未記入の様式で、
+ * 中身を機械は読んでいない。様式の判定記録に数えない
  */
-export const hasFormFields = (text) => ['判定者', '結果', '確定の形態'].some((k) => formCellRaw(text, k) !== null);
+export const hasFormFields = (text) => formCell(text, '結果') !== null || formCell(text, '確定の形態') !== null || judgeOfForm(text) !== null;
 
 /**
  * 様式の本文から記録を起こす。file は所在、source は出所('base' = docs/gates/、'records-branch' = records/gates/)。

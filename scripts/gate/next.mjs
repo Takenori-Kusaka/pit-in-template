@@ -1463,7 +1463,7 @@ function recordsLine(rec) {
   const b = rec.branch;
   // 3 つの読み: 様式の判定記録がある / 所在の参照だけがある / 何も無い。参照は中身を機械が読まない(会社の決裁の仕組みの記録は人が確かめる)
   const refs = rec.baseReferences ?? 0;
-  const baseText = refs && !rec.base ? `様式の判定記録 0 件(所在の参照だけ ${refs} 件。中身は機械が読んでいない。人が確かめる)` : `${rec.base} 件${!rec.base && !refs ? '(何も無い)' : ''}${refs ? `(ほかに所在の参照 ${refs} 件。中身は機械が読んでいない)` : ''}`;
+  const baseText = refs && !rec.base ? `様式の判定記録 0 件(所在の参照か未記入の様式だけ ${refs} 件。中身は機械が読んでいない。人が確かめる)` : `${rec.base} 件${!rec.base && !refs ? '(何も無い)' : ''}${refs ? `(ほかに所在の参照 ${refs} 件。中身は機械が読んでいない)` : ''}`;
   if (!b?.available) return `判定記録: docs/gates/ ${baseText}。${b?.reason ?? `記録用ブランチ ${RECORDS_REF} を読んでいない`}(様式は docs/gates/ だけを読む)`;
   return `判定記録: docs/gates/ ${baseText} / 記録用ブランチ ${RECORDS_REF}(${String(b.head ?? '').slice(0, 7)}): 様式 ${b.gates} 件・写し ${b.copies} 件(写しから読んだ記録 ${b.judgements} 件)${rec.offline ? '。手元の参照だけ(fetch・gh api なし)' : ''}`;
 }

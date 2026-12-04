@@ -483,6 +483,15 @@ if (want('ref')) {
   check('参照: 欄が 1 つも読めないほど崩れた記録は、所在の参照の側に出る(記録が無い側へ倒れる。欠落が出る)', hit(broken.gaps, NONE).length === 1 && hit(broken.gaps, REF).length === 1 && broken.gaps.length === none.gaps.length);
   const added = run('docs/gates/ref.md', ref(true) + '| 判定者 | 名簿 戊 |\n| 結果 | 通過 |\n');
   check('参照: 参照に判定者と結果の欄を書き足したファイルは、様式の判定記録として数える(開示する残る点)', /当該出荷の範囲で追加 1 件/.test(added.report) && hit(added.gaps, NONE).length === 0);
+  // 欄の名だけで中身が空のファイルと、様式をそのまま写したファイルは、記録に数えず、所在の参照か未記入の様式の側に出す
+  const emptyForm = run('docs/gates/e.md', '# 判定記録\n\n| 項目 | 値 |\n| --- | --- |\n| ゲート | G-7 出荷判定 |\n| 判定者 | |\n| 結果 | |\n| 確定の形態 | |\n');
+  check('参照: 判定者・結果・確定の形態の欄の名だけで中身が空のファイルは、様式の判定記録に数えず、欠落が残る', /当該出荷の範囲で追加 0 件/.test(emptyForm.report) && hit(emptyForm.gaps, NONE).length === 1 && hit(emptyForm.gaps, REF).length === 1 && emptyForm.gaps.length === none.gaps.length);
+  const tplCopy = run('docs/gates/t.md', fs.readFileSync(new URL('../../templates/04-gate-record.md', import.meta.url), 'utf8'));
+  check('参照: 様式 04 をそのまま写したファイルは、様式の判定記録に数えず、欠落が残る', /当該出荷の範囲で追加 0 件/.test(tplCopy.report) && hit(tplCopy.gaps, NONE).length === 1 && hit(tplCopy.gaps, REF).length === 1 && tplCopy.gaps.length === none.gaps.length);
+  const resultOnly = run('docs/gates/x.md', '# 記録\n\n| 項目 | 値 |\n| --- | --- |\n| ゲート | G-7 出荷判定 |\n| 判定者 | |\n| 結果 | 通過 |\n| 確定の形態 | |\n');
+  check('参照: 結果だけに中身があるファイルは、今までどおり様式の判定記録に数える', /当該出荷の範囲で追加 1 件/.test(resultOnly.report) && hit(resultOnly.gaps, NONE).length === 0);
+  const bold = run('docs/gates/b.md', form.replace(/^\| (ゲート|対象|判定者|判定日時|結果|確定の形態) \|/gm, '| **$1** |'));
+  check('参照: 欄の名を太字で書いた記録は、様式の判定記録 1 件に数え、所在の参照に出さない', /当該出荷の範囲で追加 1 件/.test(bold.report) && hit(bold.gaps, NONE).length === 0 && !REF.test(bold.report));
   r.done();
 }
 

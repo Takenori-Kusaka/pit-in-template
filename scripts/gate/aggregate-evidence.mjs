@@ -1575,7 +1575,7 @@ if (isMain) {
   const referencesInRange = gateReferences.filter((f) => !recordsInRange || recordsInRange.has(f));
   // 件数を出す所に付ける 3 つ目の読み(様式の判定記録・所在の参照だけ・何も無い)。会社の仕組みの記録は機械が読まない
   const referenceNote = referencesInRange.length
-    ? `所在の参照 ${referencesInRange.length} 件(${referencesInRange.join('、')}。中身は機械が読んでいない。会社の決裁の仕組みの記録は、人が確かめる)`
+    ? `所在の参照 ${referencesInRange.length} 件(${referencesInRange.join('、')}。所在の参照か、欄が未記入の様式。中身は機械が読んでいない。会社の決裁の仕組みの記録は、人が確かめる)`
     : '';
 
   // 記録の読み取り元の 2 つ目(#321 D5・D6 / #54 段階 2): 記録用ブランチ records(承認レビューの写しと様式)と、基底ブランチの

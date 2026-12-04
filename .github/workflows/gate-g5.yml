@@ -236,7 +236,7 @@ jobs:
       - run: node scripts/gate/test-delegation-wiring.mjs
       # 保証の開示の項目2(テーラリングの宣言): S1 の G-6 の範囲の限定と、旧い構成の G-7 の簡略の未適用の厳格化(標準 第4章 G-7。process-compass #374 / ADR-0112)
       - run: node scripts/gate/test-tailoring-declaration.mjs
-      # 安全重要度の判定の記録と確認(D-0 節16): 判定の記録の欄と判定者の記名で G-1 を止めること、確認者の記名と段、
+      # 安全重要度の判定の記録と確認(D-0 節16): 判定の記録の欄と、記録の時点の決定者の席から判定者を導けることで G-1 を止めること、確認者の記名と段、
       # 区分を下げる変化点の引き下げの根拠、出荷の証跡の集約の未達と欠落(標準 第8章 軸E。process-compass #373 / ADR-0113)
       - run: node scripts/gate/test-cl-judgment.mjs
       # 安全関連部の検証の記録(附属書F F.7)の記載の欠落の検査: 6項目・環境と結果の形・手法の表(G-7 基準7。ADR-0221)
