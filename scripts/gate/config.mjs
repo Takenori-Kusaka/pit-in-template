@@ -1400,6 +1400,7 @@ const LEDGER_COLUMNS = {
   state: ['状態'],
   approver: ['承認した者'],
   recorder: ['記録者'],
+  symptom: ['顕在化の兆候'],
 };
 
 /**
@@ -1435,6 +1436,7 @@ export function parseLedger(text) {
             state: at('state') ?? '',
             approver: at('approver'),
             recorder: at('recorder'),
+            symptom: at('symptom'),
             text: cells.join(' '),
           }
         : {
@@ -1447,6 +1449,7 @@ export function parseLedger(text) {
             state: cells[cells.length - 1] ?? '',
             approver: null,
             recorder: null,
+            symptom: null,
             text: cells.join(' '),
           }
     );

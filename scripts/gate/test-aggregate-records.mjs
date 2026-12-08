@@ -47,6 +47,7 @@ import {
   r2G6UnmetOf,
   r2G6UnmetLine,
   inputRecordGaps,
+  comprehensionGapGaps,
   stackedLayerCheck,
   stackedLayerText,
   samplingMonthly,
@@ -56,7 +57,7 @@ import { stopFindings } from './check-pr.mjs';
 import { fastTrackMarkOf, fastTrackMetrics, fastTrackMetricsText } from './exception-expiry.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import os from 'node:os';
-import { ROOT, sealChangeLog, unmetShipGaps, derivedUnmet, delegationSamplingProblems } from './config.mjs';
+import { parseLedger, ROOT, sealChangeLog, unmetShipGaps, derivedUnmet, delegationSamplingProblems } from './config.mjs';
 import { buildConfig } from '../init/generate-profile.mjs';
 import { copyTemplateTree } from './template-copy.mjs';
 
@@ -524,6 +525,18 @@ const config = {
   check('IMPL-0687:ng D-0 の不在と構成の変更記録の不在を、記載の欠落にする', inputRecordGaps({ d0Present: false, changeLogCount: 0 }).length === 2);
   // IMPL-0687:ok(適合の入力)
   check('IMPL-0687:ok D-0 と変更記録がそろえば欠落は出ない', inputRecordGaps({ d0Present: true, changeLogCount: 3 }).length === 0);
+  // IMPL-1116: 理解の空白の行の判断の欠け(G-7 の状態に依らず呼ぶ)
+  {
+    const L = (...rows) => parseLedger(['| ID | 区分 | 対象 | 内容 | 受容した理由 | 顕在化の兆候 | 返却の目安 | 状態 | 記録者 | 承認した者 |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...rows].join('\n'));
+    const gap = (row) => comprehensionGapGaps(L(row)).length;
+    check('IMPL-1116:ng 見立てが空の行は欠落', gap('| D-1 | 負債 | 理解の空白: 課金 | 内容 | 理由 | | 2027-01-31 まで | 未返却 | 乙 | — |') === 1);
+    check('IMPL-1116:ng 未返却で受容した理由が空の行は欠落', gap('| D-1 | 負債 | 理解の空白: 課金 | 内容 | | 顧客の指摘 | 2027-01-31 まで | 未返却 | 乙 | — |') === 1);
+    check('IMPL-1116:ng 未返却で返却の目安が空の行は欠落', gap('| D-1 | 負債 | 理解の空白: 課金 | 内容 | 理由 | 顧客の指摘 | | 未返却 | 乙 | — |') === 1);
+    check('IMPL-1116:ng 状態が「検討中」の行(判断が無い)は欠落', gap('| D-1 | 負債 | 理解の空白: 課金 | 内容 | 理由 | 顧客の指摘 | 2027-01-31 まで | 検討中 | 乙 | — |') === 1);
+    check('IMPL-1116:ok 返却済みの行は、受容の欄が空でも見立てがあれば欠落でない', gap('| D-1 | 負債 | 理解の空白: 課金 | 内容 | | 顧客の指摘 | | 返却済み(2026-12-01 読み直した) | 乙 | — |') === 0);
+    check('IMPL-1116:ok 未返却で見立て・理由・目安がそろった行は欠落でない', gap('| D-1 | 負債 | 理解の空白: 課金 | 内容 | 理由 | 顧客の指摘 | 2027-01-31 まで | 未返却 | 乙 | — |') === 0);
+    check('IMPL-1116:ok 理解の空白でない負債の行は見ない', gap('| D-1 | 負債 | 課金 | 内容 | | | | 未返却 | 乙 | — |') === 0 && comprehensionGapGaps(null).length === 0);
+  }
 }
 {
   // 入力を欠いた出力でも、7 つの見出しと成立判定が本文つきで出る(IMPL-0687)。D-0 を取り除いた一時の置き場で集約を動かす

@@ -428,6 +428,27 @@ if (want('1008')) {
   r.done();
 }
 
+// ---------------------------------------------------------------- IMPL-1116(理解の空白の行の判断の欠けは、G-7 を省く構成でも記載の欠落になる)
+if (want('1116')) {
+  const base = buildCfg({}, { stack: 'node' });
+  const g7Off = { ...JSON.parse(JSON.stringify(base)), gates: { ...base.gates, g7: { state: 'omitted' } } };
+  const HEAD = ['# 技術負債台帳', '', '| ID | 区分 | 対象 | 内容 | 受容した理由 | 顕在化の兆候 | 返却の目安 | 状態 | 記録者 | 承認した者 |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |', ''].join('\n');
+  const GAP = /技術負債台帳の D-300\(理解の空白\)/;
+  const r = makeRepo({ config: g7Off });
+  const scene = (row) => {
+    r.resetTo('base');
+    r.writeConfig(g7Off);
+    r.write('docs/debt-ledger.md', HEAD + row);
+    r.commitAll('docs: ledger');
+    return agg(r);
+  };
+  const ng = scene('| D-300 | 負債 | 理解の空白: 決済の再試行 | 読み切れずに承認した | | | | 未返却 | 名簿 乙 | — |\n');
+  check('IMPL-1116:ng 集約: G-7 を省く構成でも、見立て・受容した理由・返却の目安の無い理解の空白の行は記載の欠落になる', hit(ng.gaps, GAP).length === 1 && ng.status === 1, JSON.stringify(ng.gaps.filter((g) => /D-300/.test(g))));
+  const ok = scene('| D-300 | 負債 | 理解の空白: 決済の再試行 | 読み切れずに承認した | 期限までに説明できる人がいない | 再試行の不具合の顧客の指摘 | 2027-01-31 まで | 未返却 | 名簿 乙 | — |\n');
+  check('IMPL-1116:ok 集約: G-7 を省く構成でも、見立てと判断がそろった行は欠落にならない', hit(ok.gaps, GAP).length === 0, JSON.stringify(ok.gaps.filter((g) => /D-300/.test(g))));
+  r.done();
+}
+
 // ---------------------------------------------------------------- IMPL-0763・0930(構成に閾値が無いことの注意が、出荷の集約の報告へ出る。束 B28 の突合 M-6・L-5)
 if (want('0763 0930')) {
   const ROW = /^\| 段 mutation の閾値\(構成の ci\.mutationThreshold\) \|/m;

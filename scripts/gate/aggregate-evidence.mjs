@@ -1262,6 +1262,32 @@ export function inputRecordGaps({ d0Present, changeLogCount }) {
   return out;
 }
 
+/**
+ * 理解の空白の棚卸しで挙げた行の判断の欠け(標準 第3章 3.4.3 要求事項10。IMPL-1116)。
+ * 対象は、区分「負債」で対象の先頭が `理解の空白:` の台帳の行。行ごとに、次の2つが在ることだけを見る。
+ *   - 顕在化の兆候(見立て)が記入されている
+ *   - 判断が記入されている: 状態が「返却済」で始まる(対処してから出荷)、または状態が「未返却」で、受容した理由と返却の目安が
+ *     記入されている(承知の上で出荷する)
+ * 見立ての妥当さと、挙げ漏れは見ない。G-7 の状態に依らず呼ぶ(G-7 を省く構成でも欠落に数える)
+ */
+export function comprehensionGapGaps(rows) {
+  const out = [];
+  for (const r of rows ?? []) {
+    if (r.kind !== '負債' || !/^理解の空白:/.test(String(r.target ?? '').normalize('NFKC').trim())) continue;
+    const st = String(r.state ?? '').normalize('NFKC').replace(/\*/g, '').trim();
+    const lacks = [];
+    if (!isFilledValue(r.symptom)) lacks.push('顕在化の兆候(リスクの見立て)');
+    if (st.startsWith('返却済')) {
+      // 対処してから出荷した行。受容は要らない
+    } else if (st.startsWith('未返却')) {
+      if (!isFilledValue(r.reason)) lacks.push('受容した理由');
+      if (!isFilledValue(r.due)) lacks.push('返却の目安');
+    } else lacks.push('判断(状態が「返却済」でも「未返却」でもない)');
+    if (lacks.length) out.push(`技術負債台帳の ${r.id}(理解の空白): ${lacks.join('・')}が未記入です。挙げたものの判断が無いまま出荷できません。記載の欠落です(標準 第3章 3.4.3 要求事項10)`);
+  }
+  return out;
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const config = loadConfig();
@@ -3960,6 +3986,8 @@ if (isMain) {
   const controlBoundary = controlRuleBoundary(gitRaw, 'HEAD');
   const controlApproval = controlApprovalSummary(prs, config, { beforeRuleOf: (p) => controlBoundary.beforeRule(p.mergeCommitFull ?? p.mergeCommit) });
   gaps.push(...controlApproval.gaps);
+  // 理解の空白の棚卸しで挙げた行の判断の欠け。G-7 の状態に依らない(G-7 を省く構成でも G-8 の前に欠落として出す。IMPL-1116)
+  gaps.push(...comprehensionGapGaps(exceptionRows));
 
   if (!period && config.gates.g7?.state !== 'omitted') {
     if (!exists(handoverFile)) gaps.push('運用引き継ぎ文書(docs/handover.md)がありません');
