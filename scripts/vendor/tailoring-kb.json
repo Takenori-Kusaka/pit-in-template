@@ -3,7 +3,7 @@
   "note": "自動生成。正本は process-compass の src/data/。手で編集しない",
   "source": {
     "repository": "https://github.com/Takenori-Kusaka/process-compass",
-    "commit": "730f5dbb6104e7ba8005ece9391c37a535ee483a",
+    "commit": "d59ec8a7085dbdd236ae1ac9292774926b854f61",
     "edition": null,
     "editionIssuedAt": null,
     "basedOn": null
@@ -1464,7 +1464,7 @@
       "criteria": [
         "計画したテストの消化率",
         "未解決の欠陥",
-        "受容した負債の台帳記録",
+        "受容した負債の台帳記録(理解の空白の棚卸しの記録は区切りに当たる出荷で含む。挙げた行ごとの影響と判断は、区切りに当たらない出荷を含む毎回の出荷で含む。[第3章 3.4.3](/process-compass/phase4-process-design/roles-responsibilities/) 要求事項10)",
         "運用引き継ぎ文書",
         "全ゲートの通過記録",
         "AI 品質指標の確認",
