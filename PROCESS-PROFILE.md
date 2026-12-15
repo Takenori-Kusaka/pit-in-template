@@ -10,7 +10,7 @@ Claude Code でこのリポジトリを開き、次を実行してください�
 /process-init
 ```
 
-次の質問に答えると、このファイルと `process.config.json` が生成されます。
+次のような質問に答えると、このファイルと `process.config.json` が生成されます。
 
 | 質問 | 何を聞くか |
 | --- | --- |
