@@ -355,7 +355,7 @@ node scripts/gate/adoption-trial.mjs verify <記録>   # 記録の末尾の要�
 ├── CLAUDE.md / AGENTS.md   恒久層コンテキストの入口
 ├── .claude/
 │   ├── settings.json       強制層。コマンドの許可・確認・拒否の一覧と、フックの登録
-│   ├── hooks/              書き込みの遮断(強制層・自己修正のロック中のテスト)
+│   ├── hooks/              書き込みの遮断(強制層は初期化の後。自己修正のロック中のテストは常に)
 │   └── skills/             入口の /pit + 作業スキル8種 + graft(コード探索)
 ├── .github/
 │   ├── workflows/          gate-g5 / gate-entry / ship-evidence / ai-review ほか

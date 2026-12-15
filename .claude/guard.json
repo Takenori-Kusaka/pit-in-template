@@ -1,5 +1,5 @@
 {
-  "note": "強制層の設定。エージェントの操作で書き換えられません(guard-write.mjs が protectedPatterns で遮断します)",
+  "note": "強制層の設定。出荷時の protectedPatterns は空で、初期化(/process-init)が埋めた後に、guard-write.mjs がそのパスの書き込みを遮断します。自己修正のロック中のテストの遮断は、初期化の前から有効です",
 
   "testPatterns": [
     "**/test/**",
