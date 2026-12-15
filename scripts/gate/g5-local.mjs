@@ -89,7 +89,8 @@ const testOk = run('test', 'test', adapter('test'), { skip: needsDeps });
 // G-7 基準1 の入力(テストの実行の記録。CI の test ジョブと同じ)。失敗した実行も、失敗として記録する
 run('test', 'test-results', node('test-results.mjs', '--outcome', testOk ? 'success' : 'failure'), { skip: needsDeps });
 run('test', 'coverage', adapter('coverage'), { skip: needsDeps });
-run('test', 'coverage-check', node('coverage-check.mjs'), { skip: needsDeps });
+// CI(gate-g5.yml の「カバレッジの判定」)と同じ起点を渡す。--base が無ければ直前のコミット(CI の手動の実行と同じ)
+run('test', 'coverage-check', node('coverage-check.mjs', '--base', base ?? 'HEAD^'), { skip: needsDeps });
 run('static-analysis', 'lint', adapter('lint'), { skip: needsDeps });
 run('static-analysis', 'audit', adapter('audit'), { skip: needsDeps });
 run('ip-clearance', 'licenses', adapter('licenses'), { skip: needsDeps });

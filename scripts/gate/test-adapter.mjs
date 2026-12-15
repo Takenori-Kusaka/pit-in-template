@@ -237,6 +237,8 @@ for (const id of ['python-poetry', 'python-uv']) {
     const printed = W.run('scripts/gate/adapter.mjs', ['print', 'audit']).out;
     check('node: audit のコマンドに、シェルの変数の展開が残らない(Windows でも同じ重大度で動く)', /npm audit --audit-level=high$/.test(printed.trim()) && !/\$\{/.test(printed), printed);
   }
+  // 手元の G-5 は、CI と同じく coverage-check へ比較の起点を渡す(渡さないと「--base で渡してください」と誤って出る)
+  check('g5-local: coverage-check へ --base を渡す', /node\('coverage-check\.mjs', '--base', base \?\? 'HEAD\^'\)/.test(fs.readFileSync(path.join(ROOT, 'scripts/gate/g5-local.mjs'), 'utf8')));
   for (const phase of ['lint', 'audit', 'licenses']) {
     const W = workspace('node', product, withCommands({ [phase]: 'npx fake-tool' }));
     const r = W.adapter(phase, '1');
