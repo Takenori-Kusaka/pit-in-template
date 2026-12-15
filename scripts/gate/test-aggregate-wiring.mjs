@@ -516,4 +516,33 @@ if (want('ref')) {
   r.done();
 }
 
+// ---------------------------------------------------------------- G-4 の判定記録が記録用ブランチにだけある(出荷の PR より前)
+if (want('g4records')) {
+  const r = makeRepo({ config: buildCfg({}, { stack: 'node' }) });
+  const g4Form = (over = {}) => form04(r, { ゲート: 'G-4 機能仕様承認', 対象: 'F-001 / 1a2b3c4', 判定者: '名簿 甲', 判定日時: '2026-11-05 10:00', 結果: '通過', 確定の形態: '人確定', ...over });
+  const onRecords = (files) => {
+    r.git('checkout', '-q', '--orphan', 'records');
+    r.git('rm', '-rfq', '--ignore-unmatch', '.');
+    for (const [f, t] of Object.entries(files)) r.write(f, t);
+    r.git('add', '-A');
+    r.git('commit', '-q', '-m', 'records');
+    r.git('checkout', '-q', '-f', 'main');
+  };
+  const SPEC = /仕様 F-001: .*機能仕様承認\(G-4\)の判定記録/;
+  const scene = (form) => {
+    r.resetTo('base');
+    r.write('src/a.txt', 'a\n');
+    r.git('add', '-A');
+    r.git('commit', '-q', '-m', 'feat: a\n\nSpec: F-001 / Task-1');
+    if (form) onRecords({ 'records/gates/g4-f-001.md': form });
+    return agg(r);
+  };
+  check('G-4 記録用ブランチ:ng 通過の記録が無ければ、仕様の G-4 の欠落', hit(scene(null).gaps, SPEC).length === 1);
+  const ok = scene(g4Form());
+  check('G-4 記録用ブランチ:ok 記録用ブランチにだけある G-4 の通過(判定者が名簿の人)は、基底への複製前でも欠落にならない', hit(ok.gaps, SPEC).length === 0, JSON.stringify(ok.gaps.filter((g) => /F-001/.test(g))));
+  check('G-4 記録用ブランチ:ng 判定者が名簿にいない記録は数えない(基底の写しと同じ強さ)', hit(scene(g4Form({ 判定者: '名簿にいない人' })).gaps, SPEC).length === 1);
+  check('G-4 記録用ブランチ:ng 結果が差し戻しなら数えない', hit(scene(g4Form({ 結果: '差し戻し' })).gaps, SPEC).length === 1);
+  r.done();
+}
+
 finish();

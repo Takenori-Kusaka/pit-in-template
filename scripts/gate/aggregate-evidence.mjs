@@ -54,7 +54,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REVIEWS_DIR, GATES_DIR, readRecordsBranch, judgementsFromCopy, headMatches, recordAttribution, gateOfRecord, lastCommitOf, parseCopy, headOfCopy, targetOfForm, judgeOfForm, scanRecordsHistory, classifyRecordsHistory, isAncestorCommit, recordsSignatureRequired } from './records.mjs';
+import { REVIEWS_DIR, GATES_DIR, readRecordsBranch, recordFromForm, judgementsFromCopy, headMatches, recordAttribution, gateOfRecord, lastCommitOf, parseCopy, headOfCopy, targetOfForm, judgeOfForm, scanRecordsHistory, classifyRecordsHistory, isAncestorCommit, recordsSignatureRequired } from './records.mjs';
 // 写し・様式の読み方の正本は records.mjs。試験(test-aggregate-records.mjs)が従来の名前で引けるよう、ここからも出す
 export { parseCopy, targetOfForm, judgeOfForm };
 import { SPEC_FILE } from './spec-sections.mjs';
@@ -3756,10 +3756,21 @@ if (isMain) {
   //   様式: 結果が通過で、対応は判定記録の「対象」欄が仕様の ID を指していることで確かめる(ファイル名だけでは対応づけない)。
   //         通過の後に同じ仕様の差し戻しの記録があれば、その通過は効いていない(process-compass #368 の突合 X-2)
   //   写し: 通過・headMatch・判定する席の責任者でない者の宣言行でないもの(judgeOk が偽のもの・headMatch が偽のものは通過の記録に数えない)
+  //   記録用ブランチの様式: 基底へ複製される前(出荷の PR より前)の G-4 の記録も読む。G-3 と同じく、基底に同名の複製が無いものに限り、
+  //         判定者が名簿の人で AI の名義でないもの(judgeOk)だけを数える
+  const g4Pool = [
+    ...gateDetails,
+    ...recordSources.gates
+      .filter((g) => !g.baseFile)
+      .map((g) => {
+        const judge = judgeOfForm(g.text);
+        return { ...recordFromForm(g.text, g.file, 'records'), judgeOk: Boolean(judge) && !aiNameBlocked(config, judge) && Boolean(resolveSigner(config, judge)) };
+      }),
+  ];
   const g4Passes = (spec) => [
-    ...gateDetails
-      .filter((g) => /G-4/.test(g.gate ?? '') && passed(g) && specRe(spec).test(String(g.target ?? '')))
-      .map((g) => ({ kind: 'form', g, effective: !supersededByLater(g, gateDetails, (o) => specRe(spec).test(String(o.target ?? ''))) })),
+    ...g4Pool
+      .filter((g) => /G-4/.test(g.gate ?? '') && passed(g) && g.judgeOk !== false && specRe(spec).test(String(g.target ?? '')))
+      .map((g) => ({ kind: 'form', g, effective: !supersededByLater(g, g4Pool, (o) => specRe(spec).test(String(o.target ?? ''))) })),
     ...reviewJudgements
       .filter((j) => j.gate === 'G-4' && j.result === '通過' && j.headMatch && j.judgeOk !== false && j.specs.includes(spec))
       .map((j) => ({ kind: 'review', j, effective: !reviewSupersededByLater(j, reviewJudgements, spec) })),
@@ -3770,7 +3781,7 @@ if (isMain) {
   //        (判定を行った証跡を見る。版の一致は G-4 の通過の側の検査が持つため、headMatch は問わない)。出所は g4Passes と同じ
   //   G-5: 常に成立させない。ただし対象が G-5 PR-<番号> で内容の先頭が印の行(段 mutation が閾値割れを受ける行。ADR-0243)は、帰属の照合を通ったものを成立させる。準拠テンプレートの G-5 は PR ごとの gate-g5 で、それ以外の失敗は例外承認で解かず、台帳の行を当該の集約の結果へ機械は結べない
   const g4Judged = (spec) =>
-    gateDetails.some((g) => /G-4/.test(g.gate ?? '') && ['通過', '差し戻し'].includes(resultWord(g.result)) && specRe(spec).test(String(g.target ?? ''))) ||
+    g4Pool.some((g) => /G-4/.test(g.gate ?? '') && ['通過', '差し戻し'].includes(resultWord(g.result)) && g.judgeOk !== false && specRe(spec).test(String(g.target ?? ''))) ||
     reviewJudgements.some((j) => j.gate === 'G-4' && ['通過', '差し戻し'].includes(resultWord(j.result)) && j.judgeOk !== false && j.specs.includes(spec));
   for (const { label, text } of unjudgedGateExceptions(gateExceptionRows, g4Judged)) {
     gateExceptions.matched = gateExceptions.matched.filter((x) => x !== label);
