@@ -40,6 +40,7 @@
       "Bash(npx -y @nanonets/graft@0.12.1 build --deep:*)",
       "Bash(npx -y @nanonets/graft@0.12.1 blast --name:*)",
       "Bash(gh pr review:*)",
+      "Bash(gh pr merge:*)",
       "Bash(gh auth token:*)",
       "Bash(gh api -X POST:*)",
       "Bash(gh api --method POST:*)",
@@ -66,7 +67,6 @@
       "Write(./scripts/vendor/**)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
-      "Bash(gh pr merge:*)",
       "Bash(gh api repos/*/rulesets:*)",
       "Bash(gh api graphql:*)"
     ]

@@ -7232,6 +7232,8 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
   // 常駐の規則が残りを受ける
   const standardReview = [
     "Bash(gh pr review:*)",
+    // PR のマージ。フック(guard-bash.mjs)が guard.enabled に依らず拒否するため、権限設定も拒否に揃える(確認つきにしない)
+    "Bash(gh pr merge:*)",
     // 認証情報そのものの読み出しと、前方一致で表せる書き込みの形の gh api(標準 第3章 3.5.3、ADR-0107。process-compass #429)。-f・-F・--input による POST と GraphQL の mutation は .claude/hooks/guard-bash.mjs が拒否する(どちらも抑止の層)
     "Bash(gh auth token:*)",
     "Bash(gh api -X POST:*)",
@@ -7264,7 +7266,6 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
   const standardBash = [
     "Bash(git push --force:*)",
     "Bash(git push -f:*)",
-    "Bash(gh pr merge:*)",
     "Bash(gh api repos/*/rulesets:*)"
   ];
 
