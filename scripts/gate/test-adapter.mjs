@@ -237,6 +237,25 @@ for (const id of ['python-poetry', 'python-uv']) {
     const printed = W.run('scripts/gate/adapter.mjs', ['print', 'audit']).out;
     check('node: audit のコマンドに、シェルの変数の展開が残らない(Windows でも同じ重大度で動く)', /npm audit --audit-level=high$/.test(printed.trim()) && !/\$\{/.test(printed), printed);
   }
+  // licenses の許可の一覧も、シェルの変数の展開・コマンド置換に頼らず値を置く(cmd.exe は $VAR も $(...) も展開しない)
+  {
+    const setLic = (W, list) => {
+      const f = path.join(W.dir, 'process.config.json');
+      const c = JSON.parse(fs.readFileSync(f, 'utf8'));
+      fs.writeFileSync(f, JSON.stringify({ ...c, ci: { ...(c.ci ?? {}), allowedLicenses: list } }, null, 2));
+    };
+    const W = workspace('node', product);
+    setLic(W, ['MIT', '(MIT OR Apache-2.0)', 'BSD-3-Clause']);
+    const printed = W.run('scripts/gate/adapter.mjs', ['print', 'licenses']).out.trim();
+    check('node: licenses のコマンドへ許可の一覧の値を直接置く(変数の参照が残らず、空白を含む値も二重引用符の中に収まる)', /--onlyAllow "MIT;\(MIT OR Apache-2\.0\);BSD-3-Clause"$/.test(printed) && !/\$|\{licenses/.test(printed), printed);
+    setLic(W, ['MIT', 'X" && echo bad && "']);
+    const bad = W.adapter('licenses', '0');
+    check('node: licenses の許可の値に引用符があれば、置かずに失敗させる(コマンドが壊れない)', bad.code === 1 && /置けない文字/.test(bad.out) && !W.ran('.', 'npx'), bad.out);
+    const G = workspace('go', { 'go.mod': 'module x\n', 'main.go': 'package main\n' });
+    setLic(G, ['MIT', 'Apache-2.0']);
+    const gp = G.run('scripts/gate/adapter.mjs', ['print', 'licenses']).out.trim();
+    check('go: licenses の許可の一覧を , 区切りで直接置く(printf・tr・変数の参照が残らない)', /--allowed_licenses="MIT,Apache-2\.0"$/.test(gp) && !/\$|printf|\btr\b/.test(gp), gp);
+  }
   // 手元の G-5 は、CI と同じく coverage-check へ比較の起点を渡す(渡さないと「--base で渡してください」と誤って出る)
   check('g5-local: coverage-check へ --base を渡す', /node\('coverage-check\.mjs', '--base', base \?\? 'HEAD\^'\)/.test(fs.readFileSync(path.join(ROOT, 'scripts/gate/g5-local.mjs'), 'utf8')));
   for (const phase of ['lint', 'audit', 'licenses']) {

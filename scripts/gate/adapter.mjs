@@ -152,7 +152,14 @@ const auditLevel = failLevels.length ? failLevels.reduce((a, b) => (SEVERITY_RAN
 const rootPosix = ROOT.replace(/\\/g, '/');
 // {auditLevel}・{tmp} は値を直接置く。シェルの ${VAR:-既定} は Windows(cmd.exe)では展開されないため使わない
 const tmpPosix = (process.env.RUNNER_TEMP || os.tmpdir()).replace(/\\/g, '/');
-const command = cmd.replaceAll('{root}', rootPosix).replaceAll('{auditLevel}', auditLevel === 'medium' ? 'moderate' : auditLevel).replaceAll('{tmp}', tmpPosix);
+// {licenses}(; 区切り)・{licensesComma}(, 区切り)も値を直接置く。許可の一覧は二重引用符の中へ入れるため、シェルが解釈する文字を含む値は置かずに止める
+const allowedLicenses = effectiveAllowedLicenses(config, localDay()).allowed;
+const unsafeLicense = allowedLicenses.find((l) => /["$`\\%\r\n]/.test(String(l)));
+if (unsafeLicense !== undefined && /\{licenses(Comma)?\}/.test(cmd)) {
+  fail(`構成 ci.allowedLicenses の値 ${JSON.stringify(unsafeLicense)} に、コマンドへ置けない文字(引用符・$・バッククォート・\\・%・改行)があります。SPDX の識別子へ直してください`);
+  process.exit(1);
+}
+const command = cmd.replaceAll('{root}', rootPosix).replaceAll('{auditLevel}', auditLevel === 'medium' ? 'moderate' : auditLevel).replaceAll('{tmp}', tmpPosix).replaceAll('{licensesComma}', allowedLicenses.join(',')).replaceAll('{licenses}', allowedLicenses.join(';'));
 
 if (mode === 'print') {
   process.stdout.write(command);
@@ -165,7 +172,7 @@ const env = {
   PIT_IN_FAIL_ON_SEVERITY: failLevels.join(';'),
   PIT_IN_AUDIT_LEVEL: auditLevel === 'medium' ? 'moderate' : auditLevel,
   // 恒久の一覧に、期限の内の暫定の許可を足した一覧(license-allowlist.mjs。期限を過ぎた許可は入らない。IMPL-0683)
-  PIT_IN_ALLOWED_LICENSES: effectiveAllowedLicenses(config, localDay()).allowed.join(';'),
+  PIT_IN_ALLOWED_LICENSES: allowedLicenses.join(';'),
   // 値の有無は coverage-check と契約検査が確かめて落とす。ここは子の検査器へ渡すだけ(#337 項目2)
   PIT_IN_COVERAGE_THRESHOLD: String(config.ci?.coverageThreshold ?? 80),
   PIT_IN_ROOT: rootPosix,
