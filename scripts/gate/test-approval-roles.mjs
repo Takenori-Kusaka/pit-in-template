@@ -203,7 +203,6 @@ try {
   fs.writeFileSync(path.join(dir, 'docs/safety-risk-assessment.md'), sraNew(`| 青木 一郎 | ${LOC} | 1.0 |`));
   r = run('scripts/gate/check-g1.mjs');
   check('(c) 表を置いて登録が無ければ、G-1 の前は失敗とし、承認者を体制から読めない旨と直し方を出す', r.status !== 0 && /承認者を、体制から読めません/.test(r.out), r.out);
-  check('順序: 承認日は順序の検査に使わず、確認できない日付として出す', /確認できない日付があります[^\n]*安全リスクアセスメント表の承認日/.test(r.out), r.out);
   write(withGov({ sraApprover: 'tech-lead' }));
   r = run('scripts/gate/check-g1.mjs');
   check('登録あり: 承認の問題を出さず、確かめた範囲を 1 行出す', !/承認者を、体制から読めません/.test(r.out) && /承認者は体制の登録/.test(r.out) && /承認したかは/.test(r.out), r.out);

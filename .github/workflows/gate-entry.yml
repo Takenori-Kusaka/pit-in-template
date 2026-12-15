@@ -63,7 +63,7 @@ jobs:
     name: g1-check
     runs-on: ubuntu-latest
     steps:
-      # 企画書の日付(最後のコミット)と、立ち上げの順序を読むため、履歴をすべて取得する(IMPL-0884)
+      # 履歴をすべて取得する
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

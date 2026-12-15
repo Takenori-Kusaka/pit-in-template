@@ -7,14 +7,13 @@
 // (scripts/gate/check-g1.mjs としてコピーして使用してください)
 
 import fs from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { loadConfig, ROOT, fail, notice, warn, isFilledValue, readGateRecords, resolveSigner, aiNameBlocked, personName } from './config.mjs';
 import { readBriefQuality } from './verification-trace.mjs';
 import { BRIEF_SCOPE_ROW, briefScopeRowState, BRIEF_SCOPE_GAP_TEXT, BRIEF_BASELINE_ROW } from './coverage-check.mjs';
 import { briefThresholdProblems, briefThresholdMessage, briefStopConditionState, briefStopConditionMessages } from './brief-thresholds.mjs';
 import { briefEvidenceProblems } from './customer-voice.mjs';
-import { sraApprovalCheck, sraResidualProblems, parseClRecord, dateOnly } from './cl-judgment.mjs';
+import { sraApprovalCheck, sraResidualProblems } from './cl-judgment.mjs';
 import { g1PassState } from './records.mjs';
 
 const config = loadConfig();
@@ -147,61 +146,7 @@ if (generalEmpty.length) {
   problems.push(`企画書本文に未記入の欄が ${generalEmpty.length} 件あります(TBD / 未定 / ???)`);
 }
 
-// 立ち上げの順序(標準 第2章 2.8・第5章 5.7 案件の立ち上げ手順。IMPL-0884)。日付の前後だけを見る:
-// (a) D-0 の承認日(旧い様式で、版を上げた変化点が無い間だけ読める) ≤ (b) 節16 の判定日 ≤ (d) 企画書(docs/project-brief.md)の最後のコミットの日付。様式 09 の承認日は、表が持たないので比べない(確認できない日付として出す)。
-// 機械が失敗にするのは、G-1 の通過の記録がまだ無いとき(最初の G-1)だけ。作業ツリーの文書で比べる。
-// 通過の記録があるとき(通過の後の実行と、判定し直しの G-1)は比べない: 変化点・設定の変更で D-0 と様式 09 を承認し直すと承認日が正当に改まり、
-// 判定した版の文書は squash の取り込みの後に辿れなくなるため、決定可能な条件にならない。確かめる者は G-1 の判定者
-// 読めない日付は「確認できない」と注意に出し、失敗にしない(欠落は check-d0 などが別に落とす)。案件の登録(組織の台帳)はリポジトリの外で確かめない
-if (g1.passed === true) {
-  notice('G-1 の通過の後は立ち上げの順序を機械で比べない。判定し直すときは G-1 の判定者が確かめる');
-} else {
-  const day = (s) => dateOnly(String(s ?? '').trim().replace(/^["']|["']$/g, ''));
-  const git = (args) => {
-    try {
-      return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    } catch {
-      return null;
-    }
-  };
-  const seq = [];
-  const unknown = [];
-  const push = (label, d) => (d ? seq.push([label, d]) : unknown.push(label));
-  const d0Path = path.join(ROOT, 'docs/D-0-governance.md');
-  if (fs.existsSync(d0Path)) {
-    const d0 = fs.readFileSync(d0Path, 'utf8');
-    // D-0 の日付: 版を上げた変化点(構成の changeLog。初期化の記録は除く)が 1 件でもあれば、順序の比べに使わず「確認できない」と出す。
-    // 版を上げた日は、初めて承認した日の根拠にならない(承認者の登録などでも版が上がるため、逆と断定できない)。
-    // 旧い様式の approved_at は、版を上げた変化点が無い間(初版の承認の自己申告)だけ読む。承認の日時は、承認の記録の所在の先の記録が持つ
-    const log = Array.isArray(config.changeLog) ? config.changeLog : [];
-    const versioned = log.filter((e) => e?.kind !== 'init' && e?.d0After != null && String(e.d0After) !== String(e.d0Before ?? ''));
-    const legacy = d0.match(/^---\r?\n([\S\s]*?)\r?\n---/)?.[1]?.match(/^approved_at:[ \t]*(.*)$/m)?.[1];
-    if (versioned.length) {
-      unknown.push('D-0 の承認の時点(D-0 の版を上げた変化点があり、その日は初めて承認した日ではないため、順序に使いません。承認の記録の所在の先にある)');
-    } else {
-      const d0Day = day(legacy);
-      if (d0Day) push('D-0 の承認日(旧い様式の approved_at)', d0Day);
-      else unknown.push('D-0 の承認の時点(初版は承認の時点を示す履歴が無い。承認の記録の所在の先にある)');
-    }
-    push('安全重要度の判定の記録の判定日(D-0 節16)', day(parseClRecord(d0).values.judgedAt));
-  } else {
-    unknown.push('D-0 の承認の時点(節11。承認の記録の所在の先にある)', '安全重要度の判定の記録の判定日(D-0 節16)');
-  }
-  const sraPath = path.join(ROOT, 'docs/safety-risk-assessment.md');
-  if (fs.existsSync(sraPath)) {
-    // 承認の日は、表が持たない(承認の記録の所在の先の記録が持つ)。順序の比べには使わず、確認できない日付として表示する
-    unknown.push('安全リスクアセスメント表の承認日(様式 09。承認の記録の所在の先にある)');
-  }
-  const iso = git(['log', '-1', '--format=%cI', '--', 'docs/project-brief.md']);
-  push('企画書(docs/project-brief.md)の最後のコミットの日付', day(String(iso ?? '').slice(0, 10)));
-  if (unknown.length) notice(`立ち上げの順序のうち、確認できない日付があります(${unknown.join(' / ')})。読めた日付の間だけ前後を確かめました。確認できない日付の前後は、G-1 の判定者が確かめます`);
-  for (let i = 1; i < seq.length; i++) {
-    if (seq[i - 1][1] > seq[i][1]) {
-      const msg = `立ち上げの順序が逆です: ${seq[i - 1][0]} ${seq[i - 1][1]} が ${seq[i][0]} ${seq[i][1]} より後です。D-0 の承認 → 安全重要度の判定 → 安全リスクアセスメント → 企画書の順に進めます(標準 第2章 2.8・第5章 5.7)`;
-      g1Dependent(msg);
-    }
-  }
-}
+// 立ち上げの順序(D-0 の承認・安全重要度の判定・企画書の日付の前後)は検査しない。標準 第2章 2.8 は手順1〜4 をそろえることを求め、順序は定めない
 
 // テンプレ9(安全リスクアセスメント表)の承認の欄(標準 第6章、第2章 2.8 の手順3b。process-compass #373 突合 X-8 / IMPL-0453)。
 // 表を置いた案件で、承認者が作成者と別の名簿の人で AI の名義でないことを確かめる。表の要否(第6章の4条件)は人が判定する。

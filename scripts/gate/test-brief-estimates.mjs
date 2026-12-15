@@ -118,7 +118,8 @@ ${view(goal, win, alt)}${costTable({})}`;
     return { ok: r.status === 0, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
   };
   let r;
-  // IMPL-0884: 最初の G-1(通過の記録が無い)だけ順序を比べる。D-0 と企画書を同じコミットに入れて版を作る
+  // 立ち上げの順序(D-0 の承認・安全重要度の判定・企画書の日付の前後)は検査しない。標準 第2章 2.8 は順序を定めない。
+  // IMPL-0884:ok(違反側ではなく適合側。日付が逆でも順序では止めず、順序の表示も出さない)
   const d0 = (approved, judged) => `---
 project_id: P-001
 version: v1
@@ -136,86 +137,11 @@ next_review: 2027-05-01
 | --- | --- |
 | 判定日 | ${judged} |
 `;
-  let seqNo = 0;
-  const versionWith = (approved, judged) => {
-    W.write('docs/D-0-governance.md', d0(approved, judged));
-    W.write('docs/project-brief.md', `${brief2(...GOOD)}\n<!-- 版 ${++seqNo} -->\n`);
-    return W.commit(`docs: D-0 と企画書 ${seqNo}`);
-  };
-  // 企画書の最後のコミットの日付(今日)より後の判定日を持つ D-0: 逆
-  versionWith('2026-01-01', '2999-01-01');
+  W.write('docs/D-0-governance.md', d0('2026-03-01', '2999-01-01'));
+  W.write('docs/project-brief.md', `${brief2(...GOOD)}\n<!-- 版 1 -->\n`);
+  W.commit('docs: 日付が逆の D-0 と企画書');
   r = run();
-  check('IMPL-0884:ng 節16 の判定日が企画書のコミットの日付より後なら失敗する', !r.ok && r.out.includes('立ち上げの順序が逆です') && r.out.includes('2999-01-01'), r.out);
-  versionWith('2026-01-01', '2026-01-02');
-  r = run();
-  check('IMPL-0884:ok 承認日 ≤ 判定日 ≤ 企画書のコミットの日付なら順序で止めない', !r.out.includes('立ち上げの順序が逆です') && !r.out.includes('確かめられません'), r.out);
-  versionWith('2026-03-01', '2026-01-02');
-  r = run();
-  check('IMPL-0884:ng 旧い様式。版を上げた変化点が無く、D-0 の承認日が節16 の判定日より後なら失敗する。見出しは「D-0 の承認日(旧い様式の approved_at)」', !r.ok && r.out.includes('立ち上げの順序が逆です') && r.out.includes('2026-03-01') && r.out.includes('D-0 の承認日(旧い様式の approved_at)') && !r.out.includes('版を定めた変化点の日'), r.out);
-  // 新しい様式の D-0(approver・approved_at を持たない): D-0 の日付は、D-0 の版を上げた最後の変化点(構成の changeLog。初期化の記録は除く)の日から取る。
-  // 初版(初期化の記録しか無い)は、承認の時点を示す履歴が無いので順序に使わず、確認できない日付として出す(止めない)
-  const d0New = (judged) => d0('x', judged).replace(/^approver:.*\n/m, '').replace(/^approved_at:.*\n/m, '');
-  const cfgLog = (changeLog) => W.write('process.config.json', JSON.stringify({ configured: true, changeLog }) + '\n');
-  const bump = (date, from = 'v1', to = 'v2') => ({ kind: 'process-change', date, d0Before: from, d0After: to });
-  const versionNew = (judged) => {
-    W.write('docs/D-0-governance.md', d0New(judged));
-    W.write('docs/project-brief.md', `${brief2(...GOOD)}\n<!-- 版 ${++seqNo} -->\n`);
-    return W.commit(`docs: 新しい様式の D-0 と企画書 ${seqNo}`);
-  };
-  cfgLog([{ kind: 'init', date: '2026-01-01', d0After: 'v1' }, bump('2026-03-01')]);
-  versionNew('2026-01-02');
-  r = run();
-  // 期待を改めた場面(旧: 版を上げた変化点の日が判定日より後なら「逆」で失敗)。裁定(束 D20 まとまり C の C1)に基づく: 版を上げた日は初めて承認した日の根拠にならないので、逆と断定せず「確認できない」と出す
-  check('IMPL-0884:ok 新しい様式。D-0 の版を上げた変化点の日が節16 の判定日より後でも、順序が逆とは出さず、確認できない日付として出す(止めない)', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('確認できない日付があります') && r.out.includes('D-0 の版を上げた変化点があり'), r.out);
-  // 旧い様式 × 版を上げた変化点あり: approved_at は最新の承認日かもしれず初版の日と区別できないので、使わず確認できないと出す(止めない)
-  versionWith('2026-03-01', '2026-01-02');
-  r = run();
-  check('IMPL-0884:ok 旧い様式でも、版を上げた変化点があれば approved_at を順序に使わず、確認できないと出す(止めない)', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('D-0 の版を上げた変化点があり'), r.out);
-  // 判定日が企画書のコミットの日付より後の「逆」は、版を上げた変化点があっても止める
-  versionWith('2026-03-01', '2999-01-01');
-  r = run();
-  check('IMPL-0884:ng 版を上げた変化点があっても、判定日が企画書のコミットの日付より後なら失敗する', !r.ok && r.out.includes('立ち上げの順序が逆です') && r.out.includes('2999-01-01'), r.out);
-  versionNew('2026-01-02');
-  cfgLog([{ kind: 'init', date: '2026-01-01', d0After: 'v1' }, bump('2026-01-01')]);
-  r = run();
-  // 期待を改めた場面(旧: 「確認できない日付があり」が出ないことを求めた)。裁定に基づく: 版を上げた変化点があれば、日付が前でも順序に使わず確認できないと出す
-  check('IMPL-0884:ok 新しい様式。版を上げた変化点があれば、日付が判定日より前でも順序に使わず、確認できないと出す(止めない)', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('確認できない日付があり') && r.out.includes('D-0 の版を上げた変化点があり'), r.out);
-  // 版を上げない変化点(結果 no-change など)は、D-0 の版を定めた日に数えない(偽の失敗を出さない)
-  cfgLog([{ kind: 'init', date: '2026-01-01', d0After: 'v1' }, bump('2026-01-01'), { kind: 'process-change', date: '2026-03-01', d0Before: 'v2', d0After: 'v2' }]);
-  r = run();
-  // 期待を改めた場面(旧: 「確認できない日付があり」が出ないことを求めた)。裁定に基づく。版を上げない変化点は、版を上げた変化点に数えない(表示は、版を上げた記録が別にあるため出る)
-  check('IMPL-0884:ok 新しい様式。版を上げない変化点が最後にあっても、版を上げた変化点だけで扱い、止めない', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('確認できない日付があり'), r.out);
-  // 初版(初期化の記録だけ): 初期化の日は承認の日ではないので、順序に使わず確認できないと出す。止めない・通ったとも言わない。
-  // 初期化の日が判定日より後でも、逆順とは出さない(承認の時点を持たないので判断しない)
-  cfgLog([{ kind: 'init', date: '2026-03-01', d0After: 'v1' }]);
-  r = run();
-  check('IMPL-0884:ok 新しい様式の初版(初期化の記録だけ)は、D-0 の承認の時点を順序に使わず、確認できないと出す(失敗にしない)', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('確認できない日付があり') && r.out.includes('D-0 の承認の時点'), r.out);
-  cfgLog([]);
-  r = run();
-  check('IMPL-0884:ok 新しい様式で changeLog が空なら、D-0 の日付は確認できないと出し、失敗にしない', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('確認できない日付があり'), r.out);
-  W.write('process.config.json', JSON.stringify({ configured: true }) + '\n');
-  versionWith('日付ではない', '日付ではない');
-  r = run();
-  check('IMPL-0884:ok 読めない日付は確認できないと出し、失敗にしない', !r.out.includes('立ち上げの順序が逆です') && r.out.includes('確認できない日付があります'), r.out);
-  // G-1 の通過の記録がある: 順序を機械で比べない。承認し直した D-0・様式 09 で失敗にしない。表示の行を出す
-  const NOTE = '立ち上げの順序を機械で比べない';
-  const verOk = versionWith('2026-01-01', '2026-01-02');
-  W.write('docs/gates/g1.md', g1Record(verOk));
-  W.write('docs/D-0-governance.md', d0('2026-03-01', '2026-01-02'));
-  W.commit('docs: G-1 と、変化点で承認日を改めた D-0');
-  r = run();
-  check('IMPL-0884:ok 通過の記録があり、変化点で D-0 を承認し直しても失敗にしない。表示の行が出る', !r.out.includes('立ち上げの順序が逆です') && !r.out.includes('確かめられません') && r.out.includes(NOTE), r.out);
-  W.write('docs/safety-risk-assessment.md', '# 安全リスクアセスメント\n\n## 承認\n\n| 作成者 | 承認者 | 承認日 |\n| --- | --- | --- |\n| 作成 太郎 | 承認 花子 | 2999-12-31 |\n');
-  W.commit('docs: 通過の後に様式 09 を承認し直す');
-  r = run();
-  check('IMPL-0884:ok 通過の記録があり、様式 09 を承認し直しても失敗にしない。表示の行が出る', !r.out.includes('立ち上げの順序が逆です') && !r.out.includes('確かめられません') && r.out.includes(NOTE), r.out);
-  // 通過の記録が無く、様式 09 の承認日が企画書より後: 逆
-  fs.rmSync(path.join(W.dir, 'docs/gates/g1.md'));
-  W.commit('docs: G-1 の記録を外す');
-  r = run();
-  // 様式 09 の承認日は、順序の検査から外した(承認の日は表が持たず、承認の記録の所在の先にある)。表に日付があっても比べず、確認できない日付として出す。
-  // 守る決定: 承認の日と誤読する偽の通過・誤字の直しで出る偽の失敗を作らない(議長の裁定 7。ADR-0288 決定6・所有者の回答 2026-12-04)。D-0 と節16 の順序の逆は、上の場面が引き続き失敗にする
-  check('IMPL-0884:ok 通過の記録が無くても、様式 09 の承認日は順序で比べず、確認できない日付として出す(未来の日付でも失敗にしない)', !/順序が逆です[^\n]*2999-12-31/.test(r.out) && r.out.includes('確認できない日付があります') && r.out.includes('様式 09'), r.out);
+  check('IMPL-0884:ok D-0 の承認日が判定日より後、判定日が企画書のコミットの日付より後でも、順序では失敗にしない(順序の検査も表示も無い)', !/立ち上げの順序/.test(r.out), r.out);
   fs.rmSync(W.dir, { recursive: true, force: true });
 }
 
