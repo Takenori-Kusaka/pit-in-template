@@ -231,6 +231,12 @@ for (const id of ['python-poetry', 'python-uv']) {
     const r = W.adapter(phase, '0');
     check(`IMPL-0992:ng node: ${phase} が空なら失敗させる`, r.code === 1 && /が空です/.test(r.out), r.out);
   }
+  // audit の重大度は、シェルの変数の展開(${VAR:-既定})に頼らず値を置く。Windows の cmd.exe は展開しない
+  {
+    const W = workspace('node', product);
+    const printed = W.run('scripts/gate/adapter.mjs', ['print', 'audit']).out;
+    check('node: audit のコマンドに、シェルの変数の展開が残らない(Windows でも同じ重大度で動く)', /npm audit --audit-level=high$/.test(printed.trim()) && !/\$\{/.test(printed), printed);
+  }
   for (const phase of ['lint', 'audit', 'licenses']) {
     const W = workspace('node', product, withCommands({ [phase]: 'npx fake-tool' }));
     const r = W.adapter(phase, '1');

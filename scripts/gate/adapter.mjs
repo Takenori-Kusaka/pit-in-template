@@ -16,10 +16,11 @@
 //   - 秘匿情報の検査(secretScan。基準7)は、製品のコードの有無に依らず、リポジトリの直下で実行する。対象なしを認めない
 //   - ほかの段は、アダプタの projectDir(製品のコードの所在。既定は直下)で実行する。所在に目印が無ければ「対象なし」として通す。
 //     ただし、目印が下の階層にあれば、製品のコードがあるため対象なしにせず失敗させる
-//   - コマンドの中の {root} は、リポジトリの直下の絶対パスに置き換える(所在の下からテンプレートのスクリプトを呼ぶため)
+//   - コマンドの中の {root} は、リポジトリの直下の絶対パスに置き換える(所在の下からテンプレートのスクリプトを呼ぶため)。{auditLevel} は audit の最小の重大度、{tmp} は一時の置き場に置き換える
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { loadConfig, loadAdapter, ROOT, fail, notice, targetState, nestedTargetProblem, ALWAYS_PHASES, localDay } from './config.mjs';
 import { effectiveAllowedLicenses } from './license-allowlist.mjs';
@@ -142,19 +143,21 @@ if (phase === 'secretScan' && /\bsecretlint\b/.test(cmd) && !fs.readdirSync(ROOT
   process.exit(1);
 }
 
-const rootPosix = ROOT.replace(/\\/g, '/');
-const command = cmd.replaceAll('{root}', rootPosix);
-
-if (mode === 'print') {
-  process.stdout.write(command);
-  process.exit(0);
-}
-
 // 構成 ci.failOnSeverity を、アダプタの audit コマンドへ渡す(#295 T-19)。npm audit は最小の重大度を取るため、
 // 失敗させる重大度のうち最も低いものを渡す(critical・high なら high)。値が無ければ high
 const SEVERITY_RANK = { info: 0, low: 1, moderate: 2, medium: 2, high: 3, critical: 4 };
 const failLevels = (Array.isArray(config.ci?.failOnSeverity) ? config.ci.failOnSeverity : ['critical', 'high']).map((s) => String(s).toLowerCase()).filter((s) => s in SEVERITY_RANK);
 const auditLevel = failLevels.length ? failLevels.reduce((a, b) => (SEVERITY_RANK[b] < SEVERITY_RANK[a] ? b : a)) : 'high';
+
+const rootPosix = ROOT.replace(/\\/g, '/');
+// {auditLevel}・{tmp} は値を直接置く。シェルの ${VAR:-既定} は Windows(cmd.exe)では展開されないため使わない
+const tmpPosix = (process.env.RUNNER_TEMP || os.tmpdir()).replace(/\\/g, '/');
+const command = cmd.replaceAll('{root}', rootPosix).replaceAll('{auditLevel}', auditLevel === 'medium' ? 'moderate' : auditLevel).replaceAll('{tmp}', tmpPosix);
+
+if (mode === 'print') {
+  process.stdout.write(command);
+  process.exit(0);
+}
 
 const cwd = always ? ROOT : path.join(ROOT, state.dir);
 const env = {
