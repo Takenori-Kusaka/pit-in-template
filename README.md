@@ -647,7 +647,7 @@ node scripts/init/generate-profile.mjs --change <migrate の入力> --dry-run   
 
 | 落ちうる検査 | 直し方 |
 | --- | --- |
-| `CODEOWNERS` に雛形の所有者 `@OWNER` が残っている(契約検査が失敗) | 名簿(people[].accounts)の人の個人のログイン名(チームを書くときは個人と併記する)へ置き換える(人が決める) |
+| `CODEOWNERS` に雛形の所有者 `@OWNER` が残っている(契約検査が失敗) | 所有者にする人の個人のログイン名(チームを書くときは個人と併記する)へ置き換える(人が決める)。名簿との照合は初期化の後 |
 | `CODEOWNERS` の行の所有者がチームだけ、所有者の無い行、どの行の型にも当たらない変更(`pr-rules` が失敗)。名簿(`people[].accounts`)の人へ対応づかない個人は失敗にならず、注意に出る | 所有者は名簿の人の個人のログイン名で書くことを勧める(チームを書くときは個人と併記する)。名簿に無い個人(外部の保守担当など)は注意が出る。型が覆わない領域の行を足す。置き場は `.github/CODEOWNERS`・`CODEOWNERS`・`docs/CODEOWNERS` の順に探し、最初に見つけた1つを検査する(人が決める) |
 | `.claude/settings.json` にテンプレートのフックの登録が無い(契約検査が失敗) | `node scripts/init/generate-profile.mjs --merge-hooks` で併合する(既存の登録は残す) |
 | 知らない形式の版(既知より大きい `formatVersion`・`schemaVersion`)の構成(契約検査が失敗) | 構成を生成した版の準拠テンプレートを取り込んでから検査する |
