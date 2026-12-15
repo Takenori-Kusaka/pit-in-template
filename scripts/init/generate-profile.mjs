@@ -7078,13 +7078,19 @@ if (isMain) {
 
     // 3. 案件タイプ (revenue, internal, oss) に応じた 06-project-brief.md テンプレートの選択的コピー（Issue #21）
     try {
-      const productType = answers['q-product-type'] || 'revenue';
-      const sourceBrief = path.join(ROOT, `profiles/${productType}/templates/06-project-brief.md`);
+      // 回答から導けないときは型を置かない(既定の型で企画書の様式を替えない)。様式は今の templates/06-project-brief.md のまま
+      const productType = answers['q-product-type'];
+      const sourceBrief = productType ? path.join(ROOT, `profiles/${productType}/templates/06-project-brief.md`) : null;
       const targetBrief = path.join(ROOT, 'templates/06-project-brief.md');
-      
-      if (fs.existsSync(sourceBrief)) {
+
+      if (sourceBrief && fs.existsSync(sourceBrief)) {
         fs.copyFileSync(sourceBrief, targetBrief);
         console.log(`[プロセス構成] 案件タイプ "${productType}" に合わせた 06-project-brief.md テンプレートを配置しました。`);
+      } else {
+        console.log(
+          `[プロセス構成] 案件タイプ(q-product-type)${productType ? ` "${productType}" に対応する様式が profiles/ にありません` : 'が回答にありません'}。06-project-brief.md の様式は替えていません(今の templates/06-project-brief.md のままです)。` +
+            '案件タイプ(revenue・internal・oss)で様式を替える場合は、回答に q-product-type を書いて、もう一度 `node scripts/init/generate-profile.mjs --answers process.config.json` を実行してください'
+        );
       }
     } catch (e) {
       console.warn(`[警告] 案件タイプ別テンプレートのコピー中にエラーが発生しました: ${e.message}`);
