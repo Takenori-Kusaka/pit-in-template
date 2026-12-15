@@ -490,6 +490,13 @@ export function readDefectLedger(config, { root = ROOT } = {}) {
     return { severity: s, open: list.length, ids: list.map((d) => d.id), triage, ...(core ? { split: core } : {}) };
   });
   const unknownSeverity = open.filter((d) => !d.severity).map((d) => d.id);
-  if (unknownSeverity.length) problems.push(`重大度(Sev1 / Sev2 / Sev3)の無い未解決の行: ${unknownSeverity.join(', ')}`);
+  // 「既知の欠陥なし」を表の行として書いた場合は、直し方(表を空にし、本文に書く)を添える
+  const noKnownAsRow = rows.some((r) => /既知の欠陥なし/.test(r.join(' ')));
+  if (unknownSeverity.length) {
+    problems.push(
+      `重大度(Sev1 / Sev2 / Sev3)の無い未解決の行: ${unknownSeverity.join(', ')}` +
+        (noKnownAsRow ? '。「既知の欠陥なし」は表の行でなく本文に書きます。表を空にして、本文に「既知の欠陥なし」と書いてください' : '')
+    );
+  }
   return { present: true, file: DEFECT_FILE, stage, noKnown, open: open.length, bySeverity, problems };
 }
