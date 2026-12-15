@@ -142,6 +142,11 @@ next_review: 2027-05-01
   W.commit('docs: 日付が逆の D-0 と企画書');
   r = run();
   check('IMPL-0884:ok D-0 の承認日が判定日より後、判定日が企画書のコミットの日付より後でも、順序では失敗にしない(順序の検査も表示も無い)', !/立ち上げの順序/.test(r.out), r.out);
+  // IMPL-0884:ng(違反の入力。企画書が無いまま G-1 の入口を通そうとする)
+  fs.rmSync(path.join(W.dir, 'docs/project-brief.md'));
+  W.commit('docs: 企画書を外す');
+  r = run();
+  check('IMPL-0884:ng 企画書が無ければ、G-1 の入口は失敗にする', !r.ok && r.out.includes('docs/project-brief.md がありません'), r.out);
   fs.rmSync(W.dir, { recursive: true, force: true });
 }
 
