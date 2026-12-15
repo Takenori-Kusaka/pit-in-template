@@ -4881,6 +4881,8 @@ export function scaffoldStack(stack, root = ROOT) {
       name,
       version: '0.0.0',
       private: true,
+      // type を置く。無いと、ES モジュールの構文の .js を読むたびに Node が型の推定の警告を出す。CommonJS の .js を書く場合は commonjs へ替えるか .cjs にする
+      type: 'module',
       engines: { node: '>=22' },
       scripts: {
         test: 'node --test "tests/**/*.test.*"',

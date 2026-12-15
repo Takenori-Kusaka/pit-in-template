@@ -55,5 +55,14 @@ const put = (dir, rel, text) => {
   fs.rmSync(d, { recursive: true, force: true });
 }
 
+{
+  // node: 新しく作る package.json は type を持つ(無いと ES モジュールの .js で Node が型の推定の警告を出す)
+  const d = tmp();
+  scaffoldStack('node', d);
+  const pkg = JSON.parse(fs.readFileSync(path.join(d, 'package.json'), 'utf8'));
+  check('node: 新しく作る package.json に type がある', pkg.type === 'module', JSON.stringify(pkg));
+  fs.rmSync(d, { recursive: true, force: true });
+}
+
 console.log(`\nscaffold の todo の試験: ${checks - failures}/${checks} 件が期待と一致しました`);
 process.exit(failures ? 1 : 0);
