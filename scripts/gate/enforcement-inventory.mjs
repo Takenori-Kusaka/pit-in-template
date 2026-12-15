@@ -16,6 +16,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from './config.mjs';
 import { ghCli, json } from './review-queue.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 export const DEFECT_FILE = 'docs/defect-ledger.md';
 export const CORRECTION_HEADING = '是正の記録';

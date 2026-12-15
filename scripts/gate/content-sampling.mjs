@@ -26,6 +26,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ROOT, readGateRecords } from './config.mjs';
 import { readRecordsBranch, recordFromForm } from './records.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 export const BASE_COUNT = 5;
 export const RECORD_DIR = 'docs/content-sampling';

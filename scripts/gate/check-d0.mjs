@@ -13,6 +13,8 @@ import { readPolicy, continuityState } from './org-assurance.mjs';
 import { d0VerificationProblems } from './customer-voice.mjs';
 import { readGateRecords } from './config.mjs';
 import { clJudgmentState, clJudgmentText, clStopText, gateRecordsForCl } from './cl-judgment.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 const config = loadConfig();
 const D0 = path.join(ROOT, 'docs/D-0-governance.md');

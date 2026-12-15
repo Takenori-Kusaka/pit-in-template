@@ -27,6 +27,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from './config.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 export const DECISIONS_DIR = 'context/decisions';
 export const ARCHIVE_DIR = 'context/_archive/decisions';

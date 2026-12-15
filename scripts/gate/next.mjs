@@ -59,6 +59,8 @@ import { retiredDetectionTypes, valueOwnerAgreementState, observationWindowAt } 
 import { mailboxFor, renderRoleCard, renderClauseScopes, renderEscalation, seatPairingNotes, d0LegacyOnlySections, pendingTightenings } from '../init/generate-profile.mjs';
 import { readPolicy, continuityState, coreRemediationState, coreRemediationLines, readSeededRecord, aiIdentityMismatch, humanFinderState, competenceState, appointmentConfirmationState, readEnvCheck, checkAuthority, coreReviewText, qaAffiliationText } from './org-assurance.mjs';
 import { clJudgmentState, clJudgmentText, clStopText, gateRecordsForCl } from './cl-judgment.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url, { known: ['--brief', '--json', '--role', '--remaining-periods', '--confirmed', '--scopes', '--offline', '--pickup', '--from', '--today'] });
 
 /**
  * 直近の出荷の集約の出力(evidence/evidence.json。.gitignore の下。手元で集約を実行したときだけある)。

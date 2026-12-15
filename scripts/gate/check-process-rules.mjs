@@ -20,6 +20,8 @@ import path from 'node:path';
 import { loadConfig, ROOT, fail, notice, warn, aiNameBlocked, chainStarted } from './config.mjs';
 import { renderProcessRules, profileMdProblems, RULES_BEGIN, RULES_END } from '../init/generate-profile.mjs';
 import { RESIDENT_FILE, buildManifest, loadManifest, missingResident, omitProblems } from './claude-md-resident.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 const config = loadConfig();
 const FILE = path.join(ROOT, 'CLAUDE.md');

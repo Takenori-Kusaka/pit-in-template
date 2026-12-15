@@ -39,6 +39,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, loadConfig, aiNameBlocked, resolveSigner, aiNameReason } from './config.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 const GUARD = path.join(ROOT, '.claude/guard.json');
 const lockRel = () => {

@@ -34,6 +34,8 @@ import fs from 'node:fs';
 import { loadConfig, ROOT, fail, notice, warn } from './config.mjs';
 import { judgeDelegatedMerge, trailerValues, recordText } from './delegation.mjs';
 import { readAutonomyRecords } from './autonomy.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 const STATUS_CONTEXT = 'delegation-eligibility';
 const MAX_COMMITS = 250; // GitHub の API が返すコミットの上限。超える PR は判定できない

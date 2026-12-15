@@ -15,6 +15,8 @@ import { briefThresholdProblems, briefThresholdMessage, briefStopConditionState,
 import { briefEvidenceProblems } from './customer-voice.mjs';
 import { sraApprovalCheck, sraResidualProblems } from './cl-judgment.mjs';
 import { g1PassState } from './records.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 const config = loadConfig();
 const G1 = path.join(ROOT, 'docs/project-brief.md');

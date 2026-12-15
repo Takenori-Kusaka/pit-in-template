@@ -34,6 +34,8 @@ export const D0_FILE = 'docs/D-0-governance.md';
 export const HANDOVER_FILE = 'docs/handover.md';
 export const EXIT_REHEARSAL_FILE = 'docs/exit-rehearsal.json';
 import { modelAdoptionState, MODEL_ADOPTION_FILE } from './model-adoption.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 const readText = (rel, root = ROOT) => {
   const p = path.join(root, rel);

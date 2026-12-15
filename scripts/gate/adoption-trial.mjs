@@ -63,6 +63,8 @@ import { ROOT, loadConfig, approvalByPathsOrRange, approvalByPreRead, fail, noti
 import { readPolicy, continuityState, samePerson, POLICY_FILE, D0_FILE, ENV_CHECK_FILE, ENV_CHECK_ITEMS, ENV_CHECK_FINDINGS, FINDING_STATUS_LABEL, readEnvCheck, envEvidenceMissing, envEvidenceText, envStatusLabel, ENV_REASON_TEXT } from './org-assurance.mjs';
 import { isProductCode } from './check-pr.mjs';
 import { parseCorrections, DEFECT_FILE, CORRECTION_HEADING } from './enforcement-inventory.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 import { baseJudgeWorkflowProblems } from './base-judge.mjs';
 
 export const TRIAL_DIR = 'docs/adoption-trial';

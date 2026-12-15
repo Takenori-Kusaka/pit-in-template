@@ -26,6 +26,8 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, findPerson, accountLoginOf, loadConfig } from './config.mjs';
 import { riskFloorOf } from './check-pr.mjs';
 import { addBusinessDays, dayOf, loadHolidays, DEFAULT_OFFSET_MINUTES } from './business-days.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 const D0_FILE = 'docs/D-0-governance.md';
 export const MARKER = 'pit-in:review-queue';

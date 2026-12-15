@@ -22,6 +22,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './config.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url, { known: ['--base', '--pr', '--no-install'] });
 
 const argv = process.argv.slice(2);
 const arg = (k) => (argv.indexOf(k) >= 0 ? argv[argv.indexOf(k) + 1] : null);

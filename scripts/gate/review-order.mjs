@@ -19,6 +19,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 export const GATES = ['G-1', 'G-2', 'G-3', 'G-4', 'G-5', 'G-6', 'G-7', 'G-8', 'SG'];
 export const RISKS = ['R1', 'R2', 'R3'];

@@ -114,6 +114,8 @@ jobs:
       - run: node scripts/gate/test-aggregate-records.mjs
       # 確定した版の再確認(3節の文字列の一致による合否。IMPL-0241)と、宣言と実態のずれの検出(IMPL-0023)。process-compass #355
       - run: node scripts/gate/test-spec-recheck.mjs
+      # 検査スクリプトの --help と知らない引数の扱い
+      - run: node scripts/gate/test-usage.mjs
       - run: node scripts/gate/test-aggregate-drift.mjs
       # 出荷の証跡の一式の写しと digest の一覧(process-compass #333 / ADR-0135。IMPL-0522)
       - run: node scripts/gate/test-evidence-manifest.mjs

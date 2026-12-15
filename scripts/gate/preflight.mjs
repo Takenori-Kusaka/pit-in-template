@@ -27,6 +27,8 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, aiNameReason, isFilledValue, codeownersState, CODEOWNERS_PLACES, hookRegistrationProblems } from './config.mjs';
 import { loadManifest, missingResident } from './claude-md-resident.mjs';
 import { pushTriggerProblems, readWorkflows } from './push-trigger.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 /** CLAUDE.md の生成区間の目印(generate-profile.mjs の RULES_BEGIN・RULES_END と同じ文字列。test-adoption.mjs が一致を確かめる) */
 export const RULES_BEGIN = '<!-- generated:process-rules start -->';

@@ -191,6 +191,8 @@ import { codeownersProblems } from './roster-ids.mjs';
 import { markerCommitsInRange, PR_MARKER_HINT, MARKER } from './seeded-error-scan.mjs';
 import { SPEC_FILE, changedSpecSections, compareSpecSections } from './spec-sections.mjs';
 import { parseClRecord } from './cl-judgment.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 /** 製品のコードでないもの。文書・記録・成果物・強制層・構成。変更規模の算定と、同時変更の判定から除く */
 export const NON_PRODUCT = [

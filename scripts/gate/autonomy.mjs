@@ -47,6 +47,8 @@ import { readRecordsBranch, parseCopy, judgementsFromCopy, parseDeclaration, jud
 import { requiredCount, readPostHocRecords } from './post-hoc-confirmation.mjs';
 import { minSampleOf, observationWindowDefined, safetyOrRegulated, samplingPerMonthOf, undefinedValues } from './detection-values.mjs';
 import { ghHosting, introducedBacking, lastCommitOfFile, signerSharing } from './material-attribution.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 /** 準拠テンプレートが支えるレベル。L2 は上限の値としてだけ現れる */
 export const LEVELS = ['L1', 'L2', 'L3'];

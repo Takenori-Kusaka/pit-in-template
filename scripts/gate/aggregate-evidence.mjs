@@ -203,6 +203,8 @@ import { unrunStreak, streakText, computeUnrunStreaks } from './unrun-streak.mjs
 import { summarizeSizeObservation, renderSizeObservation } from './size-observation.mjs';
 import { checkSafetyRecord, safetyRecordResultText } from './check-safety-record.mjs';
 import { readClJudgment, clJudgmentText, clStopText, gateRecordsForCl, readF2Q1 } from './cl-judgment.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url, { known: ['--from', '--to', '--previous', '--period-from', '--period-to', '--repo', '--exception-day'] });
 
 // --- 承認レビューの写しと記録用ブランチ(process-compass #321 D2〜D6 / #54 段階 2) ---------------------
 //

@@ -12,6 +12,8 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { ROOT, fail, notice, isRealDay, localDay } from './config.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 function arg(name) {
   const i = process.argv.indexOf(name);

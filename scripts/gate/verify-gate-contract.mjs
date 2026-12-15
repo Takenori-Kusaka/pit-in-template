@@ -94,6 +94,8 @@ import { pushTriggerProblems, readWorkflows } from './push-trigger.mjs';
 import { coverageScopeOf, canMeasureChanged, briefCoverageScope, briefCoverageBaseline, SCOPE_LABEL, coverageFormatOf, isLanguageAdapter, COVERAGE_FORMATS } from './coverage-check.mjs';
 import { stackCoverageReport } from './stack-coverage.mjs';
 import { thresholdProblems } from './mutation-stage.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 const config = loadConfig();
 const problems = [];

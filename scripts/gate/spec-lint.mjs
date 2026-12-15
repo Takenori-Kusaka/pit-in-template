@@ -37,6 +37,8 @@ import path from 'node:path';
 import { ROOT, fail, notice } from './config.mjs';
 import { readClarifications, unmappedCriteria } from './verification-trace.mjs';
 import { AC_HEADING } from './spec-sections.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 /** 標準 第4章 G-2 の検出語(知識ベースへ複製したもの)。減らさない */
 const KB_FILE = path.join(ROOT, 'scripts/vendor/tailoring-kb.json');
