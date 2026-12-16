@@ -369,10 +369,6 @@ node scripts/gate/adoption-trial.mjs verify <記録>   # 記録の末尾の要�
 
 記録用ブランチ `records`(履歴を持たないブランチ。`records/gates/` に判定記録の様式、`records/reviews/` に承認レビューの写し)は、ディレクトリではなくブランチとして持ちます。
 
-### コードの探索の道具
-
-コードの探索の道具(コード knowledge graph など、外で公開されている道具)は同梱しません。使いたい場合は、kusaka-ai-skills の [catalog/external.md](https://github.com/Takenori-Kusaka/kusaka-ai-skills/blob/main/catalog/external.md) の道具の一覧を見てください。
-
 ### 実行の記録と実行基盤の隔離(標準 第5章 5.8.2・5.8.6)
 
 **実行の記録**(IMPL-0207・IMPL-1019)。標準が変更ごとに求めるのは指示資産の版です。実行の識別子(`Agent-Run`)は、この準拠テンプレートが付ける実装の例の印で、標準は求めません
