@@ -175,7 +175,7 @@ import {
 } from './org-assurance.mjs';
 import { readBriefQuality, traceVerification, readDefectLedger, readDefectStages, DEFECT_FILE, stageOf } from './verification-trace.mjs';
 import { briefScopeRowState, BRIEF_SCOPE_GAP_TEXT } from './coverage-check.mjs';
-import { stopFindings, riskConfirmerOf, measureCommitSize, riskFloorOf, decisionRuleHits, resolveInstructorToken, ghUserLookup, controlTouchedBetween, isProseDocument, preReadRangeOf, deployWorkflowsOf, changeListBetween, PRE_READ_ROWS } from './check-pr.mjs';
+import { stopFindings, riskConfirmerOf, measureCommitSize, riskFloorOf, decisionRuleHits, resolveInstructorToken, ghUserLookup, controlTouchedBetween, outsideEnforcementLayer, isProseDocument, preReadRangeOf, deployWorkflowsOf, changeListBetween, PRE_READ_ROWS } from './check-pr.mjs';
 import { baseJudgeLayers } from './base-judge.mjs';
 import {
   exceptionReviewBacking,
@@ -193,6 +193,7 @@ import {
   idMigrationRoster,
   lastCommitOfLine,
   controlApprovalBacking,
+  soloMaintainer,
 } from './material-attribution.mjs';
 import { loadDecisions, checkDecisions, countsLine, fieldProblems, replacesOf, DECISIONS_DIR, ARCHIVE_DIR } from './check-decisions.mjs';
 import { decisionRecheck, decisionRecheckGapText, decisionRecheckSummary, replacementWithoutG3, replacementWithoutG3GapText, decisionG3Passes } from './decision-recheck.mjs';
@@ -416,6 +417,92 @@ export function g5TriggerGapText({ number, verdict, events = [] }) {
     return `PR #${number}: gate-g5 の成功が、PR を評価した起動(${G5_PR_EVENTS.join('・')})によるものではありません(起動の事象: ${events.join('・') || '不明'})。手動の起動(workflow_dispatch)などの成功は PR の変更を評価していないため、G-5 の通過に数えません`;
   }
   return `PR #${number}: gate-g5 は成功ですが、未確認(起動の事象を読めない)ため、G-5 の通過に数えません。ワークフローの実行の履歴が保持期間を過ぎたか、読む権限(actions: read)が無い可能性があります`;
+}
+
+/**
+ * PR を経ないコミットの G-5 の通過記録(G-7 基準5)。出荷の対象のコミット 1 点に対する、既定ブランチへの push を契機にした
+ * G-5 のジョブ(default-push)の結論を読む。範囲の途中のコミットの実行は読まない。
+ * runs は、対象のコミットの sha に対するワークフローの実行(actions/runs?head_sha=)の { id, path, event, head_branch, head_sha, created_at }。
+ * jobsOf(runId) は実行のジョブの { name, conclusion } の配列(読めなければ null)。
+ * 成功と読むのは、イベントが push・head_branch が既定ブランチ・head_sha が対象で、呼ばれた gate-g5 の集約のジョブ
+ * (名が「default-push / gate-g5」。呼び出し側のジョブ名で始まる)の結論が success のときだけ。ワークフロー全体の結論では読まない
+ * (作業ブランチの push では default-push が skipped のまま全体が success になりうる)。
+ * 返り値の verdict: 'success' | 'failure'(実行はあるが成功でない) | 'none'(該当の実行が無い) | 'unread'(読めない・既定ブランチが分からない)。
+ * success 以外は基準5 の欠落に数える(読めないときも欠落の側へ倒す)
+ */
+export function defaultPushG5Verdict({ runs, target, defaultBranch, jobsOf }) {
+  if (!Array.isArray(runs) || !defaultBranch || !target) return { verdict: 'unread', why: !defaultBranch ? '既定ブランチを読めない' : '実行の一覧を読めない' };
+  const mine = runs
+    .filter((r) => String(r?.path ?? '').split('@')[0] === '.github/workflows/gate-g5-push.yml' && r.event === 'push' && r.head_branch === defaultBranch && r.head_sha === target)
+    .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
+  if (!mine.length) return { verdict: 'none', why: '出荷の対象のコミットに対する、既定ブランチへの push を契機にした実行が無い' };
+  let unread = false;
+  for (const r of mine) {
+    const jobs = jobsOf(r.id);
+    if (!Array.isArray(jobs)) {
+      unread = true;
+      continue;
+    }
+    const job = jobs.find((j) => ['default-push / gate-g5', 'default-push'].includes(String(j?.name ?? '')));
+    if (!job) continue;
+    if (String(job.conclusion ?? '').toLowerCase() === 'success') return { verdict: 'success', run: r.id };
+    return { verdict: 'failure', run: r.id, why: 'ジョブ default-push の結論が ' + (job.conclusion ?? '未完了') };
+  }
+  return unread ? { verdict: 'unread', why: '実行のジョブを読めない' } : { verdict: 'none', why: '実行にジョブ default-push の結果が無い' };
+}
+
+/** PR を経ないコミットの G-5 の通過記録の欠落の文(基準5)。success のときは null */
+export function defaultPushG5GapText({ target, verdict, why = null, run = null }) {
+  if (verdict === 'success') return null;
+  const state = { failure: '成功でない', none: '実行が無い', unread: '確かめていない' }[verdict] ?? verdict;
+  return (
+    `PR を経ないコミットを含む出荷の対象のコミット ${String(target).slice(0, 7)} の G-5 の通過記録がありません(既定ブランチへの push を契機にした G-5 の結果: ${state}${why ? `。${why}` : ''}${run ? `。実行 ${run}` : ''})。` +
+    '出荷の対象のコミットに対して G-5 を実行し直して成功させます(手動の起動・再実行を含む)。途中のコミットの結果は求めません。例外承認(第7章 7.3)では解きません'
+  );
+}
+
+/**
+ * PR を経ずに統制の設定へ触れたコミット(出荷の集約)。強制層(標準 1.4。誘導層・再利用層の指示資産と、AI レビューの指示・外部ツールの一覧を除く)を
+ * 変えたもので AI維持管理者の承認の無いものを、基準9 の承認の無い変更として gaps に数える。PR を経ないコミットには承認のレビューを付けられないため、
+ * 解くのは第7章 7.3 の例外承認(技術負債台帳の区分「例外」の行。対象がそのコミット)だけ。規定を取り込む前の変更(beforeRuleOf)は欠落に数えない。
+ * 強制層の外だけに当たるコミットは、一覧に出して欠落に数えない。
+ * 1名の体制(soloMaintainer。席の責任者のほかに名簿の人がいない)では、この欠けに限り、例外承認の条件4(承認した者が作成を指示した者でない)を
+ * 掛けずに対応づける(matchException(d, { relaxAuthor: true }))。条件1〜3 は matchException が掛ける。2名以上は条件4 を掛ける。
+ * 返り値: items(一覧。layer と disposition を持つ)・gaps・missing・beforeRule・excepted(対応づけた例外の行)・exceptedSelf(1名の体制で条件4 を外して対応づけた件数)
+ */
+export function controlDirectSummary(directChanges, config, { beforeRuleOf = () => false, matchException = () => ({ matched: [], rejected: [] }) } = {}) {
+  const out = { items: [], gaps: [], missing: [], beforeRule: [], excepted: [], exceptedSelf: 0 };
+  const solo = soloMaintainer(config) !== null;
+  for (const d of directChanges ?? []) {
+    if (!d.controlFiles?.length) continue;
+    const strong = d.controlFiles.filter((f) => !outsideEnforcementLayer(f));
+    const item = { commit: d.commit, files: d.controlFiles.slice(0, 5), layer: strong.length ? 'enforcement' : 'guidance', disposition: 'listed' };
+    out.items.push(item);
+    if (!strong.length) continue;
+    if (beforeRuleOf(d) === true) {
+      item.disposition = 'before-rule';
+      out.beforeRule.push(d.commit);
+      continue;
+    }
+    const strict = matchException(d, { relaxAuthor: false });
+    const ex = solo && !strict.matched.length ? matchException(d, { relaxAuthor: true }) : strict;
+    if (ex.matched.length) {
+      item.disposition = 'exception';
+      item.exceptions = ex.matched;
+      out.excepted.push(...ex.matched);
+      if (ex !== strict) out.exceptedSelf++;
+      continue;
+    }
+    item.disposition = 'missing';
+    out.missing.push(d.commit);
+    const rejected = ex.rejected.length ? '対応づけなかった例外の行: ' + ex.rejected.join(' / ') + '。' : '';
+    out.gaps.push(
+      'コミット ' + d.commit + ': PR を経ずに統制の設定(' + strong.slice(0, 3).join(', ') + (strong.length > 3 ? ' ほか' : '') + ')を変えた変更に、AI維持管理者本人の承認がありません(PR を経ないコミットには承認のレビューを付けられません)。' +
+        rejected +
+        '技術負債台帳の区分「例外」の行の「対象」へコミットの識別子 ' + String(d.hash ?? d.commit).slice(0, 7) + ' を書き、状態(未返却)・承認した者・理由・期限を記入してください(第7章 7.3。' + (solo ? '1名の体制では本人の承認でよい' : '承認した者は作成を指示した者と別の人') + ')。統制の設定を変えるときは PR で入れ、AI維持管理者本人の承認のレビューを受けると、例外にしなくて済みます'
+    );
+  }
+  return out;
 }
 
 /**
@@ -3103,7 +3190,7 @@ if (isMain) {
   //   5. 作成を指示した者が、全員名簿の人へ対応づく。1人でも対応づかない場合は、承認した者と別の人かを
   //      確かめられないため、対応づけない(K73。PR を経ないコミットの、名簿に無い Author を含む)
   // 承認した者が例外承認の権限を持つかは、機械では確かめない(内部監査で確かめる)
-  function exceptionMatch(refers, ins, material = null) {
+  function exceptionMatch(refers, ins, material = null, { relaxAuthor = false } = {}) {
     const matched = [];
     const rejected = [];
     for (const r of exceptionRows ?? []) {
@@ -3132,12 +3219,12 @@ if (isMain) {
         } else {
           // 名簿に対応づかない指示者の記載も、同じ正規化で比べる(氏名・id・アカウントのいずれかが一致すれば同じ人)
           const keysOfP = new Set([p.id, p.name, ...(Array.isArray(p.accounts) ? p.accounts : []).map((a) => accountLoginOf(a))].map((x) => signerKey(x)));
-          if (ins.known.has(p.id) || ins.unresolved.some((u) => resolveSigner(config, u)?.id === p.id || keysOfP.has(signerKey(u)))) {
+          if (!relaxAuthor && (ins.known.has(p.id) || ins.unresolved.some((u) => resolveSigner(config, u)?.id === p.id || keysOfP.has(signerKey(u))))) {
             why.push('承認した者が、作成を指示した者である');
           }
         }
       }
-      if (ins.unresolved.length && !why.includes('承認した者が、作成を指示した者である')) {
+      if (!relaxAuthor && ins.unresolved.length && !why.includes('承認した者が、作成を指示した者である')) {
         why.push(`作成を指示した者を名簿と対応づけられない(${ins.unresolved.join(' / ')})`);
       }
       if (!why.length) {
@@ -4015,6 +4102,35 @@ if (isMain) {
   const controlBoundary = controlRuleBoundary(gitRaw, 'HEAD');
   const controlApproval = controlApprovalSummary(prs, config, { beforeRuleOf: (p) => controlBoundary.beforeRule(p.mergeCommitFull ?? p.mergeCommit) });
   gaps.push(...controlApproval.gaps);
+  // PR を経ずに強制層の設定へ触れたコミット。承認の無いものは欠落に数え、対象がそのコミットの例外承認で解く
+  // (1名の体制では、この欠けに限り条件4 を掛けない。件数は自己申告の件数の内訳として出す)
+  const controlDirect = controlDirectSummary(directProduct, config, {
+    beforeRuleOf: (d) => controlBoundary.beforeRule(d.hash),
+    matchException: (d, opts) => exceptionMatch(commitRefers(d.hash), { known: new Map(d.independent.instructors.map((n) => [personKey(config, n), n])), unresolved: d.independent.unresolvedInstructors }, null, opts),
+  });
+  gaps.push(...controlDirect.gaps);
+  // PR を経ないコミットを含む出荷の、G-5 の通過記録(G-7 基準5)。出荷の対象のコミット 1 点の、既定ブランチへの push を契機にした
+  // G-5 のジョブ default-push の結論を読む。成功でなければ欠落、読めなければ確かめていないとして欠落の側へ倒す。途中のコミットの実行は読まない
+  let directPushG5 = null;
+  if (!period && directProduct.length) {
+    const target = git(['rev-parse', '--verify', '--quiet', to + '^{commit}']);
+    const hosted = repo ? gh(['api', 'repos/' + repo]) : null;
+    const rr = repo && target ? gh(['api', 'repos/' + repo + '/actions/runs?head_sha=' + target + '&per_page=100']) : null;
+    directPushG5 = {
+      target: target || null,
+      ...defaultPushG5Verdict({
+        runs: Array.isArray(rr?.workflow_runs) ? rr.workflow_runs : null,
+        target,
+        defaultBranch: hosted?.default_branch ?? null,
+        jobsOf: (id) => {
+          const j = gh(['api', 'repos/' + repo + '/actions/runs/' + id + '/jobs?per_page=100']);
+          return Array.isArray(j?.jobs) ? j.jobs : null;
+        },
+      }),
+    };
+    const text = defaultPushG5GapText({ target: target || to, ...directPushG5 });
+    if (text) gaps.push(text);
+  }
   // 理解の空白の棚卸しで挙げた行の判断の欠け。G-7 の状態に依らない(G-7 を省く構成でも G-8 の前に欠落として出す。IMPL-1116)
   gaps.push(...comprehensionGapGaps(exceptionRows));
 
@@ -4898,6 +5014,7 @@ if (isMain) {
           notRecordedAtMerge: prs.filter((p) => p.g5 === 'unknown').map((p) => ({ number: p.number, g5AtMerge: p.g5AtMerge ?? null })),
         }
       : NO_RECORD,
+    gateG5Direct: directPushG5,
     test: phase('test', 'test'),
     coverage: !coverage.measured
       ? `${UNMEASURED}(${coverage.reason})`
@@ -5594,7 +5711,12 @@ if (isMain) {
       boundaryReason: controlBoundary.reason,
       items: controlApproval.changes,
       // PR を経ずに統制の設定へ触れたコミット(承認の照合の対象外。欠落には数えない)
-      direct: controlDirectChanges(directProduct),
+      direct: controlDirect.items,
+      directMissing: controlDirect.missing,
+      directBeforeRule: controlDirect.beforeRule,
+      directExceptions: controlDirect.excepted,
+      // 1名の体制で、承認した者と作成を指示した者が同じ例外承認を対応づけた件数(selfAttested の内訳。新しい項目ではない)
+      selfAttestedDirectException: controlDirect.exceptedSelf,
     },
   };
 

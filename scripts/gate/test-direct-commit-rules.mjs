@@ -342,6 +342,38 @@ const rowOf = (w, id) => {
   w.done();
 }
 
+// PR を経ずに強制層の設定を変えたコミット(基準9)。承認のレビューは付けられず、解くのは対象がそのコミットの例外承認。
+// 1名の体制(AI維持管理者の席の責任者のほかに名簿の人がいない)では、承認した者が作成を指示した者と同じでよい(条件4 を掛けない)。2名以上は掛ける
+// ホスティングを読まない実行なので、台帳の行の帰属は確かめられず対応づかない。ここで確かめるのは、条件4(承認した者が作成を指示した者でない)の掛け方と、
+// 強制層の範囲、規定を取り込む前の扱い
+{
+  const LEDGER_HEAD = '| ID | 区分 | 対象 | 内容 | 受容した理由 | 顕在化の兆候 | 返却の目安 | 状態 | 記録者 | 承認した者 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n';
+  const row = (target, approver) => '| D-001 | 例外 | ' + target + ' | 承認の無い統制の設定の変更 | 復旧を急ぐ | 不具合 | 2027-12-31 | 未返却 | 名簿 甲 | ' + approver + ' |\n';
+  const P1 = { id: 'p0', name: '名簿 甲', accounts: ['acc0'] };
+  const P2 = { id: 'p1', name: '名簿 乙', accounts: ['acc1'] };
+  const seatOf = (who) => [{ role: 'ai-maintainer', accountable: who }];
+  const direct = (people, approver) => {
+    const w = workspace('growth', { people, seats: seatOf('名簿 甲') });
+    w.git('config', 'user.name', '名簿 甲');
+    const id = w.commit('chore: workflow', 'Risk: R3', { '.github/workflows/extra.yml': 'name: extra\n' });
+    const full = w.git('rev-parse', 'HEAD').trim();
+    w.commit('docs: ledger', 'Risk: R3', { 'docs/debt-ledger.md': '# 台帳\n\n' + LEDGER_HEAD + row(full.slice(0, 8), approver) });
+    const guide = w.commit('docs: guide', 'Risk: R3', { 'CLAUDE.md': '# 規約\n\n追記\n' });
+    const r = w.run();
+    w.done();
+    return { r, id, guide };
+  };
+  const gapOf = (r, id) => r.out.split('\n').filter((l) => l.includes('コミット ' + id + ': PR を経ずに統制の設定'));
+  const solo = direct([P1], '名簿 甲');
+  const sg = gapOf(solo.r, solo.id);
+  check('強制層の直接の変更: 1名の体制では、承認した者が作成を指示した者と同じでも、その理由で対応づけを拒まない(条件4 を掛けない)', sg.length === 1 && !/作成を指示した者である/.test(sg[0]) && /D-001/.test(sg[0]) && /本人の承認でよい/.test(sg[0]), sg.join('\n') || solo.r.out.slice(-600));
+  const two = direct([P1, P2], '名簿 甲');
+  const tg = gapOf(two.r, two.id);
+  check('強制層の直接の変更: 2名以上では、承認した者が作成を指示した者と同じ例外は対応づけず、その理由を欠落の文に出す(条件4 を掛ける)', tg.length === 1 && /D-001: .*承認した者が、作成を指示した者である/.test(tg[0]) && /別の人/.test(tg[0]), tg.join('\n') || two.r.out.slice(-600));
+  check('強制層の直接の変更: 指示資産(CLAUDE.md)だけを変えたコミットは、どちらの体制でも欠落に数えない', gapOf(solo.r, solo.guide).length === 0 && gapOf(two.r, two.guide).length === 0);
+  check('強制層の直接の変更: 保証の開示の一覧には、強制層の外のコミットも出る(件数と一覧は残す)', /統制の設定へ触れたコミット/.test(solo.r.report) && new RegExp(solo.guide).test(solo.r.report), solo.r.report.split('\n').filter((l) => /統制の設定を変えた変更の AI維持管理者の承認/.test(l)).join('\n').slice(0, 400));
+}
+
 console.log('');
 if (failures) {
   console.log(`PR を経ないコミットの規則の通しの試験: ${failures} 件が期待と一致しません`);

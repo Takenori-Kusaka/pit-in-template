@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { g5MissingText, g5TriggerVerdict, g5TriggerGapText } from './aggregate-evidence.mjs';
+import { g5MissingText, g5TriggerVerdict, g5TriggerGapText, defaultPushG5Verdict, defaultPushG5GapText } from './aggregate-evidence.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 let failed = 0;
@@ -60,7 +60,7 @@ const base = { number: 12, recordFound: true, mergedAt: '2026-08-01T00:00:00Z', 
 // 実装を壊すと落ちること(写しの値で充足に数える・欠落に入れない・書き分けをやめる)は、この通しが確かめる
 // PATH に偽の gh を置く形は Windows では動かせない。既存の試験と同じく読み飛ばし、CI の Linux で確かめる
 const CAN_E2E = process.platform !== 'win32';
-function runAggregate({ copy, rollup, prevSource = null, runs = 'pr' }) {
+function runAggregate({ copy, rollup, prevSource = null, runs = 'pr', direct = null }) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'g5e2e-'));
   const work = path.join(tmp, 'repo');
   const root = path.join(here, '..', '..');
@@ -90,9 +90,18 @@ function runAggregate({ copy, rollup, prevSource = null, runs = 'pr' }) {
   git('checkout', '-q', 'main');
   git('merge', '-q', '--no-ff', '-m', 'Merge pull request #7 from o/feat', 'feat');
   const MC = git('rev-parse', 'HEAD');
+  // PR を経ないコミット(既定ブランチへ直接)。direct = { file, push }。push は、出荷の対象のコミットの push を契機にした G-5 の実行の形
+  let DIRECT = null;
+  if (direct) {
+    fs.mkdirSync(path.dirname(path.join(work, direct.file)), { recursive: true });
+    fs.appendFileSync(path.join(work, direct.file), 'x\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'chore: direct\n\nRisk: R3\nVerification: 手元で試験を実行し、通過を確かめた');
+    DIRECT = git('rev-parse', 'HEAD');
+  }
   const body = '## 変更の概要\n\nx\n\n## 検証方法と結果\n\n単体テストを実行した\n\n## リスク区分\n\nR3\n';
   const state = path.join(tmp, 'state.json');
-  fs.writeFileSync(state, JSON.stringify({ MC, F, body, rollup, runs }));
+  fs.writeFileSync(state, JSON.stringify({ MC, F, body, rollup, runs, DIRECT, push: direct?.push ?? null }));
   const binDir = path.join(tmp, 'bin');
   fs.mkdirSync(binDir);
   const fake = path.join(binDir, 'gh');
@@ -110,11 +119,22 @@ if (a[0] === 'pr' && a[1] === 'view') {
   process.exit(0);
 }
 if (a[0] === 'api' && a[1].includes('check-runs')) { process.stdout.write(JSON.stringify({ check_runs: [] })); process.exit(0); }
+if (a[0] === 'api' && a[1] === 'repos/o/r') {
+  if (st.push === 'no-repo') { process.stderr.write('fake gh: HTTP 403'); process.exit(1); }
+  process.stdout.write(JSON.stringify({ default_branch: 'main' })); process.exit(0);
+}
+if (a[0] === 'api' && a[1].includes('/jobs')) {
+  if (st.push === 'no-jobs') { process.stderr.write('fake gh: HTTP 403'); process.exit(1); }
+  const c = { success: 'success', failure: 'failure', skipped: 'skipped' }[st.push] ?? 'success';
+  const job = st.push === 'skipped' ? { name: 'default-push', conclusion: 'skipped' } : { name: 'default-push / gate-g5', conclusion: c };
+  process.stdout.write(JSON.stringify({ jobs: [{ name: 'default-push / test', conclusion: 'success' }, job] })); process.exit(0);
+}
 if (a[0] === 'api' && a[1].includes('actions/runs')) {
   // gate-g5 のワークフローの実行(起動の事象つき)。pr: pull_request の成功 / dispatch: 手動の起動の成功だけ / none: 読めない
   if (st.runs === 'none') { process.stderr.write('fake gh: HTTP 403'); process.exit(1); }
   const ev = st.runs === 'dispatch' ? 'workflow_dispatch' : 'pull_request';
-  process.stdout.write(JSON.stringify({ workflow_runs: [{ id: 501, path: '.github/workflows/gate-g5.yml', event: ev, status: 'completed', conclusion: 'success' }, { id: 502, path: '.github/workflows/other.yml', event: 'pull_request', status: 'completed', conclusion: 'success' }] }));
+  const pushRuns = st.DIRECT && st.push && st.push !== 'none' ? [{ id: 601, path: '.github/workflows/gate-g5-push.yml', event: 'push', head_branch: st.push === 'branch' ? 'feat' : 'main', head_sha: st.DIRECT, created_at: '2026-08-02T00:00:00Z', status: 'completed', conclusion: 'success' }] : [];
+  process.stdout.write(JSON.stringify({ workflow_runs: [...pushRuns, { id: 501, path: '.github/workflows/gate-g5.yml', event: ev, status: 'completed', conclusion: 'success' }, { id: 502, path: '.github/workflows/other.yml', event: 'pull_request', status: 'completed', conclusion: 'success' }] }));
   process.exit(0);
 }
 if (a[0] === '--version') { process.stdout.write('gh version 2.0.0 (fake)\\n'); process.exit(0); }
@@ -157,7 +177,7 @@ process.stderr.write('fake gh: unsupported ' + a.join(' ')); process.exit(1);
     }
     return acc;
   };
-  const out = { ev, gaps: (find(ev, 'gaps')[0] ?? []).filter((x) => typeof x === 'string'), gateG5: find(ev, 'gateG5')[0] ?? null, log: `${r.stdout}${r.stderr}`.slice(-800), report: readText('quality-report.md'), external: readText('assurance-disclosure.external.md') };
+  const out = { ev, direct: DIRECT, directG5: find(ev, 'gateG5Direct')[0] ?? null, gaps: (find(ev, 'gaps')[0] ?? []).filter((x) => typeof x === 'string'), gateG5: find(ev, 'gateG5')[0] ?? null, log: `${r.stdout}${r.stderr}`.slice(-800), report: readText('quality-report.md'), external: readText('assurance-disclosure.external.md') };
   fs.rmSync(tmp, { recursive: true, force: true });
   return out;
 }
@@ -191,7 +211,38 @@ if (CAN_E2E) {
     check('IMPL-0987:ng 集約の通し: 起動の事象を読めない PR は、「未確認(起動の事象を読めない)」として欠落にする', u.gateG5?.success === 0 && g5Gap(u.gaps).length === 1 && /未確認\(起動の事象を読めない\)/.test(g5Gap(u.gaps)[0]), JSON.stringify([u.gateG5, u.gaps]));
   }
 
-  // 前回の証跡が無いとき、見た場所と理由を品質レポートと外へ渡す開示の両方に出す(evidence.json の previousSource だけにしない)
+  // PR を経ないコミットを含む出荷: 出荷の対象のコミットの G-5 の通過記録と、強制層の設定の直接の変更
+if (CAN_E2E) {
+  const g5g = (r) => r.gaps.filter((x) => /G-5 の通過記録がありません/.test(x));
+  const cg = (r) => r.gaps.filter((x) => /PR を経ずに統制の設定/.test(x));
+  const lic = (r) => r.gaps.filter((x) => /知財潔白性の検査記録がありません/.test(x));
+  const code = { file: 'src/direct.js' };
+  // 通る場面
+  const ok = runAggregate({ copy: 'success', rollup: 'ok', direct: { ...code, push: 'success' } });
+  check('通し: 出荷の対象のコミットの push の G-5 が成功なら、基準5 の欠落にしない', g5g(ok).length === 0 && ok.directG5?.verdict === 'success', ok.gaps.join(' | ') + ok.log);
+  const noDirect = runAggregate({ copy: 'success', rollup: 'ok' });
+  check('通し: PR を経ないコミットが範囲に無ければ、push の G-5 を読まず欠落にしない(PR の経路の数え方は変わらない)', g5g(noDirect).length === 0 && noDirect.gateG5?.success === 1, noDirect.gaps.join(' | '));
+  // 止まる場面
+  for (const [push, label, re] of [['failure', '失敗', /成功でない/], ['none', '実行なし', /実行が無い/], ['branch', '作業ブランチの push の実行だけ', /実行が無い/], ['skipped', 'ジョブが skipped', /成功でない/], ['no-jobs', 'ジョブを読めない', /確かめていない/], ['no-repo', '既定ブランチを読めない', /確かめていない/]]) {
+    const r = runAggregate({ copy: 'success', rollup: 'ok', direct: { ...code, push } });
+    check('通し: 出荷の対象のコミットの push の G-5 が' + label + 'なら、基準5 の欠落にする', g5g(r).length === 1 && re.test(g5g(r)[0]), g5g(r).join(' | ') + r.log);
+  }
+  // 基準8 との関係(出荷の対象のコミットの G-5 が失敗だと、成功した実行から取り込む成果物が無く、今でも基準8 の欠落で止まる)。
+  // 取り込みの手順は成功した実行だけを引き(静的な確認)、成果物が無い集約は知財潔白性の検査記録の欠落を出す(通し)。基準5 の欠落とは別の欠落で、同じ文を二度出さない
+  {
+    const y = fs.readFileSync(path.join(here, '..', '..', '.github', 'workflows', 'ship-evidence.yml'), 'utf8');
+    check('出荷の対象のコミットの G-5 が失敗: 取り込みは成功した実行(--status success)だけを引き、無ければ何も取り込まない', /gh run list[^\n]*--workflow "\$wf" --commit "\$target" --status success/.test(y) && /に対する gate-g5 の成功した実行がありません/.test(y));
+    const f = runAggregate({ copy: 'success', rollup: 'ok', direct: { ...code, push: 'failure' } });
+    check('出荷の対象のコミットの G-5 が失敗: 成果物が無ければ、基準5 の欠落に加えて、知財潔白性の検査記録の欠落(別の基準の欠落)が出る', g5g(f).length === 1 && lic(f).length === 1 && g5g(f)[0] !== lic(f)[0], f.gaps.join(' | '));
+  }
+  // 強制層の設定の直接の変更
+  const wf = runAggregate({ copy: 'success', rollup: 'ok', direct: { file: '.github/workflows/extra.yml', push: 'success' } });
+  check('通し: PR を経ずに強制層の設定(ワークフロー)を変えたコミットは、承認の無い変更として欠落にする', cg(wf).length === 1 && /extra\.yml/.test(cg(wf)[0]) && /第7章 7\.3/.test(cg(wf)[0]), wf.gaps.join(' | '));
+  const guide = runAggregate({ copy: 'success', rollup: 'ok', direct: { file: 'CLAUDE.md', push: 'success' } });
+  check('通し: PR を経ずに指示資産(誘導層)だけを変えたコミットは、欠落にしない', cg(guide).length === 0, guide.gaps.join(' | '));
+}
+
+// 前回の証跡が無いとき、見た場所と理由を品質レポートと外へ渡す開示の両方に出す(evidence.json の previousSource だけにしない)
   const ps = { source: 'none', artifact: { status: 'failed', run: '77' }, copies: { root: 'docs/evidence', used: null, looked: [{ dir: 'b2', ok: false, problems: ['sha256 が一覧と一致しません'] }] } };
   const p = runAggregate({ copy: 'success', rollup: 'ok', prevSource: ps });
   const has = (t) => /前回の証跡: なし/.test(t) && /成果物: 実行 77 から取得できず/.test(t) && /読まなかった理由: b2 sha256/.test(t);
@@ -224,6 +275,26 @@ if (CAN_E2E) {
   check('IMPL-0987:ok pull_request の成功は通過に数える', g5TriggerVerdict([{ event: 'pull_request', conclusion: 'success' }]).verdict === 'pr');
   check('IMPL-0987:ok pull_request_target の成功は通過に数える', g5TriggerVerdict([{ event: 'pull_request_target', conclusion: 'success' }]).verdict === 'pr');
   check('IMPL-0987:ok 手動の起動が混じっても、pull_request の成功があれば通過に数える', g5TriggerVerdict([{ event: 'workflow_dispatch', conclusion: 'success' }, { event: 'pull_request', conclusion: 'success' }]).verdict === 'pr');
+}
+
+// 出荷の対象のコミットの、既定ブランチへの push を契機にした G-5 の結論(PR を経ないコミットの G-5 の通過記録)
+{
+  const T = 'a'.repeat(40);
+  const run = (over = {}) => ({ id: 601, path: '.github/workflows/gate-g5-push.yml@refs/heads/main', event: 'push', head_branch: 'main', head_sha: T, created_at: '2026-08-02T00:00:00Z', ...over });
+  const jobs = (c, name = 'default-push / gate-g5') => () => [{ name: 'default-push / test', conclusion: 'success' }, { name, conclusion: c }];
+  const v = (runs, jobsOf, over = {}) => defaultPushG5Verdict({ runs, target: T, defaultBranch: 'main', jobsOf, ...over });
+  // 止まる場面
+  check('出荷の対象のコミットの G-5: ジョブ default-push の結論が failure なら、成功でない(欠落)', v([run()], jobs('failure')).verdict === 'failure' && /成功でない/.test(defaultPushG5GapText({ target: T, ...v([run()], jobs('failure')) })));
+  check('出荷の対象のコミットの G-5: 実行が無ければ none(欠落)で、再実行で解く旨を文に出す', v([], jobs('success')).verdict === 'none' && /実行し直して成功させます/.test(defaultPushG5GapText({ target: T, ...v([], jobs('success')) })));
+  check('出荷の対象のコミットの G-5: 作業ブランチの push の実行だけがある場合は、ワークフローの結論が成功でも読まない(none)', v([run({ head_branch: 'feat', conclusion: 'success' })], jobs('success')).verdict === 'none');
+  check('出荷の対象のコミットの G-5: 別のコミットの実行(途中のコミット)は読まない(none)', v([run({ head_sha: 'b'.repeat(40) })], jobs('success')).verdict === 'none');
+  check('出荷の対象のコミットの G-5: push 以外の起動(手動・pull_request)の実行は読まない(none)', v([run({ event: 'workflow_dispatch' }), run({ id: 602, event: 'pull_request' })], jobs('success')).verdict === 'none');
+  check('出荷の対象のコミットの G-5: ジョブ default-push が skipped のままなら成功と読まない', v([run()], jobs('skipped', 'default-push')).verdict === 'failure');
+  check('出荷の対象のコミットの G-5: 読めないとき(実行の一覧・ジョブ・既定ブランチ)は unread で、欠落の側へ倒す', v(null, jobs('success')).verdict === 'unread' && v([run()], () => null).verdict === 'unread' && v([run()], jobs('success'), { defaultBranch: null }).verdict === 'unread' && defaultPushG5GapText({ target: T, ...v(null, jobs('success')) }) !== null);
+  // 通る場面
+  check('出荷の対象のコミットの G-5: 既定ブランチの push の実行で、ジョブ default-push / gate-g5 が success なら成功(文は出ない)', v([run()], jobs('success')).verdict === 'success' && defaultPushG5GapText({ target: T, ...v([run()], jobs('success')) }) === null);
+  check('出荷の対象のコミットの G-5: 作業ブランチの push の実行が混じっても、既定ブランチの push の成功を読む', v([run({ id: 700, head_branch: 'feat' }), run()], jobs('success')).verdict === 'success');
+  check('出荷の対象のコミットの G-5: 同じコミットの実行が複数なら、新しい実行の結論で読む(失敗の後の再実行の成功)', v([run({ id: 1, created_at: '2026-08-02T00:00:00Z' }), run({ id: 2, created_at: '2026-08-03T00:00:00Z' })], (id) => [{ name: 'default-push / gate-g5', conclusion: id === 2 ? 'success' : 'failure' }]).verdict === 'success');
 }
 
 // record-copy.yml の静的な確認

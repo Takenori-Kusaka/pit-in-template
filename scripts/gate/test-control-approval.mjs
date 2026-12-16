@@ -19,10 +19,10 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { analyzePr, CONTROL_FILES, controlTouchedOf, controlTouchedBetween } from './check-pr.mjs';
+import { analyzePr, CONTROL_FILES, controlTouchedOf, controlTouchedBetween, outsideEnforcementLayer } from './check-pr.mjs';
 import { approvalByCorePaths } from './config.mjs';
-import { controlApprovalBacking } from './material-attribution.mjs';
-import { controlApprovalSummary, controlDirectChanges, controlRuleBoundary, CONTROL_RULE_FILE } from './aggregate-evidence.mjs';
+import { controlApprovalBacking, soloMaintainer } from './material-attribution.mjs';
+import { controlApprovalSummary, controlDirectChanges, controlDirectSummary, controlRuleBoundary, CONTROL_RULE_FILE } from './aggregate-evidence.mjs';
 
 let failures = 0;
 let n = 0;
@@ -274,6 +274,50 @@ const hasErr = (r, re) => r.errors.some((e) => re.test(e));
   check('集約: PR を経ずに統制の設定へ触れたコミットを一覧に出す(承認の照合の対象外。欠落に数えない)', d.length === 1 && d[0].commit === 'aaaa1111' && d[0].files[0] === '.github/workflows/gate-g5.yml', JSON.stringify(d));
 }
 {
+  // 強制層の範囲。否定の形(強制層の外の一覧にだけ当たるものを除く)なので、アダプタが足した閾値のファイルは強制層に残る
+  const out = ['CLAUDE.md', 'docs/CLAUDE.md', '.claude/skills/x/SKILL.md', '.claude/rules/r.md', '.github/ai-review/prompt.md', '.mcp.json'];
+  const inn = ['.github/workflows/ci.yml', 'scripts/gate/check-pr.mjs', '.claude/settings.json', '.claude/hooks/guard-bash.mjs', 'adapters/node.json', '.githooks/commit-msg', 'CODEOWNERS', 'process.config.json', 'eslint.config.js', 'pyproject.toml'];
+  check('強制層の範囲: 指示資産・AI レビューの指示・外部ツールの一覧は強制層の外に数える', out.every((f) => outsideEnforcementLayer(f)), out.filter((f) => !outsideEnforcementLayer(f)).join());
+  check('強制層の範囲: ワークフロー・検査のスクリプト・権限とフック・アダプタ・構成・閾値のファイルは強制層に数える', inn.every((f) => !outsideEnforcementLayer(f)), inn.filter((f) => outsideEnforcementLayer(f)).join());
+}
+{
+  const alone = { configured: true, people: [people[1]], seats: [{ role: 'ai-maintainer', accountable: '鈴木 一郎' }] };
+  check('1名の体制の判定: 席の責任者のほかに名簿の人がいなければ、その人を返す', soloMaintainer(alone)?.id === 'p2');
+  check('1名の体制の判定: 名簿に別の人がいれば 1 名ではない', soloMaintainer(cfg) === null);
+  check('1名の体制の判定: 席の責任者を名簿の人へ対応づけられなければ 1 名とみなさない(2名以上の扱いへ倒す)', soloMaintainer({ ...alone, seats: [{ role: 'ai-maintainer', accountable: '不明 太郎' }] }) === null && soloMaintainer({ people: [people[1]], seats: [] }) === null);
+}
+{
+  // PR を経ない統制の設定の変更(controlDirectSummary)。matchException は、台帳の例外承認の対応づけの代わり(opts.relaxAuthor を見る)
+  const WF = '.github/workflows/ci.yml';
+  const dc = (commit, files, hash = commit.padEnd(40, '0')) => ({ commit, hash, controlFiles: files });
+  const alone = { configured: true, people: [people[1]], seats: [{ role: 'ai-maintainer', accountable: '鈴木 一郎' }] };
+  const none = () => ({ matched: [], rejected: ['D-001: 承認した者が、作成を指示した者である'] });
+  const onlyRelaxed = (d, opts) => (opts.relaxAuthor ? { matched: ['docs/debt-ledger.md D-001'], rejected: [] } : { matched: [], rejected: ['D-001: 承認した者が、作成を指示した者である'] });
+  const always = () => ({ matched: ['docs/debt-ledger.md D-002'], rejected: [] });
+
+  const s1 = controlDirectSummary([dc('aaaa1111', [WF])], cfg, { matchException: none });
+  check('直接のコミット: 強制層の設定を変え、承認も例外も無ければ欠落に数える', s1.missing.join() === 'aaaa1111' && s1.gaps.length === 1 && /コミット aaaa1111/.test(s1.gaps[0]) && /例外/.test(s1.gaps[0]), JSON.stringify(s1));
+  check('直接のコミット: 欠落の文は、PR で入れる道と対応づけなかった例外の行の理由を示す', /PR で入れ/.test(s1.gaps[0]) && /D-001: 承認した者が、作成を指示した者である/.test(s1.gaps[0]), s1.gaps[0]);
+  const s2 = controlDirectSummary([dc('bbbb2222', ['CLAUDE.md', '.claude/skills/x/SKILL.md', '.mcp.json', '.github/ai-review/p.md'])], cfg, { matchException: none });
+  check('直接のコミット: 強制層の外(指示資産・AI レビューの指示・外部ツールの一覧)だけなら欠落に数えず、件数と一覧に残す', s2.gaps.length === 0 && s2.missing.length === 0 && s2.items.length === 1 && s2.items[0].layer === 'guidance', JSON.stringify(s2));
+  const s3 = controlDirectSummary([dc('cccc3333', ['CLAUDE.md', WF, 'adapters/node.json'])], cfg, { matchException: none });
+  check('直接のコミット: 強制層と指示資産を同時に変えたら欠落に数え、文には強制層のファイルだけを挙げる', s3.gaps.length === 1 && /ci\.yml/.test(s3.gaps[0]) && !/CLAUDE\.md/.test(s3.gaps[0]), s3.gaps[0]);
+  const s4 = controlDirectSummary([dc('dddd4444', []), dc('eeee5555', undefined)], cfg, { matchException: none });
+  check('直接のコミット: 統制の設定に触れないコミットは一覧にも欠落にも出ない', s4.items.length === 0 && s4.gaps.length === 0);
+  const s5 = controlDirectSummary([dc('ffff6666', [WF])], cfg, { matchException: always });
+  check('直接のコミット: 2名以上でも、条件を満たす例外承認(別の人の承認)が対応づけば欠落に数えず、例外として載せる', s5.gaps.length === 0 && s5.excepted.join() === 'docs/debt-ledger.md D-002' && s5.exceptedSelf === 0 && s5.items[0].disposition === 'exception', JSON.stringify(s5));
+  const s6 = controlDirectSummary([dc('aaaa7777', [WF])], cfg, { matchException: onlyRelaxed });
+  check('直接のコミット: 2名以上では、承認した者が作成を指示した者と同じ例外を対応づけない(条件4 を掛ける)', s6.gaps.length === 1 && s6.exceptedSelf === 0 && s6.excepted.length === 0, JSON.stringify(s6));
+  const s7 = controlDirectSummary([dc('bbbb8888', [WF])], alone, { matchException: onlyRelaxed });
+  check('直接のコミット: 1名の体制では、条件4 を外して例外を対応づけ、欠落に数えず、自己申告の内訳として数える', s7.gaps.length === 0 && s7.exceptedSelf === 1 && s7.excepted.length === 1, JSON.stringify(s7));
+  const s8 = controlDirectSummary([dc('cccc9999', [WF])], alone, { matchException: none });
+  check('直接のコミット: 1名の体制でも、条件1〜3 を満たす例外が無ければ(matchException が対応づけない)欠落に数える', s8.gaps.length === 1 && s8.exceptedSelf === 0 && /本人の承認でよい/.test(s8.gaps[0]), JSON.stringify(s8));
+  const s9 = controlDirectSummary([dc('dddd0000', [WF])], alone, { matchException: always });
+  check('直接のコミット: 1名の体制でも、条件4 を外さずに対応づいた例外は自己申告の内訳に数えない', s9.gaps.length === 0 && s9.exceptedSelf === 0 && s9.excepted.length === 1, JSON.stringify(s9));
+  const s10 = controlDirectSummary([dc('eeee1010', [WF])], cfg, { beforeRuleOf: () => true, matchException: none });
+  check('直接のコミット: 規定を取り込む前の変更は欠落に数えず、別に数える', s10.gaps.length === 0 && s10.beforeRule.join() === 'eeee1010' && s10.items[0].disposition === 'before-rule', JSON.stringify(s10));
+}
+{
   // 規定を取り込んだ境(議長の裁定 J-5、突合 C-2): 基底ブランチの第1親の連鎖で gate-g5-base.yml を初めて足したコミット。日付に依らない
   const T2 = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-control-boundary-'));
   const g2 = (...a) => execFileSync('git', a, { cwd: T2, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -308,6 +352,10 @@ const hasErr = (r, re) => r.errors.some((e) => re.test(e));
   const b = controlRuleBoundary(g2n, 'HEAD');
   check('境: 取り込んだコミット以前は規定の前、後は規定の後(コミットの日付を偽っても後)', b.boundary === intro && b.beforeRule(before) === true && b.beforeRule(intro) === true && b.beforeRule(after) === false, JSON.stringify({ boundary: b.boundary }));
   check('境: 連鎖に無いコミットは規定の後に数える', b.beforeRule('0'.repeat(40)) === false);
+  // 適用の開始の前の直接のコミットは欠落に数えず、後は数える(PR と同じ境の関数で決める)
+  const dcs = [before, intro, after].map((h, i) => ({ commit: h.slice(0, 8), hash: h, controlFiles: ['.github/workflows/ci.yml'], i }));
+  const sum = controlDirectSummary(dcs, cfg, { beforeRuleOf: (d) => b.beforeRule(d.hash) });
+  check('直接のコミット: 適用の開始(境)より前のコミットは欠落に数えず、後のコミットは数える', sum.beforeRule.length === 2 && sum.missing.join() === after.slice(0, 8) && sum.gaps.length === 1, JSON.stringify(sum));
   fs.rmSync(T2, { recursive: true, force: true });
 }
 

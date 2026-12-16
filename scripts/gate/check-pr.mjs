@@ -411,8 +411,23 @@ export const INSTRUCTION_ASSET_FILES = [
  * (.mcp.json はエージェントに道具を足す一覧)。CONTROL_FILES から外すと承認なしで外部ツールが足せるので外さない
  */
 export const CONTROL_APPROVAL_ONLY_FILES = ['.mcp.json'];
+/**
+ * 承認の対象に数えるが、標準 1.4 の強制層(閾値・除外設定・必須の検査・ルールセット・フック・権限と検査装置)の外にあるもの
+ * (AI レビューの指示と外部ツールの一覧)。PR を経ない変更では、強制層の変更として欠落に数えず、件数と一覧に留める
+ */
+export const OUTSIDE_ENFORCEMENT_FILES = ['.github/ai-review/**', ...CONTROL_APPROVAL_ONLY_FILES];
+/**
+ * 統制の設定のファイル f が、強制層の外(誘導層・再利用層の指示資産、AI レビューの指示、外部ツールの一覧)にだけ当たるか。
+ * 否定の形で書く: 外の一覧に当たり、かつ強制層の一覧(CONTROL_FILES から外の一覧を除いたもの)にも当たらないものだけが真。
+ * 閾値のファイル(アダプタが足すもの・process.config.json の鍵)は、どちらの一覧にも当たらないので偽(強制層)になる
+ */
+export function outsideEnforcementLayer(f) {
+  const enforcement = CONTROL_FILES.filter((g) => !OUTSIDE_ENFORCEMENT_FILES.includes(g));
+  const outside = matchAnyCI(INSTRUCTION_ASSET_FILES, f) || matchAny(OUTSIDE_ENFORCEMENT_FILES, f);
+  return outside && !matchAny(enforcement, f);
+}
 /** 大文字と小文字を区別しない照合。NTFS・APFS では同じファイルを指すため(突合 X-8) */
-const matchAnyCI = (globs, f) => matchAny(globs.map((g) => g.toLowerCase()), String(f).toLowerCase());
+const matchAnyCI =(globs, f) => matchAny(globs.map((g) => g.toLowerCase()), String(f).toLowerCase());
 /** 個人の作業環境に固有の指示(版管理から除外する。標準 第3章 3.11.5。IMPL-0504) */
 export const PERSONAL_INSTRUCTION_FILES = ['CLAUDE.local.md', '**/CLAUDE.local.md', '.claude/settings.local.json', '**/.claude/settings.local.json'];
 

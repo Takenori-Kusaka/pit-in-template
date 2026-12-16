@@ -363,6 +363,20 @@ export function lastCommitOfFile(git, rev, file) {
 }
 
 /**
+ * 1名の体制か(AI維持管理者の席の責任者のほかに、名簿に人がいない。組織上の任命権者(appointer)は数えない)。
+ * 出荷の集約が、PR を経ない統制の設定の変更の例外承認の対応づけで、承認した者と作成を指示した者が同じでよいかを決めるのに使う。
+ * 席の責任者を名簿の人へ対応づけられないときは null(1名と言えない。2名以上の扱いへ倒す)。1名なら席の責任者(名簿の人)を返す
+ */
+export function soloMaintainer(config) {
+  const name = (config?.seats ?? []).find((s) => s?.role === RULE_APPROVER_SEAT)?.accountable ?? null;
+  if (!isFilledValue(name)) return null;
+  const maintainer = resolveSigner(config, name);
+  if (!maintainer) return null;
+  const alone = !(Array.isArray(config.people) ? config.people : []).some((p) => p && p.id !== maintainer.id && p.appointer !== true);
+  return alone ? maintainer : null;
+}
+
+/**
  * 統制の設定を変える変更の AI維持管理者の承認(標準 第4章 G-5「統制の設定の変更の承認」、第1章 1.4 の効力を持つ記録)。
  * AI維持管理者の席の責任者本人のアカウントによる、PR の先頭のコミットへの承認のレビューで成立する。
  * 本文の記名は数えない。書き手の条件は (A) と同じ(reviewerCheck: 名簿の数値の識別子、AI・bot の名義でない、PR の作成者でない、
