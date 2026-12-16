@@ -164,8 +164,8 @@ const ITEMS = ['監視項目', '障害時の連絡先', '復旧手順'];
   w.done();
 }
 
-// 静的確認: gate-g5.yml が本試験を条件なしで流す(templateTestWired が確かめる)
-check('静的確認: gate-g5.yml が test-handover-items.mjs を手順に持つ', /- run: node scripts\/gate\/test-handover-items\.mjs/.test(fs.readFileSync(path.join(ROOT, '.github/workflows/gate-g5.yml'), 'utf8')));
+// 静的確認: gate-g5.yml が本試験を手順に持つ(templateTestWired が確かめる)
+check('静的確認: gate-g5.yml が test-handover-items.mjs を手順に持つ', /^\s*(- )?run: node scripts\/gate\/test-handover-items\.mjs\s*$/m.test(fs.readFileSync(path.join(ROOT, '.github/workflows/gate-g5.yml'), 'utf8')));
 
 console.log('');
 if (failures) {
