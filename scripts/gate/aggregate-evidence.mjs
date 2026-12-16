@@ -1082,6 +1082,11 @@ export function controlApprovalSummary(prs, config, { beforeRuleOf = () => false
   return out;
 }
 
+/** PR を経ずに統制の設定へ触れたコミット(承認の照合の対象外。件数と一覧だけを出し、欠落には数えない) */
+export function controlDirectChanges(directChanges) {
+  return (directChanges ?? []).filter((d) => d.controlFiles?.length).map((d) => ({ commit: d.commit, files: d.controlFiles.slice(0, 5) }));
+}
+
 /**
  * 様式の判定記録 g(通過)が、同じゲート・同じ対象の後の判定で打ち消されているか。
  * 打ち消す記録は、判定日時が g と同じか後で、結果が「通過」でないもの(差し戻し、結果欄が2値でない記録)。判定者が名簿の人でない・AI の名義のもの(judgeOk が偽)は打ち消さない(reviewSupersededByLater と同じ)。成立した記録は
@@ -2972,7 +2977,17 @@ if (isMain) {
       const exempt = !files.length ? 'empty' : notRecord.length ? null : 'record-only';
       const ins = commitInstructors(c);
       const independent = exempt ? null : independentConfirmation(ins, [], commitRefers(c.hash), { direct: true, files, at: `${c.hash}^` });
+      // PR を経ずに統制の設定へ触れたコミット。承認の照合の対象外で、件数と一覧だけを項目1 に出す(失敗にしない)
+      let controlFiles = [];
+      if (!exempt) {
+        try {
+          controlFiles = controlTouchedBetween(gitRaw, `${c.hash}^1`, c.hash);
+        } catch {
+          controlFiles = [];
+        }
+      }
       return {
+        controlFiles,
         commit: c.hash.slice(0, 8),
         hash: c.hash,
         subject: c.subject,
@@ -5578,6 +5593,8 @@ if (isMain) {
       boundary: controlBoundary.boundary ? controlBoundary.boundary.slice(0, 12) : null,
       boundaryReason: controlBoundary.reason,
       items: controlApproval.changes,
+      // PR を経ずに統制の設定へ触れたコミット(承認の照合の対象外。欠落には数えない)
+      direct: controlDirectChanges(directProduct),
     },
   };
 
@@ -6667,7 +6684,7 @@ if (isMain) {
       );
       R.push(
         `| 統制の設定を変えた変更の AI維持管理者の承認(本人の承認のレビュー / 作成者が本人で別の者が確認 / 1名の体制の自己申告(本人のアカウントのレビューを照らした) / 承認なし(欠落) / 規定を取り込む前で承認なし(境 ${ap.boundary ?? `なし: ${ap.boundaryReason ?? '—'}`})) | ` +
-          `${ap.changes} 件のうち ${ap.review} 件 / ${ap.author} 件 / ${ap.selfAttested} 件 / ${ap.missing.length ? `**${ap.missing.length} 件**(${ap.missing.map((n) => `#${n}`).join(', ')})` : '0 件'} / ${ap.beforeRule.length} 件${ap.beforeRule.length ? `(${ap.beforeRule.map((n) => `#${n}`).join(', ')})` : ''} | ` +
+          `${ap.changes} 件のうち ${ap.review} 件 / ${ap.author} 件 / ${ap.selfAttested} 件 / ${ap.missing.length ? `**${ap.missing.length} 件**(${ap.missing.map((n) => `#${n}`).join(', ')})` : '0 件'} / ${ap.beforeRule.length} 件${ap.beforeRule.length ? `(${ap.beforeRule.map((n) => `#${n}`).join(', ')})` : ''}。PR を経ずに統制の設定へ触れたコミット(承認の照合の対象外): ${(ap.direct ?? []).length} 件${(ap.direct ?? []).length ? `(${ap.direct.slice(0, 5).map((x) => `${x.commit}: ${x.files.slice(0, 3).join(', ')}`).join(' / ')}${ap.direct.length > 5 ? ' ほか' : ''})` : ''} | ` +
           `${prevCs((c) => (c.approval ? `${c.approval.changes} 件 / 自己申告 ${c.approval.selfAttested} 件 / 欠落 ${(c.approval.missing ?? []).length} 件` : null))} |`
       );
     }
@@ -6932,7 +6949,7 @@ if (isMain) {
     // 採用者が実環境の gh で確かめた記録(env-check)を写す。未確認は出し続ける(欠落にはしない。未達のゲートと同じ扱い)
     // 1〜2名の既定(ルールセットなし)の checks-only は、必須チェックと PR の規則を置かない。失うものと保つものを、この行の中で開示する。
     // 直接の push の扱いは GitHub の文書の読みで、実機では未確認(無料のプランの私有リポジトリではルールセットを置けない。2026-12-16 に GitHub が HTTP 403 で拒んだ)
-    const openPushNote = config.ruleset ? '' : '。1〜2名の既定の checks-only は、強制 push と削除だけを止める。直接の push の変更は取り込みの前の G-5 を通らず、壊れた変更が既定ブランチへ入ってから気づく(push の後に gate-g5-push が走る)。PR のマージの経路の取り込み前の拒否と、gate-g5-base の統制の設定の変更への AI維持管理者の承認の要求も通らない。保つのは、push の後の契約検査・出荷の時点の標識の走査・出荷の集約が求める PR を経ないコミットのトレーラと G-5 の成功。この扱いは GitHub の文書の読みで、実機では未確認';
+    const openPushNote = config.ruleset ? '' : '。1〜2名の既定の checks-only は、強制 push と削除だけを止める。直接の push の変更は取り込みの前の G-5 を通らず、壊れた変更が既定ブランチへ入ってから気づく(push の後に gate-g5-push が走る)。PR のマージの経路の取り込み前の拒否と、gate-g5-base の統制の設定の変更への AI維持管理者の承認の要求も通らない。保つのは、push の後の契約検査・出荷の時点の標識の走査・出荷の集約が求める PR を経ないコミットのトレーラ(Risk・Verification)と独立の確認。直接の push のコミットの G-5 の結果(push の後に走る)は、出荷の集約は求めない。統制の設定へ触れた直接のコミットは、承認の照合の対象外で、件数と一覧だけが出る。この扱いは GitHub の文書の読みで、実機では未確認';
     R.push(`| 実環境の統制の確認(ルールセット・ブランチ保護・CODEOWNERS・バイパスの主体・PR のレビュー・ship-evidence。確認済み / 不一致 / 未確認 / 対象外。附属書I I.11 要件⑦) | ${A.machineChecks.envControls ?? '未確認'}${openPushNote} |`);
     // 記録用ブランチの所見(env-check の findings)。確認済みの判定に入れない。一致しない所見は、保護の欠落または強制層の縮小の開示
     R.push(`| 記録用ブランチの所見(records の保護・record-copy の実行・写しの到着・既定ブランチの bypass actor・機械の承認の数え方。確認済みの判定に入れない) | ${A.machineChecks.envFindings ?? '記録なし'} |`);

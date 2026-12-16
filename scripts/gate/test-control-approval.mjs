@@ -22,7 +22,7 @@ import path from 'node:path';
 import { analyzePr, CONTROL_FILES, controlTouchedOf, controlTouchedBetween } from './check-pr.mjs';
 import { approvalByCorePaths } from './config.mjs';
 import { controlApprovalBacking } from './material-attribution.mjs';
-import { controlApprovalSummary, controlRuleBoundary, CONTROL_RULE_FILE } from './aggregate-evidence.mjs';
+import { controlApprovalSummary, controlDirectChanges, controlRuleBoundary, CONTROL_RULE_FILE } from './aggregate-evidence.mjs';
 
 let failures = 0;
 let n = 0;
@@ -268,6 +268,10 @@ const hasErr = (r, re) => r.errors.some((e) => re.test(e));
   check('集約: 1名の体制の自己申告(本人の意見のレビューあり)は欠落に数えず、件数を出す', s2.selfAttested === 1 && !s2.gaps.length, JSON.stringify(s2));
   const s2b = controlApprovalSummary([p(9, { author: 'suzuki' })], alone);
   check('集約: 1名の体制でも、本人の操作の無い変更は欠落に数える', s2b.missing.length === 1 && s2b.gaps.length === 1, JSON.stringify(s2b));
+}
+{
+  const d = controlDirectChanges([{ commit: 'aaaa1111', controlFiles: ['.github/workflows/gate-g5.yml'] }, { commit: 'bbbb2222', controlFiles: [] }, { commit: 'cccc3333' }]);
+  check('集約: PR を経ずに統制の設定へ触れたコミットを一覧に出す(承認の照合の対象外。欠落に数えない)', d.length === 1 && d[0].commit === 'aaaa1111' && d[0].files[0] === '.github/workflows/gate-g5.yml', JSON.stringify(d));
 }
 {
   // 規定を取り込んだ境(議長の裁定 J-5、突合 C-2): 基底ブランチの第1親の連鎖で gate-g5-base.yml を初めて足したコミット。日付に依らない
