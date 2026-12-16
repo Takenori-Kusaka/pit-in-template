@@ -17,6 +17,7 @@ import path from 'node:path';
 import { ROOT } from './config.mjs';
 import { buildConfig } from '../init/generate-profile.mjs';
 import { copyTemplateTree } from './template-copy.mjs';
+import { readDefectLedger } from './verification-trace.mjs';
 
 const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
 let failures = 0;
@@ -112,6 +113,17 @@ const emptyRow = template.split('\n').find((l) => /^\|(\s*\|)+\s*$/.test(l));
   const old = '# 欠陥の台帳\n\n| ID | 現象 | 重大度(Sev1 / Sev2 / Sev3) | 優先度 | 状態(未解決 / 解決済み) |\n| --- | --- | --- | --- | --- |\n| D-1 | x | Sev3 | 中 | 解決済み |\n';
   const r = run(old);
   check('列の無い旧い台帳は「未測定」と出す', /確定した欠陥の検出工程: 未測定\(台帳に列「検出した工程」「処分」「確定した者」「確定日」が無い/.test(r.report), r.report.split('\n').filter((l) => /検出工程/.test(l)).join('\n') || r.out.slice(-800));
+}
+
+{
+  // 台帳の表の行に「既知の欠陥なし」を書くと、重大度の無い未解決の行に数えられる。直し方(表を空にし、本文に書く)を添える
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-defect-ledger-'));
+  fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs/defect-ledger.md'), '# 欠陥の台帳\n\n| ID | 現象 | 重大度(Sev1 / Sev2 / Sev3) | 優先度 | 状態(未解決 / 解決済み) |\n| --- | --- | --- | --- | --- |\n| D-0 | 既知の欠陥なし | | | |\n');
+  const config = quiet(() => buildConfig(ANSWERS, { generatedAt: '2026-11-04T09:00:00+09:00', d0Version: null, people: PEOPLE, seats: SEATS }).config);
+  const l = readDefectLedger(config, { root: dir });
+  fs.rmSync(dir, { recursive: true, force: true });
+  check('「既知の欠陥なし」を表の行に書くと、表を空にして本文に書く直し方を添える', l.problems.some((p) => /重大度.*の無い未解決の行: D-0/.test(p) && /表を空にして、本文に「既知の欠陥なし」と書いてください/.test(p)), JSON.stringify(l.problems));
 }
 
 console.log('');
