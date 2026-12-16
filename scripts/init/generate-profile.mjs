@@ -1135,6 +1135,8 @@ export function buildConfig(answers, opts = {}) {
       // 規模の算定で別に数える置き場(既定のテスト・fixture・snapshot に足す。足す変更は閾値として扱う)
       ...(Array.isArray(opts.nonProductPaths) && opts.nonProductPaths.length ? { nonProductPaths: opts.nonProductPaths } : {}),
     },
+    // 常駐の指示の照合の範囲。既定(floor)は書かない。all は全規則の核を照らす(適用の開始の前に選ぶ)
+    ...(opts.claudeMdResidentCheck === 'all' ? { claudeMd: { residentCheck: 'all' } } : {}),
     matchedRuleIds: result.matchedRuleIds,
     warnings: result.warnings,
     // 体制の変化点の記録(第3章 3.13.4)。構成の生成そのものを最初の1件とする
@@ -2531,6 +2533,11 @@ export function diffConfig(before, after, opts = {}) {
       const added = [...a].filter((x) => !b.has(x));
       const removed = [...b].filter((x) => !a.has(x));
       if (added.length || removed.length) push(`規模の算定で別に数える置き場: ${[...b].join(', ') || 'なし'} → ${[...a].join(', ') || 'なし'}`, added.length ? 1 : 0, added.length ? 0 : 1, M);
+    }
+    // 常駐の指示の照合の範囲(claudeMd.residentCheck)。all から既定へ戻すと、照らす規則が減るため緩める向き
+    {
+      const rank = (c) => (c.claudeMd?.residentCheck === 'all' ? 1 : 0);
+      if (rank(before) !== rank(after)) push(`常駐の指示の照合の範囲: ${rank(before) ? '全規則' : '既定(見出しと下限の規則)'} → ${rank(after) ? '全規則' : '既定(見出しと下限の規則)'}`, rank(before), rank(after), M);
     }
     // 区分の下限の規則(第3章 3.8.1 の要求事項5)。下限を下げる変更・規則を削る変更・対象のパスを狭める変更は
     // 緩める向きとして、D-0 表1「体制と運用形態」の決定者の記名と理由を要する(seat は null)
@@ -4349,6 +4356,8 @@ export function renderProfileMd(config, result) {
     `| カバレッジの測る範囲 | ${config.ci.coverageScope === 'whole' ? 'コードの全体(変更の未被覆は全体の被覆で薄まる。保証の開示に出る)' : config.ci.coverageScope === 'changed' ? '変更で加えた・変えたコード' : '未記入(アダプタの既定で測る)'}。企画書(G-1)の「カバレッジの測る範囲(G-5 基準3)」と揃える |`
   );
   L.push(`| 失敗させる重大度 | ${config.ci.failOnSeverity.join(' / ')} |`);
+  // 常駐の指示の照合の範囲は、全規則を選んだときだけ出す(既定は見出しと、[機械] の印の無い下限の規則の核)
+  if (config.claudeMd?.residentCheck === 'all') L.push('| 常駐の指示の照合 | 全規則の核の文言(既定より広い) |');
   L.push(`| 許可するライセンス | ${config.ci.allowedLicenses.join(', ')} |`);
   L.push(`| 必須の承認数 | ${config.review.requiredApprovals}${approvalByCorePaths(config) ? '(ブランチ保護の設定。コア機能に触れる PR の承認は gate-g5-base が必須にする)' : approvalByPreRead(config) ? '(ブランチ保護の設定。取り込む前に人が読む範囲の変更の承認は gate-g5-base が必須にする)' : ''} |`);
   L.push(`| アダプタ | \`${config.adapters.stack}\` |`);
@@ -5558,7 +5567,7 @@ if (isMain) {
   const S = change?.kind === 'settings' && isObject(change.settings) ? change.settings : {};
   {
     const bad = [];
-    const unknown = Object.keys(S).filter((k) => !['stack', 'projectId', 'profileName', 'ci', 'task', 'guard', 'platform', 'reviewSourcing', 'riskFloor', 'decisionRules', 'choiceReviewExclusions', 'dependencies', 'observationWindow', 'reworkBaseline', 'detection', 'reviewQueue'].includes(k));
+    const unknown = Object.keys(S).filter((k) => !['stack', 'projectId', 'profileName', 'ci', 'task', 'guard', 'platform', 'reviewSourcing', 'riskFloor', 'decisionRules', 'choiceReviewExclusions', 'claudeMd', 'dependencies', 'observationWindow', 'reworkBaseline', 'detection', 'reviewQueue'].includes(k));
     if (unknown.length) bad.push(`settings に書けない欄があります(${unknown.join(', ')})`);
     if (S.stack !== undefined && !fs.existsSync(path.join(ROOT, 'adapters', `${S.stack}.json`))) bad.push(`settings.stack "${S.stack}" に対応する adapters/${S.stack}.json がありません`);
     const posInt = (v) => Number.isInteger(v) && v > 0;
@@ -5715,6 +5724,8 @@ if (isMain) {
     if (S.task?.selfHealNoProgressLimit !== undefined && !posInt(S.task.selfHealNoProgressLimit)) bad.push('settings.task.selfHealNoProgressLimit は正の整数で書きます');
     if (S.task?.nonProductPaths !== undefined && !strList(S.task.nonProductPaths)) bad.push('settings.task.nonProductPaths は文字列(glob)の配列で書きます');
     if (S.task?.assurance !== undefined) bad.push('settings.task.assurance(水準の宣言)は読みません。書かずに、基準値は正の整数(settings.task.maxChangedLines・maxChangedFiles)で置き換えます');
+    if (S.claudeMd !== undefined && !isObject(S.claudeMd)) bad.push('settings.claudeMd はオブジェクトで書きます');
+    if (S.claudeMd?.residentCheck !== undefined && !['floor', 'all'].includes(S.claudeMd.residentCheck)) bad.push('settings.claudeMd.residentCheck は "floor"(既定。見出しと、[機械] の印の無い下限の規則の核だけを照らす)か "all"(全規則の核を照らす)で書きます');
     if (S.guard !== undefined && S.guard !== null) {
       if (!isObject(S.guard) || typeof S.guard.enabled !== 'boolean') bad.push('settings.guard は { "enabled": true / false, "reviewBy": "YYYY-MM-DD", "reason": "<理由>" } で書きます。設定を消すときは null です');
       else if (S.guard.enabled === false && !(isDay(S.guard.reviewBy) && S.guard.reason)) {
@@ -5737,6 +5748,7 @@ if (isMain) {
   const platformNow = { ...(existing?.platform ?? {}), ...(S.platform ?? {}) };
   const ciNow = { ...(kept.ci ?? {}), ...(S.ci ?? {}) };
   const taskNow = { ...(kept.task ?? {}), ...(S.task ?? {}) };
+  const claudeMdNow = { ...(kept.claudeMd ?? {}), ...(S.claudeMd ?? {}) };
 
   // 席の記入・委任の規則・変化点の記録は、再生成で失わない。変化点の指定があれば上書きする
   const seatsInput = (prior?.seats ?? buildSeats()).map((s) => ({ ...s, ...(change?.seats?.[s.role] ?? {}) }));
@@ -6023,6 +6035,7 @@ if (isMain) {
       selfHealMaxIterations: taskNow.selfHealMaxIterations,
       selfHealNoProgressLimit: taskNow.selfHealNoProgressLimit,
       nonProductPaths: taskNow.nonProductPaths,
+      claudeMdResidentCheck: claudeMdNow.residentCheck,
       platformHost: platformNow.host,
       platformHostUrl: platformNow.hostUrl,
     });

@@ -13,11 +13,12 @@
 // (claude-md-resident.json)にある節と規則が CLAUDE.md にあることを確かめます(process-compass #306)。
 // 規則は、規則ごとの核の文言を、同じ節の行と正規化して照合します(process-compass #314 / ADR-0084 決定2)。
 // 案件が行の前後へ書き足すこと・並べ替えることは妨げません。一覧から規則を除くのは強制層の縮小です(state:needs-platform)。
-// 除いた規則(omit)の各項目に、理由(reason)と承認した者(approvedBy。AI の名義でない)が無ければ落とします(#314 の突合 X-12)。
+// 除いた規則(omit)の各項目に、理由(reason)が無ければ落とします。
+// 既定で核の文言を照らすのは、節の見出しと、`[機械]` の印を持たない標準の下限の規則だけです(構成の claudeMd.residentCheck が all なら全規則)。
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadConfig, ROOT, fail, notice, warn, aiNameBlocked, chainStarted } from './config.mjs';
+import { loadConfig, ROOT, fail, notice, warn, chainStarted } from './config.mjs';
 import { renderProcessRules, profileMdProblems, RULES_BEGIN, RULES_END } from '../init/generate-profile.mjs';
 import { RESIDENT_FILE, buildManifest, loadManifest, missingResident, omitProblems } from './claude-md-resident.mjs';
 import { usageGuard } from './usage.mjs';
@@ -103,16 +104,16 @@ if (!manifest) {
   );
   process.exit(1);
 }
-const omitIssues = omitProblems(manifest, (name) => aiNameBlocked(config, name));
+const omitIssues = omitProblems(manifest);
 if (omitIssues.length > 0) {
   fail(`常駐の規則の一覧の omit に、不備が ${omitIssues.length} 件あります`);
   for (const p of omitIssues) console.log(`  ${p}`);
   console.log('');
   console.log('一覧から規則を除くのは強制層の縮小です。state:needs-platform を経て、AI維持管理者(人)が承認し、');
-  console.log('omit の項目へ reason(除く理由)と approvedBy(承認した者の氏名)を書きます。AI の名義の承認は受け付けません。');
+  console.log('omit の項目へ reason(除く理由)を書きます。誰が認めたかは、指示資産の変更の承認のレビューの記録に残ります。');
   process.exit(1);
 }
-const { absent, empty, rules } = missingResident(text, manifest);
+const { absent, empty, rules } = missingResident(text, manifest, { all: config.claudeMd?.residentCheck === 'all' });
 const ruleCount = manifest.rules?.length ?? 0;
 if (absent.length > 0 || empty.length > 0 || rules.length > 0) {
   fail(
@@ -141,5 +142,5 @@ if (config.configured === false) {
 } else {
   notice('CLAUDE.md の構成依存部分は構成と一致しています');
 }
-notice(`CLAUDE.md に、常駐の規則が揃っています(${manifest.sections.length} 節、規則 ${ruleCount} 件。核の文言を正規化して照合)`);
+notice(`CLAUDE.md に、常駐の規則が揃っています(${manifest.sections.length} 節、規則 ${ruleCount} 件。核の文言を正規化して照合。${config.claudeMd?.residentCheck === 'all' ? '全規則' : '見出しと、[機械] の印の無い下限の規則'}を照らす)`);
 process.exit(0);

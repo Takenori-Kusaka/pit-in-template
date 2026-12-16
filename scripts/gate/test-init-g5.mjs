@@ -569,6 +569,15 @@ for (const stack of ['python', 'python-poetry', 'python-uv', 'go', 'none', 'unde
   check('閾値の経路: 別の値の settings の変更でも閾値が消えない', other.ok && ci().mutationThreshold === 60, other.out);
   const regen = W.node('scripts/init/generate-profile.mjs', '--answers', 'process.config.json');
   check('閾値の経路: 構成からの再生成でも閾値が消えない', regen.ok && ci().mutationThreshold === 60, regen.out);
+  // 常駐の指示の照合の範囲(claudeMd.residentCheck)。既定では書かない。all を選ぶと残り、再生成でも消えない。範囲の外の値は拒否する
+  const cm = () => JSON.parse(W.read('process.config.json')).claudeMd;
+  check('常駐の指示の照合: 既定では構成に claudeMd を書かない', cm() === undefined, JSON.stringify(cm()));
+  const badCm = settings({ claudeMd: { residentCheck: 'some' } });
+  check('常駐の指示の照合: 範囲の外の値は拒否する', !badCm.ok && /residentCheck/.test(badCm.out) && cm() === undefined, badCm.out);
+  const okCm = settings({ claudeMd: { residentCheck: 'all' } });
+  check('常駐の指示の照合: all を選ぶと構成に残る', okCm.ok && cm()?.residentCheck === 'all', okCm.out);
+  const regenCm = W.node('scripts/init/generate-profile.mjs', '--answers', 'process.config.json');
+  check('常駐の指示の照合: 構成からの再生成でも消えない', regenCm.ok && cm()?.residentCheck === 'all', regenCm.out);
 }
 
 // 段 mutation の閾値を変える変更の向き(束 B28。カバレッジの下限と同じ扱い)。下げる変更は緩める向きで決定者の記名を要し、

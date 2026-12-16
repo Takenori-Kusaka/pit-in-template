@@ -1,6 +1,6 @@
 # 種別 settings: 個別の値を変える
 
-変化点に数えません。D-0 の版は上げません。主に変わるもの: `adapters`、`ci`、`task`、`guard`、`platform`、`unmet[].reviewSourcing`。**`process.config.json` を直接編集しません**。
+変化点に数えません。D-0 の版は上げません。主に変わるもの: `adapters`、`ci`、`task`、`claudeMd`、`guard`、`platform`、`unmet[].reviewSourcing`。**`process.config.json` を直接編集しません**。
 
 ```json
 { "kind": "settings", "summary": "技術スタックを確定した", "settings": { "stack": "node" } }
@@ -16,6 +16,7 @@
 | `ci.provisionalLicenses` | 暫定のライセンスの許可 `[{ "license", "expires", "approvedBy", "reason" }]`(標準 第4章 G-5「許可リストが判定を妨げた場合の救済」)。`expires` は実在の日付(YYYY-MM-DD。期限の日まで有効で、翌日から基準5 が再び止める)。`approvedBy` は許可を出した法務またはその委任先の記名(AI の名義でない)。4つの欄が全て要る。恒久の一覧 `ci.allowedLicenses` へは混ぜない。第7章の例外承認の台帳では受けない(1 行が 1 つのゲートの 1 つの対象で、期限までの全 PR に効く許可を表せないため) | **足す・期限を延ばすのは緩める向き**。期限を過ぎた許可は一覧から外れ、記載の欠けた行は設定の検査が拒否する。有効な許可と期限は保証の開示 項目5 に出る。恒久への切り替えは法務の所管(`ci.allowedLicenses`) |
 | `task.maxChangedLines` / `maxChangedFiles` / `selfHealMaxIterations` | 規模の基準値(超過で区分の下限が R2 へ上がる。遮断ではない)と反復の上限。`maxChanged*` は正の整数で書く。`null` と `task.assurance` は読まず、既定値で判定する(PR の検査が通知に出す) | **上げるのは緩める向き**(理由を付けた決定。記名と理由を要する) |
 | `task.nonProductPaths` | 規模の算定で別に数える置き場(glob の配列)。既定のテスト・fixture・snapshot に足す | **足すのは緩める向き**。閾値として扱い、製品のコードと同じ PR に入れない |
+| `claudeMd.residentCheck` | 常駐の指示(CLAUDE.md)の照合の範囲。`"floor"`(既定)は節の見出しと、`[機械]` の印の無い下限の規則の核だけ。`"all"` は全規則の核。適用の開始の前に選ぶ | **`all` から戻すのは緩める向き** |
 | `guard` | 強制層の緩和設定 `{ "enabled", "reviewBy", "reason" }`。消すときは `null` | **無効にする、期限を延ばすのは緩める向き**。期限と理由を要する |
 | `platform.host` / `platform.hostUrl` | 成果物の配布先 | — |
 | `reviewSourcing` | `{ "g6": "<確認者の調達先>" }`。`node scripts/init/set-review-sourcing.mjs` もこの経路で記録する | — |

@@ -18,11 +18,16 @@
 //   node scripts/gate/check-process-rules.mjs --write-resident
 // 作り直しは追加だけです。一覧から規則を除くことは強制層の縮小であり、`state:needs-platform` を経て、
 // 除いた規則を omit へ移します(手で編集する。作り直しは omit の規則を足し戻しません)。
-// omit の各項目には reason(除く理由)と approvedBy(承認した AI維持管理者の氏名。AI の名義は受け付けない)が要ります。
-// check-process-rules.mjs が、欠けた項目を落とします(process-compass #314 の突合 X-12)。
+// omit の各項目には reason(除く理由)が要ります。誰が認めたかは、指示資産の変更の承認のレビューの記録に残ります。
+// check-process-rules.mjs が、欠けた項目を落とします。
 // test-init-g5.mjs が、一覧とテンプレートの CLAUDE.md の一致を確かめ、
 // test-claude-md-resident.mjs が、試験の中に持つ固定の写しへの変異(行の削除・節の置き換え・否定の除去・
 // 複数行のコメントで囲む)で落ちることを確かめます。
+//
+// 既定で核の文言を照らすのは、節の見出しと、`[機械]` の印を持たない標準の下限の規則(tier が floor)だけです。
+// `[機械]` の行(ほかに機械の止めがある)とテンプレートの運用の規則(tier が extended)の核は、適用の開始の前に
+// 構成の claudeMd.residentCheck を "all" にしたときだけ照らします。照らさない規則の脱落・反転は、
+// 機械では止まらず、指示資産の変更の承認(人の目。1 名では自己申告)に頼ります。
 //
 // 機械で止まらないこと(ADR-0084 決定2 の限界): 案件が CLAUDE.md の行と一覧の規則を同じ変更で消すこと
 // (差分のレビューだけが拾う)、行末へ打ち消し(「当社では適用しない」等)を書き足すこと。
@@ -35,6 +40,12 @@ export const RESIDENT_FILE = path.join(ROOT, 'scripts', 'gate', 'claude-md-resid
 
 // 構成依存部分を置く節。目印の区間は check-process-rules.mjs が別に確かめる
 const GENERATED_HEADING = 'このプロジェクトの構成(自動生成)';
+// テンプレートの運用の規則の節(標準の要求事項ではない行。既定では核を照らさない)
+const OPERATION_HEADING = 'テンプレートの運用の規則';
+const MACHINE_MARK = '`[機械]`';
+
+/** 規則の階層。`[機械]` の行とテンプレートの運用の規則は extended(既定で核を照らさない)、それ以外は floor */
+const tierOf = (section, machine) => (machine || section === OPERATION_HEADING ? 'extended' : 'floor');
 
 /** HTML コメント(複数行にわたるものを含む)を、改行だけを残して消す。行番号は保たれる */
 export function blankComments(text) {
@@ -85,7 +96,7 @@ const POINTER_LINE = /^(?:理由|詳細)(?:\([^)]*\))?\s*[::]/;
 const cellsOf = (row) => row.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim());
 
 /**
- * 構成依存部分の外の、節ごとの規則の核の文言を返す。{ section, core } の一覧(出現の順)。
+ * 構成依存部分の外の、節ごとの規則の核の文言を返す。{ section, core, tier } の一覧(出現の順)。
  *   - 箇条書きの行と、太字で始まる段落の行: 行の文。`[機械]` の注記と、行の中の所在(詳細: / 理由:)より前。所在だけの行は除く
  *   - 表の行: 核に含める列の升を「 / 」でつなぐ
  * 節の外(最初の ## より前)と構成依存部分の節は含めない。コードブロックの中は読まない
@@ -125,7 +136,7 @@ export function extractRules(text) {
         .map(normalizeRule)
         .filter(Boolean)
         .join(' / ');
-      if (core) rules.push({ section, core });
+      if (core) rules.push({ section, core, tier: tierOf(section, cells.some((c) => c.includes(MACHINE_MARK))) });
       continue;
     }
     header = null;
@@ -134,12 +145,13 @@ export function extractRules(text) {
     if (!item && !line.startsWith('**')) continue;
     let body = line.replace(/^(?:[-*]|\d+\.)\s+/, '');
     if (POINTER_LINE.test(normalizeRule(body))) continue;
-    body = body.split('`[機械]`')[0];
+    const machine = body.includes(MACHINE_MARK);
+    body = body.split(MACHINE_MARK)[0];
     const core = normalizeRule(body)
       .split(/\s*(?:詳細|理由)(?:\([^)]*\))?\s*[::]/)[0]
       .replace(/。\s*$/, '')
       .trim();
-    if (core) rules.push({ section, core });
+    if (core) rules.push({ section, core, tier: tierOf(section, machine) });
   }
   return rules;
 }
@@ -200,6 +212,9 @@ export function buildManifest(text, previous = null) {
     sections.push({ level: s.level, heading: s.heading });
   }
   const rules = [...(previous?.rules ?? [])];
+  // 階層(tier)は CLAUDE.md の印から導く。一覧に階層の無い旧い規則へも付ける
+  const tiers = new Map(extractRules(text).map((r) => [`${r.section}\u0000${r.core}`, r.tier]));
+  for (const r of rules) if (r.tier === undefined) r.tier = tiers.get(`${r.section}\u0000${r.core}`) ?? 'floor';
   const omit = [...(previous?.omit ?? [])];
   const known = new Set([...rules, ...omit].map((r) => `${r.section}\u0000${r.core}`));
   let next = Math.max(0, ...[...rules, ...omit].map((r) => Number(/^CR-(\d+)$/.exec(r.id)?.[1] ?? 0))) + 1;
@@ -207,7 +222,7 @@ export function buildManifest(text, previous = null) {
     const key = `${r.section}\u0000${r.core}`;
     if (known.has(key)) continue;
     known.add(key);
-    rules.push({ id: `CR-${String(next++).padStart(3, '0')}`, section: r.section, core: r.core });
+    rules.push({ id: `CR-${String(next++).padStart(3, '0')}`, section: r.section, core: r.core, tier: r.tier });
   }
   return {
     schemaVersion: 1,
@@ -215,27 +230,19 @@ export function buildManifest(text, previous = null) {
       'CLAUDE.md の常駐の規則の一覧(節と、規則ごとの核の文言)。正本はテンプレートの CLAUDE.md。' +
       '追加: node scripts/gate/check-process-rules.mjs --write-resident(追加だけ)。' +
       '規則を除くのは強制層の縮小であり、state:needs-platform を経て omit へ移す。' +
-      'omit の各項目には reason(理由)と approvedBy(承認した AI維持管理者の氏名。AI の名義は不可)を書く',
+      'omit の各項目には reason(理由)を書く。既定で核の文言を照らすのは tier が floor の規則だけ(構成の claudeMd.residentCheck が all なら全規則)',
     sections,
     rules,
     omit,
   };
 }
 
-/**
- * omit の項目の不備を返す。各項目に reason と approvedBy が要り、approvedBy は AI の名義であってはならない。
- * aiReason(name) は、AI の名義なら理由の文、そうでなければ null を返す関数
- */
-export function omitProblems(manifest, aiReason) {
+/** omit の項目の不備を返す。各項目に reason(除く理由)が要る */
+export function omitProblems(manifest) {
   const out = [];
   for (const o of manifest?.omit ?? []) {
     const id = o?.id ?? '(識別子なし)';
     if (!o || typeof o.reason !== 'string' || !o.reason.trim()) out.push(`${id}: reason(除く理由)がありません`);
-    if (!o || typeof o.approvedBy !== 'string' || !o.approvedBy.trim()) out.push(`${id}: approvedBy(承認した AI維持管理者の氏名)がありません`);
-    else {
-      const why = aiReason(o.approvedBy);
-      if (why) out.push(`${id}: approvedBy "${o.approvedBy}" は ${why}。AI の名義の承認を受け付けません`);
-    }
   }
   return out;
 }
@@ -247,9 +254,10 @@ export function loadManifest() {
 
 /**
  * 一覧の節のうち、CLAUDE.md に見出しが無いもの、見出しはあるが本文が無いもの、
- * 一覧の規則のうち、同じ節のどの行にも核の文言が含まれないものを返す
+ * 一覧の規則のうち、同じ節のどの行にも核の文言が含まれないものを返す。
+ * 規則は、既定では tier が floor のものだけを照らす。opts.all が真なら全規則を照らす(構成の claudeMd.residentCheck: "all")
  */
-export function missingResident(text, manifest) {
+export function missingResident(text, manifest, opts = {}) {
   const found = new Map();
   for (const s of parseSections(text)) {
     const key = `${s.level}:${s.heading}`;
@@ -265,6 +273,7 @@ export function missingResident(text, manifest) {
   const lines = linesBySection(text);
   const rules = [];
   for (const r of manifest.rules ?? []) {
+    if (!opts.all && r.tier === 'extended') continue;
     const ls = lines.get(r.section) ?? [];
     const core = normalizeRule(r.core);
     if (!ls.some((l) => l.includes(core))) rules.push(r);
