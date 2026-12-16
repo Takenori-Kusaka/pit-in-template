@@ -66,7 +66,7 @@ Claude Code でリポジトリを開き、次を実行します。
 | `context/projects/<案件ID>.md` | 案件層コンテキストの初期ファイル(`context/projects/README.md` の見出し)。企画書ではない。企画書の置き場は `docs/project-brief.md` の1か所だけ |
 | 開発の基盤(無いファイルだけ) | node では `package.json`(`test`・`coverage`)、`.secretlintrc.json`、`tests/README.md`。python・go では秘匿情報の検査の設定を作り、ほかに作るべきファイルを出力に列挙する |
 
-**最初のコミットは PR で入れます**。生成物と基盤を、ブランチ(例: `chore/process-init`)で PR にし、本文の末尾の段落(トレーラ)に `Spec: setup` を書きます。本文は `.github/PULL_REQUEST_TEMPLATE.md` から作り、「リスク区分」の節に区分を1つだけ残します(G-5 の `pr-rules` が、変更の種類に依らず確かめます)。node では、先に `npm install` でロックファイルを作り、同じ PR に含めます(CI の `npm ci` が要するため)。main へ直接コミットしません。独立レビュー(G-6)を適用する体制では、PR を経ないコミットが出荷判定の証跡で欠落になります。
+**最初のコミットは、独立レビュー(G-6)を適用する体制では PR で入れます**(1〜2名で G-6 を適用しない体制は、直接のコミットでもかまいません。直接のときはトレーラ `Risk`・`Verification` を書きます)。生成物と基盤を、ブランチ(例: `chore/process-init`)で PR にし、本文の末尾の段落(トレーラ)に `Spec: setup` を書きます。本文は `.github/PULL_REQUEST_TEMPLATE.md` から作り、「リスク区分」の節に区分を1つだけ残します(G-5 の `pr-rules` が、変更の種類に依らず確かめます)。node では、先に `npm install` でロックファイルを作り、同じ PR に含めます(CI の `npm ci` が要するため)。独立レビュー(G-6)を適用する体制では、PR を経ないコミットが出荷判定の証跡で欠落になります。
 
 G-5 を手元で確かめるときは、CI と同じ範囲を実行するコマンドを使います。個々の検査を手で選ぶと、CI より狭い範囲を見て「0件」と誤ることがあります。
 
@@ -103,11 +103,14 @@ node scripts/gate/g5-local.mjs                       # PR の検査(pr-rules)も
 | 独立レビュー(G-6)を適用する構成 | `team.json` / `safety.json` / `regulated.json` | 必須チェック gate-g5、承認、最後の push の後の承認。強制する承認の数は、構成の承認者の数(`review.reviewerCount`)と同じ(CL2 は 1 の `safety`、規制業と CL3 は 2 の `regulated`) |
 | 独立レビュー(G-6)の範囲をコア機能に限る構成(事業ステージ S1。安全重要度 CL0・承認者 1 名) | `team-core.json` | 必須チェック gate-g5・gate-g5-base、最後の push の後の承認。強制する承認の数は 0。コア機能のパスに触れる PR の承認(品質「高」は 2 名)は、gate-g5-base が必須にする(コア機能のパスが未宣言なら全 PR)。承認の後は gate-g5-base の最後の実行を再実行する |
 | 事業ステージ S2・安全重要度 CL0・標準の品質・承認者 1 名・委任の規則を登録していない構成(独立レビュー(G-6)は全変更) | `team-core.json`(同じファイル) | 強制する承認の数は 0。**取り込む前に人が読む範囲**(R1・コア機能・判断記録の要否の規則のパス・統制の設定(プロセスの構成のファイルを含む)と AI への指示・仕様・依存の宣言・テストの削除・取り込まれていない依存タスク。入力を読めないときも範囲の中)の PR にだけ、基底から読む判定(gate-g5-base)が承認を必須にする。範囲の外の R2 と、委任に登録していない R3 は、承認を待たずに取り込み、**出荷判定までに独立レビュアが全件を読んで** G-6 の判定記録を残す(読まれていない変更は出荷判定が記録の欠落に数える)。準拠テンプレートは、取り込みが本番への反映を直接起動する構成(`environment:` を持つジョブがある workflow のうち、起動の契機が手動の起動だけ・PR の検査だけのものを除く。再利用の workflow を呼ぶジョブを含む)を、構文で検出し、すべての変更を取り込む前に読む(標準はこの構成でも条件つきで出荷の前の確認を使えるが、準拠テンプレートはその条件を実装していない)。配備の環境を指定せずに秘密情報で配備する workflow と、workflows の外の配備は検出できない |
-| それ以外(1〜2名で確認者がいない構成など) | `checks-only.json` | 必須チェック gate-g5 だけ。承認は強制しない |
+| それ以外(1〜2名で確認者がいない構成など) | `checks-only.json` または `checks-only-pr.json` | `checks-only.json`(既定)は強制 push と削除の禁止だけ。直接の push を許し、承認も必須チェックも強制しない。`checks-only-pr.json` は、必須チェック gate-g5・gate-g5-base と PR の規則(承認数 0)を足す。**どちらかを、適用の開始の前に選びます**(初期化は問いません) |
 
 ```bash
-gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/checks-only.json
+gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/checks-only.json      # 直接の push を許す(既定)
+gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/checks-only-pr.json   # PR を必須にする
 ```
+
+**`checks-only.json` で失うもの**: 直接の push の変更は取り込みの前の G-5 を通らず、壊れた変更が main に入ってから気づきます(push の後に `gate-g5-push` が走ります)。PR のマージの経路の取り込み前の拒否と、`gate-g5-base` の統制の設定の変更への AI維持管理者の承認の要求も通りません。保つのは、強制 push と削除の禁止、push の後の契約検査、出荷の時点の標識の走査、出荷の集約が PR を経ないコミットのトレーラと G-5 の成功を求めることです。直接の push の扱いは GitHub の文書の読みで、実機では未確認です(無料のプランの私有リポジトリではルールセットを置けません。2026-12-16 に GitHub が HTTP 403 で拒みました)。
 
 あわせて、スカッシュのコミットのメッセージを「PR の題名と本文」にします。PR の様式の末尾の段落(トレーラ)が、コミットのトレーラとして残ります。
 

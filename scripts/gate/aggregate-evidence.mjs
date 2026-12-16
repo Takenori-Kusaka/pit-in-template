@@ -6930,7 +6930,10 @@ if (isMain) {
     if (A.machineChecks.mutationThresholdNote) R.push(`| 段 mutation の閾値(構成の ci.mutationThreshold) | ${A.machineChecks.mutationThresholdNote} |`);
     // 実環境の統制の確認(附属書I I.11 要件⑦)。gate-g5 の結論は実環境の実行の記録だが、ブランチ保護が効いていなければ失敗した PR もマージできる。
     // 採用者が実環境の gh で確かめた記録(env-check)を写す。未確認は出し続ける(欠落にはしない。未達のゲートと同じ扱い。#288 第6巡)
-    R.push(`| 実環境の統制の確認(ルールセット・旧来のブランチ保護・CODEOWNERS・バイパスの主体・PR のレビューの取得・ship-evidence の成果物。確認済み / 不一致 / 未確認 / 対象外。附属書I I.11 要件⑦) | ${A.machineChecks.envControls ?? '未確認'} |`);
+    // 1〜2名の既定(ルールセットなし)の checks-only は、必須チェックと PR の規則を置かない。失うものと保つものを、この行の中で開示する。
+    // 直接の push の扱いは GitHub の文書の読みで、実機では未確認(無料のプランの私有リポジトリではルールセットを置けない。2026-12-16 に GitHub が HTTP 403 で拒んだ)
+    const openPushNote = config.ruleset ? '' : '。1〜2名の既定の checks-only は、強制 push と削除だけを止める。直接の push の変更は取り込みの前の G-5 を通らず、壊れた変更が既定ブランチへ入ってから気づく(push の後に gate-g5-push が走る)。PR のマージの経路の取り込み前の拒否と、gate-g5-base の統制の設定の変更への AI維持管理者の承認の要求も通らない。保つのは、push の後の契約検査・出荷の時点の標識の走査・出荷の集約が求める PR を経ないコミットのトレーラと G-5 の成功。この扱いは GitHub の文書の読みで、実機では未確認';
+    R.push(`| 実環境の統制の確認(ルールセット・ブランチ保護・CODEOWNERS・バイパスの主体・PR のレビュー・ship-evidence。確認済み / 不一致 / 未確認 / 対象外。附属書I I.11 要件⑦) | ${A.machineChecks.envControls ?? '未確認'}${openPushNote} |`);
     // 記録用ブランチの所見(env-check の findings。#54)。確認済みの判定に入れない。一致しない所見は、保護の欠落または強制層の縮小の開示
     R.push(`| 記録用ブランチの所見(records の保護・record-copy の実行・写しの到着・既定ブランチの bypass actor・機械の承認の数え方。確認済みの判定に入れない) | ${A.machineChecks.envFindings ?? '記録なし'} |`);
     const vf = A.verification;
