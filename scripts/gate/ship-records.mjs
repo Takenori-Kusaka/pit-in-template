@@ -31,5 +31,5 @@ export function missingShipRecordsNote({ g7State, exists }) {
   const required = SHIP_RECORDS.filter((r) => r.when(g7State));
   const missing = required.filter((r) => !exists(r.file));
   if (!missing.length) return null;
-  return `出荷の前に手元で作る記録 ${required.length} 件のうち ${missing.length} 件が未作成(止めない。知財・標識の走査記録は出荷の経路で作られる): ${missing.map((r) => `${r.label} ${r.file}(${r.make})`).join(' / ')}`;
+  return `出荷の前に手元で作る記録 ${required.length} 件のうち ${missing.length} 件が未作成(止めない。知財・標識の走査記録は出荷の経路で作られる。手元で作るなら標識の走査は集約と同じ --from・--to を付ける): ${missing.map((r) => `${r.label} ${r.file}(${r.make})`).join(' / ')}`;
 }
