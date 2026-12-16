@@ -4,6 +4,7 @@
 //
 // 実物の aggregate-evidence・g5-local・next を --help と知らない引数で呼び、検査を始めずに使い方を出して終えることを確かめる。
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checker } from './e2e-fixture.mjs';
@@ -15,7 +16,7 @@ const run = (script, args) => spawnSync(process.execPath, [path.join(dir, script
 
 for (const s of ['aggregate-evidence.mjs', 'g5-local.mjs', 'next.mjs', 'spec-lint.mjs', 'preflight.mjs']) {
   const r = run(s, ['--help']);
-  check(`${s} --help: 使い方を出し、終了コード 0`, r.status === 0 && /node scripts\/gate|使い方|を/.test(r.stdout) && r.stdout.split('\n').length > 3, `${r.status} ${r.stdout.slice(0, 120)}`);
+  check(`${s} --help: 使い方を出し、終了コード 0`, r.status === 0 && /node scripts\/gate|使い方|を/.test(r.stdout) && r.stdout.split('\n').length > 1, `${r.status} ${r.stdout.slice(0, 120)}`);
 }
 for (const s of ['aggregate-evidence.mjs', 'g5-local.mjs', 'next.mjs']) {
   const r = run(s, ['--bogus']);
@@ -27,4 +28,12 @@ usageGuard(import.meta.url, { known: ['--from', '--to'], args: ['--from', 'v1', 
 check('既知の引数と値は止めない', code === null);
 usageGuard(import.meta.url, { known: ['--from'], args: ['--x'], entry: 'other.mjs', exit: (c) => { code = c; } });
 check('実行したスクリプト以外では何もしない', code === null);
+// 22 本すべての --help は、使い方の行だけを出す(経緯の文・Issue 番号・ADR 番号・リポジトリ名を出さない。長くても 20 行)
+const callers = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs') && !f.startsWith('test-') && f !== 'usage.mjs' && fs.readFileSync(path.join(dir, f), 'utf8').includes('usageGuard('));
+check('--help を持つスクリプトは 22 本', callers.length === 22, String(callers.length));
+for (const s of callers) {
+  const r = run(s, ['--help']);
+  const lines = r.stdout.trimEnd().split('\n');
+  check(`${s} --help: 使い方の行だけ(20 行以内。番号・リポジトリ名なし)`, r.status === 0 && lines.length <= 20 && /node scripts\/gate/.test(r.stdout) && !/#\d+|ADR-\d+|process-compass/.test(r.stdout), `${r.status} ${lines.length}行 ${r.stdout.slice(0, 200)}`);
+}
 finish();
