@@ -1672,10 +1672,17 @@ function envCheck() {
       // PR を必須にする checks-only-pr のどちらかを置く。どちらを置いたかを表示する。PR の規則を置いたなら必須チェック 2 つも求める
       const openPush = ruleset === null && !pr;
       const needChecks = ruleset !== null || Boolean(pr);
+      const types = new Set(r.value.map((x) => x?.type));
+      // 必須チェックだけがあり PR の規則が無い旧い checks-only は、直接の push を必須チェックで拒む
+      const oldChecksOnly = ruleset === null && !pr && checks.includes('gate-g5');
       const placed = ruleset === null
-        ? (pr ? 'PR を必須にする構成(checks-only-pr)を置いている' : '直接の push を許す構成(checks-only)を置いている。直接の push の変更は取り込みの前の G-5 を通らず、標識の拒否(第5章 5.6.2)は PR の経路だけで働く。出荷の時点は走査が止める(IMPL-0047)')
+        ? (pr ? 'PR を必須にする構成(checks-only-pr)を置いている' : oldChecksOnly ? '直接の push は必須チェックで拒まれる(旧い checks-only)。直接の push を許すには、.github/rulesets/checks-only.json へ置き直す' : '直接の push を許す構成(checks-only)を置いている。直接の push の変更は取り込みの前の G-5 を通らず、標識の拒否(第5章 5.6.2)は PR の経路だけで働く。出荷の時点は走査が止める(IMPL-0047)')
         : null;
       const bad = [];
+      if (ruleset === null) {
+        if (!types.has('non_fast_forward')) bad.push('強制 push の禁止(non_fast_forward)が無い');
+        if (!types.has('deletion')) bad.push('削除の禁止(deletion)が無い');
+      }
       if (g6Active && ruleset !== null) {
         if (!pr) bad.push('pull_request の規則が無い');
         else {

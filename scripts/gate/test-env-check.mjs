@@ -386,12 +386,16 @@ if (process.platform === 'win32') {
   const OPEN = [{ type: 'non_fast_forward', ruleset_id: 12 }, { type: 'deletion', ruleset_id: 12 }];
   const open = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: OPEN } }));
   check('1〜2名の既定(必須チェックなし)は確認済みで、直接の push を許す構成を置いたと出し、取り込みの前の G-5 を通らないことを示す', open.items.ruleset?.status === 'confirmed' && /直接の push を許す構成\(checks-only\)/.test(open.items.ruleset?.detail ?? '') && /5.6.2/.test(open.items.ruleset?.detail ?? ''), JSON.stringify(open.items.ruleset));
-  const prOk = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: [...RULES_CHECKS, { type: 'pull_request', ruleset_id: 12, parameters: { required_approving_review_count: 0 } }] } }));
+  const prOk = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: [...RULES_CHECKS, ...OPEN, { type: 'pull_request', ruleset_id: 12, parameters: { required_approving_review_count: 0 } }] } }));
   // IMPL-0314:ok(適合の入力: PR を必須にする構成で、gate-g5 が必須チェックとして効いている)
   check('PR を必須にする構成を置き、gate-g5 が必須チェックとして効いていれば確認済みで、その旨を出す', prOk.items.ruleset?.status === 'confirmed' && /gate-g5/.test(prOk.items.ruleset?.detail ?? '') && /PR を必須にする構成\(checks-only-pr\)/.test(prOk.items.ruleset?.detail ?? ''), JSON.stringify(prOk.items.ruleset));
   const none = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: [{ type: 'pull_request', ruleset_id: 12, parameters: { required_approving_review_count: 0 } }] } }));
   // IMPL-0314:ng(違反の入力: PR の規則を置きながら、gate-g5 が必須チェックに無い)
   check('PR の規則を置いて gate-g5 が必須チェックに無ければ「不一致」', none.items.ruleset?.status === 'mismatch' && /gate-g5/.test(none.items.ruleset?.detail ?? ''), JSON.stringify(none.items.ruleset));
+  const oldChecks = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: [...RULES_CHECKS, ...OPEN] } }));
+  check('旧い checks-only(必須チェックあり・PR の規則なし)は、直接の push が必須チェックで拒まれると出す', oldChecks.items.ruleset?.status === 'confirmed' && /旧い checks-only/.test(oldChecks.items.ruleset?.detail ?? '') && !/直接の push を許す構成/.test(oldChecks.items.ruleset?.detail ?? ''), JSON.stringify(oldChecks.items.ruleset));
+  const noNff = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: [{ type: 'deletion', ruleset_id: 12 }] } }));
+  check('強制 push の禁止が無ければ「不一致」', noNff.items.ruleset?.status === 'mismatch' && /non_fast_forward/.test(noNff.items.ruleset?.detail ?? ''), JSON.stringify(noNff.items.ruleset));
   const withPr = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: RULES_TEAM } }));
   check('pull_request の規則を含む応答では、直接の push の欠けを出さない', !/直接の push/.test(withPr.items.ruleset?.detail ?? ''), JSON.stringify(withPr.items.ruleset));
   w.done();
