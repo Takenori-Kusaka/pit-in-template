@@ -24,12 +24,19 @@ export const SHIP_RECORDS = [
 ];
 
 /**
- * 出荷の前に要る記録のうち、手元で作るものの未作成を1行に要約する。要るものが無い・全部揃っていれば null。
- * g7State: 構成の G-7 の状態。exists: リポジトリの根からの相対の所在が在るか
+ * 出荷の前に要る記録の未作成と、集約が欠落に数える D-0 節7 の有事の決定者の空欄を1行に要約する。何も無ければ null。
+ * g7State: 構成の G-7 の状態。exists: リポジトリの根からの相対の所在が在るか。
+ * emergencyMissing: continuityState(...).emergencyMissing(集約と同じ関数・同じ条件。D-0 が無いときは空)
  */
-export function missingShipRecordsNote({ g7State, exists }) {
+export function missingShipRecordsNote({ g7State, exists, emergencyMissing = [] }) {
   const required = SHIP_RECORDS.filter((r) => r.when(g7State));
   const missing = required.filter((r) => !exists(r.file));
-  if (!missing.length) return null;
-  return `出荷の前に手元で作る記録 ${required.length} 件のうち ${missing.length} 件が未作成(止めない。知財・標識の走査記録は出荷の経路で作られる。手元で作るなら標識の走査は集約と同じ --from・--to を付ける): ${missing.map((r) => `${r.label} ${r.file}(${r.make})`).join(' / ')}`;
+  const parts = [];
+  if (missing.length) {
+    parts.push(`手元で作る記録 ${required.length} 件のうち ${missing.length} 件が未作成(止めない。知財・標識の走査記録は出荷の経路で作られる。手元で作るなら標識の走査は集約と同じ --from・--to を付ける): ${missing.map((r) => `${r.label} ${r.file}(${r.make})`).join(' / ')}`);
+  }
+  if (emergencyMissing.length) {
+    parts.push(`D-0 節7 の有事の決定者の空欄 ${emergencyMissing.length} 欄(check-d0 は警告。集約は欠落にする): ${emergencyMissing.slice(0, 3).join(' / ')}${emergencyMissing.length > 3 ? ' ほか' : ''}`);
+  }
+  return parts.length ? `出荷の前に${parts.join('。出荷の前に')}` : null;
 }

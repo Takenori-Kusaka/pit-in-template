@@ -540,6 +540,10 @@ check('定めていない値: 値を定めていれば出さない', undefinedVa
   check('出荷の前の記録: 出荷の経路(CI)で作られる知財・標識の走査記録は未作成に数えない', !n1.includes('evidence/'));
   check('出荷の前の記録: G-7 を省く構成は何も求めない', missingShipRecordsNote({ g7State: 'omitted', exists: none }) === null);
   check('出荷の前の記録: G-7 が未達の構成は集約と同じに引き継ぎ・負債を求め、欠陥の台帳は求めない', (() => { const t = missingShipRecordsNote({ g7State: 'unmet', exists: none }) ?? ''; return t.includes('2 件のうち 2 件が未作成') && t.includes('docs/debt-ledger.md') && !t.includes('defect-ledger'); })());
+  const em = ['重大事故: 停止の決定者', '重大事故: 切替の決定者'];
+  check('出荷の前の記録: 節7 の有事の決定者の空欄は、記録が揃っていても 1 行で出す(集約が欠落にする条件)', (() => { const t = missingShipRecordsNote({ g7State: 'required', exists: all, emergencyMissing: em }); return t && !t.includes('\n') && t.includes('空欄 2 欄') && t.includes('重大事故: 停止の決定者') && !t.includes('未作成'); })());
+  check('出荷の前の記録: G-7 を省く構成でも、節7 の空欄は集約が欠落にするので出す', (missingShipRecordsNote({ g7State: 'omitted', exists: none, emergencyMissing: em }) ?? '').includes('空欄 2 欄'));
+  check('出荷の前の記録: 節7 が埋まっていれば何も足さない', missingShipRecordsNote({ g7State: 'required', exists: all, emergencyMissing: [] }) === null);
   check('出荷の前の記録: 揃っていれば出さない', missingShipRecordsNote({ g7State: 'required', exists: all }) === null);
   check('出荷の前の記録: 一部だけ未作成なら未作成だけを挙げる', (() => { const t = missingShipRecordsNote({ g7State: 'required', exists: (p) => p !== 'docs/debt-ledger.md' }); return t.includes('3 件のうち 1 件が未作成') && t.includes('docs/debt-ledger.md') && !t.includes('docs/handover.md'); })());
 }

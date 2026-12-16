@@ -1429,7 +1429,9 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
   }
   // 出荷の前に手元で作る記録の未作成(出荷の集約と同じ定義 ship-records.mjs から読む。止めない。G-4 の前の段では出さない)
   if (g4Passed) {
-    const sn = missingShipRecordsNote({ g7State: config.gates?.g7?.state, exists: (p) => fs.existsSync(path.join(ROOT, p)) });
+    let emergencyMissing = [];
+    try { emergencyMissing = continuityState(config, readPolicy(config, { today }), { day: today }).emergencyMissing ?? []; } catch { /* 読めないときは出さない(組織継続の注記が別に出る) */ }
+    const sn = missingShipRecordsNote({ g7State: config.gates?.g7?.state, exists: (p) => fs.existsSync(path.join(ROOT, p)), emergencyMissing });
     if (sn) result.notes.push(sn);
   }
   // フローの集計と --pickup が止めた件数(表示のみ。合否に使わない。0377・0614・0500)
