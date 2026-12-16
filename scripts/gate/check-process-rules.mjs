@@ -14,7 +14,7 @@
 // 規則は、規則ごとの核の文言を、同じ節の行と正規化して照合します。
 // 案件が行の前後へ書き足すこと・並べ替えることは妨げません。一覧から規則を除くのは強制層の縮小です(state:needs-platform)。
 // 除いた規則(omit)の各項目に、理由(reason)が無ければ落とします。
-// 既定で核の文言を照らすのは、節の見出しと、`[機械]` の印を持たない標準の下限の規則だけです(構成の claudeMd.residentCheck が all なら全規則)。
+// 既定で核の文言を照らすのは、節の見出しと、核に機械の止めが無い規則・floorBy を持つ規則だけです(構成の claudeMd.residentCheck が all なら全規則)。
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -142,5 +142,7 @@ if (config.configured === false) {
 } else {
   notice('CLAUDE.md の構成依存部分は構成と一致しています');
 }
-notice(`CLAUDE.md に、常駐の規則が揃っています(${manifest.sections.length} 節、規則 ${ruleCount} 件。核の文言を正規化して照合。${config.claudeMd?.residentCheck === 'all' ? '全規則' : '見出しと、[機械] の印の無い下限の規則'}を照らす)`);
+const allRules = config.claudeMd?.residentCheck === 'all';
+const checkedCount = (manifest.rules ?? []).filter((r) => allRules || r.tier !== 'extended' || r.floorBy).length;
+notice(`CLAUDE.md に、常駐の規則が揃っています(${manifest.sections.length} 節。一覧の規則 ${ruleCount} 件のうち ${checkedCount} 件の核の文言を正規化して照合し、${ruleCount - checkedCount} 件は照らしていません。${allRules ? '全規則を照らす構成' : '既定は、見出しと、核に機械の止めが無い規則・presence の実装マークが指す規則・指示資産の変更の承認の規則を照らす'})`);
 process.exit(0);

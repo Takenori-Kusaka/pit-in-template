@@ -25,8 +25,8 @@
 // 複数行のコメントで囲む)で落ちることを確かめます。
 //
 // 既定で核の文言を照らすのは、節の見出しと、`[機械]` の印を持たない標準の下限の規則(tier が floor)だけです。
-// `[機械]` の行(ほかに機械の止めがある)とテンプレートの運用の規則(tier が extended)の核は、適用の開始の前に
-// 構成の claudeMd.residentCheck を "all" にしたときだけ照らします。照らさない規則の脱落・反転は、
+// 核に機械の止めがある `[機械]` の行(一部の行は含めない)とテンプレートの運用の規則(tier が extended)の核は、一覧の規則が floorBy
+// (presence・approval)を持つものを除き、適用の開始の前に構成の claudeMd.residentCheck を "all" にしたときだけ照らします。照らさない規則の脱落・反転は、
 // 機械では止まらず、指示資産の変更の承認(人の目。1 名では自己申告)に頼ります。
 //
 // 機械で止まらないこと(の限界): 案件が CLAUDE.md の行と一覧の規則を同じ変更で消すこと
@@ -44,7 +44,16 @@ const GENERATED_HEADING = 'このプロジェクトの構成(自動生成)';
 const OPERATION_HEADING = 'テンプレートの運用の規則';
 const MACHINE_MARK = '`[機械]`';
 
-/** 規則の階層。`[機械]` の行とテンプレートの運用の規則は extended(既定で核を照らさない)、それ以外は floor */
+/** 規則の核に機械の止めがある印。`[機械]` の直後が「一部」の行は、核に機械の止めが無いので数えない */
+const isFullMachine = (text) => {
+  const i = text.indexOf(MACHINE_MARK);
+  return i >= 0 && !/^\s*一部/.test(text.slice(i + MACHINE_MARK.length));
+};
+
+/**
+ * 規則の階層。核に機械の止めがある `[機械]` の行とテンプレートの運用の規則は extended(既定で核を照らさない)、それ以外は floor。
+ * extended でも、一覧の規則が floorBy(presence: 本体の実装マークが presence で指す行 / approval: 指示資産の変更の承認の行)を持つときは既定で照らす
+ */
 const tierOf = (section, machine) => (machine || section === OPERATION_HEADING ? 'extended' : 'floor');
 
 /** HTML コメント(複数行にわたるものを含む)を、改行だけを残して消す。行番号は保たれる */
@@ -136,7 +145,7 @@ export function extractRules(text) {
         .map(normalizeRule)
         .filter(Boolean)
         .join(' / ');
-      if (core) rules.push({ section, core, tier: tierOf(section, cells.some((c) => c.includes(MACHINE_MARK))) });
+      if (core) rules.push({ section, core, tier: tierOf(section, cells.some(isFullMachine)) });
       continue;
     }
     header = null;
@@ -145,7 +154,7 @@ export function extractRules(text) {
     if (!item && !line.startsWith('**')) continue;
     let body = line.replace(/^(?:[-*]|\d+\.)\s+/, '');
     if (POINTER_LINE.test(normalizeRule(body))) continue;
-    const machine = body.includes(MACHINE_MARK);
+    const machine = isFullMachine(body);
     body = body.split(MACHINE_MARK)[0];
     const core = normalizeRule(body)
       .split(/\s*(?:詳細|理由)(?:\([^)]*\))?\s*[::]/)[0]
@@ -273,7 +282,7 @@ export function missingResident(text, manifest, opts = {}) {
   const lines = linesBySection(text);
   const rules = [];
   for (const r of manifest.rules ?? []) {
-    if (!opts.all && r.tier === 'extended') continue;
+    if (!opts.all && r.tier === 'extended' && !r.floorBy) continue;
     const ls = lines.get(r.section) ?? [];
     const core = normalizeRule(r.core);
     if (!ls.some((l) => l.includes(core))) rules.push(r);

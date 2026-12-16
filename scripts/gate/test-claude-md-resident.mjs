@@ -225,6 +225,16 @@ mutationSuite(unbold(FIXTURE), '太字なし');
   check('既定: 節の見出しを消すと落ちる', missDefault(noHeading).absent.length === 1);
 }
 
+// `[機械]` 一部の行は floor。floorBy を持つ extended の規則は既定でも照らす
+{
+  const partial = extractRules('## 節\n\n- 着手そのものを確定しない `[機械]` 一部。PR では検査する\n- 全面の規則 `[機械]` 検査する\n');
+  check('階層: `[機械]` 一部の行は floor、全面の行は extended', partial[0]?.tier === 'floor' && partial[1]?.tier === 'extended', JSON.stringify(partial));
+  const machine = manifest.rules.find((r) => /^委任の範囲に当たるかを自分で判定しない/.test(r.core));
+  const pinned = { ...manifest, rules: manifest.rules.map((r) => (r.id === machine.id ? { ...r, floorBy: 'presence' } : r)) };
+  const noMachine = FIXTURE.split('\n').filter((l) => !l.includes('委任の範囲に当たるかを自分で判定しない')).join('\n');
+  check('既定: floorBy を持つ extended の規則の行を消すと落ちる', missingResident(noMachine, pinned).rules.length === 1);
+}
+
 if (failures) {
   console.error(`\n常駐の規則の照合の試験: ${failures} 件の失敗`);
   process.exit(1);
