@@ -1083,7 +1083,7 @@ export function controlApprovalSummary(prs, config, { beforeRuleOf = () => false
 
 /**
  * 様式の判定記録 g(通過)が、同じゲート・同じ対象の後の判定で打ち消されているか(process-compass #368 の突合 X-2)。
- * 打ち消す記録は、判定日時が g と同じか後で、結果が「通過」でないもの(差し戻し、結果欄が2値でない記録)。成立した記録は
+ * 打ち消す記録は、判定日時が g と同じか後で、結果が「通過」でないもの(差し戻し、結果欄が2値でない記録)。判定者が名簿の人でない・AI の名義のもの(judgeOk が偽)は打ち消さない(reviewSupersededByLater と同じ)。成立した記録は
  * 書き換えず、判定者が新しい記録で判定し直す運用のため、効いている判定は最新の記録である。同じ時刻は安全側に打ち消しとみなす。
  * sameTarget(o) は、o が g と同じ対象を指すか。様式と写し(レビュー)の間の前後は比べない(判定日時の形が違う)
  */
@@ -1092,7 +1092,7 @@ export function supersededByLater(g, pool, sameTarget) {
   const gate = String(g?.gate ?? '').match(/^(G-\d|SG-\d)/)?.[1] ?? null;
   if (!gate) return false;
   const at = String(g.judgedAt ?? '').trim();
-  return pool.some((o) => o !== g && String(o.gate ?? '').startsWith(gate) && sameTarget(o) && word(o.result) !== '通過' && String(o.judgedAt ?? '').trim() >= at);
+  return pool.some((o) => o !== g && String(o.gate ?? '').startsWith(gate) && sameTarget(o) && o.judgeOk !== false && word(o.result) !== '通過' && String(o.judgedAt ?? '').trim() >= at);
 }
 
 /** 写しの宣言行(G-2・G-3・G-4)の通過 j が、同じゲート・同じ仕様の後の差し戻しの宣言で打ち消されているか(提出日時で比べる) */

@@ -542,6 +542,10 @@ if (want('g4records')) {
   check('G-4 記録用ブランチ:ok 記録用ブランチにだけある G-4 の通過(判定者が名簿の人)は、基底への複製前でも欠落にならない', hit(ok.gaps, SPEC).length === 0, JSON.stringify(ok.gaps.filter((g) => /F-001/.test(g))));
   check('G-4 記録用ブランチ:ng 判定者が名簿にいない記録は数えない(基底の写しと同じ強さ)', hit(scene(g4Form({ 判定者: '名簿にいない人' })).gaps, SPEC).length === 1);
   check('G-4 記録用ブランチ:ng 結果が差し戻しなら数えない', hit(scene(g4Form({ 結果: '差し戻し' })).gaps, SPEC).length === 1);
+  check('G-4 記録用ブランチ:ng 判定者が AI の名義の通過の記録は数えない', hit(scene(g4Form({ 判定者: 'Claude Code' })).gaps, SPEC).length === 1);
+  scene(null);
+  onRecords({ 'records/gates/g4-f-001.md': g4Form(), 'records/gates/g4-f-001-later.md': g4Form({ 判定者: 'Claude Code', 判定日時: '2026-11-06 10:00', 結果: '差し戻し' }) });
+  check('G-4 記録用ブランチ:ok 判定者が AI の名義の後の差し戻しは、名簿の人の通過を打ち消さない', hit(agg(r).gaps, SPEC).length === 0);
   r.done();
 }
 
