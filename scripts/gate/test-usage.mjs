@@ -29,7 +29,7 @@ usageGuard(import.meta.url, { known: ['--from', '--to'], args: ['--from', 'v1', 
 check('既知の引数と値は止めない', code === null);
 usageGuard(import.meta.url, { known: ['--from'], args: ['--x'], entry: 'other.mjs', exit: (c) => { code = c; } });
 check('実行したスクリプト以外では何もしない', code === null);
-// 全部の --helpの --help は、使い方の行だけを出す(経緯の文・Issue 番号・ADR 番号・リポジトリ名を出さない。長くても 20 行)
+// 全部の --help は、使い方の行だけを出す(経緯の文・Issue 番号・ADR 番号・リポジトリ名を出さない。長くても 20 行)
 const callers = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs') && !f.startsWith('test-') && f !== 'usage.mjs' && fs.readFileSync(path.join(dir, f), 'utf8').includes('usageGuard('));
 check('--help を持つスクリプトは 30 本', callers.length === 30, String(callers.length));
 for (const s of callers) {
