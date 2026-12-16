@@ -119,7 +119,7 @@ Co-Authored-By: <AI が関わったことの印。AI の名称(モデルの名�
 
 Author は指示した人間です。`Spec:` トレーラは必須です。
 
-PR を経ずにコミットする体制(ブランチ保護を置かない 1〜2名の構成)では、トレーラ `Risk: R1/R2/R3` と `Verification:` が必須です。書き方と、書き忘れたコミットの補い方は `reference/commit.md`。
+PR を経ずに既定ブランチへ入れるとき(1〜2名の既定の checks-only など)は、トレーラ `Risk: R1/R2/R3` と `Verification:` が必須です。書き方と、書き忘れたコミットの補い方は `reference/commit.md`。
 
 
 ### 7. Draft PR を出す

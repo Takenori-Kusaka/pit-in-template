@@ -1,6 +1,6 @@
 // Command go-stmt-lines prints the source range of every statement that
 // `go tool cover` counts, so that coverage-check.mjs can map coverprofile
-// blocks to statement start lines (the gocov approach; process-compass #360).
+// blocks to statement start lines (the gocov approach).
 //
 // Usage: file paths on stdin (one per line). Output: JSON on stdout
 //
