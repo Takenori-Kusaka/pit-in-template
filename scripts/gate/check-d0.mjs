@@ -11,7 +11,6 @@ import { loadConfig, ROOT, fail, notice, warn, chainStarted, structureDeciderSea
 import { d0SectionProblems, d0GovernanceProblems, d0OptionalSectionProblems, D0_VERSION_FORMAT } from '../init/generate-profile.mjs';
 import { readPolicy, continuityState } from './org-assurance.mjs';
 import { d0VerificationProblems } from './customer-voice.mjs';
-import { readGateRecords } from './config.mjs';
 import { clJudgmentState, clJudgmentText, clStopText, gateRecordsForCl } from './cl-judgment.mjs';
 import { usageGuard } from './usage.mjs';
 usageGuard(import.meta.url);
@@ -50,7 +49,7 @@ for (const line of m[1].split(/\r?\n/)) {
 }
 
 const problems = [];
-for (const k of ['project_id', 'version', 'approval_scope', 'next_review']) {
+for (const k of ['version', 'next_review']) {
   if (!fm[k]) problems.push(`frontmatter の ${k} が空です`);
 }
 
@@ -175,19 +174,13 @@ else for (const p of generated) warn(`${p}(旧い構成のため注意にとど�
   else for (const p of opt.problems) warn(`${p}(旧い構成のため注意にとどめています)`);
 }
 
-// 表1 の「市場・顧客仮説の検証の実施」の行と、決定・同意の列(標準 第6章 D-0「表1 の列の決まり」、ADR-0091。process-compass #411)。
-// G-1 を通過済みの案件は遡って失敗させず注意にする。決定・同意の列の照合できない記載は、失敗にせず注意に出す(役割名の語彙が閉じていないため)
+// 表1 の「市場・顧客仮説の検証の実施」の行と、決定・同意の列は、失敗にしない。記入の案内を出し、G-1 で D-0 を読む承認者が確かめる
 {
-  const g1Passed = readGateRecords().some((r) => /^G-1(?!\d)/.test(r.gate ?? '') && r.result === '通過');
   const v = d0VerificationProblems(text, config);
-  for (const p of v.problems) {
-    if (g1Passed) warn(`${p}(G-1 を通過済みのため、遡って失敗させません。次の改訂で直す)`);
-    else problems.push(p);
-  }
-  if (v.unmatched.length) {
+  if (v.problems.length || v.unmatched.length) {
     notice(
-      `D-0 節3 の「決定」「同意」の列に、席・会議体の名と照合できない記載があります(${v.unmatched.join(' / ')})。` +
-        '決定権を委ねられていない担当(営業・企画・調査の委託先・受注側の担当者など)を書いていないかを人が確かめます(標準 第6章 D-0「表1 の列の決まり」、附属書H 観点24)。機械は失敗にしません'
+      `D-0 表1 の「市場・顧客仮説の検証の実施」の行と「決定」「同意」の列に記入の確認が要ります(${[...v.problems, ...v.unmatched].join(' / ')})。` +
+        '検査は止めません。G-1 で D-0 を読む承認者が確かめます'
     );
   }
 }

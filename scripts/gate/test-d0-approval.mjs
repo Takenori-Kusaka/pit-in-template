@@ -79,5 +79,11 @@ check('IMPL-1047:ok (c) 旧い様式で approver が席の責任者と一致し�
 r = run({ seats: SEATS('山田 太郎'), people: PEOPLE, d0: legacyForm('').replace(/^approved_at: .*$/m, 'approved_at:') });
 check('IMPL-1047:ng (c) 旧い様式で approver・approved_at が空なら失敗する(従来どおり)', !r.ok && r.out.includes('approver が空です'), r.out);
 
+// (d) 5 点の外の欄は失敗にしない(project_id・approval_scope の空。表1 の検証の行は記入の案内だけ)
+r = run({ seats: SEATS('山田 太郎'), people: PEOPLE, d0: newForm(FILLED).replace(/^project_id:.*$/m, 'project_id:').replace(/^approval_scope:.*$/m, 'approval_scope:') });
+check('(d) project_id・approval_scope が空でも失敗にしない', !r.out.includes('project_id が空') && !r.out.includes('approval_scope が空'), r.out);
+r = run({ seats: SEATS('山田 太郎'), people: PEOPLE, d0: newForm(FILLED) });
+check('(d) 表1 の検証の行が未記入なら、失敗にせず記入の案内を出す', r.out.includes('記入の確認が要ります') && !/error.*市場・顧客仮説/.test(r.out), r.out);
+
 console.log(`test-d0-approval: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
