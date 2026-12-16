@@ -458,17 +458,7 @@
     {
       "id": "CR-076",
       "section": "ブランチとコミット",
-      "core": "トランクベース。main は常にリリース可能に保つ。マージは squash。コミットの Author は指示した人間"
-    },
-    {
-      "id": "CR-077",
-      "section": "ブランチとコミット",
-      "core": "ブランチ名: feature/<機能ID>-task-<N> / fix/<Issue番号>-<内容> / docs/<内容> / chore/<内容>"
-    },
-    {
-      "id": "CR-078",
-      "section": "ブランチとコミット",
-      "core": "コミット種別: feat fix docs test refactor chore ci"
+      "core": "コミットの Author は指示した人間。PR のタイトルかブランチ名に機能 ID(F-NNN)を入れる(/pit が PR を機能へ対応づける手がかり。引けなければ未判定)。ブランチ名・コミット種別・マージ方式は .claude/skills/implement/reference/commit.md"
     },
     {
       "id": "CR-079",
