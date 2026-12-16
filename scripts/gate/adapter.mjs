@@ -159,6 +159,10 @@ if (unsafeLicense !== undefined && /\{licenses(Comma)?\}/.test(cmd)) {
   fail(`構成 ci.allowedLicenses の値 ${JSON.stringify(unsafeLicense)} に、コマンドへ置けない文字(引用符・$・バッククォート・\\・%・改行)があります。SPDX の識別子へ直してください`);
   process.exit(1);
 }
+if (/\{tmp\}/.test(cmd) && /["$`%\r\n]/.test(tmpPosix)) {
+  fail(`一時の置き場の路 ${JSON.stringify(tmpPosix)}(RUNNER_TEMP か os.tmpdir())に、コマンドへ置けない文字(引用符・$・バッククォート・%・改行)があります。これらを含まない路を RUNNER_TEMP に指定してください`);
+  process.exit(1);
+}
 const command = cmd.replaceAll('{root}', rootPosix).replaceAll('{auditLevel}', auditLevel === 'medium' ? 'moderate' : auditLevel).replaceAll('{tmp}', tmpPosix).replaceAll('{licensesComma}', allowedLicenses.join(',')).replaceAll('{licenses}', allowedLicenses.join(';'));
 
 if (mode === 'print') {

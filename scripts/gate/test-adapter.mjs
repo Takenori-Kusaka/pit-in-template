@@ -185,6 +185,8 @@ for (const stack of ['undetermined', 'none', 'node']) {
   const a = JSON.parse(fs.readFileSync(path.join(ROOT, 'adapters', 'python-uv.json'), 'utf8'));
   check('python-uv: licenses にシェルのコマンド置換($(...)・バッククォート)を使わない', !/\$\(|`/.test(a.commands.licenses), a.commands.licenses);
   const W = workspace('python-uv', { 'pyproject.toml': '[project]\nname = "a"\n' });
+  const tmpBad = W.adapter('audit', '0', { RUNNER_TEMP: '/tmp/a"b' });
+  check('python-uv: {tmp} の値に引用符などがあれば、コマンドへ置かずに分かる理由で失敗する', tmpBad.code === 1 && /RUNNER_TEMP/.test(tmpBad.out) && !W.ran('.', 'uv'), tmpBad.out);
   const r = W.adapter('licenses', '1');
   check('python-uv: licenses は uv の python を解けなければ、シェルの構文の誤りでなく分かる理由で失敗する', r.code === 1 && /::error::/.test(r.out) && !/syntax error|unexpected|not recognized|認識されません/i.test(r.out), r.out);
 }
