@@ -196,6 +196,8 @@ check('固定のホスティング: 未知のコミットは null', fixedHosting
   check('ルールセット: team-core は承認の件数 0 でも、必須チェックに gate-g5-base があれば問題に数えない', !defaultBranchRulesetProblems(core).length);
   check('ルールセット: team-core でも、必須チェックから gate-g5-base を外した形は出す', defaultBranchRulesetProblems({ ...core, rules: core.rules.map((r) => (r.type === 'required_status_checks' ? { ...r, parameters: { ...r.parameters, required_status_checks: [{ context: 'gate-g5' }] } } : r)) }).length === 1);
   check('ルールセット: team-core 以外の名前で承認の件数 0 にした形は、gate-g5-base があっても出す', defaultBranchRulesetProblems({ ...core, name: 'team' }).length === 1);
+  const prOnly = JSON.parse(fs.readFileSync(path.join(dir, 'checks-only-pr.json'), 'utf8'));
+  check('ルールセット: checks-only-pr は承認の件数 0 でも、必須チェックに gate-g5-base があれば問題に数えず、外した形は出す', !defaultBranchRulesetProblems(prOnly).length && defaultBranchRulesetProblems({ ...prOnly, rules: prOnly.rules.filter((r) => r.type !== 'required_status_checks') }).length === 1);
   check('ルールセット: 既定ブランチを対象としないもの(records)は見ない', !defaultBranchRulesetProblems({ name: 'records', conditions: { ref_name: { include: ['refs/heads/records'] } }, bypass_actors: [{ actor_id: 1 }] }).length);
 }
 

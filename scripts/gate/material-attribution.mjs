@@ -792,7 +792,9 @@ export function sgRecordPath(e) {
  * ルールセット(記録用ブランチ records など)は見ない。
  * 例外: ルールセット team-core(事業ステージ S1 でコア機能に限る構成)は承認の件数を 0 とする。承認は必須チェック gate-g5-base が、
  * コア機能に触れる PR に必須にする(コア機能のパスが未宣言なら全 PR)。ただし gate-g5-base が必須チェックに無い team-core は、
- * 承認を何も強制しないため問題に数える
+ * 承認を何も強制しないため問題に数える。
+ * 例外: ルールセット checks-only-pr(1〜2名の既定で PR を必須にしたい構成。G-6 が未達・簡略・適用しない構成で、承認は元々強制しない)は、
+ * PR を課して承認の件数を 0 とする。PR の経路を必須にするための規則で、承認の強制を装わない。必須チェックに gate-g5-base があるときだけ数えない
  */
 export function defaultBranchRulesetProblems(ruleset) {
   const include = ruleset?.conditions?.ref_name?.include ?? [];
@@ -802,7 +804,7 @@ export function defaultBranchRulesetProblems(ruleset) {
   const rules = Array.isArray(ruleset.rules) ? ruleset.rules : [];
   const baseJudgeRequired = rules.some((r) => r?.type === 'required_status_checks' && (r.parameters?.required_status_checks ?? []).some((c) => c?.context === 'gate-g5-base'));
   for (const r of rules) {
-    if (r?.type === 'pull_request' && r.parameters?.required_approving_review_count === 0 && !(ruleset.name === 'team-core' && baseJudgeRequired)) problems.push(`${ruleset.name ?? '(名前なし)'}: PR を課しながら承認の件数が 0`);
+    if (r?.type === 'pull_request' && r.parameters?.required_approving_review_count === 0 && !((ruleset.name === 'team-core' || ruleset.name === 'checks-only-pr') && baseJudgeRequired)) problems.push(`${ruleset.name ?? '(名前なし)'}: PR を課しながら承認の件数が 0`);
   }
   return problems;
 }
