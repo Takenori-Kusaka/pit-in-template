@@ -30,14 +30,6 @@ F1 のピット作業は 18〜20 名が2秒以下で終えます。レースそ�
 
 GitHub 上部の **Use this template** から新しいリポジトリを作ります。
 
-コード knowledge graph の [graft](https://github.com/trailhq/Graft) のグラフは、「始め方」の5手順に含めません。製品のコードが無い初期化の直後には、探索するものが無いためです。コードが増えた後、AI の担い手が `graft ask` で空のグラフに当たると、手順(`.claude/skills/graft/SKILL.md`)に従って次のコマンドで作ります。手元で先に作っておいてもかまいません。
-
-```
-npx -y @nanonets/graft@0.12.1 build
-```
-
-グラフ(`/graft/`)は clone ごとのローカルキャッシュで、commit しません。以後はどのコマンドも差分だけを取り込みます。
-
 #### 既存のリポジトリへ持ち込む場合
 
 既にコードと履歴があるリポジトリで適用を始めるときの**要求事項**は、標準の[第1章 1.10.1](https://takenori-kusaka.github.io/process-compass/phase4-process-design/overview/)にあります(既存の統制の資産の一覧と扱い、技術判断の席の責任者の記名、事前点検が検出した資産との照合、統制に効くファイルの規則、開始より前の履歴)。**手順は手引き**で、正は標準の[準拠テンプレートリポジトリ](https://takenori-kusaka.github.io/process-compass/phase5-implementation/template-repository/)の「既存のリポジトリへ持ち込む」です。要約は次のとおりです。
@@ -356,7 +348,7 @@ node scripts/gate/adoption-trial.mjs verify <記録>   # 記録の末尾の要�
 ├── .claude/
 │   ├── settings.json       強制層。コマンドの許可・確認・拒否の一覧と、フックの登録
 │   ├── hooks/              書き込みの遮断(強制層は初期化の後。自己修正のロック中のテストは常に)
-│   └── skills/             入口の /pit + 作業スキル8種 + graft(コード探索)
+│   └── skills/             入口の /pit + 作業スキル8種
 ├── .github/
 │   ├── workflows/          gate-g5 / gate-entry / ship-evidence / ai-review ほか
 │   ├── ai-review/          AI レビューの指示(既定ブランチの版から読む)
@@ -374,22 +366,9 @@ node scripts/gate/adoption-trial.mjs verify <記録>   # 記録の末尾の要�
 
 記録用ブランチ `records`(履歴を持たないブランチ。`records/gates/` に判定記録の様式、`records/reviews/` に承認レビューの写し)は、ディレクトリではなくブランチとして持ちます。
 
-### コードの探索は graft を通す
+### コードの探索の道具
 
-[graft](https://github.com/trailhq/Graft) がリポジトリを tree-sitter で解析し、シンボルと呼び出し関係のグラフを `/graft/` に置きます。エージェントは grep や全文 Read の前に、`ask` / `grep` / `callers` / `skeleton` / `blast` / `map` でグラフを引きます。LLM も API キーも使わず、費用はかかりません。
-
-| 場所 | 中身 | commit |
-| --- | --- | --- |
-| `.claude/skills/graft/SKILL.md` | 使い方と版の固定。ここが正本 | する |
-| `.claude/settings.json` の allow | 読み取り系コマンドの許可(版つき) | する |
-| `.ignore` | Grep / Glob の結果から `graft/` のカードを外す | する |
-| `/graft/` | グラフ本体。clone ごとに `build` で作る | しない |
-
-hook・statusLine・`.mcp.json` は入れていません。`graft init` は hook と statusLine を `.claude/settings.json` に、MCP サーバーを `.mcp.json` に書き込みます。既定では `~/.claude/settings.json` と `~/.claude.json` にも書いて、その端末で開く全リポジトリへ波及させます。そのため `graft init` は実行しません。MCP で使いたい人は、各自の local scope に登録します(手順は SKILL.md)。
-
-版は 0.12.1 に固定しています。0.13.0 以降は、C のビルド環境が無い Windows 端末で起動できないためです([trailhq/Graft#323](https://github.com/trailhq/Graft/issues/323))。
-
-graft は匿名の利用統計を送ります。止めるときは `npx -y @nanonets/graft@0.12.1 telemetry disable` を実行するか、環境変数 `DO_NOT_TRACK=1` を設定してください(端末単位の設定で、リポジトリには含まれません)。
+コードの探索の道具(コード knowledge graph など、外で公開されている道具)は同梱しません。使いたい場合は、kusaka-ai-skills の [catalog/external.md](https://github.com/Takenori-Kusaka/kusaka-ai-skills/blob/main/catalog/external.md) の道具の一覧を見てください。
 
 ### 実行の記録と実行基盤の隔離(標準 第5章 5.8.2・5.8.6)
 

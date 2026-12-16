@@ -7233,13 +7233,6 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
     "Read(./context/_archive/**)"
   ];
 
-  // 組織の管理外への送信を既定で止める(標準 第5章 5.8.6・5.5.1 の取り消せない操作、ADR-0103 決定2。process-compass #425)。
-  // コードの探索の道具(graft)のうち、ソース・パス・シンボルを LLM の提供者へ送るコマンドを拒否する。ステージと guard.enabled に依らず残す
-  const standardExternal = [
-    "Bash(npx -y @nanonets/graft@0.12.1 build --deep:*)",
-    "Bash(npx -y @nanonets/graft@0.12.1 blast --name:*)"
-  ];
-
   // 例外承認・停止の解除の宣言行のレビューを、AI の担い手が出さない(標準 第4章「判定記録を基底ブランチへ入れる操作」、
   // ADR-0106。process-compass #380 / IMPL-0417)。レビューは記名者本人のアカウントの操作として帰属の裏づけに数えるため、
   // 担い手が記名者の認証情報で動く構成では、担い手がレビューを出すと帰属が崩れる。standardBash から移した。
@@ -7288,7 +7281,6 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
   const allStandardRules = [
     ...standardSecrets,
     ...standardArchive,
-    ...standardExternal,
     ...standardReview,
     ...standardCategoryAB,
     ...standardCategoryC,
@@ -7320,7 +7312,6 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
     settingsObj.permissions.deny = [
       ...standardSecrets,
       ...standardArchive,
-      ...standardExternal,
       ...standardReview,
       ...customDenyRules
     ];
@@ -7346,7 +7337,6 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
     settingsObj.permissions.deny = [
       ...standardSecrets,
       ...standardArchive,
-      ...standardExternal,
       ...standardReview,
       ...standardCategoryAB,
       ...standardCategoryC,

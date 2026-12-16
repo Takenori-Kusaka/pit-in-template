@@ -42,9 +42,6 @@ tmp/
 .cache/
 *.log
 
-# Graft のローカルグラフキャッシュ。再生成できるため commit しない(`graft build` で作る)
-/graft/
-
 # 自己修正ループのロック(scripts/gate/self-heal.mjs が作る。端末ごとの状態)
 .claude/.self-heal
 

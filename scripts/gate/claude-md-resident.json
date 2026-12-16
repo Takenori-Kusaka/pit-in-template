@@ -68,10 +68,6 @@
     },
     {
       "level": 3,
-      "heading": "コードの探索"
-    },
-    {
-      "level": 3,
       "heading": "ラベルによる引き渡し(標準 第3章 3.5.5 の要求事項)"
     },
     {
@@ -588,24 +584,6 @@
       "id": "CR-087",
       "section": "文脈への書き戻し",
       "core": "context/ への書き込みは PR を経る。エージェントが直接コミットしない",
-      "tier": "floor"
-    },
-    {
-      "id": "CR-088",
-      "section": "コードの探索",
-      "core": "シンボルの定義位置・呼び出し関係・影響範囲は、grep や全文 Read より先に graft で調べる(.claude/skills/graft/SKILL.md)",
-      "tier": "floor"
-    },
-    {
-      "id": "CR-089",
-      "section": "コードの探索",
-      "core": "graft init を実行しない(端末の全リポジトリへ hook と MCP サーバーを登録するため)",
-      "tier": "floor"
-    },
-    {
-      "id": "CR-090",
-      "section": "コードの探索",
-      "core": "graft の出力でゲートの判定や独立レビューの挙動要約を代替しない",
       "tier": "floor"
     },
     {

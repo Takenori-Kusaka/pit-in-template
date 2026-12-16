@@ -338,7 +338,7 @@ function migration(people, after, entry, pr) {
 
 // ---------------------------------------------------------------- 出荷の集約(通し。模擬の gh を使わない)
 {
-  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-material-agg-'));
   copyTemplateTree(dir, { skip: SKIP });
   const quiet = (fn) => {
@@ -406,7 +406,7 @@ if (process.platform === 'win32') {
     ].join('\n')
   );
   fs.chmodSync(path.join(BIN, 'gh'), 0o755);
-  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
   const quiet = (fn) => {
     const log = console.log;
     console.log = () => {};

@@ -152,7 +152,7 @@ function stateOf0(e) {
 }
 
 // ---- 集約の通し(一時の置き場。日付は --exception-day で固定)
-const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
 function workspace() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-exc-expiry-'));
   copyTemplateTree(dir, { skip: SKIP });

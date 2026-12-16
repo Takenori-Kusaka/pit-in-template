@@ -19,7 +19,7 @@ import { scaffoldStack } from '../init/generate-profile.mjs';
 import { isProductCandidate, stackOfFile } from './stack-coverage.mjs';
 
 /** 複製しない置き場(従来の各試験の SKIP と同じ) */
-export const COPY_SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+export const COPY_SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
 
 /** 道具が持つ未設定の既定の構成の置き場 */
 export const DEFAULT_CONFIG_FILE = path.join(ROOT, 'scripts/gate/fixtures/process.config.default.json');

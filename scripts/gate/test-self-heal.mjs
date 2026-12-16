@@ -78,7 +78,7 @@ check('解除: 確認の記録が無い nameConfirmed は AI の名義として�
 check('解除: 名簿が空なら確かめられないとして拒否する', /名簿/.test(releaseProblem({ people: [] }, '山田 太郎') ?? ''));
 
 // ---------------------------------------------------------------- 一時の置き場での実行
-const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft', 'docs']);
+const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'docs']);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-selfheal-'));
 copyTemplateTree(dir, { skip: SKIP });
 fs.rmSync(path.join(dir, '.claude/.self-heal'), { force: true });

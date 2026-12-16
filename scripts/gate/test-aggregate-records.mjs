@@ -540,7 +540,7 @@ const config = {
 }
 {
   // 入力を欠いた出力でも、7 つの見出しと成立判定が本文つきで出る(IMPL-0687)。D-0 を取り除いた一時の置き場で集約を動かす
-  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-agg-rec-'));
   copyTemplateTree(dir, { skip: SKIP });
   const co = path.join(dir, '.github/CODEOWNERS');
@@ -589,7 +589,7 @@ const config = {
 // AI の印のあるコミットを、指示資産の版の特定の可否で 5 区分に分けて件数を出し、外す対象の一覧と切り替えの期間のコミットの一覧を出す。
 // 実物の集約を、トレーラ付きのコミットを持つ一時の置き場で動かす
 {
-  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-agg-run-'));
   copyTemplateTree(dir, { skip: SKIP });
   const co = path.join(dir, '.github/CODEOWNERS');

@@ -253,7 +253,7 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
 
 // --- 集約の本体を通しで流す(IMPL-0241。#355 独立の突合 1巡目 R1-02)。一時リポジトリで aggregate-evidence.mjs を実行する ---
 {
-  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
   const quiet = (fn) => {
     const log = console.log;
     console.log = () => {};

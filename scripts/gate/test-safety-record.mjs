@@ -225,7 +225,7 @@ for (const v of ['一致', '不一致(時間窓なし。早い応答を通す)',
 
 // ---- IMPL-0761: 集約の入口を通す(集約が構成の g7 を checkSafetyRecord へ渡す結線。process-compass 束 B26 の突合 中-1)
 {
-  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
   const GAP = /安全関連部の検証の記録\(基準7\)/;
   const NL = '\n';
   const runAggregate = (g7Value) => {

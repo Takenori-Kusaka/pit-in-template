@@ -390,7 +390,7 @@ const s2Cfg = (over = {}) => ({
 }
 
 // ---------------------------------------------------------------- 出荷判定の証跡の集約(模擬の gh。Windows では省く。CI は Linux で走る)
-const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
 if (process.platform === 'win32') {
   console.log('---- 出荷の前の確認の集約の場面(模擬の gh): Windows では省きます(CI で確かめる)');
 } else {

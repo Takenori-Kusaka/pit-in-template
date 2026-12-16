@@ -68,7 +68,7 @@ t('2組が同時に出ても、それぞれ1件', kinds({ sizeAnswer: 'size-1-2'
 
 // --- 集約の本体を通しで流す(IMPL-0023。#355 独立の突合 1巡目 R1-02 の場面 N)。ずれは警告で、記載の欠落に数えない ---
 {
-  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
   const ANSWERS = {
     'q-quality': 'quality-standard', 'q-criticality': 'cl0', 'q-dev-form': 'inhouse', 'q-existing-gates': 'gates-none', 'q-ai-constraint': 'ai-free',
     'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer-yes', 'q-biz-phase': 'growth',

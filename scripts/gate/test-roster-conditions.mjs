@@ -30,7 +30,7 @@ import {
 import { buildConfig } from '../init/generate-profile.mjs';
 import { copyTemplateTree } from './template-copy.mjs';
 
-const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
 let failures = 0;
 let checks = 0;
 function check(name, ok, detail = '') {

@@ -32,7 +32,7 @@ if (own.configured !== false) {
   process.exit(0);
 }
 
-const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
 let failures = 0;
 let checks = 0;
 function check(name, ok, detail = '') {

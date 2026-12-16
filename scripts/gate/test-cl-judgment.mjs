@@ -21,7 +21,7 @@ import { buildConfig } from '../init/generate-profile.mjs';
 import { recordPoint, parseClRecord, componentClasses, readF2Q1Text, clJudgmentState, clJudgmentText, clStopText, reductionProblems, requiredStep, sraApprovalProblems, sraResidualProblems, CL_RECORD_REQUIRED_SINCE } from './cl-judgment.mjs';
 import { copyTemplateTree } from './template-copy.mjs';
 
-const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
 let failures = 0;
 let checks = 0;
 function check(name, ok, detail = '') {

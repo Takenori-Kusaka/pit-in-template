@@ -33,7 +33,7 @@ if (own.configured !== false) {
   process.exit(0);
 }
 
-const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
 let failures = 0;
 let checks = 0;
 function check(name, ok, detail = '') {
@@ -161,7 +161,6 @@ for (const n of [1, 3]) {
   // 組織の管理外への送信を既定で止める(標準 第5章 5.8.6、ADR-0103 決定2。process-compass #425)
   const settingsAfter = JSON.parse(W.read('.claude/settings.json'));
   check(`${tag}: 道具の利用統計を既定で送らない(env の DO_NOT_TRACK)`, settingsAfter.env?.DO_NOT_TRACK === '1', JSON.stringify(settingsAfter.env));
-  check(`${tag}: ソース・パス・シンボルを LLM の提供者へ送る graft のコマンドを拒否する`, ['build --deep', 'blast --name'].every((c) => deny.includes(`Bash(npx -y @nanonets/graft@0.12.1 ${c}:*)`)), JSON.stringify(deny));
   // 強制層は事業ステージで外さない(標準 第8章 軸B、ADR-0050 決定1。#290 / ADR-0074)。1名は S0(PoC)、3名は S1
   const guard = JSON.parse(W.read('.claude/guard.json'));
   check(`${tag}: フックの保護(guard.enabled)がステージに依らず有効`, guard.enabled === true, JSON.stringify({ enabled: guard.enabled }));
@@ -420,7 +419,7 @@ for (const n of [1, 3]) {
     // IMPL-0123:ng(違反と適合の対。標準の実装マーク。process-compass #314)
     check(
       `${tag}: 区間の目印だけを足した既存の CLAUDE.md では check-process-rules が落ちる(常駐の規則が無い)`,
-      !r.ok && /常駐の規則の節が 19 件、規則が \d+ 件ありません/.test(r.out) && /見出しが無い: ### 行ってはならない作業/.test(r.out),
+      !r.ok && /常駐の規則の節が 18 件、規則が \d+ 件ありません/.test(r.out) && /見出しが無い: ### 行ってはならない作業/.test(r.out),
       r.out
     );
     // 見出しだけを足して本文を持たない節は、あるものとして数えない

@@ -56,7 +56,7 @@ export const STACK_EXTENSIONS = {
 export const KNOWN_STACKS = Object.keys(STACK_MARKER_FILES);
 
 /** 依存・生成物の置き場(preflight.mjs・config.mjs の目印の走査と同じ) */
-const SKIP_DIRS = /(^|\/)(node_modules|\.git|vendor|\.venv|venv|dist|build|target|coverage|evidence|graft)\//;
+const SKIP_DIRS = /(^|\/)(node_modules|\.git|vendor|\.venv|venv|dist|build|target|coverage|evidence)\//;
 
 /** G-5 の基準のうち、製品のすべてのスタックを対象にするもの(基準1・2・3・5)と、その検査 */
 export const STACK_CRITERIA = '基準1(test)・基準2(lint・audit)・基準3(coverage)・基準5(licenses)';

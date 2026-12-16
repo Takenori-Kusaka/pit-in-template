@@ -20,7 +20,7 @@ import { buildLicenseScanRecord, REASON_NO_COMMAND, REASON_NO_TARGET } from './l
 import { licenseScanStatus } from './aggregate-evidence.mjs';
 import { copyTemplateTree } from './template-copy.mjs';
 
-const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
 let failures = 0;
 let checks = 0;
 function check(name, ok, detail = '') {

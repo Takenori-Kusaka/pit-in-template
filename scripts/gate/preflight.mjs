@@ -69,7 +69,7 @@ const STACK_MARKERS = [
   ['swift', /(^|\/)Package\.swift$/],
 ];
 const ADAPTER_STACKS = new Set(['node', 'python', 'go']);
-const SKIP_DIRS = /(^|\/)(node_modules|\.git|vendor|\.venv|venv|dist|build|target|coverage|evidence|graft)\//;
+const SKIP_DIRS = /(^|\/)(node_modules|\.git|vendor|\.venv|venv|dist|build|target|coverage|evidence)\//;
 
 function git(root, args) {
   try {

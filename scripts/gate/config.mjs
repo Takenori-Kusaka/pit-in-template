@@ -3138,7 +3138,7 @@ export const TARGET_MARKERS = {
   go: /^go\.mod$/,
 };
 /** 下の階層の目印を探すときに見ない置き場 */
-const TARGET_SKIP_DIRS = /(^|\/)(node_modules|\.git|vendor|\.venv|venv|dist|build|target|coverage|evidence|graft)\//;
+const TARGET_SKIP_DIRS = /(^|\/)(node_modules|\.git|vendor|\.venv|venv|dist|build|target|coverage|evidence)\//;
 /** 対象なしを認めない検査(基準7)。所在に依らず、リポジトリの直下で実行する */
 export const ALWAYS_PHASES = new Set(['secretScan']);
 

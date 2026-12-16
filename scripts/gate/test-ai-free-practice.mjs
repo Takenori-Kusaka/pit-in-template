@@ -175,7 +175,7 @@ const R = row('2026-02-01', 'docs-typo', '名簿 甲');
 
 // ---------------------------------------------------------------- 集約の通し(項目7 の表示。止めない・記載の欠落に入れない)
 {
-  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+  const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
   const ANSWERS = {
     'q-quality': 'quality-standard',
     'q-criticality': 'cl0',

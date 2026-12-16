@@ -19,7 +19,7 @@ import { buildConfig } from '../init/generate-profile.mjs';
 import { sraApprovalCheck } from './cl-judgment.mjs';
 import { copyTemplateTree } from './template-copy.mjs';
 
-const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage', 'graft']);
+const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
 let failures = 0;
 function check(name, ok, detail = '') {
   if (!ok) failures++;
