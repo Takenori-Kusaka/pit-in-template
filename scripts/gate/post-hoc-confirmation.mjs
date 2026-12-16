@@ -69,7 +69,7 @@ export function samplingMonthlyText(m) {
   return `${head}。${counting}。定めの出所: ${basis}。この表示は合否にも記載の欠落にも数えません。確認の選び方(当事者に選ばせない)・確認の中身・記録を足した者が判定者本人かは機械で確かめていません(確かめる者: プロセス内部監査)${m.undated ? `。マージの時刻を読めない変更 ${m.undated} 件は月ごとの表示に含めていません` : ''}`;
 }
 
-/** PR の番号への参照を含むか。「PR #12」・前に語の無い「#12」・PR の URL(…/pull/12)に限る。「Issue #12」「org/repo#12」は PR を指さない */
+/** PR の番号への参照を含むか。「PR 」・前に語の無い「」・PR の URL(…/pull/12)に限る。「Issue 」「org/repo」は PR を指さない */
 export function refersToPr(text, n) {
   const s = String(text ?? '');
   if (new RegExp(`/pull/${n}(?!\\d)`).test(s)) return true;

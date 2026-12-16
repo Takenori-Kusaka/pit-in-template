@@ -1,4 +1,4 @@
-// 滞留期間の観測と通知の試験(滞留の観測。process-compass #443)。
+// 滞留期間の観測と通知の試験(滞留の観測)。
 // 時計と TZ に依らない: now は固定の時刻を渡し、差は UTC のミリ秒で測る。子プロセスで TZ=UTC と TZ=Asia/Tokyo の結果が同じことを確かめる。
 //
 //   node scripts/gate/test-flow-observation.mjs

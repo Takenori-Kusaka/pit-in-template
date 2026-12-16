@@ -1,26 +1,26 @@
-// 独立と席の規則の試験(標準 第3章 3.5、第4章 G-6・G-7、第8章 軸A・軸B・軸E。process-compass #302・#304・#305・#307)。
+// 独立と席の規則の試験(標準 第3章 3.5、第4章 G-6・G-7、第8章 軸A・軸B・軸E)。
 //
 //   node scripts/gate/test-roster-rules.mjs
 //
 // 構成の生成(buildConfig)と、構成だけから導く検査を、リポジトリの状態を変えずに呼びます。GitHub へ問い合わせません。
 // 固定する決定:
-//   - 確認者を置けるかどうかは、人の名簿と席から導く。設問への回答は根拠にしない。席が未記入のあいだは未達(ADR-0065 決定5)
+//   - 確認者を置けるかどうかは、人の名簿と席から導く。設問への回答は根拠にしない。席が未記入のあいだは未達
 //   - 未達は体制の表示で、事業ステージで変わらない。確認者を置けない体制は S0 でも未達、置ける体制の S0 は省略(同 決定2)
 //   - S0・標準品質・CL0 は G-6・G-7 を省略する。CL1 以上は S0 でも G-6 を適用する(同 決定1・3)
-//   - 3名以上の体制で、出荷判定者の席は、開発者の席とも独立レビュアの席とも兼ねない(ADR-0066 決定1)
-//   - 強制する承認の数は、構成の承認者の数から導く。CL2 は 1名(ADR-0067 決定5)
-//   - 同一の文の挙動要約は、2件目に数えない(ADR-0067 決定3)
-//   - 独立レビュアの席の責任者に置いた外部の確認者に、その席の統制を緩める向きの決定権を与えない(ADR-0060 決定2)
-//   - 価値責任者 × 技術判断者は 10名以上で拒否、3〜9名は非推奨(拒否せず注記と D-0 の記録)。事業決裁者 × 価値責任者は 3名以上で非推奨、どの規模でも拒否しない(process-compass #312)
+//   - 3名以上の体制で、出荷判定者の席は、開発者の席とも独立レビュアの席とも兼ねない
+//   - 強制する承認の数は、構成の承認者の数から導く。CL2 は 1名
+//   - 同一の文の挙動要約は、2件目に数えない
+//   - 独立レビュアの席の責任者に置いた外部の確認者に、その席の統制を緩める向きの決定権を与えない
+//   - 価値責任者 × 技術判断者は 10名以上で拒否、3〜9名は非推奨(拒否せず注記と D-0 の記録)。事業決裁者 × 価値責任者は 3名以上で非推奨、どの規模でも拒否しない
 //   - state:dev-done の受け手は、G-6 が有効なら独立レビュアだけ。ready-to-merge は独立レビュアが付ける。G-6 が省略・未達の構成では
-//     出荷判定者が dev-done を受け、ready-to-merge は誰も付けない(process-compass #312。突合 X-1)
+//     出荷判定者が dev-done を受け、ready-to-merge は誰も付けない(突合 X-1)
 //   - 非推奨の兼務の /pit の注記は、D-0 節2 に記録のある組を出さない(突合 X-6)。D-0 節1 の名簿は表5-2 の列を常に置き、旧い生成区間は受け付けて再生成を勧める(X-8・X-9)
-//   - 回答と名簿・席の人数の食い違いを 3名・10名の境界で出す(process-compass #312 で IMPL-0300 として固定)
+//   - 回答と名簿・席の人数の食い違いを 3名・10名の境界で出す(で IMPL-0300 として固定)
 //   - カバレッジの下限は由来(導出・代償措置・較正)と基準値を持つ。未達の代償措置の 90 は未達の記録に属し、未達が解けると
 //     同じ差分に緩める向きの行(AI維持管理者の席)として出る。較正の値は動かない。由来の記録の無い旧い構成は黙って下げない
-//     (process-compass #318 / ADR-0088 決定5。IMPL-0346・IMPL-0348)
-//   - 強制する承認が構成の承認者の数を上回るのは注記(不適合ではない)、下回るのは失敗(ADR-0088 決定6)
-//   - 安全重要度 CL1 以上は、どの事業ステージでも G-6 を全変更に、G-7 を適用する(ADR-0088 決定4)
+//     (IMPL-0346・IMPL-0348)
+//   - 強制する承認が構成の承認者の数を上回るのは注記(不適合ではない)、下回るのは失敗
+//   - 安全重要度 CL1 以上は、どの事業ステージでも G-6 を全変更に、G-7 を適用する
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -88,10 +88,10 @@ for (const [stage, withConfirmer] of [['poc', 'omitted'], ['mvp', 'required'], [
   const no = build({ ...yes, 'q-external-reviewer': 'reviewer-no' });
   check('回答「いない」・席が未記入: 食い違いではない(注記なし)', answersRosterNotices(no).length === 0 && answersRosterProblems(no).length === 0);
   const noButOther = build({ ...yes, 'q-external-reviewer': 'reviewer-no' }, { people: [A, B], seats: seatsOf({ 'dev-verifier': 'a', 'independent-reviewer': 'b' }) });
-  // IMPL-0111:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0111:ng(違反と適合の対。標準の実装マーク)
   check('回答「いない」・席に別の人: 回答と名簿の矛盾として拒否する(従来どおり)', answersRosterProblems(noButOther).length === 1, JSON.stringify(answersRosterProblems(noButOther)));
   const ok = build(yes, { people: [A, B], seats: seatsOf({ 'dev-verifier': 'a', 'independent-reviewer': 'b' }) });
-  // IMPL-0111:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0111:ok(違反と適合の対。標準の実装マーク)
   check('回答「いる」・席に別の人: 注記も矛盾も無い', answersRosterNotices(ok).length === 0 && answersRosterProblems(ok).length === 0);
   check('confirmerOnRoster: 3名以上の体制には当てない', confirmerOnRoster(build({ 'q-team-size': 'size-3-9', 'q-biz-phase': 'mvp' })).applies === false);
 }
@@ -112,21 +112,21 @@ for (const size of ['size-3-9', 'size-10plus']) {
   const all = (m) => seatsOf({ 'biz-approver': 'a', 'value-owner': 'a', 'tech-lead': 'a', 'context-owner': 'a', 'ai-maintainer': 'a', 'ai-ops': 'c', ...m });
   const bad = build(three, { people: [A, B, C], seats: all({ 'dev-verifier': 'b', 'independent-reviewer': 'c', 'qa-gatekeeper': 'c' }) });
   const f = seatSeparationFindings(bad);
-  // IMPL-0114:ng IMPL-0001:ng IMPL-0002:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0114:ng IMPL-0001:ng IMPL-0002:ng(違反と適合の対。標準の実装マーク)
   check('3名: 独立レビュア = 出荷判定者 は兼務禁止に抵触する', f.violations.some((v) => v.includes('独立レビュア') && v.includes('出荷判定者')), JSON.stringify(f.violations));
   const dev = build(three, { people: [A, B, C], seats: all({ 'dev-verifier': 'c', 'independent-reviewer': 'a', 'qa-gatekeeper': 'c' }) });
   check('3名: 開発者 = 出荷判定者 は兼務禁止に抵触する(従来どおり)', seatSeparationFindings(dev).violations.some((v) => v.includes('開発者') && v.includes('出荷判定者')));
   const good = build(three, { people: [A, B, C], seats: all({ 'dev-verifier': 'b', 'independent-reviewer': 'a', 'qa-gatekeeper': 'c' }) });
-  // IMPL-0114:ok IMPL-0001:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0114:ok IMPL-0001:ok(違反と適合の対。標準の実装マーク)
   check('3名: 3つの席が別の人なら抵触しない(独立レビュアは価値責任者・技術判断者・事業決裁者と兼ねてよい)', seatSeparationFindings(good).violations.length === 0, JSON.stringify(seatSeparationFindings(good).violations));
   const vo = build(three, { people: [A, B, C], seats: seatsOf({ 'biz-approver': 'a', 'value-owner': 'c', 'tech-lead': 'c', 'context-owner': 'c', 'ai-maintainer': 'a', 'ai-ops': 'c', 'dev-verifier': 'b', 'independent-reviewer': 'a', 'qa-gatekeeper': 'c' }) });
   check('3名: 出荷判定者が価値責任者・技術判断者・文脈オーナー・AI運用担当者を兼ねることは禁じない', seatSeparationFindings(vo).violations.length === 0, JSON.stringify(seatSeparationFindings(vo).violations));
   const two = build({ 'q-team-size': 'size-1-2', 'q-biz-phase': 'growth', 'q-external-reviewer': 'reviewer-yes' }, { people: [A, B], seats: seatsOf({ 'biz-approver': 'a', 'value-owner': 'a', 'tech-lead': 'a', 'context-owner': 'a', 'ai-maintainer': 'a', 'ai-ops': 'b', 'dev-verifier': 'a', 'independent-reviewer': 'b', 'qa-gatekeeper': 'b' }) });
   const f2 = seatSeparationFindings(two);
-  // IMPL-0002:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0002:ok(違反と適合の対。標準の実装マーク)
   check('2名: 独立レビュア = 出荷判定者 は拒否せず、代償措置つきの例外(第3章 3.5.2)として扱う', f2.violations.length === 0 && f2.excepted.some((v) => v.includes('独立レビュア') && v.includes('出荷判定者')), JSON.stringify(f2));
   check('2名: 出荷判定(G-7)の兼務は逸脱として記録される', two.deviations.some((d) => d.gate === 'g7'));
-  // G-7 を判定する席(価値責任者の兼務の構成では価値責任者の席)の責任者が、席の割り当てで開発ラインの席と別の名簿の人と確かめられるときだけ D-1 を出さない(IMPL-0988。process-compass #351)
+  // G-7 を判定する席(価値責任者の兼務の構成では価値責任者の席)の責任者が、席の割り当てで開発ラインの席と別の名簿の人と確かめられるときだけ D-1 を出さない(IMPL-0988)
   const d1 = (people, seats) => build({ 'q-team-size': 'size-1-2', 'q-biz-phase': 'growth', 'q-external-reviewer': 'reviewer-yes' }, { people, seats: seatsOf(seats) });
   const base2 = { 'biz-approver': 'a', 'value-owner': 'a', 'tech-lead': 'a', 'context-owner': 'a', 'ai-maintainer': 'a', 'ai-ops': 'b' };
   // IMPL-0988:ng(違反の入力: 出荷判定者が開発者の席を兼ねる2名 / 独立レビュアの席を兼ねる2名 / 1名 / 席が未割当 / 名簿が空)
@@ -152,7 +152,7 @@ for (const size of ['size-3-9', 'size-10plus']) {
   const apartRoles = apart.roles ?? [];
   const apartNotes = [...(apartRoles.find((r) => r.id === 'value-owner')?.notes ?? []), ...(apartRoles.find((r) => r.id === 'qa-gatekeeper')?.notes ?? [])].join('\n');
   check('D-1: 分離を確かめられた構成では、判定者の表示と席の注記が「代償措置つきの逸脱」「分離できていない」と言わない', !/代償措置つきの逸脱|分離できていない/.test(apart.gates.g7.approver + ' ' + apartNotes) && /価値責任者/.test(apart.gates.g7.approver) && /分離できている/.test(apartNotes), JSON.stringify([apart.gates.g7.approver, apartNotes]));
-  // 項目ごとの区分(process-compass #316 / ADR-0086)。G-7 の兼務は閉じた列挙の逸脱、1〜2名の席の兼務は列挙に無い離脱
+  // 項目ごとの区分。G-7 の兼務は閉じた列挙の逸脱、1〜2名の席の兼務は列挙に無い離脱
   const twoBiz = build({ 'q-team-size': 'size-1-2', 'q-biz-phase': 'growth', 'q-external-reviewer': 'reviewer-yes' }, { people: [A, B], seats: seatsOf({ 'biz-approver': 'a', 'value-owner': 'a', 'tech-lead': 'a', 'context-owner': 'a', 'ai-maintainer': 'a', 'ai-ops': 'b', 'dev-verifier': 'a', 'independent-reviewer': 'b', 'qa-gatekeeper': 'a' }) });
   // IMPL-0329:ok(適合の入力: 初期化が書いた区分は閉じた列挙と一致する)
   check(
@@ -164,7 +164,7 @@ for (const size of ['size-3-9', 'size-10plus']) {
   const promoted = { ...twoBiz, deviations: twoBiz.deviations.map((d) => (d.gate ? d : { ...d, category: 'listed' })) };
   check('区分を listed と書いた席の兼務は、閉じた列挙と食い違うとして検出する', deviationCategoryProblems(promoted).some((p) => /閉じた列挙/.test(p)), JSON.stringify(deviationCategoryProblems(promoted)));
   check('区分の無い旧い記録は問わず、閉じた列挙で読む', deviationCategoryProblems({ deviations: [{ gate: null, separationId: 'x' }] }).length === 0 && deviationCategory({ gate: 'g7' }) === 'listed' && deviationCategory({ gate: null, separationId: 'x' }) === 'unlisted');
-  // 層1 の印 [逸脱]・[列挙に無い離脱] の照合(旧版の意味を保つ移行。process-compass #316 突合 X-1・X-2)
+  // 層1 の印 [逸脱]・[列挙に無い離脱] の照合(旧版の意味を保つ移行)
   const devs = [{ label: 'G-7 の兼務', category: 'listed' }, { label: '1〜2名の席の兼務', category: 'unlisted' }];
   const onlyUnlisted = [devs[1]];
   const onlyListed = [devs[0]];
@@ -187,13 +187,13 @@ for (const size of ['size-3-9', 'size-10plus']) {
   const cl2 = build({ ...g, 'q-criticality': 'cl2' });
   check('CL2: 承認者は1名、ルールセットは safety(承認 1)', cl2.review.reviewerCount === 1 && cl2.ruleset === 'safety', JSON.stringify([cl2.review.reviewerCount, cl2.ruleset]));
   const cl3 = build({ ...g, 'q-criticality': 'cl3' });
-  // IMPL-0110:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0110:ng(違反と適合の対。標準の実装マーク)
   check('CL3: 承認者は2名、ルールセットは regulated(承認 2)', cl3.review.reviewerCount === 2 && cl3.ruleset === 'regulated', JSON.stringify([cl3.review.reviewerCount, cl3.ruleset]));
   const reg = build({ ...g, 'q-quality': 'quality-regulated' });
   check('規制業: 承認者は2名、ルールセットは regulated', reg.review.reviewerCount === 2 && reg.ruleset === 'regulated', JSON.stringify([reg.review.reviewerCount, reg.ruleset]));
   // 事業ステージ S2・標準の品質・CL0 は、承認を取り込む前に人が読む範囲に掛ける形(ルールセット team-core)になる。品質「高」は使わず team のまま
   const std = build({ ...g, 'q-quality': 'quality-high' });
-  // IMPL-0110:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0110:ok(違反と適合の対。標準の実装マーク)
   check('品質「高」・CL0(事業ステージ S2): ルールセットは team', std.ruleset === 'team', String(std.ruleset));
   const s2Std = build(g);
   check('標準品質・CL0(事業ステージ S2): ルールセットは team-core、必須の承認数は 0(承認は取り込む前に人が読む範囲にだけ gate-g5-base が掛ける)', s2Std.ruleset === 'team-core' && s2Std.review.requiredApprovals === 0 && s2Std.gates.g6.params?.scope !== 'core-only', JSON.stringify([s2Std.ruleset, s2Std.review]));
@@ -245,9 +245,9 @@ for (const size of ['size-3-9', 'size-10plus']) {
 {
   const k = behaviorSummaryKey;
   check('挙動要約: 空白・記号・見出し語だけが違う文は同一として扱う', k('挙動要約: 差分を読み、招待の失効の分岐を自分で確かめた') === k('差分を読み、 招待の失効の分岐を、自分で確かめた。'));
-  // IMPL-0093:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0093:ok(違反と適合の対。標準の実装マーク)
   check('挙動要約: 別の文は同一として扱わない', k('差分を読み、招待の失効の分岐を自分で確かめた') !== k('失効した招待を開くと再発行の画面へ進むことを確かめた'));
-  // IMPL-0093:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0093:ng(違反と適合の対。標準の実装マーク)
   check('挙動要約: 最低限の形を満たさない本文は比べない(null)', k('LGTM') === null && k('') === null);
 }
 
@@ -268,7 +268,7 @@ for (const size of ['size-3-9', 'size-10plus']) {
   check('体制の内の人が責任者である独立レビュアの席: 席の責任者の記名で受け付ける(従来どおり)', deciderProblems(two, report, '佐藤 花子', two).length === 0, JSON.stringify(deciderProblems(two, report, '佐藤 花子', two)));
 }
 
-// ---------------------------------------------------------------- アカウント名の確認済みの上書き(#296 L-9)
+// ---------------------------------------------------------------- アカウント名の確認済みの上書き(L-9)
 // AI を示す語に当たる実在の人のアカウントは、本人以外が記名した名簿の変更(変化点の記録)でだけ人として扱う
 {
   const devin = { id: 'd', name: 'Devin Smith', accounts: ['devin-smith'], accountsConfirmed: ['devin-smith'], nameConfirmed: true };
@@ -278,11 +278,11 @@ for (const size of ['size-3-9', 'size-10plus']) {
   const bySelf = { ...base, changeLog: [{ date: '2026-10-20', decidedBy: 'Devin Smith', accountConfirmations: [{ id: 'd', account: 'devin-smith' }] }] };
   const byAi = { ...base, changeLog: [{ date: '2026-10-20', decidedBy: 'Claude', accountConfirmations: [{ id: 'd', account: 'devin-smith' }] }] };
   check('上書き: 記録が無ければ AI の名義として扱う', aiAccountCheck(base, 'devin-smith').reason !== null && !aiAccountCheck(base, 'devin-smith').overridden);
-  // IMPL-0266:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0266:ng(違反と適合の対。標準の実装マーク)
   check('上書き: 記録が無い accountsConfirmed は契約検査が落とす', accountConfirmationProblems(base).length === 1, JSON.stringify(accountConfirmationProblems(base)));
   const ok = aiAccountCheck(byOther, 'devin-smith');
   check('上書き: 本人以外が記名した名簿の変更があれば、人のアカウントとして扱う(上書きした旨を返す)', ok.reason === null && ok.overridden === true && ok.by === '山田 太郎', JSON.stringify(ok));
-  // IMPL-0266:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0266:ok(違反と適合の対。標準の実装マーク)
   check('上書き: 本人以外の記名があれば契約検査は落とさない', accountConfirmationProblems(byOther).length === 0, JSON.stringify(accountConfirmationProblems(byOther)));
   check('上書き: 本人の記名では効かない', aiAccountCheck(bySelf, 'devin-smith').reason !== null && confirmedAccounts(bySelf).size === 0 && accountConfirmationProblems(bySelf).length === 1);
   check('上書き: AI の名義の記名では効かない', aiAccountCheck(byAi, 'devin-smith').reason !== null && confirmedAccounts(byAi).size === 0);
@@ -293,7 +293,7 @@ for (const size of ['size-3-9', 'size-10plus']) {
   check('名簿: accountsConfirmed は本人の accounts に無いアカウントを書けない', rp.some((m) => /accounts に無い/.test(m)), JSON.stringify(rp));
 }
 
-// ---------------------------------------------------------------- 氏名の確認(nameConfirmed。#296 裁定 8 の付記)
+// ---------------------------------------------------------------- 氏名の確認(nameConfirmed。8 の付記)
 // AI を示す語に当たる実在の氏名も、本人以外が記名した名簿の変更(変化点の記録)でだけ通す
 {
   const devin = { id: 'd', name: 'Devin Smith', nameConfirmed: true };
@@ -317,7 +317,7 @@ for (const size of ['size-3-9', 'size-10plus']) {
   check('1名の体制: 未記録の確認は、次の変化点で記名して記録する項目になる', diffConfig(soloBefore, soloBefore).nameConfirmItems.length === 1);
   check('1名の体制: 本人の記名の記録がある確認は、再び項目にしない', diffConfig({ ...soloBefore, changeLog: soloSelf.changeLog }, { ...soloBefore, changeLog: soloSelf.changeLog }).nameConfirmItems.length === 0);
   // 2人目を足す変化点そのものでは確認待ちとし、記名を求めない(1つの変化点の記名者は1人で、同じ変化点で2人目が確認できないため)。
-  // 2名以上の名簿になった後の変化点で、本人以外の記名を要する項目になる(process-compass #375 追加の裁定 AR-2)
+  // 2名以上の名簿になった後の変化点で、本人以外の記名を要する項目になる(追加の裁定 AR-2)
   const twoAfter = { ...soloBefore, people: [devin, other], changeLog: soloSelf.changeLog };
   check('2人目を足す変化点では、本人の記名だけの確認を確認待ちとし、項目にしない', diffConfig({ ...soloBefore, changeLog: soloSelf.changeLog }, twoAfter).nameConfirmItems.length === 0);
   check('2名以上になった後の変化点では、本人の記名だけの確認は本人以外の記名を要する項目になる', diffConfig(twoAfter, twoAfter).nameConfirmItems.length === 1);
@@ -329,30 +329,30 @@ for (const size of ['size-3-9', 'size-10plus']) {
   check('氏名の確認: #296 より前に書いた確認(記録なし)は、次の変化点で項目になる', diffConfig({ ...before, people: [devin, other] }, { ...before, people: [devin, other] }).nameConfirmItems.length === 1);
 }
 
-// ---------------------------------------------------------------- gh の版(#296 突合 X-7)
+// ---------------------------------------------------------------- gh の版
 check('gh の版: gh --version の出力を読む', parseGhVersion('gh version 2.45.0 (2024-03-04)\nhttps://github.com/cli/cli/releases/tag/v2.45.0') === '2.45.0');
 check('gh の版: 2.30.0 より前は commit.oid を返さない旨を出す', versionBelow('2.20.2', '2.30.0') === true && /2\.30\.0/.test(unboundCauseText('2.20.2') ?? ''));
 check('gh の版: 2.30.0 以上は原因の文を出さない', unboundCauseText('2.30.0') === null && unboundCauseText('2.61.1') === null);
 check('gh の版: 読めなければ確かめるよう出す', /読めません/.test(unboundCauseText(null) ?? ''));
 
-// ---------------------------------------------------------------- 承認した版(#296 L-2)
+// ---------------------------------------------------------------- 承認した版(L-2)
 check('承認した版: 先頭のコミットと同じなら数える', approvalBinding({ commit: { oid: 'ABC' } }, 'abc') === 'bound');
 check('承認した版: 承認の後に更新があれば数えない(stale)', approvalBinding({ commit_id: 'abc' }, 'def') === 'stale');
 check('承認した版: 版を確かめられなければ数えない(unknown)', approvalBinding({}, 'def') === 'unknown' && approvalBinding({ commit: { oid: 'abc' } }, null) === 'unknown');
 
-// ---------------------------------------------------------------- 非推奨の兼務と 10名以上の禁止(#312)
+// ---------------------------------------------------------------- 非推奨の兼務と 10名以上の禁止
 {
   const many = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, name: `名簿 ${'甲乙丙丁戊己庚辛壬癸'[i]}`, accounts: [`acc${i}`] }));
   const base = { 'q-biz-phase': 'growth', 'q-external-reviewer': 'reviewer-yes' };
   const seats10 = seatsOf({ 'value-owner': 'p0', 'tech-lead': 'p0', 'dev-verifier': 'p1', 'independent-reviewer': 'p2', 'qa-gatekeeper': 'p3', 'biz-approver': 'p4' });
   const large = build({ ...base, 'q-team-size': 'size-10plus' }, { people: many, seats: seats10 });
-  // IMPL-0296:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0296:ng(違反と適合の対。標準の実装マーク)
   check('10名以上: 価値責任者 × 技術判断者の兼務は拒否する(sep-size)', seatSeparationFindings(large).violations.some((v) => /価値責任者/.test(v) && /技術判断者/.test(v)), JSON.stringify(seatSeparationFindings(large).violations));
   check('10名以上: 価値責任者 × 技術判断者の禁止は非推奨の注記にしない', discouragedPairings(large).length === 0);
   const mid = build({ ...base, 'q-team-size': 'size-3-9' }, { people: many.slice(0, 5), seats: seats10 });
-  // IMPL-0296:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0296:ok(違反と適合の対。標準の実装マーク)
   check('3〜9名: 価値責任者 × 技術判断者の兼務は拒否しない', seatSeparationFindings(mid).violations.length === 0, JSON.stringify(seatSeparationFindings(mid).violations));
-  // IMPL-0297:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0297:ng(違反と適合の対。標準の実装マーク)
   check('3〜9名: 価値責任者 × 技術判断者の兼務を非推奨の注記に出す', seatPairingNotes(mid).some((n) => /非推奨の兼務/.test(n) && /価値責任者/.test(n)), JSON.stringify(seatPairingNotes(mid)));
   const bizSeats = seatsOf({ 'value-owner': 'p0', 'biz-approver': 'p0', 'tech-lead': 'p5', 'dev-verifier': 'p1', 'independent-reviewer': 'p2', 'qa-gatekeeper': 'p3' });
   const bizLarge = build({ ...base, 'q-team-size': 'size-10plus' }, { people: many, seats: bizSeats });
@@ -367,7 +367,7 @@ check('承認した版: 版を確かめられなければ数えない(unknown)',
   check('記録: 理由が空欄なら欠落', discouragedUnrecorded(mid, d0('| 価値責任者 × 技術判断者 | 名簿 甲 | | 2026-10-23 |')).length === 1);
   check('記録: 別の組の行では欠落を解かない', discouragedUnrecorded(mid, d0('| 事業決裁者 × 価値責任者 | 名簿 甲 | 理由 | 2026-10-23 |')).length === 1);
   check('記録: D-0 が無ければ欠落を出さない(D-0 の欠落は別に出る)', discouragedUnrecorded(mid, null).length === 0);
-  // IMPL-0298:ng / :ok(理由の欄が節13 の特定の日付の行を指す場合。#351 H-4。指した日付の変化点の記録が在り、決定した者と理由を持つこと)
+  // IMPL-0298:ng / :ok(理由の欄が節13 の特定の日付の行を指す場合。H-4。指した日付の変化点の記録が在り、決定した者と理由を持つこと)
   {
     const withLog = (log) => ({ ...mid, changeLog: log });
     const ref = (text) => d0(`| 価値責任者 × 技術判断者 | 名簿 甲 | ${text} | 2026-10-23 |`);
@@ -385,27 +385,27 @@ check('承認した版: 版を確かめられなければ数えない(unknown)',
   }
   // /pit の注記の出し分け(突合 X-6)
   const recorded = d0('| 価値責任者 × 技術判断者 | 名簿 甲 | 技術判断を担える人が他にいない | 2026-10-23 |');
-  // IMPL-0297:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0297:ok(違反と適合の対。標準の実装マーク)
   check('注記: D-0 に記録のある非推奨の兼務は /pit の注記に出さない', !seatPairingNotes(mid, { d0: recorded }).some((t) => /非推奨の兼務/.test(t)), JSON.stringify(seatPairingNotes(mid, { d0: recorded })));
   check('注記: D-0 に記録の無い非推奨の兼務は「記録なし」として出す', seatPairingNotes(mid, { d0: d0('| | | | |') }).some((t) => /非推奨の兼務/.test(t) && /記録なし/.test(t)));
   check('注記: 記録の無い兼務の文が、写す元(templates/00-d0-governance.md の節2)を示す(突合 X-7)', seatPairingNotes(mid, { d0: d0('| | | | |') }).some((t) => /templates\/00-d0-governance\.md の節2/.test(t)));
   check('注記: D-0 が無いときは記録の有無を判定せずに出す', seatPairingNotes(mid).some((t) => /非推奨の兼務/.test(t) && !/記録なし|記録あり/.test(t)));
 }
 
-// ---------------------------------------------------------------- 受信箱のラベル(#312)
+// ---------------------------------------------------------------- 受信箱のラベル
 check('dev-done の受け手は独立レビュアだけ', Object.entries(MAILBOX).filter(([, m]) => m.inbox.includes('state:dev-done')).map(([r]) => r).join(',') === 'independent-reviewer');
 check('ready-to-merge を付けるのは独立レビュアだけ', Object.entries(MAILBOX).filter(([, m]) => m.hands.includes('state:ready-to-merge')).map(([r]) => r).join(',') === 'independent-reviewer');
 check('ready-to-merge は出荷判定者の受信箱に入る', MAILBOX['qa-gatekeeper'].inbox.includes('state:ready-to-merge'));
 check('事業決裁者の受信箱は needs-owner(価値責任者の受信箱と分ける)', MAILBOX['biz-approver'].inbox.includes('state:needs-owner') && !MAILBOX['value-owner'].inbox.includes('state:needs-owner'));
 check('needs-platform は独立レビュア・出荷判定者も付けられる(第3章 3.5.5「ラベルの語彙」の付ける席)', MAILBOX['independent-reviewer'].hands.includes('state:needs-platform') && MAILBOX['qa-gatekeeper'].hands.includes('state:needs-platform'));
-// IMPL-0013:ng IMPL-0302:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0013:ng IMPL-0302:ng(違反と適合の対。標準の実装マーク)
 check('needs-dev を独立レビュア・出荷判定者は付けない(差し戻しは qm-blocked。第3章 3.5.5「ラベルの語彙」の付ける席)', !MAILBOX['independent-reviewer'].hands.includes('state:needs-dev') && !MAILBOX['qa-gatekeeper'].hands.includes('state:needs-dev'));
 check('qm-blocked は独立レビュアと出荷判定者が付ける(第3章 3.5.5「ラベルの語彙」の qm-blocked の行)', Object.entries(MAILBOX).filter(([, m]) => m.hands.includes('state:qm-blocked')).map(([r]) => r).sort().join(',') === 'independent-reviewer,qa-gatekeeper');
 
 // 構成ごとの dev-done の受け手(突合 X-1)
 {
   const g6on = build({ 'q-team-size': 'size-1-2', 'q-biz-phase': 'mvp', 'q-external-reviewer': 'reviewer-yes' }, { people: [A, B], seats: seatsOf({ 'dev-verifier': 'a', 'independent-reviewer': 'b' }) });
-  // IMPL-0013:ok IMPL-0302:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0013:ok IMPL-0302:ok(違反と適合の対。標準の実装マーク)
   check('構成: G-6 が有効で独立レビュアの席が埋まっていれば、dev-done の受け手は独立レビュア', g6on.gates.g6.state === 'required' && devDoneReceiver(g6on).join(',') === 'independent-reviewer', `${g6on.gates.g6.state} ${devDoneReceiver(g6on)}`);
   check('構成: G-6 が有効なら、ready-to-merge は出荷判定者の受信箱に入る', mailboxFor(g6on)['qa-gatekeeper'].inbox.includes('state:ready-to-merge'));
   const omitted = build({ 'q-team-size': 'size-1-2', 'q-biz-phase': 'poc', 'q-external-reviewer': 'reviewer-yes' }, { people: [A, B], seats: seatsOf({ 'dev-verifier': 'a', 'independent-reviewer': 'b' }) });
@@ -424,11 +424,11 @@ check('qm-blocked は独立レビュアと出荷判定者が付ける(第3章 3.
   check('構成: G-6 が有効なら、PROCESS-PROFILE.md に「G-6 が省略・未達の構成での人の確認」の節が出ない', !/## G-6 が省略・未達の構成での人の確認/.test(quiet(() => renderProfileMd(g6on, evaluate(KB, g6on.answers ?? {})))));
 }
 
-// ---------------------------------------------------------------- 回答と人数の食い違い(#312。IMPL-0300)
+// ---------------------------------------------------------------- 回答と人数の食い違い(IMPL-0300)
 {
   const people = (k) => Array.from({ length: k }, (_, i) => ({ id: `h${i}`, name: `人数 ${i}号`, accounts: [`h${i}`] }));
   const cfg = (size, k) => ({ answers: { 'q-team-size': size }, people: people(k), seats: [] });
-  // IMPL-0300:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0300:ng(違反と適合の対。標準の実装マーク)
   check('人数: 1〜2名の回答で名簿に3名なら出す', headcountProblems(cfg('size-1-2', 3)).length === 1);
   check('人数: 3〜9名の回答で名簿に10名なら出す', headcountProblems(cfg('size-3-9', 10)).length === 1);
   check('人数: 10名以上の回答で名簿に5名なら出す', headcountProblems(cfg('size-10plus', 5)).length === 1);
@@ -444,11 +444,11 @@ check('qm-blocked は独立レビュアと出荷判定者が付ける(第3章 3.
   check('人数: D-0 の版を取得しただけ(変化点なし)の段は、名簿が空でも出さない(初期化の途中)', headcountProblems({ ...withD0('size-3-9', 0), changeLog: [{ kind: 'init' }, { kind: 'init', summary: 'D-0 体制図の版を取得した' }] }).length === 0);
   check('人数: 1〜2名の回答は、D-0 作成済みで名簿が空でも、この検査では出さない', headcountProblems(withD0('size-1-2', 0)).length === 0);
   check('人数: 3〜9名の回答で名簿に3名いれば、この検査では出さない', headcountProblems(withD0('size-3-9', 3)).length === 0);
-  // IMPL-0300:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0300:ok(違反と適合の対。標準の実装マーク)
   check('人数: 外部の確認者は数えない', headcountProblems({ answers: { 'q-team-size': 'size-1-2' }, people: [...people(2), { ...X }], seats: [] }).length === 0);
 }
 
-// ---------------------------------------------------------------- D-0 節1 の氏名の確認の列(#312)
+// ---------------------------------------------------------------- D-0 節1 の氏名の確認の列
 {
   const nc = build({ 'q-team-size': 'size-1-2', 'q-biz-phase': 'mvp', 'q-external-reviewer': 'reviewer-yes' }, { people: [{ ...A, nameConfirmed: true }], seats: seatsOf({ 'dev-verifier': 'a' }) });
   const cur = renderD0Section('seats', nc);
@@ -461,11 +461,11 @@ check('qm-blocked は独立レビュアと出荷判定者が付ける(第3章 3.
   check('旧い生成区間とだけ一致する節を、再生成を勧める注記のために出す(突合 X-8)', d0LegacyOnlySections(wrap(old), nc).join(',') === '節1 役割の割り当て' && d0LegacyOnlySections(wrap(cur), nc).length === 0, JSON.stringify(d0LegacyOnlySections(wrap(old), nc)));
   const plain = build({ 'q-team-size': 'size-1-2', 'q-biz-phase': 'mvp', 'q-external-reviewer': 'reviewer-yes' }, { people: [A], seats: seatsOf({ 'dev-verifier': 'a' }) });
   const plainCur = renderD0Section('seats', plain);
-  check('名簿の列: 所属・氏名の確認の記入が無くても、表5-2 の欄をすべて列として置く(突合 X-9)', D0_ROSTER_COLUMNS.every((c) => plainCur.includes(`| ${c} |`) || plainCur.includes(` ${c} |`)) && D0_ROSTER_COLUMNS.length === 7, plainCur); // 列「アカウントの数値の識別子」を足した(process-compass #430 / IMPL-0422)
+  check('名簿の列: 所属・氏名の確認の記入が無くても、表5-2 の欄をすべて列として置く(突合 X-9)', D0_ROSTER_COLUMNS.every((c) => plainCur.includes(`| ${c} |`) || plainCur.includes(` ${c} |`)) && D0_ROSTER_COLUMNS.length === 7, plainCur); // 列「アカウントの数値の識別子」を足した(IMPL-0422)
   check('名簿の列: 最終更新日の列を置かない(表5-2 の欄に無い)', !/最終更新日/.test(plainCur));
 }
 
-// ---------------------------------------------------------------- カバレッジの下限の由来(#318 / ADR-0088 決定5)
+// ---------------------------------------------------------------- カバレッジの下限の由来
 {
   const a = { 'q-team-size': 'size-1-2', 'q-biz-phase': 'mvp', 'q-external-reviewer': 'reviewer-yes' };
   const solo = build(a, { people: [A], seats: seatsOf({ 'dev-verifier': 'a' }) });
@@ -486,7 +486,7 @@ check('qm-blocked は独立レビュアと出荷判定者が付ける(第3章 3.
   });
   const rep = diffConfigOf(solo, resolvedCfg);
   const endLine = rep.loosenItems.find((i) => /未達の代償措置の終了/.test(i.line));
-  // IMPL-0346:ok(違反と適合の対。標準の実装マーク。process-compass #318)
+  // IMPL-0346:ok(違反と適合の対。標準の実装マーク)
   const stillUnmet = build(a, {
     people: [A],
     seats: seatsOf({ 'dev-verifier': 'a' }),
@@ -505,7 +505,7 @@ check('qm-blocked は独立レビュアと出荷判定者が付ける(第3章 3.
     resolvedCfg.ci.coverageThreshold === 80 && resolvedCfg.ci.coverageOrigin === 'derived' && endLine?.seat === RULE_APPROVER_SEAT && RULE_APPROVER_SEAT === 'ai-maintainer',
     JSON.stringify([resolvedCfg.ci, rep.loosenItems])
   );
-  // IMPL-0346:ng(違反と適合の対。標準の実装マーク。process-compass #318)
+  // IMPL-0346:ng(違反と適合の対。標準の実装マーク)
   const loweredWhileUnmet = { ...solo, ci: { ...solo.ci, coverageThreshold: 80, coverageOrigin: 'derived' } };
   const loweredRep = diffConfigOf(solo, loweredWhileUnmet);
   check(
@@ -519,7 +519,7 @@ check('qm-blocked は独立レビュアと出荷判定者が付ける(第3章 3.
     const silentRep = diffConfigOf({ ...solo, ci: { ...solo.ci, coverageThreshold: 80 } }, resolvedCfg);
     check('限界の記述: 前後とも 80 の差分には、下限の行が出ない', !silentRep.loosenItems.some((i) => /カバレッジの下限/.test(i.line)), JSON.stringify(silentRep.loosenItems));
   }
-  // 規則の層の代償措置(確認者なしの回答。r-s-no-external-reviewer の G-5 の強化。#318 突合 X-1)
+  // 規則の層の代償措置(確認者なしの回答。r-s-no-external-reviewer の G-5 の強化)
   {
     const no = build({ 'q-team-size': 'size-1-2', 'q-biz-phase': 'mvp', 'q-external-reviewer': 'reviewer-no' }, { people: [A], seats: seatsOf({ 'dev-verifier': 'a' }) });
     check(
@@ -562,7 +562,7 @@ check('qm-blocked は独立レビュアと出荷判定者が付ける(第3章 3.
   // 試験5: 由来の記録の無い旧い構成の 90 は、黙って下げない。取り込みで由来が不明である旨と戻す候補を出す
   const legacy = build(a, { people: [A, B], seats: seatsOf({ 'dev-verifier': 'a', 'independent-reviewer': 'b' }), coverageThreshold: 90 });
   const legacyOld = { ...legacy, ci: { ...legacy.ci, coverageOrigin: undefined, coverageBaseline: undefined }, answers: { ...COMMON, ...a } };
-  // IMPL-0348:ok(違反と適合の対。標準の実装マーク。process-compass #318)
+  // IMPL-0348:ok(違反と適合の対。標準の実装マーク)
   check(
     '旧い構成: 由来の記録の無い 90 は下げず、由来の欄も足さない(変化点を経ない再生成は構成を変えない)',
     legacy.ci.coverageThreshold === 90 && legacy.ci.coverageOrigin === undefined && legacy.ci.coverageBaseline === undefined,
@@ -580,30 +580,30 @@ check('qm-blocked は独立レビュアと出荷判定者が付ける(第3章 3.
     legacyRecorded.ci.coverageThreshold === 90 && legacyRecorded.ci.coverageOrigin === 'unknown' && legacyRep.remaining.some((t) => /由来/.test(t)) && !legacyRep.loosenItems.some((i) => /カバレッジ/.test(i.line)),
     JSON.stringify([legacyRecorded.ci, legacyRep.remaining, legacyRep.loosenItems])
   );
-  // IMPL-0348:ng(違反と適合の対。標準の実装マーク。process-compass #318)
+  // IMPL-0348:ng(違反と適合の対。標準の実装マーク)
   const lowered = { ...legacyOld, ci: { ...legacyOld.ci, coverageThreshold: 80 } };
   check('旧い構成: 黙って 80 へ下げた構成は、差分に緩める向きの行として出る(記名なしには通らない)', diffConfigOf(legacyOld, lowered).loosenItems.some((i) => /カバレッジの下限: 90% → 80%/.test(i.line)), JSON.stringify(diffConfigOf(legacyOld, lowered).loosenItems));
   const oldCl2 = { ...legacyOld, ci: { ...legacyOld.ci, coverageThreshold: 80 }, ruleset: 'regulated', review: { ...legacyOld.review, reviewerCount: 1 } };
   check('旧い CL2 の構成(regulated・承認者1名): 取り込みの案内に、不適合ではないこと・2件目を数えないこと・記名で safety へ移ることを出す', relaxationNotices(oldCl2).some((t) => /不適合ではない/.test(t) && /保証の主張に数えない/.test(t) && /safety/.test(t)), JSON.stringify(relaxationNotices(oldCl2)));
 }
 
-// ---------------------------------------------------------------- 強制する承認の数(#318 / ADR-0088 決定6)
+// ---------------------------------------------------------------- 強制する承認の数
 {
   const cfg = { ruleset: 'regulated', review: { requiredApprovals: 1, reviewerCount: 1 } };
   const rs = (count) => ({ name: 'regulated', rules: [{ type: 'pull_request', parameters: { required_approving_review_count: count } }] });
-  // 違反と適合の対。標準の実装マーク。process-compass #318
+  // 違反と適合の対。標準の実装マーク。
   const under = enforcedApprovalFindings({ ...cfg, review: { requiredApprovals: 2, reviewerCount: 2 } }, rs(1));
   check('承認の数: 強制する承認が要求を下回れば失敗', under.problems.length === 1 && under.notes.length === 0, JSON.stringify(under));
   const handWritten = enforcedApprovalFindings({ ...cfg, review: { requiredApprovals: 1, reviewerCount: 2 } }, rs(1));
   check('承認の数: 手で書いた構成で承認者 2 名・要求 1 件なら、強制 1 件は下回りとして失敗(大きいほうと比べる)', handWritten.problems.length === 1, JSON.stringify(handWritten));
-  // 違反と適合の対。標準の実装マーク。process-compass #318
+  // 違反と適合の対。標準の実装マーク。
   const over = enforcedApprovalFindings(cfg, rs(2));
   check('承認の数: 強制する承認が構成の承認者を上回れば、失敗ではなく注記(保証の主張に数えない)', over.problems.length === 0 && over.notes.length === 1 && /保証の主張に数えません/.test(over.notes[0]), JSON.stringify(over));
   const equal = enforcedApprovalFindings(cfg, rs(1));
   check('承認の数: 一致すれば失敗も注記も出さない', equal.problems.length === 0 && equal.notes.length === 0, JSON.stringify(equal));
 }
 
-// ---------------------------------------------------------------- CL1 以上は事業ステージで G-6・G-7 を緩めない(#318 / ADR-0088 決定4)
+// ---------------------------------------------------------------- CL1 以上は事業ステージで G-6・G-7 を緩めない
 for (const cl of ['cl1', 'cl2', 'cl3']) {
   for (const stage of ['poc', 'mvp']) {
     const c = build({ 'q-team-size': 'size-3-9', 'q-biz-phase': stage, 'q-external-reviewer': 'reviewer-yes', 'q-criticality': cl }, { people: [A, B, C], seats: seatsOf({ 'dev-verifier': 'a', 'independent-reviewer': 'b', 'qa-gatekeeper': 'c' }) });
@@ -611,7 +611,7 @@ for (const cl of ['cl1', 'cl2', 'cl3']) {
   }
 }
 
-// ---------------------------------------------------------------- 未適用の厳格化(#318 突合 X-4)
+// ---------------------------------------------------------------- 未適用の厳格化
 {
   const team = { people: [A, B, C], seats: seatsOf({ 'dev-verifier': 'a', 'independent-reviewer': 'b', 'qa-gatekeeper': 'c' }) };
   const fresh = [];
@@ -622,11 +622,11 @@ for (const cl of ['cl1', 'cl2', 'cl3']) {
       if (t.length) fresh.push(`${cl}・${stage}: ${t.map((x) => x.text).join(' / ')}`);
     }
   }
-  // IMPL-0349:ok(違反と適合の対。標準の実装マーク。process-compass #318)
+  // IMPL-0349:ok(違反と適合の対。標準の実装マーク)
   check('未適用の厳格化: 現行の規則で生成した構成には出ない(全升)', fresh.length === 0, fresh.join('\n'));
   const cl1 = build({ 'q-team-size': 'size-3-9', 'q-biz-phase': 'poc', 'q-external-reviewer': 'reviewer-yes', 'q-criticality': 'cl1' }, team);
   const oldCl1 = { ...cl1, gates: { ...cl1.gates, g7: { ...cl1.gates.g7, state: 'omitted' }, g6: { ...cl1.gates.g6, params: { ...cl1.gates.g6.params, scope: 'core-only' } } } };
-  // IMPL-0349:ng(違反と適合の対。標準の実装マーク。process-compass #318)
+  // IMPL-0349:ng(違反と適合の対。標準の実装マーク)
   const found = pendingTightenings(oldCl1);
   check(
     '未適用の厳格化: CL1 の S0 で G-7 を省略のまま残す旧い構成と、G-6 をコア機能に限る構成は、欠落に数える差として出る',
@@ -637,7 +637,7 @@ for (const cl of ['cl1', 'cl2', 'cl3']) {
   const oldCl0 = { ...cl0, gates: { ...cl0.gates, g7: { ...cl0.gates.g7, state: 'simplified' } } };
   const f0 = pendingTightenings(oldCl0);
   check('未適用の厳格化: CL0 の差は表示するが、欠落には数えない', f0.length === 1 && f0[0].blocking === false, JSON.stringify(f0));
-  // CL0 の S1 の G-7 は適用(簡略にしない。process-compass #374 / ADR-0112 決定1)。旧い構成(簡略で記録された G-7)は、
+  // CL0 の S1 の G-7 は適用(簡略にしない)。旧い構成(簡略で記録された G-7)は、
   // 厳しくする向きの未適用の厳格化として表示し、欠落には数えない(決定4)
   const s1 = build({ 'q-team-size': 'size-3-9', 'q-biz-phase': 'mvp', 'q-external-reviewer': 'reviewer-yes', 'q-criticality': 'cl0' }, team);
   check('cl0・mvp: G-7 は適用(簡略にしない)。G-6 はコア機能に限る', s1.gates.g7.state === 'required' && s1.gates.g6.params?.scope === 'core-only', JSON.stringify([s1.gates.g6, s1.gates.g7.state]));
@@ -646,7 +646,7 @@ for (const cl of ['cl1', 'cl2', 'cl3']) {
   check('未適用の厳格化: CL0 の S1 で G-7 を簡略のまま残す旧い構成は、表示するが欠落には数えない', fs1.length === 1 && fs1[0].gate === 'g7' && fs1[0].from === 'simplified' && fs1[0].to === 'required' && fs1[0].blocking === false, JSON.stringify(fs1));
 }
 
-// エスカレーションの段階と判定する者(標準 第7章 7.6 / ADR-0095。process-compass #418)
+// エスカレーションの段階と判定する者(標準 第7章 7.6)
 {
   const esc = renderEscalation();
   check('エスカレーション: 定義の無い語「プロジェクト責任者」「部門責任者・PMO」を判定する者に書かない', !/プロジェクト責任者|部門責任者・PMO/.test(esc), esc);

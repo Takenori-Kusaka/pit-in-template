@@ -6,7 +6,7 @@
 // 追加・更新した依存の一覧は独立レビューの必須確認事項になります(G-6 判定基準5)。
 //
 // 一覧の欄の値のうち、レジストリへの照会が要るもの(公開日時・公開者・証明)は dependency-provenance.mjs が先に書く
-// evidence/dependency-provenance.json を読みます。このファイルはネットワークを使いません(process-compass #455 / ADR-0261)。
+// evidence/dependency-provenance.json を読みます。このファイルはネットワークを使いません。
 // 解析の入力(dependency-collect.mjs)と照会の入力は、表示で切った後の行にしません。表示を切るときは、省略の件数を必ず出します。
 
 import fs from 'node:fs';

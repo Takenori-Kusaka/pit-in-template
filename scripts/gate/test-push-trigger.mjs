@@ -1,5 +1,5 @@
 // 既定ブランチへの push の契機の形(push-trigger.mjs)と、/pit の既定ブランチの読み方を試験する
-// (標準 第3章 3.13.5、第5章 準拠テンプレート「既存のリポジトリへの持ち込み」。process-compass #362 / ADR-0123)。
+// (標準 第3章 3.13.5、第5章 準拠テンプレート「既存のリポジトリへの持ち込み」)。
 //
 //   node scripts/gate/test-push-trigger.mjs
 //
@@ -65,7 +65,7 @@ const mutants = [
   ['呼び出し側のジョブへ secrets: inherit を足す', { [PUSH_WORKFLOW_FILE]: sub(push, '    uses: ./.github/workflows/gate-g5.yml', '    uses: ./.github/workflows/gate-g5.yml\n    secrets: inherit') }, /ジョブ default-push に name・if・uses のほかの鍵がある\(secrets/],
   ['最上位へ concurrency を足す', { [PUSH_WORKFLOW_FILE]: sub(push, '\npermissions:', '\nconcurrency:\n  group: gate-g5-push\n  cancel-in-progress: true\n\npermissions:') }, /最上位に name・on・permissions・jobs のほかの鍵がある\(concurrency/],
   ['gate-g5.yml の pull_request を外す', { [G5_WORKFLOW_FILE]: sub(g5, '  pull_request:\n', '  merge_group:\n') }, /pull_request を契機に持たない/],
-  // 迂回の写し(#362 作り直しの確認 Z-1): 字下げが 0 のコメント行と、行末にコメントのある jobs: の後のジョブも読む
+  // 迂回の写し(作り直しの確認 Z-1): 字下げが 0 のコメント行と、行末にコメントのある jobs: の後のジョブも読む
   ['gate-g5-push.yml の末尾のコメント行の後に、条件なしのジョブ gate-g5 を足す', { [PUSH_WORKFLOW_FILE]: `${push.replace(/\n*$/, '\n')}# --- 追加 ---\n  gate-g5:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n` }, /gate-g5-push\.yml のジョブ gate-g5\(名 なし\)が必須チェックの名 gate-g5 を持つ/],
   ['ほかのワークフローの jobs: # x の後に、ジョブ gate-g5 を足す', { '.github/workflows/extra2.yml': 'name: extra2\non:\n  push:\njobs: # x\n  gate-g5:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n' }, /extra2\.yml のジョブ gate-g5/],
   ['ほかのワークフローへ名が gate-g5 のジョブを足す', { '.github/workflows/extra.yml': 'name: extra\non:\n  push:\njobs:\n  check:\n    name: gate-g5\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n' }, /extra\.yml のジョブ check/],
@@ -83,7 +83,7 @@ for (const [name, patch, re] of mutants) {
   check(`変異: ${name} を検出する`, probs.some((p) => re.test(p)), probs.join(' / ') || '検出なし');
 }
 
-// 正当な構成(#362 作り直しの確認 Z-4): ブロック形の branches の列(- '**')は、流れ形の ['**'] と同じものとして通す
+// 正当な構成(作り直しの確認 Z-4): ブロック形の branches の列(- '**')は、流れ形の ['**'] と同じものとして通す
 {
   const block = withFiles({ [PUSH_WORKFLOW_FILE]: sub(push, "    branches: ['**']", "    branches:\n      - '**'") });
   check("正当な構成: push の絞りをブロック形の列(- '**')で書いても不備にしない", pushTriggerProblems(block).length === 0, pushTriggerProblems(block).join(' / '));
@@ -131,7 +131,7 @@ try {
       return null;
     }
   };
-  // /pit の既定ブランチの読み方は規定を運ばない欠陥の修正のため、実装マークを付けない(process-compass #362 implementation.md)
+  // /pit の既定ブランチの読み方は規定を運ばない欠陥の修正のため、実装マークを付けない(implementation.md)
   check('/pit: 既定ブランチが trunk(origin の HEAD)なら trunk を読む', defaultBranchOf(gitIn(work)) === 'trunk', String(defaultBranchOf(gitIn(work))));
   g(work, 'branch', '-q', '-D', 'trunk');
   check('/pit: 手元に trunk が無ければ origin/trunk を読む', defaultBranchOf(gitIn(work)) === 'origin/trunk', String(defaultBranchOf(gitIn(work))));

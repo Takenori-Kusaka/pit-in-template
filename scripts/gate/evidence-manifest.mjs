@@ -1,4 +1,4 @@
-// 出荷の証跡の一式の digest の一覧(manifest.json)を作り、検査する(process-compass #333 / ADR-0135)
+// 出荷の証跡の一式の digest の一覧(manifest.json)を作り、検査する
 //
 //   node scripts/gate/evidence-manifest.mjs write    --dir <置き場> --run <実行の識別>
 //   node scripts/gate/evidence-manifest.mjs verify   --dir <置き場>

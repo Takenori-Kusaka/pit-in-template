@@ -1,4 +1,4 @@
-// 出荷の証跡の集約(aggregate-evidence.mjs)の結線の試験。実物の集約を、使い捨てのリポジトリで動かす(process-compass #448 / 束 B20 の独立の突合 1巡目の所見)。
+// 出荷の証跡の集約(aggregate-evidence.mjs)の結線の試験。実物の集約を、使い捨てのリポジトリで動かす(束 B20 の独立の突合 1巡目の所見)。
 //
 //   node scripts/gate/test-aggregate-wiring.mjs
 //

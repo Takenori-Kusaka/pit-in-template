@@ -1,4 +1,4 @@
-// G-5 のテストの実行の記録を evidence/test-results.json へ書く(#288 第2巡。標準 第4章 G-7「基準1・2 の記録」)。
+// G-5 のテストの実行の記録を evidence/test-results.json へ書く(標準 第4章 G-7「基準1・2 の記録」)。
 //
 //   node scripts/gate/test-results.mjs --outcome <success | failure | skipped>
 //

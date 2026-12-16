@@ -54,15 +54,15 @@ const REQUIRED_ROWS = [
   ['品質の約束と保証範囲', 'この案件に掛かる外枠'],
   ['判定に使う値', 'AI の利用で期待する成果'],
   ['判定に使う値', 'AI を使わない場合との比較の基準値'],
-  // 基準3 の基準値は、測る範囲を併せて企画時に決めて記録する(標準 第4章 G-5。#296)。構成との一致は契約検査が確かめる。
+  // 基準3 の基準値は、測る範囲を併せて企画時に決めて記録する(標準 第4章 G-5)。構成との一致は契約検査が確かめる。
   // G-1 を通過済みの企画書に行が無い場合は、遡って失敗させず欠落として出す(突合 X-4)
   ['判定に使う値', BRIEF_SCOPE_ROW],
-  // 基準値の行(#337 項目1)。G-1 の前の企画書では行と記入を必須にする。G-1 を通過済みの企画書に行が無い場合は、warn も gaps も出さずに飛ばす
+  // 基準値の行。G-1 の前の企画書では行と記入を必須にする。G-1 を通過済みの企画書に行が無い場合は、warn も gaps も出さずに飛ばす
   // (基準値は既に自由記述で記録されている。構造化のために既存の採用者の G-7 を落とさない)
   ['判定に使う値', BRIEF_BASELINE_ROW],
 ];
-// G-1 を通過済みか。基底ブランチの docs/gates/ と、記録用ブランチ records の records/gates/(判定記録の正本)の両方を読む
-// (process-compass #359 の独立の突合 高-1)。記録用ブランチを読めず、基底ブランチにも通過の記録が無い間は、G-1 の前とも通過済みとも
+// G-1 を通過済みか。基底ブランチの docs/gates/ と、記録用ブランチ records の records/gates/(判定記録の正本)の両方を読む。
+// 記録用ブランチを読めず、基底ブランチにも通過の記録が無い間は、G-1 の前とも通過済みとも
 // 扱わない。G-1 の前なら失敗になる欠けは undecided へ集め、最後に「判定記録を読めない」という1つの失敗として理由を添えて出す
 // 判定者の記名は名簿の人へ対応づけ、AI の名義は除く(G-1 は人確定。突合の再確認 3回目)
 const g1 = g1PassState({ cwd: ROOT, baseRecords: readGateRecords(), resolveJudge: (name) => (name && !aiNameBlocked(config, name) ? resolveSigner(config, name) : null) });
@@ -113,14 +113,14 @@ for (const p of briefThresholdProblems(text, gateRecs, isFilledValue)) {
   else g1Dependent(briefThresholdMessage(p));
 }
 
-// 停止条件の値(標準 第3章 3.12.10 の要求事項4。process-compass #359 / IMPL-0280)。G-1 を通過済みの企画書は遡って失敗させず、欠落として出す。
+// 停止条件の値(標準 第3章 3.12.10 の要求事項4。IMPL-0280)。G-1 を通過済みの企画書は遡って失敗させず、欠落として出す。
 // 構成の自己修正の上限と異なる値は注意にする(効くのは構成の値)
 for (const m of briefStopConditionMessages(briefStopConditionState(text, gateRecs, isFilledValue, config.task ?? {}))) {
   if (m.level === 'problem') g1Dependent(m.text);
   else warn(m.text);
 }
 
-// 観点3 の裏づけの出所の区分(標準 第6章 テンプレ6 観点3、ADR-0091。process-compass #411)。G-1 を通過済みの企画書は遡って失敗させず注意にする
+// 観点3 の裏づけの出所の区分(標準 第6章 テンプレ6 観点3)。G-1 を通過済みの企画書は遡って失敗させず注意にする
 {
   const g1Passed = g1.passed === true;
   const ev = briefEvidenceProblems(text);
@@ -150,7 +150,7 @@ if (generalEmpty.length) {
 
 // 立ち上げの順序(D-0 の承認・安全重要度の判定・企画書の日付の前後)は検査しない。標準 第2章 2.8 は手順1〜4 をそろえることを求め、順序は定めない
 
-// テンプレ9(安全リスクアセスメント表)の承認の欄(標準 第6章、第2章 2.8 の手順3b。process-compass #373 突合 X-8 / IMPL-0453)。
+// テンプレ9(安全リスクアセスメント表)の承認の欄(標準 第6章、第2章 2.8 の手順3b。IMPL-0453)。
 // 表を置いた案件で、承認者が作成者と別の名簿の人で AI の名義でないことを確かめる。表の要否(第6章の4条件)は人が判定する。
 // G-1 を通過済みの案件は遡って失敗させず注意にする
 {

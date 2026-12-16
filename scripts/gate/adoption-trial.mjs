@@ -1,4 +1,4 @@
-// 導入前の検証(標準 附属書I I.11)を、採用者のリポジトリで準備・実行・集計し、「導入前の検証の記録」の様式で出す(#288 第2巡)。
+// 導入前の検証(標準 附属書I I.11)を、採用者のリポジトリで準備・実行・集計し、「導入前の検証の記録」の様式で出す。
 //
 //   node scripts/gate/adoption-trial.mjs init                       合否の基準の様式を docs/adoption-trial/criteria.md へ写す
 //   node scripts/gate/adoption-trial.mjs seal --manifest <path>     欠陥注入の記録(注入した者だけが持つ)の要約値を封じる
@@ -10,15 +10,15 @@
 //                                                                    配備の参照の限定)を採用者の実環境の gh で読み、
 //                                                                    4値(確認済み/不一致/未確認/対象外)で docs/adoption-trial/env-check.json へ書く。
 //                                                                    記録用ブランチ(records)の保護・record-copy の実行・写しの到着・既定ブランチの
-//                                                                    bypass actor は「所見」(findings)として同じ記録へ書く(#321 段階 2)
+//                                                                    bypass actor は「所見」(findings)として同じ記録へ書く(段階 2)
 //   node scripts/gate/adoption-trial.mjs run [--keep]               基準の確認 → 場面集 → 実環境の統制の記録 → 演習の記録 → 成立判定 → 記録の出力
 //   node scripts/gate/adoption-trial.mjs verify <記録>              記録の末尾の要約値(入力と本文)を再計算し、一致を確かめる
 //
 // 7つの要件(I.11)を、このコマンドでは次のように扱う。
-//   ⑦ 実環境の統制の確認は env-check が実環境の gh で読む(#288 第6巡)。模擬の gh・未認証・成果物が無い環境では各項目を
+//   ⑦ 実環境の統制の確認は env-check が実環境の gh で読む。模擬の gh・未認証・成果物が無い環境では各項目を
 //      「読めない」として未確認に倒し、記録の節3 と出荷の集約の項目4 に「未確認」と出し続ける(未達のゲートと同じ扱い)。
 //      場面集(⑤)が一時の複製と模擬の gh で止まることと、実環境でブランチ保護が効いていることは別の事実である
-//      (pull_request の規則が無い構成は、状態を変えずに直接の push の欠けを詳細に出す。process-compass #356)
+//      (pull_request の規則が無い構成は、状態を変えずに直接の push の欠けを詳細に出す)
 //   ① 合否の基準は、採用者が docs/adoption-trial/criteria.md に書いてコミットしてから run する。コミットされていない、
 //      記入日時がコミットより後、コミットの後に書き換えた、のいずれかなら実行しない。以前の実行より後に基準を改めた記録は
 //      「採用の証拠に数えない」と出す
@@ -26,8 +26,8 @@
 //      で実行した記録には「採用者の環境の証拠ではない」と出す。席に就く人が行ったかは、記録の実施者の欄で人が示す
 //   ③ 欠陥注入は、注入した者が記録(manifest)をリポジトリの外に持ち、seal で要約値だけを残す。見つける者には件数も位置も渡らない。
 //      tally で要約値を照合し、人の層と AI の層を分けて数え、docs/adoption-trial/seeded-errors.json(記録の置き場。コミットされる)へ書く。
-//      出荷の集約は、記録の置き場に記録があるとき evidence/seeded-errors.json を読まない(測定時点が新しくても採らない。#288 第5巡)。
-//      evidence/ は .gitignore のため、そこへ書いた測定値は clone した CI の集約に届かない(#288 第4巡)。
+//      出荷の集約は、記録の置き場に記録があるとき evidence/seeded-errors.json を読まない(測定時点が新しくても採らない)。
+//      evidence/ は .gitignore のため、そこへ書いた測定値は clone した CI の集約に届かない。
 //      測定値の層には blind:true と method(出所の印)を書く。出荷の集約は、この印の無い記録と、測定時点が判定の日より後の記録を
 //      測定値に数えない。AI の層には測定した担い手の識別(席・モデル・指示資産の版)を書き、現在の識別と一致しなければ失効になる。
 //      見つける者は複数(finders[]、findings[].by)でよく、検出率は和集合。人ごとの検出数は算出しない(標準 第5章 5.6.2)。G-6 を2名で行う体制では2名で見つける。
@@ -44,7 +44,7 @@
 // 類型E の結果は D-0 表7(縮退の3列)へ人が転記する。転記する値と行を記録の節4 に案内する(表7 は手で書く表であり、構成へ入れない)
 // 記録の末尾(節10)に、入力(基準のコミットと要約値、構成、注入の記録、場面集の結果、演習の記録)と本文の要約値を書く。本文の要約値は、
 // 記録の全文(節10 の後ろを含む)を対象にし、人が書く欄(<!-- human-fields --> の印で囲んだ表の指定の列)と、節10 の要約値の行の値だけを
-// 伏せて計算する。節10 の定型の行の後ろに行があれば不一致にする(見出しで打ち切ると、後ろへの追記が検査の外になる。#288 第4巡)。
+// 伏せて計算する。節10 の定型の行の後ろに行があれば不一致にする(見出しで打ち切ると、後ろへの追記が検査の外になる)。
 // verify <記録> が再計算して一致を確かめる。git の履歴に依らず、記録そのものから書き換えを見つけられるようにするため
 //
 // 以前の実行より後に基準を改めたかは、runs/ の実行の記録と、git の履歴(記録 record-*.md を足したコミットの時刻と、その時点の基準の
@@ -195,7 +195,7 @@ function tally() {
     if (!fp) continue;
     const f = readJson(fp, `見つける者の記録(${layer})`);
     const why = [];
-    // 見つける者は1名(finder)でも複数(finders[])でもよい。G-6 を2名で行う体制では2名で見つけ、検出率は和集合で数える(#288 第5巡)。
+    // 見つける者は1名(finder)でも複数(finders[])でもよい。G-6 を2名で行う体制では2名で見つけ、検出率は和集合で数える。
     // 全員が注入した者と別人であることを要する。1人でも同一なら、その層は目隠しを満たさない
     const finders = [...new Set([...(Array.isArray(f.finders) ? f.finders : []), ...(isFilledValue(f.finder) ? [f.finder] : [])].map((x) => String(x ?? '').trim()).filter(Boolean))];
     if (!finders.length) why.push('finder(見つける者)または finders[] が未記入');
@@ -207,7 +207,7 @@ function tally() {
     const inRepo = !relPath.startsWith('..') && !path.isAbsolute(relPath);
     const fCommit = inRepo ? git(['log', '-1', '--format=%cI', '--', relPath]) : null;
     // 封じた時点との前後関係は、見つける者の記録のコミットの時刻で確かめる。コミットされていない記録(リポジトリの外の記録を含む)と、
-    // コミットの後に変更のある記録は、前後関係を確かめられない(#288 第4巡)
+    // コミットの後に変更のある記録は、前後関係を確かめられない
     if (!fCommit) why.push(`見つける者の記録(${inRepo ? relPath : fp})がコミットされていない(封じた時点との前後関係を確かめられない)`);
     else if (git(['status', '--porcelain', '--', relPath])) why.push(`見つける者の記録(${relPath})にコミットの後の変更がある(封じた時点との前後関係を確かめられない)`);
     else if (sealCommit && fCommit < sealCommit) why.push('見つける者の記録のコミットが、封じた時点より前');
@@ -237,9 +237,9 @@ function tally() {
       return hits;
     };
     // 和集合(全員の指摘をまとめて1対1で割り当てる)が層の検出数。人ごとの検出数・検出率は算出しない
-    // (標準 第5章 5.6.2「個人の検出率を算出しない」。#305 / ADR-0067 決定6)。
+    // (標準 第5章 5.6.2「個人の検出率を算出しない」)。
     // 各人が見つけた注入の添字(hits)だけを書く。見つける者の一部が後に名簿から離れたとき、出荷の集約が残る者の
-    // 指摘の和集合で値を読み直すため(#288 第6巡 O)。注入の位置は書かない(添字だけ)
+    // 指摘の和集合で値を読み直すため。注入の位置は書かない(添字だけ)
     const hits = match(findings);
     const perFinder = Object.fromEntries(
       finders.map((who) => {
@@ -284,7 +284,7 @@ function tally() {
   const seeded = {};
   const METHOD = '導入前の検証の目隠しの欠陥注入(adoption-trial)';
   // AI の層には、測定した担い手の識別(席・モデル・指示資産の版)を書く。出荷の集約は、現在の構成の識別と一致しないとき
-  // 「失効(識別が変わった)」とする。同じ日の世代交代でも失効する(#288 第5巡)
+  // 「失効(識別が変わった)」とする。同じ日の世代交代でも失効する
   const performers = (config.seats ?? []).filter((s) => s.performer).map((s) => ({ seat: s.name ?? s.role, role: s.role, model: s.performer.model ?? null, instructions: s.performer.instructions ?? null }));
   for (const [k, v] of Object.entries(layers)) {
     // blind: true と method は出所の印。出荷の集約は、この2つを持たない記録を「出所を検証できない」として測定値に数えない
@@ -328,7 +328,7 @@ export function readCriteria({ root = ROOT } = {}) {
     // 注入の事前周知の記録の所在。本標準は周知を求めない。見本の記入欄で、未記入でも実行を止めず、記録の節6 に「未記入」と出す。
     // 周知の中身は確かめない(品質保証部門が記録を読む)。行が無い旧い様式は「様式に行なし」と出す(env と同じ扱い)
     ['notice', '注入の事前周知の記録の所在', '注入の事前周知の記録の所在', { optional: true }],
-    // 実環境の統制の確認(要件⑦。#288 第6巡)。第6巡より前の様式に行が無い場合は、未記入として実行を止めず、
+    // 実環境の統制の確認(要件⑦)。第6巡より前の様式に行が無い場合は、未記入として実行を止めず、
     // 記録の節6 に「基準の行なし」と出す(人が照合する)。行のある様式では未記入を受け付けない
     ['env', '実環境の統制の確認', '実環境の統制の確認(ルールセットの適用・PR のレビューの取得・ship-evidence の成果物の取得)', { optional: true }],
   ];
@@ -445,7 +445,7 @@ function runScenes(config, { keep = false } = {}) {
   const insiders = people.filter((p) => p.external !== true);
   const A = insiders[0] ?? people[0] ?? null;
   const B = people.find((p) => A && p.id !== A.id) ?? null;
-  // 名簿の最初のアカウントのログイン名と数値の識別子(名簿の照合は識別子で行う。process-compass #430)
+  // 名簿の最初のアカウントのログイン名と数値の識別子(名簿の照合は識別子で行う)
   const acct = (p) => (Array.isArray(p?.accounts) && p.accounts[0] ? accountLoginOf(p.accounts[0]) || null : null);
   const acctId = (p) => (Array.isArray(p?.accounts) && p.accounts[0] ? accountIdOf(p.accounts[0]) : null);
   const body = ({ risk = 'R2', confirmer = null, instructor = A?.name ?? '' } = {}) =>
@@ -704,7 +704,7 @@ function readDrills({ today = localDay() } = {}) {
     }
   }
   // 類型F は、退出の予行の記録(docs/exit-rehearsal.json)も数える(別の提供者の記録だけ)。
-  // 演習の記録と同じ演習(同じ実施日で、提供者と別の提供者が矛盾しない)は1行にまとめる(#288 第4巡)。
+  // 演習の記録と同じ演習(同じ実施日で、提供者と別の提供者が矛盾しない)は1行にまとめる。
   // まとめた行の「判断の記録」は退出の予行の記録の値(judgement)を優先し、無ければ演習の記録の値。記録の所在は両方を出す
   const ex = readText(EXIT_FILE);
   if (ex) {
@@ -748,7 +748,7 @@ const DIGEST_TAIL_LINES = 3;
 
 /**
  * 本文の要約値の対象になる形に正規化する。記録の全文(節10 の後ろを含む)を対象にし、人が書く欄(印で囲んだ範囲の表の指定の列。
- * 1 始まり)と、節10 の要約値の行の値だけを空にする。見出しで打ち切ると、節10 の後ろへ追記した本文が検査の外になる(#288 第4巡)。
+ * 1 始まり)と、節10 の要約値の行の値だけを空にする。見出しで打ち切ると、節10 の後ろへ追記した本文が検査の外になる。
  * 改行は LF、各行の末尾の空白は除く
  */
 export function canonicalRecord(text) {
@@ -988,7 +988,7 @@ function run() {
         .filter((r) => r.criteriaDigest)
     : [];
   const reworked = previous.filter((r) => r.criteriaDigest !== criteria.digest && r.startedAt < criteria.commitAt).map((r) => ({ startedAt: r.startedAt, source: '実行の記録' }));
-  // git の履歴からも判定する(runs/ を消しても消えない。#288 第4巡)。記録(record-*.md)を足したコミットが基準のコミットより前で、
+  // git の履歴からも判定する(runs/ を消しても消えない)。記録(record-*.md)を足したコミットが基準のコミットより前で、
   // その時点の基準の要約値が今と違えば、以前の実行の後に基準を改めている
   for (const r of recordCommits()) {
     if (!(r.commitAt < criteria.commitAt)) continue;
@@ -1047,7 +1047,7 @@ function run() {
   judge.push({ item: criteria.items.drillF.label, criterion: criteria.items.drillF.value, result: fOk.length ? fOk.map((d) => `${d.at} ${d.result}`).join(' / ') : '記録なし', pass: fOk.length ? null : false });
   const claimOk = claim.policyValid && !claim.emergencyMissing.length;
   judge.push({ item: criteria.items.claim.label, criterion: criteria.items.claim.value, result: claimOk ? '成立(層1 が有効で、D-0 表4 の空欄なし)' : '不成立', pass: claimOk });
-  // 要件⑦ 実環境の統制の確認(#288 第6巡)。記録(env-check.json)が無い・項目が確認済みでない記録は「未確認」。
+  // 要件⑦ 実環境の統制の確認。記録(env-check.json)が無い・項目が確認済みでない記録は「未確認」。
   // 基準の行が無い旧い様式では、基準なしとして人が照合する(結果は出す。黙って通さない)
   const env = readEnvCheck(config);
   const envItem = criteria.items.env;
@@ -1129,13 +1129,13 @@ function run() {
   L.push('');
   // 要件⑦ 実環境の統制の確認。場面集は一時の複製と模擬の gh で止まることを確かめるが、実環境でルールセットが効いているか、
   // gate-g5 がレビューを読めるか、ship-evidence が成果物を取れるかは、採用者が実環境の gh で確かめる(env-check)。
-  // 確かめていない記録には「未確認」と出し続ける(未達のゲートと同じ扱い。#288 第6巡)
+  // 確かめていない記録には「未確認」と出し続ける(未達のゲートと同じ扱い)
   L.push('### 実環境の統制の確認(要件⑦。env-check の記録をコマンドが写す)');
   L.push('');
   L.push('| 項目 | 結果 | 詳細 |');
   L.push('| --- | --- | --- |');
   for (const i of env.items) L.push(`| ${i.label} | ${i.status === 'confirmed' || i.status === 'notApplicable' ? envStatusLabel(i) : `**${envStatusLabel(i)}**`} | ${String(i.detail).replace(/\|/g, '/')} |`);
-  // 記録用ブランチの所見(確認済みの判定に入れない。一致しない所見は保護の欠落または強制層の縮小。#54)
+  // 記録用ブランチの所見(確認済みの判定に入れない。一致しない所見は保護の欠落または強制層の縮小)
   for (const f of env.findings ?? []) L.push(`| 所見: ${f.label} | ${f.status === 'mismatch' ? '**一致しない**' : FINDING_STATUS_LABEL[f.status] ?? f.status} | ${String(f.detail).replace(/\|/g, '/')} |`);
   L.push('');
   L.push(
@@ -1143,7 +1143,7 @@ function run() {
       ? `- 記録: ${ENV_CHECK_FILE}(確認した者 ${env.record?.checkedBy ?? '未記入'} / ${String(env.record?.checkedAt ?? '').slice(0, 10) || '日付なし'} / 対象 ${env.record?.repo ?? '不明'}。${env.committed === true ? 'コミット済み' : env.committed === false ? '**コミットされていない**' : 'コミットの状態を確かめられない'})${env.problems.length ? `。**${env.problems.join('。')}**` : ''}`
       : `- 記録なし(${ENV_CHECK_FILE} が無い)。採用者が実環境の gh で \`node scripts/gate/adoption-trial.mjs env-check --by <氏名>\` を実行し、記録をコミットする。模擬の gh では各項目が「読めない」と出て未確認のまま残る`
   );
-  // AI の担い手の名義の照合(#430 / IMPL-0421)。所見であり、確認済みの判定に入れない
+  // AI の担い手の名義の照合(IMPL-0421)。所見であり、確認済みの判定に入れない
   if (env.present) {
     const pa = env.record?.performerAccount ?? null;
     L.push(
@@ -1256,11 +1256,11 @@ function run() {
   return 0;
 }
 
-// ---------------------------------------------------------------- 実環境の統制の確認(要件⑦。#288 第6巡)
+// ---------------------------------------------------------------- 実環境の統制の確認(要件⑦)
 //
 //   node scripts/gate/adoption-trial.mjs env-check --by <確認した者の氏名> [--repo owner/name] [--branch main] [--pr N] [--seat <ロール,…>]
 //
-// AI の担い手の名義の照合(標準 第3章 3.5.3 要求事項5。process-compass #430 / IMPL-0421): この環境の gh が認証したアカウント
+// AI の担い手の名義の照合(標準 第3章 3.5.3 要求事項5。IMPL-0421): この環境の gh が認証したアカウント
 // (gh api user の login と id)を、名簿(people[].accounts)と各席の名義の申告(seats[].performerAccount)に照合し、所見として
 // 記録の performerAccount へ書く(確かめた日時 checkedAt と結果)。名簿の人に当たり、この環境で動く担い手の申告が専用か
 // 未申告なら「一致しない」。--seat で、この環境で動く担い手の席を限る(省くと名義を申告する全席)。照合は env-check を
@@ -1276,13 +1276,13 @@ function run() {
 // (ルールセットの id、PR のレビューの id、gate-g5 の実行の id と URL、応答の取得時刻)を evidence として書き、識別の無い応答は
 // 確認済みにしない(readEnvCheck も、識別の無い確認済みを未確認に倒す)。査察は識別を GitHub の画面と突合する
 //
-// 段階 2(process-compass #321 D5〜D7): 記録用ブランチ(records)に関わる確認を「所見」(findings)として同じ記録へ書く。
+// 段階 2(D5〜D7): 記録用ブランチ(records)に関わる確認を「所見」(findings)として同じ記録へ書く。
 // 所見は、項目(items)と違って確認済みの判定(allOk・readEnvCheck の confirmed)に入れない。理由は 2 つ。(1) 記録用ブランチは
 // 最初のマージで record-copy.yml が作るため、初期化の直後は無いのが正常で、「未確認」に倒すと採用の前に確かめられない。
 // (2) 既定ブランチの bypass actor と、GITHUB_TOKEN/App の承認が required approving review に数えられるかは、強制層の縮小の
 // 有無を示す事実であり、構成との一致・不一致で判定する項目ではない。所見は記録へ残し、人(採用者・内部監査)が読む。
 // 所見は項目(ENV_CHECK_ITEMS)へ昇格させない(上の 2 つの理由)。所見のまま /pit の注記と出荷の集約(項目4 の表)に出す
-// (org-assurance.mjs の ENV_CHECK_FINDINGS・readEnvCheck の findings。#54)。一致しない所見は保護の欠落または強制層の縮小として出る
+// (org-assurance.mjs の ENV_CHECK_FINDINGS・readEnvCheck の findings)。一致しない所見は保護の欠落または強制層の縮小として出る
 const ENV_ITEM_LABEL = Object.fromEntries(ENV_CHECK_ITEMS);
 const RECORDS_FINDING_LABEL = Object.fromEntries(ENV_CHECK_FINDINGS);
 
@@ -1385,9 +1385,9 @@ function recordsFindings({ repo, branch, latestPr }) {
 
 /**
  * gh を呼び、JSON として読む。読めなければ { value: null, why, reason, http }。
- * reason は未確認の理由(#315 R-4): 権限不足(HTTP 401・403、admin の権限を要する旨の応答)は permission、
+ * reason は未確認の理由(R-4): 権限不足(HTTP 401・403、admin の権限を要する旨の応答)は permission、
  * プランの制約(HTTP 403 で、プランの引き上げか公開を求める旨の応答)は plan、それ以外の失敗は unreadable。
- * plan は permission より先に判定する(権限を上げても直らないため。#361 D-3)。一致しなければ permission に戻す(安全側)
+ * plan は permission より先に判定する(権限を上げても直らないため。D-3)。一致しなければ permission に戻す(安全側)
  * http は gh の出力の「(HTTP NNN)」から読む(404 の意味は API ごとに違うため、呼ぶ側で解く)
  */
 /**
@@ -1417,7 +1417,7 @@ function ghJson(args) {
 }
 
 /**
- * 一覧の API をページ送りで読む(#346 突合 X-13)。既定の30件で切れた一覧を、全部として判定しない。
+ * 一覧の API をページ送りで読む。既定の30件で切れた一覧を、全部として判定しない。
  * 応答が total_count と key の配列を持てば、読めた件数が total_count と合うまで読み、合わなければ読めない(未確認)とする。
  * 応答が配列なら、per_page に満たない頁で終える。読めなければ ghJson と同じ失敗の形を返す
  */
@@ -1447,13 +1447,13 @@ function ghPaged(api, key) {
 }
 
 // 委任のマージの資格情報の名前(delegation.yml が secrets.DELEGATED_MERGE_TOKEN として読む)。Environment の外(リポジトリの
-// 秘密情報・変数)にあれば、どのブランチのワークフローからも読める(#346 突合 X-7)。名前だけを読み、値は読まない
+// 秘密情報・変数)にあれば、どのブランチのワークフローからも読める。名前だけを読み、値は読まない
 const DELEGATED_TOKEN_NAMES = ['DELEGATED_MERGE_TOKEN'];
 // タグの規則のうち、任意のタグに開くパターン
 const TAG_WILDCARDS = new Set(['*', '**', '**/*', 'refs/tags/*', 'refs/tags/**']);
 
 /**
- * Environment の項目(#346 / ADR-0090 決定6、突合 X-5・X-6・X-7・X-13)。判定は構造の値 findings に残し、説明の文はその写し。
+ * Environment の項目(突合 X-5・X-6・X-7・X-13)。判定は構造の値 findings に残し、説明の文はその写し。
  * findings の kind: noPolicy(参照の限定が無い)・protectedBranches(保護されたブランチの全部)・emptyPolicies(選んだ参照が空)・
  * otherBranch(既定ブランチ以外のブランチ)・tagWildcard(任意のタグ)・tagCreationUnrestricted(タグの作成を限るルールセットが無い)・
  * delegatedTokenOutside(委任のトークンが Environment の外)
@@ -1586,7 +1586,7 @@ function envEnvironments(repo, branch, notConformance, confirmedWith, fromFailur
   return confirmedWith('environments', `${facts.join('。')}。委任のトークンは Environment の外に無い。${scopeNote}。Environment は GITHUB_TOKEN の権限を限らない(environment: を消したジョブには掛からない)。${notConformance}`, evidence);
 }
 
-/** env-check が受け付けるオプション。未知のオプションは拒む(綴りの誤りを黙って無視し、意図と違う対象で記録を書かない。#361 D-14) */
+/** env-check が受け付けるオプション。未知のオプションは拒む(綴りの誤りを黙って無視し、意図と違う対象で記録を書かない。D-14) */
 export const ENV_CHECK_OPTIONS = ['--by', '--repo', '--branch', '--pr', '--seat'];
 
 function envCheck() {
@@ -1640,16 +1640,16 @@ function envCheck() {
     branch = v.value?.defaultBranchRef?.name ?? (git(['rev-parse', '--verify', '--quiet', 'refs/heads/main']) !== null ? 'main' : 'master');
   }
   const items = {};
-  // 未確認は理由を伴う(#315 R-4)。reason: permission(権限不足で読めない)/ plan(プランの制約で使えない。#361 D-3)/ unreadable / not-run / no-subject / no-evidence
+  // 未確認は理由を伴う(R-4)。reason: permission(権限不足で読めない)/ plan(プランの制約で使えない。D-3)/ unreadable / not-run / no-subject / no-evidence
   const unconfirmed = (why, reason = 'unreadable') => ({ status: 'unconfirmed', reason, detail: why });
   const fromFailure = (r, fallback) => unconfirmed(r.why ?? fallback, r.reason ?? 'unreadable');
   const noRepo = () => unconfirmed('対象のリポジトリ(owner/name)を特定できない(--repo で指定する)', 'not-run');
 
   // 1. ルールセットの適用。既定ブランチに効いている規則(rules/branches/<branch>)を読む。
-  //    必須チェック gate-g5 は G-6 の状態に依らず確かめる(#315 R-4。checks-only の構成で確かめる項目が無かった穴を塞ぐ。
+  //    必須チェック gate-g5 は G-6 の状態に依らず確かめる(R-4。checks-only の構成で確かめる項目が無かった穴を塞ぐ。
   //    附属書H 項目4 と第4章 G-5 の必須チェック)。承認の規則は G-6 が有効な構成でだけ確かめる
   let effectiveRulesetIds = [];
-  // 旧来のブランチ保護と合わせて読み直すための、ルールセットの側の読めた内容(#315 突合 X-17)
+  // 旧来のブランチ保護と合わせて読み直すための、ルールセットの側の読めた内容
   let rsRead = null;
   if (!repo) items.ruleset = noRepo();
   else {
@@ -1657,16 +1657,16 @@ function envCheck() {
     const fetchedAt = localIso();
     const r = ghJson(['api', api]);
     if (!Array.isArray(r.value)) items.ruleset = fromFailure(r, 'ルールセットの一覧を読めない');
-    // 読めた空の一覧は「不一致」(読めなかった場合と区別する。#315 R-4)
+    // 読めた空の一覧は「不一致」(読めなかった場合と区別する。R-4)
     else if (!r.value.length) {
       items.ruleset = { status: 'mismatch', detail: `既定ブランチ ${branch} に効いているルールセットが無い(読めた一覧が空。.github/rulesets/${ruleset ?? 'checks-only'}.json を人が適用する)。${ruleset === null ? '強制 push と削除を禁じていない' : 'pull_request の規則が無い: 既定ブランチへの直接の push を禁じていない。標識を含むコミットの取り込み前の拒否(第5章 5.6.2)は PR の経路だけで働き、直接の push の経路では欠ける。出荷の時点は走査が止める(IMPL-0047)'}`, evidence: { rulesetIds: [], api, fetchedAt } };
       rsRead = { pr: null, checks: [], rulesetIds: [], api, fetchedAt };
     } else {
       // pull_request の規則が複数のルールセットから重なって返るとき、実効は厳しい方(承認の数は最大、各設定はどれかが有効なら有効)。
-      // 最初の1つだけを読むと、実効が有効でも不一致と出す(process-compass #361 N-6)
+      // 最初の1つだけを読むと、実効が有効でも不一致と出す(N-6)
       const pr = mergePullRequestRules(r.value);
       const checks = r.value.filter((x) => x?.type === 'required_status_checks').flatMap((x) => x?.parameters?.required_status_checks ?? []).map((c) => c?.context).filter(Boolean);
-      // 直接の push の欠けは、状態を変えずに詳細へ出す(G-6 の有効・無効に依らない。process-compass #356)
+      // 直接の push の欠けは、状態を変えずに詳細へ出す(G-6 の有効・無効に依らない)
       const prGap = !pr ? '既定ブランチへの直接の push を禁じていない。標識を含むコミットの取り込み前の拒否(第5章 5.6.2)は PR の経路だけで働き、直接の push の経路では欠ける。出荷の時点は走査が止める(IMPL-0047)' : null;
       // 1〜2名の既定(ruleset が null)は、PR の規則を置かない checks-only(直接の push を許す。必須チェックなし)と、
       // PR を必須にする checks-only-pr のどちらかを置く。どちらを置いたかを表示する。PR の規則を置いたなら必須チェック 2 つも求める
@@ -1680,7 +1680,7 @@ function envCheck() {
         if (!pr) bad.push('pull_request の規則が無い');
         else {
           if (!(Number(pr.required_approving_review_count) >= want)) bad.push(`要求する承認の数 ${pr.required_approving_review_count ?? '未設定'} < 構成 ${want}`);
-          // 承認は承認した差分に対して数える(標準 第4章 G-6。#296)。team を含むすべてのルールセットで、push での古い承認の失効と、
+          // 承認は承認した差分に対して数える(標準 第4章 G-6)。team を含むすべてのルールセットで、push での古い承認の失効と、
           // 最後の push の後の承認を確かめる(要件⑦。標準 附属書I と フェーズ5 の準拠テンプレートの頁で同じ一覧)
           if (pr.dismiss_stale_reviews_on_push !== true) bad.push('push で古い承認を無効にする設定(dismiss_stale_reviews_on_push)が無効');
           if (pr.require_last_push_approval !== true) bad.push('最後の push の後の承認(require_last_push_approval)が無効');
@@ -1702,7 +1702,7 @@ function envCheck() {
     }
   }
 
-  // 1b. 旧来のブランチ保護との重なり(#315 R-4)。旧来の保護とルールセットは重ねて効き、厳しい方が勝つ。重なりは不一致にせず、
+  // 1b. 旧来のブランチ保護との重なり(R-4)。旧来の保護とルールセットは重ねて効き、厳しい方が勝つ。重なりは不一致にせず、
   //     何が効いているかを記録に書く。保護が無い(404 Branch not protected)は確認済み(重なりなし)。読むには admin の権限が要る
   let classicRead = null;
   if (!repo) items.classicProtection = noRepo();
@@ -1725,7 +1725,7 @@ function envCheck() {
     } else items.classicProtection = fromFailure(r, '旧来のブランチ保護を読めない');
   }
 
-  // 1b'. 旧来のブランチ保護だけで(またはルールセットと合わせて)gate-g5 と承認の規則を効かせている構成(#315 突合 X-17)。
+  // 1b'. 旧来のブランチ保護だけで(またはルールセットと合わせて)gate-g5 と承認の規則を効かせている構成。
   //     ルールセットと旧来の保護は重ねて効くため、規則ごとにどちらかが満たせば効いていると読み、ルールセットの項目を確認済みにする。
   //     ただし旧来の保護が管理者に適用されない(enforce_admins が無効)なら、管理者が規則を通らずにマージできる経路が残る
   //     (ルールセットのバイパスの主体と同じ扱い)ため、旧来の保護を数えない
@@ -1759,7 +1759,7 @@ function envCheck() {
     } else items.ruleset = { ...items.ruleset, detail: `${items.ruleset.detail}。旧来のブランチ保護と合わせても満たさない: ${bad.join('。')}` };
   }
 
-  // 1d. 基底から読む判定(標準 第4章 G-5「判定のコードの読み元」。process-compass #371 / ADR-0115 / EV-0233)。
+  // 1d. 基底から読む判定(標準 第4章 G-5「判定のコードの読み元」。EV-0233)。
   //     既定ブランチに、既定ブランチの定義で動く判定(gate-g5-base.yml。pull_request_target)が置かれ、その結果(check run の名前 gate-g5-base)が
   //     必須チェックとして効いているか。3値: satisfied(満たす)/ unsatisfied(満たさない)/ unconfirmed(確かめていない)。
   //     満たさない構成は未達として開示する(出荷の証跡の集約の項目1)。全体の成否(allOk)には入れない(設定の値であり、運用の有効性の確認に代えない)
@@ -1791,7 +1791,7 @@ function envCheck() {
     } else baseJudge = { status: 'satisfied', detail: `既定ブランチ ${branch} の gate-g5-base.yml(pull_request_target)の結果 gate-g5-base が必須チェックとして効いている。定義の中身は静的な試験と同じ観点で読んだ(実際の振る舞いは確かめていない)。設定の値であり、止まるべきものが止まることは陰性の確認で確かめる`, evidence };
   }
 
-  // 1c. 効いている CODEOWNERS の所在と codeowners/errors(#315 R-4)。GitHub は .github/・根・docs/ の順に最初の1つだけを使う
+  // 1c. 効いている CODEOWNERS の所在と codeowners/errors(R-4)。GitHub は .github/・根・docs/ の順に最初の1つだけを使う
   if (!repo) items.codeowners = noRepo();
   else {
     const fetchedAt = localIso();
@@ -1828,7 +1828,7 @@ function envCheck() {
     }
   }
 
-  // 1d. ルールセットのバイパスの主体(#315 R-4)。テンプレートのルールセットはバイパスの主体を持たない。主体があれば、gate-g5 と
+  // 1d. ルールセットのバイパスの主体(R-4)。テンプレートのルールセットはバイパスの主体を持たない。主体があれば、gate-g5 と
   //     承認の規則を通らずにマージできる経路がある。bypass_actors は admin の権限でしか返らない(無ければ権限不足で読めない)
   if (!repo) items.bypass = noRepo();
   else if (!effectiveRulesetIds.length) items.bypass = (items.ruleset?.status === 'mismatch' && items.ruleset?.evidence?.rulesetIds?.length === 0) || (rulesetViaClassic && items.ruleset?.status === 'confirmed')
@@ -1891,7 +1891,7 @@ function envCheck() {
   else {
     const fetchedAt = localIso();
     // 既定ブランチへの push の実行は gate-g5-push.yml(gate-g5.yml を呼ぶ)。成果物は呼び出し側の実行に付くため、先に探す。
-    // 無ければ gate-g5.yml の実行(手動の起動)を探す(process-compass #362 / ADR-0123。ship-evidence.yml と同じ順)
+    // 無ければ gate-g5.yml の実行(手動の起動)を探す(ship-evidence.yml と同じ順)
     let runs = ghJson(['run', 'list', '--repo', repo, '--workflow', 'gate-g5-push.yml', '--status', 'success', '--limit', '1', '--json', 'databaseId,url,createdAt']);
     if (!(Array.isArray(runs.value) && runs.value[0])) runs = ghJson(['run', 'list', '--repo', repo, '--workflow', 'gate-g5', '--status', 'success', '--limit', '1', '--json', 'databaseId,url,createdAt']);
     const first = Array.isArray(runs.value) && runs.value[0] && typeof runs.value[0] === 'object' ? runs.value[0] : null;
@@ -1913,9 +1913,9 @@ function envCheck() {
       }
     }
   }
-  // 4〜6. 配備の統制を狭める措置の事実(process-compass #346 / ADR-0090。標準 第4章 G-8、フェーズ5「統制と資格情報の置き場」)。
+  // 4〜6. 配備の統制を狭める措置の事実(標準 第4章 G-8、フェーズ5「統制と資格情報の置き場」)。
   //     GITHUB_TOKEN の書き込みは、どの設定でも参照(既定ブランチ・リリースのタグ)に限れない。ここで読む値は未達の経路を
-  //     狭める措置であり、G-8 の適合の判定には使わない(ADR-0071 決定3。事実として記録する)。読めなければ未確認で、通過にしない
+  //     狭める措置であり、G-8 の適合の判定には使わない(事実として記録する)。読めなければ未確認で、通過にしない
   const notConformance = 'G-8 の適合の判定には使わない(狭める措置の事実)';
   if (!repo) {
     items.workflowPermissions = noRepo();
@@ -1945,7 +1945,7 @@ function envCheck() {
   else items.environments = envEnvironments(repo, branch, notConformance, confirmedWith, fromFailure);
   // 7. 記録用ブランチの所見(段階 2。確認済みの判定に入れない。RECORDS_FINDING_LABEL の注記)
   const findings = recordsFindings({ repo, branch, latestPr });
-  // 8. AI の担い手の名義の照合(標準 第3章 3.5.3 要求事項5。process-compass #430 / IMPL-0421)。この環境の gh が認証したアカウント
+  // 8. AI の担い手の名義の照合(標準 第3章 3.5.3 要求事項5。IMPL-0421)。この環境の gh が認証したアカウント
   //    (gh api user の login と id)を、名簿と各席の名義の申告に照合する。所見であり、確認済みの判定(allOk)に入れない。
   //    照合は env-check を実行した環境と時点に限る。--seat <ロール,…> で、この環境で動く担い手の席を限れる(省くと名義を申告する全席)
   const seatArg = arg('--seat', null);
@@ -1957,7 +1957,7 @@ function envCheck() {
     ...performerAccountEnvFinding(config, userR.value && typeof userR.value === 'object' ? { login: userR.value.login, id: userR.value.id } : null, { seatRoles: seatArg ? seatArg.split(',').map((x) => x.trim()).filter(Boolean) : null }),
     ...(userR.value ? {} : { why: userR.why ?? null }),
   };
-  // 席ごとの最後の照合(--seat を付けた照合だけ。#430 突合 H-1・L-6)。述べられる名・G-6 の印・効力を持つ記録の帰属の確認が読む
+  // 席ごとの最後の照合(--seat を付けた照合だけ)。述べられる名・G-6 の印・効力を持つ記録の帰属の確認が読む
   // (config.mjs の performerEnvRecord)。前の記録の、今回照合しなかった席の照合は残す
   const performerAccountBySeat = (() => {
     let prev = {};
@@ -1972,7 +1972,7 @@ function envCheck() {
     }
     return out;
   })();
-  // 対象外は確認済みに数えない。全体の成否は、各項目が確認済みか対象外であること(#315 R-4)
+  // 対象外は確認済みに数えない。全体の成否は、各項目が確認済みか対象外であること(R-4)
   const allOk = Object.values(items).every((i) => i.status === 'confirmed' || i.status === 'notApplicable');
   // gh の版。2.30.0 より前の gh はレビューの承認した版(commit.oid)を返さず、集約がすべての承認を数えない(突合 X-7)
   let ghVersion = null;
@@ -1996,7 +1996,7 @@ function envCheck() {
     findings,
     performerAccount,
     performerAccountBySeat,
-    // 基底から読む判定(3値。process-compass #371 / ADR-0115)
+    // 基底から読む判定(3値)
     baseJudge,
     integrationId: '確かめていない。必須チェックの送り手(integration_id)を GitHub Actions に固定しても、PR の側のワークフローの結果と区別されない(2026-11-05 の実機の確認)。送り手の固定は適合の手段に数えない',
     note: '実環境の gh で読んだ結果。結果は確認済み / 不一致 / 未確認(理由)/ 対象外の4値で、対象外は確認済みに数えない。項目が確認済みでない記録は、導入前の検証の記録と出荷の集約に「実環境の統制 未確認」と出続ける(附属書I I.11 要件⑦)。各項目の evidence は API の応答の識別(査察で GitHub の画面と突合する鍵)であり、識別の無い確認済みは読む側で未確認に倒れる。findings は記録用ブランチ(records)の所見で、確認済みの判定に入れない(人が読む。mismatch は強制層の縮小または保護の欠落)',
@@ -2032,7 +2032,7 @@ function envCheck() {
   return allOk ? 0 : 1;
 }
 
-// ---- 是正の記録の欠けの検出(標準 第3章 3.5.5・第5章 5.6.2 の是正の記録。IMPL-0497。process-compass #326) ----
+// ---- 是正の記録の欠けの検出(標準 第3章 3.5.5・第5章 5.6.2 の是正の記録。IMPL-0497) ----
 // 起点は2つ: (i) state:needs-platform を付けた履歴のある Issue・PR(GitHub の events から読む)、
 // (ii) 導入前の検証の注入の記録(docs/adoption-trial/injection-result.json)の、目隠しを確かめられた層で見逃した類型。
 // 起点ごとに、欠陥の台帳の節「是正の記録」の対象の欄が、起点の番号(#N、相対の /issues/N・/pull/N、同じリポジトリの URL。後ろに英数字が続くものは別の番号)か、

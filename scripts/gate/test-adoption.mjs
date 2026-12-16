@@ -1,4 +1,4 @@
-// 既存のリポジトリへの持ち込みの試験(標準 第1章 1.10.1・1.10.3。process-compass #315 / ADR-0085)。
+// 既存のリポジトリへの持ち込みの試験(標準 第1章 1.10.1・1.10.3)。
 //
 //   node scripts/gate/test-adoption.mjs
 //
@@ -184,7 +184,7 @@ function workspace({ keepOwner = false } = {}) {
   r = preflight(w.dir);
   check('テンプレートから作り所有者を置き換えたリポジトリでは、止める項目が無い', r.stops.length === 0 && !r.needInventory, JSON.stringify(r.stops));
 
-  // 強制層のワークフロー gate-g5.yml の欠け → 止める(#315 突合 X-15)
+  // 強制層のワークフロー gate-g5.yml の欠け → 止める
   const g5 = w.read('.github/workflows/gate-g5.yml');
   fs.rmSync(path.join(w.dir, '.github/workflows/gate-g5.yml'));
   r = preflight(w.dir);
@@ -246,7 +246,7 @@ function workspace({ keepOwner = false } = {}) {
   // IMPL-0319:ok(適合の入力: 検出した資産をすべて載せ、人が記名で扱いを確定した一覧)
   check('検出した資産をすべて載せ、人が記名で扱いを確定した一覧なら、止める項目が無い', r.stops.length === 0, JSON.stringify(r.stops));
 
-  // 入れ子の指示ファイル: テンプレート自身のファイルだけを除く(#315 突合 X-14)。製品の scripts/CLAUDE.md を見落とさない
+  // 入れ子の指示ファイル: テンプレート自身のファイルだけを除く。製品の scripts/CLAUDE.md を見落とさない
   w.write('scripts/CLAUDE.md', '# 製品のスクリプトの指示\n');
   r = preflight(w.dir);
   check('製品の scripts/CLAUDE.md を入れ子の指示ファイルとして告げ、一覧に無ければ止める', r.assets.some((a) => a.place === 'scripts/CLAUDE.md') && r.stops.some((s) => s.place === 'scripts/CLAUDE.md'), JSON.stringify(r.assets.map((a) => a.place)));
@@ -259,7 +259,7 @@ function workspace({ keepOwner = false } = {}) {
   w.write('.github/CODEOWNERS', coText);
 
   // 既定ブランチの名・共通の祖先の無い履歴
-  // 既定ブランチの名では止めない。push の契機の形(旧版の gate-g5.yml・gate-g5-push.yml の欠け)で止める(process-compass #362 / ADR-0123)
+  // 既定ブランチの名では止めない。push の契機の形(旧版の gate-g5.yml・gate-g5-push.yml の欠け)で止める
   w.git('branch', '-m', 'main', 'trunk');
   r = preflight(w.dir);
   check('既定ブランチが trunk でも、push の契機の形がテンプレートどおりなら止めない', !r.stops.some((s) => s.id === 'push-trigger' || s.id === 'default-branch') && r.facts.defaultBranch?.name === 'trunk', JSON.stringify(r.stops));
@@ -283,7 +283,7 @@ function workspace({ keepOwner = false } = {}) {
   w.git('checkout', '-q', '-f', 'main');
   w.git('merge', '-q', '--allow-unrelated-histories', '--no-edit', 'other');
   r = preflight(w.dir);
-  // #315 突合 X-4: 止めずに、主系列の根でない根のコミットを一覧へ載せることを求める
+  // 止めずに、主系列の根でない根のコミットを一覧へ載せることを求める
   const rootRow = r.assets.find((a) => a.id === 'unrelated-histories');
   check('共通の祖先の無い履歴の併合は止めず、根のコミットを資産として告げる', !r.stops.some((s) => s.id === 'unrelated-histories') && Boolean(rootRow) && /定め1/.test(rootRow?.text ?? ''), JSON.stringify(r.assets.map((a) => a.id)));
   check('併合した別の履歴が一覧に無ければ、一覧の照合が止める', r.stops.some((s) => s.place === rootRow?.place), JSON.stringify(r.stops));
@@ -307,7 +307,7 @@ function workspace({ keepOwner = false } = {}) {
   let v = w.node('scripts/gate/verify-gate-contract.mjs');
   check('形式の版の欄の無い構成は失敗にせず、移行を注記する', !contractErrors(v.out).length && /形式の版は 0/.test(v.out), contractErrors(v.out).join('\n') || v.out.slice(-800));
   check('取り込んだテンプレートの記録の無い構成は、注記する', /取り込んだ準拠テンプレートの記録/.test(v.out), v.out.slice(-800));
-  // #315 突合 X-2: 初期化を経ずに置いた構成(事前点検の結果の記録が無い)は、注記し、失敗にも欠落にもしない
+  // 初期化を経ずに置いた構成(事前点検の結果の記録が無い)は、注記し、失敗にも欠落にもしない
   // IMPL-0327:ng(違反の入力: 初期化を経ずに置いた構成。適用の開始の記録に事前点検の結果が無い)
   check('事前点検の結果の記録が無い構成は、注記し、失敗にも欠落にもしない', !contractErrors(v.out).length && /事前点検の結果.*欠落には数えません/.test(v.out), v.out.slice(-800));
 
@@ -336,11 +336,11 @@ function workspace({ keepOwner = false } = {}) {
   check('移行は、取り込んだテンプレートの記録(要約値)を書かない', after.template === undefined && JSON.stringify(after.changeLog.at(-1).migrate) === JSON.stringify({ from: 0, to: FORMAT_VERSION }), JSON.stringify(after.template ?? null));
   const migHash = w.commit('chore: migrate');
 
-  // 取り込み(種別 intake): 記名の自然人の決定を要する。要約値を記録し直し、乖離と知識ベースの版の前後を道具が書く(#315 突合 X-6・X-18)
+  // 取り込み(種別 intake): 記名の自然人の決定を要する。要約値を記録し直し、乖離と知識ベースの版の前後を道具が書く
   const noSign = change({ kind: 'intake', summary: '取り込み', templateCommit: 'abcdef1' });
   const aiSign = change({ kind: 'intake', summary: '取り込み', templateCommit: 'abcdef1', decidedBy: 'Claude', reason: '更新' });
   check('取り込みは、記名(decidedBy)と理由が無ければ、または AI の名義なら受け付けない', !noSign.ok && !aiSign.ok && w.readJson('process.config.json').template === undefined, `${noSign.out}\n${aiSign.out}`);
-  // #317 突合 X-5: 権限設定を初めて記録する取り込みは、テンプレートの既定との差(許可の追加など)を記録に出す
+  // 権限設定を初めて記録する取り込みは、テンプレートの既定との差(許可の追加など)を記録に出す
   {
     const sp = path.join(w.dir, '.claude/settings.json');
     const st = JSON.parse(fs.readFileSync(sp, 'utf8'));
@@ -441,7 +441,7 @@ function workspace({ keepOwner = false } = {}) {
   check('導出どおりのゲートの状態は、宣言が無くても通る(IMPL-0772)', !weakErrors(v.out).length, weakErrors(v.out).join('\n'));
   w.writeJson('process.config.json', withG('g2', { state: 'simplified' }));
   v = w.node('scripts/gate/verify-gate-contract.mjs');
-  // 以降の ng は、基底(HEAD)の構成と比べて「この変更が弱めた」ものを失敗にする(取り込んだ知識ベースの更新で導出が強くなっただけの差は表示にとどめる。ADR-0088 決定4)
+  // 以降の ng は、基底(HEAD)の構成と比べて「この変更が弱めた」ものを失敗にする(取り込んだ知識ベースの更新で導出が強くなっただけの差は表示にとどめる)
   const vs = () => w.node('scripts/gate/verify-gate-contract.mjs', '--base', 'HEAD');
   const noteOf = (out) => /gates.g2 の状態は "simplified" で、取り込んだ知識ベースの導出は "required"/.test(out);
   w.writeJson('process.config.json', withG('g2', { state: 'simplified' }));
@@ -627,10 +627,10 @@ function workspace({ keepOwner = false } = {}) {
   const init = w.node('scripts/init/generate-profile.mjs', '--answers', answers, '--stack', 'none', '--template-commit', '0123456789abcdef0123456789abcdef01234567');
   const c = w.readJson('process.config.json');
   check('初期化は、形式の版と取り込んだテンプレートの記録を書く', init.ok && c.formatVersion === FORMAT_VERSION && c.template?.commit === '0123456789abcdef0123456789abcdef01234567', init.out);
-  // #315 突合 X-2: 初期化は、事前点検の結果を適用の開始の記録(changeLog[0])へ道具が書く
+  // 初期化は、事前点検の結果を適用の開始の記録(changeLog[0])へ道具が書く
   // IMPL-0327:ok(適合の入力: 初期化を経た構成。適用の開始の記録に事前点検の結果がある)
   check('初期化は、事前点検の結果(止める項目 0 件・資産の件数)を changeLog[0] へ書く', c.changeLog?.[0]?.preflight?.stops === 0 && c.changeLog[0].preflight.assets === 0, JSON.stringify(c.changeLog?.[0]?.preflight));
-  // process-compass #317 / ADR-0087 決定2: 要約値は権限設定と遮断の定義を含み、初期化はテーラリングした後の内容で記録する
+  // 要約値は権限設定と遮断の定義を含み、初期化はテーラリングした後の内容で記録する
   const enf = ['.claude/settings.json', '.claude/guard.json'];
   check('要約値の範囲は、権限設定(.claude/settings.json)と遮断の定義(.claude/guard.json)を含む', enf.every((k) => k in (c.template?.digests ?? {})), Object.keys(c.template?.digests ?? {}).slice(0, 5).join(','));
   const d0 = templateDrift(c, w.dir);
@@ -644,7 +644,7 @@ function workspace({ keepOwner = false } = {}) {
   w.done();
 }
 {
-  // #315 突合 X-2: --dry-run でも、止める項目があれば構成を出さずに非0で終える
+  // --dry-run でも、止める項目があれば構成を出さずに非0で終える
   const w = workspace({ keepOwner: true });
   w.commit('chore: template');
   const answers = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-answers-')), 'answers.json');

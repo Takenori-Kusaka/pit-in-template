@@ -1,5 +1,5 @@
 // 外部の確認者が席の責任者である独立レビュアの席を、緩める向きに変える変化点の入口の試験
-// (標準 第3章 3.13.3。process-compass #314 / ADR-0084 決定6。IMPL-0115)。
+// (標準 第3章 3.13.3。IMPL-0115)。
 //
 //   node scripts/gate/test-loosening-decider.mjs
 //
@@ -8,10 +8,10 @@
 //     緩める向きの決定(独立レビュアの席の運用形態を人確定から協働へ上げる)を拒否し、構成を書き換えない(IMPL-0115:ng)
 //   - 同じ変化点を、D-0 表1 の決定者(事業決裁者の席の責任者)の記名なら受け付ける(IMPL-0115:ok)
 //   - 任免と緩める向きの行を1つの変化点に含み、すべての行の要件を満たす1人がいなければ拒否し、変化点を分ける案内を出す。
-//     分ければ受け付ける(process-compass #376 / ADR-0110 決定2。IMPL-0444:ng/ok)
+//     分ければ受け付ける(IMPL-0444:ng/ok)
 //   - 決定者が当事者になる行は本人以外が記名する。名簿へ人を足す行の記名者。発生で入った兼務の決定待ちと期限。差し替えの禁止
-//     (process-compass #432・#433 / ADR-0122。IMPL-0480〜IMPL-0484)
-//   - 変化点の記録に差分の行ごとの種類(rowKinds)を残し、数の合わない記録を検査が問題にする(ADR-0110 決定3。IMPL-0445:ng/ok)
+//     (IMPL-0480〜IMPL-0484)
+//   - 変化点の記録に差分の行ごとの種類(rowKinds)を残し、数の合わない記録を検査が問題にする(IMPL-0445:ng/ok)
 // 関数の単位の試験(test-roster-rules.mjs)に加えて、入口を通して確かめる。一時の置き場で試し、GitHub へ問い合わせません。
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -39,7 +39,7 @@ const quiet = (fn) => {
 };
 
 const A = { id: 'a', name: '山田 太郎', accounts: ['yamada'] };
-// 外部の確認者を独立レビュアの席の責任者に置く条件(3.5 の(イ))の記録を持たせる(process-compass #357 / ADR-0127 決定3)
+// 外部の確認者を独立レビュアの席の責任者に置く条件(3.5 の(イ))の記録を持たせる
 const X = { id: 'x', name: '高橋 次郎', external: true, accounts: ['takahashi-j'], reviewCompetence: { confirmedAt: '2026-10-20', confirmedBy: '山田 太郎', record: 'docs/review-competence/x.md' } };
 const seatsOf = (map) => Object.entries(map).map(([role, accountable]) => ({ role, accountable }));
 const answers = {
@@ -129,7 +129,7 @@ try {
     `${ok.out}\n${JSON.stringify(last)}`
   );
 
-  // 判断記録の要否の規則(標準 第2章 2.6。process-compass #422 / ADR-0101)。種別 settings で書き、再生成で失わない。
+  // 判断記録の要否の規則(標準 第2章 2.6)。種別 settings で書き、再生成で失わない。
   // 規則を削る・対象のパスを外すのは緩める向きで、D-0 表1 の決定者の記名を要する
   const settings = (obj) => {
     fs.writeFileSync(path.join(dir, 'change.json'), JSON.stringify({ kind: 'settings', ...obj }));
@@ -156,10 +156,10 @@ try {
   check('規模の基準値: task.assurance(水準の宣言)を入力で受け付けない', !asrIn.ok && /task.assurance.*読みません/.test(asrIn.out), asrIn.out);
   const beforeDrop = fs.readFileSync(cfgPath, 'utf8');
   const drop = settings({ summary: '規則を消す', settings: { decisionRules: null } });
-  // IMPL-0390:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0390:ng(違反と適合の対。標準の実装マーク)
   check('判断記録の要否の規則: 規則を削る変化点は、決定者の記名と理由が無ければ拒否する', !drop.ok && /判断記録の要否の規則 api: 削除/.test(drop.out) && fs.readFileSync(cfgPath, 'utf8') === beforeDrop, drop.out);
   const dropOk = settings({ summary: '規則を消す', settings: { decisionRules: null }, decidedBy: A.name, reason: '試験' });
-  // IMPL-0390:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0390:ok(違反と適合の対。標準の実装マーク)
   check('判断記録の要否の規則: 同じ変化点を、D-0 表1 の決定者の記名なら受け付ける', dropOk.ok && JSON.parse(fs.readFileSync(cfgPath, 'utf8')).decisionRules === undefined, dropOk.out);
 
   // 記録された作業上の選択を読む対象から外す規則(標準 第5章 5.5.1)。種別 settings の choiceReviewExclusions。
@@ -211,7 +211,7 @@ try {
   check('作業上の選択を読む対象から外す規則: 規則を削る変化点(強める向き)は、記名なしで受け付ける', xDrop.ok && JSON.parse(fs.readFileSync(cfgPath, 'utf8')).choiceReviewExclusions === undefined, xDrop.out);
   check('作業上の選択を読む対象から外す規則: 規則を消した構成の PROCESS-PROFILE.md には、この節を足さない', !/読む対象から外す規則/.test(profileText()), profileText().split('\n').filter((l) => /読む対象/.test(l)).join('\n'));
 
-  // 観測の窓(標準 第5章 5.4.6。process-compass #349)。種別 settings の observationWindow。整数・下限 1・最小標本数の欄は持たない。
+  // 観測の窓(標準 第5章 5.4.6)。種別 settings の observationWindow。整数・下限 1・最小標本数の欄は持たない。
   // 値を変えるのは、向きを問わず決定した者の記名と理由を要する
   git('add', '-A');
   git('commit', '-q', '-m', 'chore: rules dropped');
@@ -255,7 +255,7 @@ ${JSON.stringify(c4.observationWindow)}`
   git('add', '-A');
   git('commit', '-q', '-m', 'chore: window 2');
 
-  // 手戻り率の基準値(標準 第5章 5.4.6。process-compass #348)。種別 settings の reworkBaseline。0〜100・既定値なし。
+  // 手戻り率の基準値(標準 第5章 5.4.6)。種別 settings の reworkBaseline。0〜100・既定値なし。
   // 値を変えるのは、向きを問わず決定した者の記名と理由を要する。上げる・新しく置くのは緩める向き、下げる・外すのは強める向き
   const b0 = cfgText();
   const b150 = settings({ summary: '基準値', settings: { reworkBaseline: { percent: 150, method: 'pre-measurement' } }, decidedBy: A.name, reason: '試験' });
@@ -275,7 +275,7 @@ ${JSON.stringify(c4.observationWindow)}`
     b20.ok && cb20.reworkBaseline?.percent === 20 && cb20.reworkBaseline.history.length === 1 && cb20.reworkBaseline.history[0].decidedBy === A.name && cb20.reworkBaseline.history[0].reason === '直近の実績から置く' && /^\d{4}-\d{2}-\d{2}$/.test(cb20.reworkBaseline.history[0].recordedAt),
     `${b20.out}\n${JSON.stringify(cb20.reworkBaseline)}`
   );
-  // 単位 Y2: IMPL-0291 の後、基準値の未設定は登録した変更種別を止める。新しく置く変化点は停止を解くため、緩める向きとして残る(向きの原則: ADR-0129)
+  // 単位 Y2: IMPL-0291 の後、基準値の未設定は登録した変更種別を止める。新しく置く変化点は停止を解くため、緩める向きとして残る(向きの原則:)
   check('手戻り率の基準値: 未設定 → 20% の変化点は緩める向き(停止を解く)として記録される', cb20.changeLog.at(-1).direction === 'loosen', JSON.stringify(cb20.changeLog.at(-1)));
   // IMPL-1006:ok(適合の入力: 決め方 pre-measurement を履歴に残す)
   check('手戻り率の基準値の決め方: 値を置く記録の method(pre-measurement)が履歴に残る', cb20.reworkBaseline.history[0].method === 'pre-measurement' && /実測前/.test(JSON.stringify(cb20.changeLog.at(-1))), JSON.stringify(cb20.reworkBaseline.history[0]));
@@ -374,7 +374,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
-// ---------------------------------------------------------------- 担い手の名義の変更(/process-change 種別 performer。process-compass #430 / IMPL-0429)
+// ---------------------------------------------------------------- 担い手の名義の変更(/process-change 種別 performer。IMPL-0429)
 // 名義は変化点4 に数えるが担い手の識別に含めないため、適合性確認を失効させない。専用から共有への切り替えは緩める向きの変更で、
 // 当該の席の責任者の記名と理由を要する(D-0 表1 の決定者の記名では受け付けない。AI の担い手が決めない)
 {
@@ -418,7 +418,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     const toShared = (o = {}) => ({ kind: 'performer', summary: '開発者の席の担い手を、責任者のアカウントで動かす', seats: { 'dev-verifier': { performerAccount: { kind: 'shared', person: 'a' } } }, ...o });
     const before = fs.readFileSync(cfgPath, 'utf8');
     const byDecider = run(toShared({ decidedBy: B.name, reason: '試験' }));
-    // IMPL-0429:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0429:ng(違反と適合の対。標準の実装マーク)
     check('名義: 専用から共有への切り替えを、D-0 表1 の決定者(席の責任者でない)の記名では受け付けない', !byDecider.ok && /担い手の名義/.test(byDecider.out) && /席の責任者/.test(byDecider.out) && fs.readFileSync(cfgPath, 'utf8') === before, byDecider.out);
     const unsigned = run(toShared());
     check('名義: 専用から共有への切り替えを、記名と理由なしでは受け付けない', !unsigned.ok && fs.readFileSync(cfgPath, 'utf8') === before, unsigned.out);
@@ -430,7 +430,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     const after = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
     const last = after.changeLog.at(-1);
     const devAfter = after.seats.find((s) => s.role === 'dev-verifier');
-    // IMPL-0429:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0429:ok(違反と適合の対。標準の実装マーク)
     check(
       '名義: 当該の席の責任者の記名と理由なら受け付け、変化点4(緩める向き)として記録する',
       byHolder.ok && last.kind === 'performer' && last.changePoint === 4 && last.direction === 'loosen' && last.decidedBy === A.name && devAfter.performerAccount?.kind === 'shared',
@@ -440,8 +440,8 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     check('名義: 共有は D-0 表7 の担い手の名義の列に出る(相手は表5-2 の識別子)', /\*\*共有\*\*\(表5-2 の `a`/.test(fs.readFileSync(path.join(dir2, 'docs/D-0-governance.md'), 'utf8')));
     git('add', '-A');
     git('commit', '-q', '-m', 'chore: shared');
-    // 共有から専用への切り替えも、統制の数え方(列挙に無い離脱・G-6 の印・帰属の確認)を外す変更として記名を要する(#430 突合 H-2。
-    // ADR-0107 が定めていない逆向きを、記名を要する側に倒した)
+    // 共有から専用への切り替えも、統制の数え方(列挙に無い離脱・G-6 の印・帰属の確認)を外す変更として記名を要する(
+    // 標準が定めていない逆向きを、記名を要する側に倒した)
     const toDedicated = (o = {}) => ({ kind: 'performer', summary: '専用のアカウントへ戻す', seats: { 'dev-verifier': { performerAccount: { kind: 'dedicated', account: { login: 'pit-agent-acct', id: 7001 } } } }, ...o });
     const beforeBack = fs.readFileSync(cfgPath, 'utf8');
     const backUnsigned = run(toDedicated());
@@ -458,7 +458,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
   }
 }
 
-// ---------------------------------------------------------------- 任免と緩める向きを同じ変化点に含む場合(process-compass #376 / ADR-0110。IMPL-0444・IMPL-0445)
+// ---------------------------------------------------------------- 任免と緩める向きを同じ変化点に含む場合(IMPL-0444・IMPL-0445)
 // 1つの変化点の記名者は、すべての行(任免・緩める・名簿の表記の変更)の要件を満たす1人に限る。満たす者がいなければ受け付けず、
 // 分け方を案内する。分ければ通る。差分の行ごとの種類を記録に残し、緩める行と任免の行を両方含む記録は「緩める(任免を含む)」と出す
 {
@@ -486,7 +486,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     fs.writeFileSync(cfgPath, JSON.stringify(sealChangeLog(blank), null, 2) + '\n');
     fs.mkdirSync(path.join(d, 'docs'), { recursive: true });
     fs.copyFileSync(path.join(d, 'templates/00-d0-governance.md'), path.join(d, 'docs/D-0-governance.md'));
-    // 自己の決定の根拠(D-0 節11「決裁の権限の出所」。process-compass #432 突合 X-7)を書いておく
+    // 自己の決定の根拠(D-0 節11「決裁の権限の出所」)を書いておく
     const d0p = path.join(d, 'docs/D-0-governance.md');
     fs.writeFileSync(d0p, fs.readFileSync(d0p, 'utf8').replace(/^(\| 決裁の権限の出所 \|)[^\n]*\|\s*$/m, '$1 個人事業主本人(試験) |'));
     git('add', '-A');
@@ -541,7 +541,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     const s1 = wb.run({ summary: '決定者の交代', people: [P[0], P[1]], seats: seatsBy([1, 0, 0, 0, 0, 0, 0, 0, 0]), decidedBy: P[0].name, reason: '決定者を交代する' });
     const e1 = wb.cfg().changeLog.at(-1);
     // 新しい決定者(2人目)が AI維持管理者 × AI運用担当者の両方に就くと、決定者が当事者になる兼務になり、本人の記名では決められない
-    // (標準 第3章 3.13.3「決定者が自分に関わる変更」。process-compass #432)。AI運用担当者は1人目に残す
+    // (標準 第3章 3.13.3「決定者が自分に関わる変更」)。AI運用担当者は1人目に残す
     const s2 = wb.run({ summary: '確認者', people: [P[0], P[1]], seats: seatsBy([1, 0, 0, 0, 1, 0, 0, 1, 0]), decidedBy: P[1].name, reason: '確認者を置く' });
     const c2 = wb.cfg();
     const e2 = c2.changeLog.at(-1);
@@ -599,9 +599,9 @@ ${JSON.stringify(cbp.reworkBaseline)}`
   // (a) 前任の決定者が離脱済みで、組織上の任命権者が決定者を任命する変化点に、代償措置の終了(緩める向きの行)が混ざる
   const wa = workspace('pit-in-376a-');
   try {
-    // 2名の名簿で全席を1人目(決定者)に置く初回の記入は、決定者が当事者の兼務になり、1人目の記名では通らない(process-compass #432)
+    // 2名の名簿で全席を1人目(決定者)に置く初回の記入は、決定者が当事者の兼務になり、1人目の記名では通らない
     const fill = wa.run({ summary: '体制を記入', people: [P[0], ORG], seats: seatsBy([0, 0, 0, 0, 0, 0, 0, 0, 0]), decidedBy: P[0].name, reason: '初期の体制を記入する' });
-    // 名簿への追加は記名を要する(ADR-0108 決定3。#432 突合 X-2)。決定者(1人目)が外れる変化点なので、組織上の任命権者が記名する
+    // 名簿への追加は記名を要する。決定者(1人目)が外れる変化点なので、組織上の任命権者が記名する
     const leave = wa.run({ summary: '1人目が離脱', people: [P[1], ORG], seats: seatsBy(SEAT_IDS.map(() => null)), decidedBy: ORG.name, reason: '2人目を名簿へ足す' });
     check('#376 (a): 前提の記入と離脱を受け付ける', fill.ok && leave.ok, `${fill.out}\n${leave.out}`);
     const before = wa.raw();
@@ -657,7 +657,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     rowKindsProblems({ ...legacy, rowKinds: ['appoint', 'none'] }, 0).some((p) => /緩める行がありません/.test(p)) &&
     rowKindsProblems({ ...legacy, rowKinds: ['loosen'] }, 4).some((p) => /changeLog\[4\].*数が合いません/.test(p)) && rowKindsProblems({ ...legacy, rowKinds: ['appoint', 'widen'] }, 0).some((p) => /不明な種類/.test(p))
   );
-  // ---------------------------------------------------------------- 決定者が自分に関わる変更と、発生で入った兼務(process-compass #432・#433 / ADR-0122)
+  // ---------------------------------------------------------------- 決定者が自分に関わる変更と、発生で入った兼務
   // 回帰の場面 self-decision(本体 scripts/regress/suite/self-decision.mjs)と同じ入力の一部を、入口を通して固定する
   const SELF = '決定者は、自分に関わる変更を自分の記名で決められません';
   const wd = workspace('pit-in-432-');
@@ -672,7 +672,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     // IMPL-0480:ng 名簿へ人を足す行に、決定者でない名簿の人が記名した変化点を受け付けない
     const addByOther = wd.run({ summary: '外部の確認者', people: [P[0], P[1], ORG, { id: 'x', name: '高橋 次郎', external: true, accounts: [{ login: 'takahashi', id: 3009 }] }], seats: seatsBy([1, 0, 0, 0, 1, 1, 0, 0, 1]), decidedBy: P[0].name, reason: '試験' });
     check('IMPL-0480:ng 名簿へ人を足す行に、決定者でない名簿の人の記名を受け付けない', !addByOther.ok && /名簿の変更です/.test(addByOther.out), addByOther.out);
-    // IMPL-0480:ng 記名の無い追加も受け付けない(ADR-0108 決定3。#432 突合 X-2)
+    // IMPL-0480:ng 記名の無い追加も受け付けない
     const ext = { id: 'x', name: '高橋 次郎', external: true, accounts: [{ login: 'takahashi', id: 3009 }] };
     const addUnsigned = wd.run({ summary: '外部の確認者', people: [P[0], P[1], ORG, ext], seats: seatsBy([1, 0, 0, 0, 1, 1, 0, 0, 1]) });
     check('IMPL-0480:ng 名簿へ人を足す変化点を、記名なしでは受け付けない', !addUnsigned.ok && /人の名簿への追加/.test(addUnsigned.out), addUnsigned.out);
@@ -693,7 +693,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
       one.ok && add.ok && e.diff.filter((l) => /の兼務\(当事者の id p1。山田 太郎\): 選択の余地が生じた/.test(l)).length === 2,
       `${one.out}\n${add.out}\n${JSON.stringify(e.diff)}`
     );
-    // 旧い構成からの移行(#432 突合 X-6): 当事者を書いた行の無い記録の決定待ちは、版の切り替えの記録が無ければ、
+    // 旧い構成からの移行: 当事者を書いた行の無い記録の決定待ちは、版の切り替えの記録が無ければ、
     // この規定を含む版で記録した最初の変化点を起点とする。それより前の判定記録は数えない
     {
       const gp = await import('../init/generate-profile.mjs');
@@ -785,7 +785,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     fs.rmSync(ws.d, { recursive: true, force: true });
   }
 
-  // 例外は行ごとに判定する(process-compass #432 再確認 Y-1)。2名・任命権者なしで、決定者の交代(例外に当たる行)と
+  // 例外は行ごとに判定する(再確認 Y-1)。2名・任命権者なしで、決定者の交代(例外に当たる行)と
   // 決定者本人の改名(もう1人が記名できる行)を束ねた変化点は受け付けず、分け方を案内する。分ければ通る
   const wy = workspace('pit-in-432y-');
   try {
@@ -815,7 +815,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     fs.rmSync(wy.d, { recursive: true, force: true });
   }
 
-  // 1名の体制の自己の任命(第3章 3.13.3 の例外。process-compass #359 / IMPL-0342)。前任の決定者(1人目)が体制から外れ、後継(2人目)が
+  // 1名の体制の自己の任命(第3章 3.13.3 の例外。IMPL-0342)。前任の決定者(1人目)が体制から外れ、後継(2人目)が
   // 全席に就く。D-0 節11 の選択の欄「体制の法的な形態(自己の任命の例外)」が「個人事業主」か「1名で代表権を持つ法人」と完全に一致する体制に限り、
   // 新任の記名を自己の任命として受け付ける。自由な文(決裁の権限の出所)の中身では受け付けない(確認 第3巡への裁定 高-2)
   const setForm = (d0p, v) => fs.writeFileSync(d0p, fs.readFileSync(d0p, 'utf8').replace(/^(\| 体制の法的な形態\(自己の任命の例外\) \|)[^\n]*\|\s*$/m, `$1 ${v} |`));
@@ -824,7 +824,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
     const d0p = path.join(wz.d, 'docs/D-0-governance.md');
     const fill = wz.run({ summary: '1人目', people: [P[0]], seats: seatsBy([0, 0, 0, 0, 0, 0, 0, 0, 0]), decidedBy: P[0].name, reason: '初期の設定' });
     const succession = { summary: '事業の承継', people: [P[1]], seats: seatsBy([1, 1, 1, 1, 1, 1, 1, 1, 1]), decidedBy: P[1].name, reason: '前任が退いたため承継する' };
-    // IMPL-0342:ng 選択の欄が様式のまま(#359 より前の D-0 と同じく値が無い)なら、決裁の権限の出所に「個人事業主本人」と書いてあっても受け付けない
+    // IMPL-0342:ng 選択の欄が様式のまま(従来の D-0 と同じく値が無い)なら、決裁の権限の出所に「個人事業主本人」と書いてあっても受け付けない
     const before = wz.raw();
     const noForm = wz.run(succession);
     check(
@@ -856,7 +856,7 @@ ${JSON.stringify(cbp.reworkBaseline)}`
   } finally {
     fs.rmSync(wz.d, { recursive: true, force: true });
   }
-  // IMPL-0342:ng 変化点の前の名簿に本人と前任以外の体制の内の人がいれば、同じ変化点で外しても自己の任命を受け付けない(#359 重の実装の突合 中-2)
+  // IMPL-0342:ng 変化点の前の名簿に本人と前任以外の体制の内の人がいれば、同じ変化点で外しても自己の任命を受け付けない
   const wo = workspace('pit-in-359o-');
   try {
     const d0p = path.join(wo.d, 'docs/D-0-governance.md');

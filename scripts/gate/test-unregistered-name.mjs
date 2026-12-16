@@ -1,12 +1,11 @@
-// 未登録の名前が依存の解決で失敗し、G-5 が落ちることを試験する(標準 ADR-0044 決定5 の前提。process-compass #455 / ADR-0261 IMPL-1057)。
+// 未登録の名前が依存の解決で失敗し、G-5 が落ちることを試験する(標準 の前提。IMPL-1057)。
 //
 //   node scripts/gate/test-unregistered-name.mjs
 //
 // ネットワークを使わない。レジストリの 404 は、PATH の先頭に置いた代役の npm で再現する(npm は 404 を出して終了コード 1 で終わる)。
-// 実レジストリでの確認(乱数の名前を足した package.json・package-lock.json で `npm ci` が 404・終了コード 1 になること)は、
-// ADR-0261 決定1 に記録した。この試験が固定するのは、その失敗が段・ジョブ・集約の失敗として伝わる結線である:
+// 実レジストリでの確認(乱数の名前を足した package.json・package-lock.json で `npm ci` が 404・終了コード 1 になること)は、標準の側に記録した。この試験が固定するのは、その失敗が段・ジョブ・集約の失敗として伝わる結線である:
 //   アダプタ node の install が空でない → 段の失敗が終了コードで出る → 依存の取得の手順が失敗を握りつぶさない → 集約が拾う
-// 守る範囲: 依存の解決が走る構成だけ。install が空の構成(ADR-0151)、アダプタ none・undetermined では解決が走らないため、捕まらない。
+// 守る範囲: 依存の解決が走る構成だけ。install が空の構成、アダプタ none・undetermined では解決が走らないため、捕まらない。
 // 解決の成功は、名前が登録済みであることしか示さない。悪性でないことを示さない。
 
 import { spawnSync } from 'node:child_process';
@@ -56,7 +55,7 @@ function workspace(stack) {
   const adapter = JSON.parse(fs.readFileSync(path.join(ROOT, 'adapters/node.json'), 'utf8'));
   check('アダプタ node の install は空でなく、npm ci である(解決が走る構成)', adapter.commands.install === 'npm ci', adapter.commands.install);
   const run = workspace('node');
-  // IMPL-1057:ng(違反と適合の対。標準の実装マーク。process-compass #455): 未登録の名前を足した構成で、依存の取得の段が失敗する
+  // IMPL-1057:ng(違反と適合の対。標準の実装マーク): 未登録の名前を足した構成で、依存の取得の段が失敗する
   const ng = run();
   check('未登録の名前(レジストリが 404)で、install の段は 0 以外の終了コードで終わる', ng.code !== 0 && /404/.test(ng.out), ng.out);
   // IMPL-1057:ok(違反と適合の対): 名前が解決できる構成では依存の取得の段が通る

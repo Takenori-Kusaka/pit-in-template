@@ -1,10 +1,10 @@
-// 初期化の開発の基盤(scaffoldStack)の「作るもの」の出し方の試験(process-compass #361 D-7)。
+// 初期化の開発の基盤(scaffoldStack)の「作るもの」の出し方の試験(D-7)。
 //
 //   node scripts/gate/test-scaffold-todo.mjs
 //
 // 固定する決定:
 //   - go: 既にある go.mod は「作るもの」に挙げない。無ければ挙げる。検査の道具(govulncheck・go-licenses)の置き場を示す
-//   - 採らない(process-compass #361 R-6): go.mod の go 行とアダプタの runtimeVersion の版の比較、既存の package.json の中身(coverage)の検査。
+//   - 採らない(R-6): go.mod の go 行とアダプタの runtimeVersion の版の比較、既存の package.json の中身(coverage)の検査。
 //     初期化は存在の検査だけを行い、既存のファイルの中身を読まない
 //   - node: 既にある package.json は変更しない
 // GitHub へ問い合わせません。リポジトリの状態を変えません。

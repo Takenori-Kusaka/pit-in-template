@@ -1,4 +1,4 @@
-// 承認までの時間と規模の比の通しの試験(process-compass #355 束4。散文の観測 の観測)
+// 承認までの時間と規模の比の通しの試験(束4。散文の観測 の観測)
 //
 //   node scripts/gate/test-approval-pace.mjs
 //

@@ -44,7 +44,7 @@ const noSpace = [];
 for (const line of m[1].split(/\r?\n/)) {
   const kv = line.match(/^([a-z_]+):\s*(.*)$/i);
   if (kv) fm[kv[1]] = kv[2].trim().replace(/^["']|["']$/g, '');
-  // `approver:氏名`(コロンの後に空白が無い)は、ここでは読めるが YAML の鍵と値にならない。生成側は空白を置く(#288 第5巡 J の付記)
+  // `approver:氏名`(コロンの後に空白が無い)は、ここでは読めるが YAML の鍵と値にならない。生成側は空白を置く
   if (kv && kv[2] && /^[a-z_]+:\S/i.test(line)) noSpace.push(kv[1]);
 }
 
@@ -153,7 +153,7 @@ const generated = [...d0SectionProblems(text, config), ...d0GovernanceProblems(t
 if (chainStarted(config)) problems.push(...generated);
 else for (const p of generated) warn(`${p}(旧い構成のため注意にとどめています。最初の /process-change の後は失敗します)`);
 
-// 節9 の「席の責任者本人の力量の確認」の生成区間(第3章 3.4.3 要求事項1。#288 第6巡 R)。目印の無い旧い様式は注意にとどめ、
+// 節9 の「席の責任者本人の力量の確認」の生成区間(第3章 3.4.3 要求事項1)。目印の無い旧い様式は注意にとどめ、
 // 目印があって構成と一致しない体制図は、ほかの生成区間と同じ扱い
 {
   const opt = d0OptionalSectionProblems(text, config);
@@ -185,7 +185,7 @@ else for (const p of generated) warn(`${p}(旧い構成のため注意にとど�
   }
 }
 
-// 安全重要度の判定の記録(節16。標準 第6章 テンプレ0 表10、第8章 軸E「判定の記録と確認」。process-compass #373 / ADR-0113 / IMPL-0449)。
+// 安全重要度の判定の記録(節16。標準 第6章 テンプレ0 表10、第8章 軸E「判定の記録と確認」。IMPL-0449)。
 // 初期化の回答 q-criticality は仮の判定である。判定の欄がそろい、判定者を決定者の席から導けるまで G-1 の審議を開始させない(本人が書ける欠落は止める)。
 // 確認者の欠落は他の人の手が要るため止めない(未達。出荷の証跡の集約が出す)。G-1 を通過済みの案件は遡って失敗させず注意にする。
 // --no-cl は next.mjs が使う(判定の記録の欠落を、D-0 の不備と分けて人の判断待ちに出すため)
@@ -207,7 +207,7 @@ if (!process.argv.includes('--no-cl')) {
   for (const n of st.notes) warn(n);
 }
 
-// 案件 ID(frontmatter の project_id)と構成(projectId)の一致(#288 第6巡 P)。生成側が様式の初期値を構成の値で埋める。
+// 案件 ID(frontmatter の project_id)と構成(projectId)の一致。生成側が様式の初期値を構成の値で埋める。
 // 人が別の値を書いた D-0 は上書きされないため、ここで注意を出す(失敗にはしない。CLAUDE.md・判定記録が指す案件 ID は構成の値)
 if (fm.project_id && config.projectId && fm.project_id !== String(config.projectId)) {
   warn(`frontmatter の project_id(${fm.project_id})が、構成の案件 ID(${config.projectId})と一致しません。CLAUDE.md と構成書が指す案件 ID は構成の値です。D-0 を直すか、構成を種別 settings の projectId で改めてください`);

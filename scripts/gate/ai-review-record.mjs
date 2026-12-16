@@ -1,5 +1,5 @@
-// AI レビュー(.github/workflows/ai-review.yml)の決まった手順が呼ぶ記録のスクリプト(process-compass #360 論点C)。
-// 既定ブランチの作業ツリーの版で動く(PR の側のスクリプトを実行しない。ADR-0115 の「基底から読む」型)。
+// AI レビュー(.github/workflows/ai-review.yml)の決まった手順が呼ぶ記録のスクリプト(論点C)。
+// 既定ブランチの作業ツリーの版で動く(PR の側のスクリプトを実行しない。の「基底から読む」型)。
 //
 //   node scripts/gate/ai-review-record.mjs inputs   --dir "$RUNNER_TEMP/ai-review"   (差し込み口の前)
 //   node scripts/gate/ai-review-record.mjs findings --dir "$RUNNER_TEMP/ai-review"   (差し込み口の後)
@@ -21,7 +21,7 @@
 //   - 構造を満たしたことは、指摘の内容が成り立つ根拠ではない。中身の正しさは確かめない
 //   出力はこのジョブの要約だけ。PR へ書くジョブ(ai-review-notice)へは渡さない。
 //
-// 記録の保持(四半期の抜き取りまで残ること)は、このスクリプトでは降ろさない(IMPL-0492。#358)。
+// 記録の保持(四半期の抜き取りまで残ること)は、このスクリプトでは降ろさない(IMPL-0492)。
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';

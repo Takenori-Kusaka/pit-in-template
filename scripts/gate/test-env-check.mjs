@@ -1,4 +1,4 @@
-// 実環境の統制の確認(env-check)の4値と確認の項目の試験(標準 附属書I I.11 要件⑦。process-compass #315 / ADR-0085 決定4)。
+// 実環境の統制の確認(env-check)の4値と確認の項目の試験(標準 附属書I I.11 要件⑦)。
 //
 //   node scripts/gate/test-env-check.mjs
 //
@@ -9,9 +9,9 @@
 //   - 旧来のブランチ保護との重なり、効いている CODEOWNERS と codeowners/errors、ルールセットのバイパスの主体を読む
 //   - 旧い形の記録(確かめる項目なしを確認済みとして書いた記録)は、確認済みにも対象外にも読み替えない
 //   - 配備の統制を狭める措置の事実(Workflow permissions の既定・Actions による PR の承認・Environment の配備の参照の限定)を読む。
-//     読めなければ未確認で通過にしない。G-8 の適合の判定には使わない(process-compass #346 / ADR-0090)
+//     読めなければ未確認で通過にしない。G-8 の適合の判定には使わない
 //   - Environment の項目は、タグの作成の限定と Environment の外の委任のトークン(名前だけ)を読み、一覧をページ送りで読む。
-//     判定は構造の値(evidence.findings)で照合する。突合 X-6 の変異 M5〜M8 を落とす場面を置く(#346 突合 X-5・X-6・X-7・X-13)
+//     判定は構造の値(evidence.findings)で照合する。突合 X-6 の変異 M5〜M8 を落とす場面を置く
 // 本物の GitHub へ問い合わせません。PATH の先頭に模擬の gh を置き、固定の応答を返します。
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -73,9 +73,9 @@ const RULES_TEAM = [
   { type: 'pull_request', ruleset_id: 11, parameters: { required_approving_review_count: 1, dismiss_stale_reviews_on_push: true, require_last_push_approval: true, require_code_owner_review: false } },
 ];
 const RULES_CHECKS = [{ type: 'required_status_checks', ruleset_id: 12, parameters: { required_status_checks: [{ context: 'gate-g5' }] } }];
-// ページ送りの1頁目の鍵(env-check は per_page=100 で読み、total_count と件数を突き合わせる。#346 突合 X-13)
+// ページ送りの1頁目の鍵(env-check は per_page=100 で読み、total_count と件数を突き合わせる)
 const P = (api, page = 1) => `api ${api}${api.includes('?') ? '&' : '?'}per_page=100&page=${page}`;
-// Environment の判定の構造の値(説明の文ではなく値で照合する。#346 突合 X-6)
+// Environment の判定の構造の値(説明の文ではなく値で照合する)
 const kinds = (item) => (item?.evidence?.findings ?? []).map((f) => `${f.environment ?? '-'}:${f.kind}`).sort();
 function ghMap(over = {}) {
   return {
@@ -89,8 +89,8 @@ function ghMap(over = {}) {
     [`api repos/${R}/rulesets/12`]: { stdout: { id: 12, bypass_actors: [] } },
     [`pr list --repo ${R} --state merged --limit 1 --json number`]: { stdout: [{ number: 5 }] },
     [`api repos/${R}/pulls/5/reviews`]: { stdout: [{ id: 99, user: { login: 'acc2' }, state: 'APPROVED', submitted_at: '2026-10-01T00:00:00Z' }] },
-    // 既定ブランチへの push の実行は gate-g5-push.yml(process-compass #362 / ADR-0123)。主の経路で通ることを確かめるため、
-    // 成果物の模擬は push の実行(77)にだけ持たせ、後退の経路(gate-g5 の実行 88)には持たせない(#362 の独立の突合 X-2)
+    // 既定ブランチへの push の実行は gate-g5-push.yml。主の経路で通ることを確かめるため、
+    // 成果物の模擬は push の実行(77)にだけ持たせ、後退の経路(gate-g5 の実行 88)には持たせない
     [`run list --repo ${R} --workflow gate-g5-push.yml --status success --limit 1 --json databaseId,url,createdAt`]: { stdout: [{ databaseId: 77, url: `https://github.com/${R}/actions/runs/77`, createdAt: '2026-10-01T00:00:00Z' }] },
     [`run list --repo ${R} --workflow gate-g5 --status success --limit 1 --json databaseId,url,createdAt`]: { stdout: [{ databaseId: 88, url: `https://github.com/${R}/actions/runs/88`, createdAt: '2026-09-30T00:00:00Z' }] },
     [`api repos/${R}/actions/runs/77/artifacts`]: { stdout: { artifacts: [{ id: 1, name: 'license-scan' }, { id: 2, name: 'test-results' }] } },
@@ -150,7 +150,7 @@ if (process.platform === 'win32') {
   check('効いている CODEOWNERS の所在と blob の sha を記録する', ok.items.codeowners?.evidence?.path === '.github/CODEOWNERS' && ok.items.codeowners?.evidence?.blobSha === 'a'.repeat(40), JSON.stringify(ok.items.codeowners));
   check('必須チェックの発行元(integration_id)を確かめていないことを記録に書く', /integration_id/.test(ok.record?.integrationId ?? ''), JSON.stringify(ok.record?.integrationId));
 
-  // 基底から読む判定(gate-g5-base)の3値(process-compass #371 / ADR-0115)。全体の成否には入れない
+  // 基底から読む判定(gate-g5-base)の3値。全体の成否には入れない
   {
     const wfKey = `api repos/${R}/contents/.github/workflows/gate-g5-base.yml?ref=main`;
     const wfText = fs.readFileSync(path.join(ROOT, '.github/workflows/gate-g5-base.yml'), 'utf8');
@@ -176,7 +176,7 @@ if (process.platform === 'win32') {
     check('基底から読む判定: 項目の無い旧い記録は「確かめていない」として読む', rd.baseJudge?.status === 'unconfirmed' && /2026-11-05 より前の env-check/.test(rd.baseJudge?.detail ?? ''), JSON.stringify(rd.baseJudge));
   }
 
-  // #361 N-6: pull_request の規則が複数のルールセットから重なって返るとき、実効は厳しい方。最初の規則だけを読んで偽の不一致にしない
+  // N-6: pull_request の規則が複数のルールセットから重なって返るとき、実効は厳しい方。最初の規則だけを読んで偽の不一致にしない
   {
     const loose = { type: 'pull_request', ruleset_id: 10, parameters: { required_approving_review_count: 1, dismiss_stale_reviews_on_push: false, require_last_push_approval: false, require_code_owner_review: false } };
     // IMPL-0316:ok(適合: 先の規則が緩く、後の規則が厳しい重なり。実効は有効なので確認済み)
@@ -194,16 +194,16 @@ if (process.platform === 'win32') {
   // IMPL-0316:ok(適合の入力: 権限不足で読めない場合は、理由つきの未確認)
   const denied = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { code: 1, stderr: 'gh: Resource not accessible by integration (HTTP 403)' } }));
   check('権限不足で読めないルールセットは「未確認(権限不足で読めない)」', denied.items.ruleset?.status === 'unconfirmed' && denied.items.ruleset?.reason === 'permission' && /権限不足で読めない/.test(denied.out), JSON.stringify(denied.items.ruleset));
-  // #361 D-3:ng(違反の入力: Free の private のプランの制約による 403。権限を上げても直らないため、権限不足と分ける)
+  // D-3:ng(違反の入力: Free の private のプランの制約による 403。権限を上げても直らないため、権限不足と分ける)
   const PLAN_MSG = 'gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)';
   const plan = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { code: 1, stderr: PLAN_MSG } }));
   check('プランの制約による 403(Upgrade to GitHub Pro or make this repository public)は「未確認(プランの制約で使えない)」で、権限不足と分ける', plan.items.ruleset?.status === 'unconfirmed' && plan.items.ruleset?.reason === 'plan' && /プランの制約で使えない/.test(plan.out) && !/権限不足で読めない/.test(plan.items.ruleset?.detail ?? ''), JSON.stringify(plan.items.ruleset));
-  // #361 D-3:ok(適合の入力: 状態コードが 403 でない・文言が違う応答は、プランの制約に読み替えない)
+  // D-3:ok(適合の入力: 状態コードが 403 でない・文言が違う応答は、プランの制約に読み替えない)
   const planNo403 = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { code: 1, stderr: 'gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 404)' } }));
   check('同じ文言でも HTTP 403 でなければプランの制約にしない(unreadable のまま)', planNo403.items.ruleset?.reason === 'unreadable', JSON.stringify(planNo403.items.ruleset));
   const perm403 = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { code: 1, stderr: 'gh: Must have admin rights to Repository. (HTTP 403)' } }));
   check('文言が違う 403 は、従来どおり権限不足(permission)に戻る(権限を直すべき採用者を、プランの制約と読み誤らせない)', perm403.items.ruleset?.reason === 'permission', JSON.stringify(perm403.items.ruleset));
-  // #361 D-14:ng(違反の入力: 未知のオプション --dry-run。黙って無視して記録を書かない)
+  // D-14:ng(違反の入力: 未知のオプション --dry-run。黙って無視して記録を書かない)
   const wu = workspace(TEAM);
   const unk = wu.run(ghMap(), ['--dry-run']);
   wu.done();
@@ -222,7 +222,7 @@ if (process.platform === 'win32') {
   // 旧来のブランチ保護・CODEOWNERS
   const classic = w.run(ghMap({ [`api repos/${R}/branches/main/protection`]: { stdout: { url: `https://api.github.com/repos/${R}/branches/main/protection`, required_status_checks: { contexts: ['build'] }, enforce_admins: { enabled: false } } } }));
   check('旧来のブランチ保護があれば、重なりの内容を記録に書く', classic.items.classicProtection?.status === 'confirmed' && classic.items.classicProtection?.evidence?.protected === true && /build/.test(classic.items.classicProtection?.detail ?? ''), JSON.stringify(classic.items.classicProtection));
-  // 旧来のブランチ保護だけで gate-g5 と承認の規則を効かせている構成(#315 突合 X-17)
+  // 旧来のブランチ保護だけで gate-g5 と承認の規則を効かせている構成
   const classicOnlyBody = (enforce) => ({ url: `https://api.github.com/repos/${R}/branches/main/protection`, required_status_checks: { contexts: ['gate-g5'] }, required_pull_request_reviews: { required_approving_review_count: 1, dismiss_stale_reviews: true, require_last_push_approval: true }, enforce_admins: { enabled: enforce } });
   const classicOnly = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: [] }, [`api repos/${R}/branches/main/protection`]: { stdout: classicOnlyBody(true) } }));
   check('旧来のブランチ保護だけで gate-g5 と承認の規則が効き、管理者にも適用されていれば、ルールセットの項目は確認済み', classicOnly.items.ruleset?.status === 'confirmed' && /旧来のブランチ保護/.test(classicOnly.items.ruleset?.detail ?? '') && classicOnly.items.bypass?.status === 'notApplicable', JSON.stringify([classicOnly.items.ruleset, classicOnly.items.bypass]));
@@ -237,7 +237,7 @@ if (process.platform === 'win32') {
   const noCo = w.run(ghMap({ [`api repos/${R}/contents/.github/CODEOWNERS?ref=main`]: { code: 1, stderr: 'gh: Not Found (HTTP 404)' } }));
   check('CODEOWNERS が無く、構成がコードオーナーの承認を要しなければ「対象外」', noCo.items.codeowners?.status === 'notApplicable' && noCo.code === 0, JSON.stringify(noCo.items.codeowners));
 
-  // 配備の統制を狭める措置の事実(#346 / ADR-0090)
+  // 配備の統制を狭める措置の事実
   // IMPL-0351:ok(適合の入力: 既定 read・承認不可・Environment を既定ブランチに限る応答は、事実として確認済み。読めた値を識別として残す)
   check('Workflow permissions の既定 read・Actions の承認不可・Environment の既定ブランチへの限定を確認済みとし、読めた値を記録する', ok.items.workflowPermissions?.status === 'confirmed' && ok.items.workflowPermissions?.evidence?.defaultWorkflowPermissions === 'read' && ok.items.actionsApproval?.status === 'confirmed' && ok.items.environments?.status === 'confirmed' && /G-8 の適合の判定には使わない/.test(ok.items.environments?.detail ?? '') && /管理者の迂回 不可/.test(ok.items.environments?.detail ?? ''), JSON.stringify([ok.items.workflowPermissions, ok.items.actionsApproval, ok.items.environments]));
   // IMPL-0351:ng(違反の入力: 権限不足で読めない応答。未確認(権限不足)とし、通過にしない)
@@ -358,7 +358,7 @@ if (process.platform === 'win32') {
   const na = readEnvCheck(TEAM, { root: w.dir });
   // IMPL-0315:ok(適合の入力: 対象外は対象外として表示し、確認済みの件数に数えない)
   check('対象外の項目は「対象外」と表示し、確認済みの件数に数えない', na.confirmed === true && na.counts?.notApplicable === 1 && na.counts?.confirmed === 8 && /対象外 1 項目/.test(na.summary), na.summary);
-  // 偽装の記録(#315 突合 X-1): 対象外にできない項目を notApplicable と書き、ship-evidence だけを確認済みにした手書きの記録
+  // 偽装の記録: 対象外にできない項目を notApplicable と書き、ship-evidence だけを確認済みにした手書きの記録
   const forged = JSON.parse(JSON.stringify(env.record));
   for (const id of ['ruleset', 'classicProtection', 'codeowners', 'bypass', 'prReviews', 'workflowPermissions', 'actionsApproval', 'environments']) forged.items[id] = { status: 'notApplicable', detail: '手で書いた対象外' };
   fs.writeFileSync(p, JSON.stringify(forged, null, 2) + '\n');
@@ -398,7 +398,7 @@ if (process.platform === 'win32') {
 }
 
 {
-  // AI の担い手の名義の照合(標準 第3章 3.5.3 要求事項5。process-compass #430 / IMPL-0421)。この環境の gh が認証したアカウント
+  // AI の担い手の名義の照合(標準 第3章 3.5.3 要求事項5。IMPL-0421)。この環境の gh が認証したアカウント
   // (gh api user)を名簿と名義の申告に照合し、確かめた日時と結果を所見として記録へ書く。確認済みの判定(9項目・終了コード)に入れない
   const people = PEOPLE.map((p, i) => ({ ...p, accounts: [{ login: `acc${i}`, id: 100 + i }] }));
   const cfg = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer-yes' }, { people, seats: SEATS3 });
@@ -406,17 +406,17 @@ if (process.platform === 'win32') {
   dev.performer = { model: 'm-1', instructions: 'v1', permissions: 'p' };
   dev.performerAccount = { kind: 'dedicated', account: { login: 'agent-acct', id: 9001 } };
   const w = workspace(cfg);
-  // --seat を省いた照合は、席ごとの判定に使わない(#430 突合 L-6)
+  // --seat を省いた照合は、席ごとの判定に使わない
   const noSeat = w.run(ghMap({ 'api user': { stdout: { login: 'acc1', id: 101 } } }));
   check('名義の照合: --seat を省くと、どの席の環境かを指定していない所見だけを出し、席ごとの照合を記録しない', noSeat.record?.performerAccount?.status === 'notSpecified' && !Object.keys(noSeat.record?.performerAccountBySeat ?? {}).length, JSON.stringify(noSeat.record?.performerAccount));
   const human = w.run(ghMap({ 'api user': { stdout: { login: 'acc1', id: 101 } } }), ['--seat', 'dev-verifier']);
   const pa = human.record?.performerAccount;
-  // IMPL-0421:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0421:ng(違反と適合の対。標準の実装マーク)
   check('名義の照合: 認証したアカウントが名簿の人で、専用と申告した担い手の環境なら「一致しない」所見を記録する', pa?.status === 'mismatch' && pa.account?.id === 101 && /名簿 乙/.test(pa.detail) && /所見 AI の担い手の名義の照合/.test(human.out), JSON.stringify(pa));
   check('名義の照合: 確かめた日時と、照合が実行した環境と時点に限ることを記録と出力に書く', Boolean(pa?.checkedAt) && /実行した環境/.test(pa?.scope ?? '') && /実行した環境/.test(human.out));
   check('名義の照合: 席ごとの最後の照合を記録に残す(述べられる名・G-6 の印・帰属の確認が読む)', human.record?.performerAccountBySeat?.['dev-verifier']?.person?.id === 'p1', JSON.stringify(human.record?.performerAccountBySeat));
   const agent = w.run(ghMap({ 'api user': { stdout: { login: 'agent-acct', id: 9001 } } }), ['--seat', 'dev-verifier']);
-  // IMPL-0421:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0421:ok(違反と適合の対。標準の実装マーク)
   check('名義の照合: 認証したアカウントが専用と申告したアカウントなら確認済み', agent.record?.performerAccount?.status === 'confirmed', JSON.stringify(agent.record?.performerAccount));
   check('名義の照合は所見であり、9項目の確認済みの判定と終了コードを変えない', human.code === agent.code && Object.keys(human.items).length === 9, `${human.code} / ${agent.code}`);
   const unread = w.run(ghMap(), ['--seat', 'dev-verifier']);
@@ -425,7 +425,7 @@ if (process.platform === 'win32') {
 }
 
 {
-  // G-6 有効で pull_request が無い: 不一致で、理由と直接の push の欠けの両方を詳細に出す(#356)
+  // G-6 有効で pull_request が無い: 不一致で、理由と直接の push の欠けの両方を詳細に出す
   const w = workspace(TEAM);
   const g6 = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: RULES_CHECKS } }));
   check('G-6 有効・pull_request なしは「不一致」で、理由と直接の push の欠けの両方を詳細に出す', g6.items.ruleset?.status === 'mismatch' && /pull_request の規則が無い/.test(g6.items.ruleset?.detail ?? '') && /直接の push/.test(g6.items.ruleset?.detail ?? ''), JSON.stringify(g6.items.ruleset));

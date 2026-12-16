@@ -1,4 +1,4 @@
-// 判定記録の記述の内容の四半期の抽出(content-sampling.mjs)の試験。process-compass #359 / IMPL-0174
+// 判定記録の記述の内容の四半期の抽出(content-sampling.mjs)の試験。IMPL-0174
 //
 //   node scripts/gate/test-content-sampling.mjs
 //

@@ -5,18 +5,17 @@
 //   node scripts/gate/preflight.mjs --json     結果を JSON で出す
 //
 // 何も書き込みません(読むだけ)。/process-init(generate-profile.mjs)は、構成(configured: true)を書く前にこの点検を
-// 実行し、止める項目が1つでもあれば構成を書きません(標準 第1章 1.10.1「既存のリポジトリで適用を始める場合」。
-// process-compass #315 / ADR-0085 決定1・2)。
+// 実行し、止める項目が1つでもあれば構成を書きません(標準 第1章 1.10.1「既存のリポジトリで適用を始める場合」)。
 //
 // 点検は事実を読むだけで、設問の回答を検出の結果で埋めません(/process-init の「ファイルから技術スタックを推測しない」と両立する)。
 // 止める項目は、黙って統制が外れる状態です(目印の無い指示ファイル、フックの登録の欠け、CODEOWNERS の置き場の重なりと
-// 雛形の所有者、既定ブランチへの push の契機の形(旧版の gate-g5.yml・gate-g5-push.yml の欠け。既定ブランチの名では止めない。#362)、
+// 雛形の所有者、既定ブランチへの push の契機の形(旧版の gate-g5.yml・gate-g5-push.yml の欠け。既定ブランチの名では止めない)、
 // 強制層のワークフロー gate-g5.yml の欠け)。告げる項目は、既存の統制の資産の一覧
 // (docs/adoption-inventory.md)へ載せることを求めます。一覧に無い資産と、扱いを確定していない資産は止めます(一覧の網羅を人の申告だけに頼らない)。
-// 共通の祖先の無い履歴の併合(根のコミットが2つ以上)は止めず、一覧へ載せることを求めます(#315 突合 X-4)。開始より前の履歴は
+// 共通の祖先の無い履歴の併合(根のコミットが2つ以上)は止めず、一覧へ載せることを求めます。開始より前の履歴は
 // 出所を問わず主張の外で、古い併合は履歴を書き換えないと戻せないためです。準拠テンプレートの履歴を併合しない定め1 は保ちます。
 // カバレッジの測定の欠落は、一覧へ載せれば止めません。node・python・go では、被覆の記録が出なければ G-5 の基準3 が未実施として
-// 失敗するため、黙っては外れません(#315 突合 X-12。go を「実施しない」と記録して通す扱いは誤りだったため改めた。process-compass ADR-0124)。
+// 失敗するため、黙っては外れません(go を「実施しない」と記録して通す扱いは誤りだったため改めた。process-compass)。
 // 既存の違反の基準線(新しい違反だけを止める記録)は設けません。既存の違反は、未達・前提の受容・例外承認の3つの経路で扱います。
 
 import { execFileSync } from 'node:child_process';
@@ -47,7 +46,7 @@ export const TEMPLATE_TOP = ['.claude', '.githooks', '.gitattributes', '.github'
 export const TEMPLATE_GITIGNORE_LINES = ['coverage/', '/evidence/', '.env', '.env.*', '*.pem', '*.key', '.claude/.self-heal'];
 /**
  * 準拠テンプレート自身が持つエージェントの指示ファイル(テンプレートの git ls-files から作る。test-adoption.mjs が一致を確かめる)。
- * 入れ子の指示ファイルの点検は、これだけを除く(#315 突合 X-14。製品の scripts/CLAUDE.md などを見落とさない)
+ * 入れ子の指示ファイルの点検は、これだけを除く(製品の scripts/CLAUDE.md などを見落とさない)
  */
 export const TEMPLATE_INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md'];
 /** 準拠テンプレートの CODEOWNERS の、コメントでない行のパスの並び(test-adoption.mjs が .github/CODEOWNERS と一致を確かめる) */
@@ -178,7 +177,7 @@ export function preflight(root = ROOT) {
   if (agents !== null && !AGENTS_ENTRY.test(agents)) {
     asset('agents-md', 'エージェントの指示ファイル', 'AGENTS.md', 'テンプレートの入口(CLAUDE.md を正本と指す)でない独自の AGENTS.md。CLAUDE.md があると読まれない基盤があり、矛盾する指示はどちらが選ばれるか定まらない');
   }
-  // 既存の外部ツール(MCP サーバー)の一覧。テンプレートの .mcp.json はサーバーを持たない(標準 第3章 3.11.6。process-compass #358)
+  // 既存の外部ツール(MCP サーバー)の一覧。テンプレートの .mcp.json はサーバーを持たない(標準 第3章 3.11.6)
   const mcp = readText(root, '.mcp.json');
   if (mcp !== null) {
     let servers = null;
@@ -203,7 +202,7 @@ export function preflight(root = ROOT) {
     stop('codeowners-places', co.places.join(' / '), `CODEOWNERS が ${co.places.length} か所にある。GitHub は決まった順に探して最初に見つけた1つ(${co.effective})を使い、ほかは使われない。PR の失敗としては出ない`, `1か所(${CODEOWNERS_PLACES[0]} を推奨)へまとめ、ほかを消す`);
   }
   // 既存の CODEOWNERS(テンプレートの置き場でない、またはパスの並びがテンプレートと違う)は、資産「コードオーナーの定め」として
-  // 一覧へ載せる(1.10.1「既存のリポジトリで適用を始める場合」。#315 突合 X-14)。テンプレートの CODEOWNERS の所有者を置き換えただけのものは載せない
+  // 一覧へ載せる(1.10.1「既存のリポジトリで適用を始める場合」)。テンプレートの CODEOWNERS の所有者を置き換えただけのものは載せない
   if (co.places.length === 1) {
     const text = readText(root, co.effective) ?? '';
     const patterns = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/)[0]);
@@ -229,12 +228,12 @@ export function preflight(root = ROOT) {
     }
   } else stop('hooks', '.claude/settings.json', '.claude/settings.json が無い。フック(書き込みの遮断)が登録されない', 'テンプレートの .claude/settings.json を置く');
 
-  // --- 止める: 強制層のワークフロー(#315 突合 X-15)。契約検査を走らせるのは gate-g5.yml 自身のため、欠けは契約検査では見つからない ---
+  // --- 止める: 強制層のワークフロー。契約検査を走らせるのは gate-g5.yml 自身のため、欠けは契約検査では見つからない ---
   if (!fs.existsSync(path.join(root, '.github/workflows/gate-g5.yml'))) {
     stop('gate-g5-workflow', '.github/workflows/gate-g5.yml', 'テンプレートのワークフロー gate-g5.yml が無い。G-5 の機械判定と契約検査が走らない(契約検査を走らせるのはこのワークフロー自身)', 'テンプレートの .github/workflows/ を複製する');
   }
 
-  // --- 止める: 既定ブランチへの push の契機の形(process-compass #362 / ADR-0123) ---
+  // --- 止める: 既定ブランチへの push の契機の形 ---
   // 既定ブランチの名では止めない。push の契機(gate-g5-push.yml)は既定ブランチの名を実行時に読むため、名が main でなくても
   // 契約検査が走る。止めるのは、旧版の gate-g5.yml(push の契機を main に固定した書き方)を持ち込んだ場合と、push のワークフローの
   // 欠け・書き換えである。どちらも、名が違えば push の契約検査が黙って走らない
@@ -247,7 +246,7 @@ export function preflight(root = ROOT) {
   facts.defaultBranch = br;
 
   // --- 告げる(一覧へ載せることを求める) ---
-  // 共通の祖先の無い履歴の併合(#315 突合 X-4)。止めずに、主系列の根でない根のコミットごとに一覧へ載せる。
+  // 共通の祖先の無い履歴の併合。止めずに、主系列の根でない根のコミットごとに一覧へ載せる。
   // テンプレートの履歴の併合を識別して免除する・止めることはしない(識別は出所の申告に依るため)。定め1 は告げる
   const roots = (git(root, ['rev-list', '--max-parents=0', 'HEAD']) ?? '').split('\n').filter(Boolean);
   const mainRoot = (git(root, ['rev-list', '--first-parent', '--max-parents=0', 'HEAD']) ?? '').split('\n').filter(Boolean)[0] ?? null;
@@ -343,7 +342,7 @@ export function draftInventory(result) {
 }
 
 /**
- * 初期化の記録(changeLog[0]、種別 init)へ書く事前点検の結果(#315 突合 X-2)。道具が書き、人は書かない。
+ * 初期化の記録(changeLog[0]、種別 init)へ書く事前点検の結果。道具が書き、人は書かない。
  * 止める項目 0 件で初期化したこと、資産の件数、一覧の所在と要約値・記名を残す。開始の後に、複製した構成や
  * --dry-run の出力の流用など初期化を経ない経路を、契約検査と出荷の証跡の集約が「記録の欠落」として見つける
  */
@@ -368,8 +367,8 @@ export function printPreflight(result, log = console.log) {
     log(`[告げる] ${t.place}: ${t.text}${r ? `(一覧の扱い: ${r.disposition || '未記入'})` : ''}`);
   }
   if (result.facts.defaultBranch) log(`[事実] 既定ブランチ: ${result.facts.defaultBranch.name ?? '不明'}(${result.facts.defaultBranch.how})。コミット ${result.facts.commits ?? '?'} 件、根のコミット ${result.facts.roots ?? '?'} 件`);
-  // 既定ブランチの名では止めない(#362 / ADR-0123)。読み方が現在のブランチ(origin の HEAD も手元の main も無い)のときは、
-  // 読み違いの可能性を添える(裁定 R-2 の文言。#362 作り直しの確認 Z-3)
+  // 既定ブランチの名では止めない。読み方が現在のブランチ(origin の HEAD も手元の main も無い)のときは、
+  // 読み違いの可能性を添える(裁定 R-2 の文言。作り直しの確認 Z-3)
   if (result.facts.defaultBranch && /^現在のブランチ/.test(result.facts.defaultBranch.how ?? '')) log(`[事実] 既定ブランチを現在のブランチから読んだ(origin の HEAD も手元の main も無い)。適用の開始の境と出荷の範囲は既定ブランチの主系列の上に置くため、GitHub の既定ブランチと一致するかを人が確かめる(git remote set-head origin --auto で origin の HEAD を取得できる)`);
   log(
     result.stops.length

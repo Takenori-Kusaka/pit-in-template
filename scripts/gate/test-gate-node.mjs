@@ -1,4 +1,4 @@
-// 検査の道具を動かす Node の版の固定(process-compass #377)の試験。
+// 検査の道具を動かす Node の版の固定の試験。
 // .github/workflows/ のうち scripts/ の Node の道具を実行するワークフローの各ジョブが、最初の `node scripts/` の手順より前に
 // actions/setup-node で .github/gate-node-version を読むことを確かめる。固定しないと、ランナーの既定の Node で動き、
 // 親の CI(標準のリポジトリ)が試験した版と食い違う。

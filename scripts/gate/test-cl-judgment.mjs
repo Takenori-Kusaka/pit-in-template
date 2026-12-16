@@ -1,4 +1,4 @@
-// 安全重要度の判定の記録と確認(cl-judgment.mjs)の試験(process-compass #373 / ADR-0113。IMPL-0449・IMPL-0450・IMPL-0451)。
+// 安全重要度の判定の記録と確認(cl-judgment.mjs)の試験(IMPL-0449・IMPL-0450・IMPL-0451)。
 //
 //   node scripts/gate/test-cl-judgment.mjs
 //
@@ -98,7 +98,7 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
 // --- IMPL-0449: 判定の記録と判定者の記名 ---
 {
   const config = configOf();
-  // IMPL-0449:ng(違反と適合の対。標準の実装マーク。process-compass #373)
+  // IMPL-0449:ng(違反と適合の対。標準の実装マーク)
   let st = clJudgmentState(config, { text: '# D-0\n\n## 15. 組織継続の状態の受容\n' });
   check('記録: 節16 が無い D-0 は記録の不備(G-1 を止める)', !st.present && st.recordProblems.some((p) => /「安全重要度の判定の記録」の節がありません/.test(p)), JSON.stringify(st.recordProblems));
   st = clJudgmentState(config, { text: d0({ 対策を入れる前の最悪の帰結: '<構成要素ごとに、想定できる最悪の故障の帰結>', '1つ上の区分に当たらない理由': '' }) });
@@ -170,7 +170,7 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
   check('記録: 判定日が YYYY-MM-DD でなければ記録の不備にする', st.recordProblems.some((p) => /「判定日」\(2026\/10\/01\)を YYYY-MM-DD/.test(p)), JSON.stringify(st.recordProblems));
   st = clJudgmentState(config, { text: d0({ 対策を入れる前の最悪の帰結: '' }) });
   check('記録: G-1 の前の構成の記録の不備も、出荷の証跡の集約では欠落に数える', st.shipBlocking, JSON.stringify({ b: st.shipBlocking }));
-  // IMPL-0449:ok(違反と適合の対。標準の実装マーク。process-compass #373)
+  // IMPL-0449:ok(違反と適合の対。標準の実装マーク)
   st = clJudgmentState(config, { text: d0() });
   check('記録: 欄がそろい、判定者が決定者で、区分が回答と一致すれば記録の不備なし', st.recordProblems.length === 0 && st.cls === 'cl0' && st.f2q1 === false, JSON.stringify(st.recordProblems));
   check('記録: CL3 の「外れる区分が無い」の記載を記入として受け付ける', clJudgmentState(configOf({ 'q-criticality': 'cl3', 'q-f2-q1': 'f2q1-yes' }), { text: d0({ 判定した区分: 'CL3', '1つ上の区分に当たらない理由': '外れる区分が無い(CL3)', '附属書F F.2 の回答': 'はい。車載の制御を持つ。安全関連部は制動の制御', 確認者: '加藤 六郎', 確認者の段: '段3', 段の根拠: '別の法人の評価部門' }) }).recordProblems.length === 0);
@@ -182,7 +182,7 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
   check('段: F.2 の Q1 が「はい」なら判定に依らず段3', requiredStep('cl0', { f2q1: true }).step === 3 && requiredStep('cl3', { f2q1: true }).step === 3);
   check('段: 規制業の候補は少なくとも段2', requiredStep('cl0', { regulated: true }).step === 2 && requiredStep('cl2', { regulated: true }).step === 3);
   const config = configOf();
-  // IMPL-0450:ng(違反と適合の対。標準の実装マーク。process-compass #373)
+  // IMPL-0450:ng(違反と適合の対。標準の実装マーク)
   let st = clJudgmentState(config, { text: d0({ 確認者: '未達', 確認者の段: '', 段の根拠: '', 確認日: '' }) });
   check('確認: 確認者が「未達」なら未達。CL0 で規制業でなければ欠落に数えない(G-8 の受容で出荷できる)', !st.confirmation.ok && st.recordProblems.length === 0 && !st.shipBlocking, JSON.stringify(st.confirmation));
   st = clJudgmentState(config, { text: d0({ 確認者: '大野 五郎' }) });
@@ -200,11 +200,11 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
     !st.confirmation.ok && st.confirmation.required === 3 && st.shipBlocking && /G-8 の受容で代えない/.test(st.shipBlockingReason),
     JSON.stringify(st)
   );
-  // 構成から導ける段の反証(process-compass #357 / ADR-0127 決定6。IMPL-0452)。出荷判定者の席の責任者(リリースの権限)は段2 以上に数えない
-  // IMPL-0452:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // 構成から導ける段の反証(IMPL-0452)。出荷判定者の席の責任者(リリースの権限)は段2 以上に数えない
+  // IMPL-0452:ng(違反と適合の対。標準の実装マーク)
   st = clJudgmentState(cl1, { text: d0({ 判定した区分: 'CL1', 確認者の段: '段2', 段の根拠: '直属の上長が異なる' }) });
   check('確認: 出荷判定者の席の責任者が記録した段2 は段1 として数え、CL1 の段2 に届かず未達', !st.confirmation.ok && st.confirmation.effective === 1 && st.confirmation.unmet.some((u) => /リリースの権限/.test(u)), JSON.stringify(st.confirmation));
-  // IMPL-0452:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0452:ok(違反と適合の対。標準の実装マーク)
   st = clJudgmentState(cl1, { text: d0({ 判定した区分: 'CL1', 確認者: '青木 一郎', 確認者の段: '段2', 段の根拠: '直属の上長が異なり、リリースの権限を持たない' }) });
   check('確認: 反証の無い確認者の段2 は記録した段で数える(距離そのものは確かめない)', st.confirmation.ok && st.confirmation.effective === 2, JSON.stringify(st.confirmation));
   const small = configOf({ 'q-team-size': 'size-1-2', 'q-f2-q1': 'f2q1-yes' }, { people: [PEOPLE[4], PEOPLE[3], PEOPLE[5]], seats: seatsOf({ 'biz-approver': 'p4', 'dev-verifier': 'p4', 'independent-reviewer': 'p3' }) });
@@ -212,7 +212,7 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
   check('確認: 2名の体制の内の相手は段1 として数える', st.confirmation.effective === 1 && st.confirmation.recorded === 2 && st.confirmation.ok, JSON.stringify(st.confirmation));
   st = clJudgmentState(small, { text: d0({ '附属書F F.2 の回答': 'はい。設備の非常停止を制御する', 確認者の段: '段3', 段の根拠: '別の指揮系統' }) });
   check('確認: 2名の体制の内の相手は、段3 を求める確認に数えない(未達。欠落に数える)', !st.confirmation.ok && st.shipBlocking, JSON.stringify(st.confirmation));
-  // IMPL-0450:ok(違反と適合の対。標準の実装マーク。process-compass #373)
+  // IMPL-0450:ok(違反と適合の対。標準の実装マーク)
   st = clJudgmentState(config, { text: d0() });
   check('確認: 判定者と別の名簿の人が求める段で確かめれば確認あり', st.confirmation.ok && !st.shipBlocking && /段2 以上の距離は機械では確かめていない/.test(clJudgmentText(st)), clJudgmentText(st));
   st = clJudgmentState(small, { text: d0({ 確認者: '加藤 六郎', '附属書F F.2 の回答': 'はい。設備の非常停止を制御する', 確認者の段: '段3', 段の根拠: '別の法人の評価部門' }) });
@@ -265,12 +265,12 @@ const G1_PASSED_NODATE = [{ gate: 'G-1 企画承認', result: '通過', judgedAt
   // 新しい様式(承認の記録の所在)。承認する人は構成の登録から読む。旧い様式の場面(上)は、登録が無い構成での従来の読みとして残す。詳細な場面は test-approval-roles.mjs
   const sraNew = (row) => ['# 表', '', '## 承認', '| 作成者 | 承認の記録の所在(承認者は作成者と別の自然人) | 承認した版 |', '| --- | --- | --- |', row, ''].join('\n');
   const registered = { ...config, governance: { ...config.governance, sraApprover: 'tech-lead' } };
-  // IMPL-0453:ng(違反と適合の対。標準の実装マーク。process-compass #373 突合 X-8)
+  // IMPL-0453:ng(違反と適合の対。標準の実装マーク)
   p = sraApprovalProblems(config, sraNew('| 青木 一郎 | 決裁システム APPR-1 | 1.0 |'));
   check('テンプレ9: 新しい様式で登録が無ければ、承認者を体制から読めないとして問題にする', p.some((x) => /承認者を、体制から読めません/.test(x)), JSON.stringify(p));
   p = sraApprovalProblems(registered, sraNew('| 大野 五郎 | 決裁システム APPR-1 | 1.0 |'));
   check('テンプレ9: 新しい様式で登録された承認者が作成者と同じ人なら問題にする', p.some((x) => /作成者と同じ人/.test(x)), JSON.stringify(p));
-  // IMPL-0453:ok(違反と適合の対。標準の実装マーク。process-compass #373 突合 X-8)
+  // IMPL-0453:ok(違反と適合の対。標準の実装マーク)
   p = sraApprovalProblems(registered, sraNew('| 青木 一郎 | 決裁システム APPR-1 | 1.0 |'));
   check('テンプレ9: 新しい様式で登録された承認者が作成者と別の名簿の人なら、所在と版の記入で問題なし', p.length === 0, JSON.stringify(p));
 }
@@ -386,7 +386,7 @@ try {
   };
   const before = fs.readFileSync(cfgPath, 'utf8');
   r = lower();
-  // IMPL-0451:ng(違反と適合の対。標準の実装マーク。process-compass #373)
+  // IMPL-0451:ng(違反と適合の対。標準の実装マーク)
   check('IMPL-0451:ng 引き下げの根拠が無い区分を下げる変化点を拒否し、構成を書き換えない', r.status !== 0 && /引き下げの根拠/.test(r.out) && fs.readFileSync(cfgPath, 'utf8') === before, r.out);
   writeD0({ 判定した区分: 'CL0', 区分の引き下げの根拠: '低減の前 CL1 → 後 CL0。送金の確定を保留の後に人が確定する設計。ADR-0007、F-012' });
   check(
@@ -399,7 +399,7 @@ try {
   fs.writeFileSync(path.join(dir, 'context/decisions/0007-reversible-transfer.md'), '# ADR-0007: 送金の確定を保留にする\n');
   fs.mkdirSync(path.join(dir, 'specs/F-012'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'specs/F-012/spec.md'), '# 機能仕様: 送金\n');
-  // IMPL-0451:ok(違反と適合の対。標準の実装マーク。process-compass #373)
+  // IMPL-0451:ok(違反と適合の対。標準の実装マーク)
   check('IMPL-0451:ok 根拠の記入と、引く ADR・機能仕様がそろえば問題なし', reductionProblems(cl1, { to: 'cl0', root: dir }).length === 0, JSON.stringify(reductionProblems(cl1, { to: 'cl0', root: dir })));
   r = lower();
   check('区分を下げる変化点: 根拠がそろえば受け付ける', r.status === 0 && JSON.parse(fs.readFileSync(cfgPath, 'utf8')).answers['q-criticality'] === 'cl0', r.out);
@@ -459,7 +459,7 @@ try {
         at('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
         at('2026-10-01T10:00:00+09:00', 'docs: 判定の記録', { [D0]: d0({ 判定者: '大野 五郎', 判定日: '2026-10-01' }) });
         at('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
-        // IMPL-0449:ok(違反と適合の対。記録の時点の決定者の記名。process-compass #373)
+        // IMPL-0449:ok(違反と適合の対。記録の時点の決定者の記名)
         const st = judge(AOKI, hist);
         check('判定者: 決定者の交代の前に、その時点の決定者が記名して入れた記録は効力を保つ', st.recordProblems.length === 0 && !st.notes.some((n) => /照らしていません/.test(n)) && st.point?.kind === 'commit', JSON.stringify({ p: st.recordProblems, n: st.notes, k: st.point?.kind }));
       }
@@ -469,7 +469,7 @@ try {
         at2('2026-09-15T10:00:00+09:00', 'chore: 大野が決定者', { 'process.config.json': ONO });
         at2('2026-10-15T10:00:00+09:00', 'chore: 決定者を青木へ', { 'process.config.json': AOKI });
         at2('2026-10-20T10:00:00+09:00', 'docs: 判定の記録', { [D0]: d0({ 判定者: '大野 五郎', 判定日: '2026-10-01', 確認者: '江藤 四郎' }) });
-        // IMPL-0449:ng(違反と適合の対。記録の時点で決定者でなかった人の記名。process-compass #373)
+        // IMPL-0449:ng(違反と適合の対。記録の時点で決定者でなかった人の記名)
         const st = judge(AOKI, p);
         check('判定者: 判定日を在任中へ遡らせても、記録を入れたコミットの時点の決定者(青木)でなければ拒否する', st.recordProblems.some((x) => /記録を入れたコミット [0-9a-f]{8}.*の D-0 表1「体制と運用形態」の決定者\(青木 一郎\)ではありません/.test(x)), JSON.stringify(st.recordProblems));
         // 一度も決定者でない江藤の記名と、構成の最初のコミットより前の判定日(X-2 a)
@@ -760,7 +760,7 @@ try {
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
 
-// --- IMPL-0759: 構成要素ごとの判定(最も高い区分を判定した区分とする。ADR-0221) ---
+// --- IMPL-0759: 構成要素ごとの判定(最も高い区分を判定した区分とする) ---
 {
   const config = configOf();
   const tableProblems = (s) => s.recordProblems.filter((p) => /構成要素ごとの判定/.test(p));
@@ -782,7 +782,7 @@ try {
   check('構成要素: 低減の後の区分(CL1)で判定 CL1 は通る', tableProblems(st({ 判定した区分: 'CL1', 確認者の段: '段2' }, { comp: [['制御部(低減の後)', 'CL1', '低減の前は CL2 相当の誤作動']] })).length === 0);
 }
 
-// --- IMPL-1016: 構成の回答 q-f2-q1(Q1 の写し)と D-0 表10 の食い違い(ADR-0171 決定2) ---
+// --- IMPL-1016: 構成の回答 q-f2-q1(Q1 の写し)と D-0 表10 の食い違い ---
 // 写しが「いいえ」か無く、正本が「はい」: 記録の不備(G-1 の前は D-0 の検査を失敗させ、以後は出荷の記載の欠落。G-8 の受容で代えない)。
 // 写しが「はい」で正本が「いいえ」: 注意。写しが無く正本も「はい」でない: 注意(/process-change で答える)。Q1 の答えの正しさは確かめない
 {

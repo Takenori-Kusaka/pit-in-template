@@ -1,4 +1,4 @@
-// 確認を求める項目の並びの試験(process-compass #443)。
+// 確認を求める項目の並びの試験。
 // 時計と TZ に依らない: 日付は引数で渡す。子プロセスで TZ=UTC と TZ=Asia/Tokyo の同一を確かめる。
 //
 //   node scripts/gate/test-review-order.mjs

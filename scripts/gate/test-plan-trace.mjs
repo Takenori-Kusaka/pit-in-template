@@ -3,7 +3,7 @@
 //
 //   node scripts/gate/test-plan-trace.mjs
 //
-// 標準 第4章 G-4「受入基準とタスクの対応(基準6)」と G-2「未確定事項(前提条件1)」(process-compass #291 / ADR-0075)。
+// 標準 第4章 G-4「受入基準とタスクの対応(基準6)」と G-2「未確定事項(前提条件1)」。
 // 一覧は判定の材料で、合否を出さない。未確定事項は 1 件でも残れば判定を開始しない(spec-lint --gate が失敗する)。
 
 import fs from 'node:fs';
@@ -74,7 +74,7 @@ check('区切りの前後の空白(F-001 / AC-2)を1つの識別子に読む', J
 {
   const r = root({ 'specs/F-001/spec.md': SPEC([1, 2, 3]), 'specs/F-001/plan.md': PLAN([['Task-1', '1, 2'], ['Task-2', '3']]) });
   const u = unmappedCriteria('F-001', { root: r });
-  // IMPL-0156:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0156:ok(違反と適合の対。標準の実装マーク)
   check('全部が対応に現れる計画は、一覧が空', u.unmapped.length === 0 && u.criteria.length === 3 && u.tasks.length === 2 && u.problem === null, JSON.stringify(u));
 }
 
@@ -82,7 +82,7 @@ check('区切りの前後の空白(F-001 / AC-2)を1つの識別子に読む', J
 {
   const r = root({ 'specs/F-001/spec.md': SPEC([1, 2, 3, 4]), 'specs/F-001/plan.md': PLAN([['Task-1', '1'], ['Task-2', '3']]) });
   const u = unmappedCriteria('F-001', { root: r });
-  // IMPL-0156:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0156:ng(違反と適合の対。標準の実装マーク)
   check('どのタスクにも現れない受入基準 AC-2・AC-4 を一覧に出す', JSON.stringify(u.unmapped) === '["F-001/AC-2","F-001/AC-4"]', JSON.stringify(u));
 }
 
@@ -160,11 +160,11 @@ check('区切りの前後の空白(F-001 / AC-2)を1つの識別子に読む', J
   let r = run('specs/F-001');
   check('--gate を付けない spec-lint(CI と同じ)は、未確定事項で落ちない', r.ok, r.out);
   r = run('--gate', 'G-2', 'specs/F-001');
-  // IMPL-0148:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0148:ng(違反と適合の対。標準の実装マーク)
   check('spec-lint --gate G-2 は、未確定事項が残ると落ち、件数と G-2 前提条件1 を出す', !r.ok && /未確定事項が 1 件/.test(r.out) && /G-2 前提条件1/.test(r.out), r.out);
   put('specs/F-001/spec.md', SPEC([1, 2, 3], '(なし)'));
   r = run('--gate', 'G-2', 'specs/F-001');
-  // IMPL-0148:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0148:ok(違反と適合の対。標準の実装マーク)
   check('未確定事項を閉じると spec-lint --gate G-2 が通る', r.ok && /未確定事項 0 件/.test(r.out), r.out);
   r = run('--gate', 'G-4', 'specs/F-001');
   check('spec-lint --gate G-4 は、どのタスクにも現れない受入基準を一覧に出し、合否に使わない', r.ok && /G-4 基準6 の材料/.test(r.out) && /F-001\/AC-2/.test(r.out), r.out);
@@ -174,13 +174,13 @@ check('区切りの前後の空白(F-001 / AC-2)を1つの識別子に読む', J
   check('--gate で機能仕様が無いと落ちる', !r.ok && /spec\.md がありません/.test(r.out), r.out);
 }
 
-// 11. 実装計画の「変更の対象パス」の升(標準 第5章 5.8.6 要求事項10。process-compass #360 / IMPL-0205)
+// 11. 実装計画の「変更の対象パス」の升(標準 第5章 5.8.6 要求事項10。IMPL-0205)
 {
   const plan = '# 実装計画\n\n## タスク\n\n| ID | 内容 | 対応する受入基準 | 変更の対象パス |\n| --- | --- | --- | --- |\n| Task-1 | a | 1 | `src/invite/**`, `src/api/invite.ts` |\n| Task-2 | b | 2 | 招待の画面 |\n| Task-3 | c | 3 | `docs/` |\n';
   const t = readPlanTargets('F-001', { text: plan });
-  // IMPL-0205:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0205:ok(違反と適合の対。標準の実装マーク)
   check('対象パスの升のバッククォートの中を glob として読み、** を強調の記号として消さない', t.column && JSON.stringify(t.tasks[0].globs) === '["src/invite/**","src/api/invite.ts"]' && !t.tasks[0].unreadable, JSON.stringify(t));
-  // IMPL-0205:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0205:ng(違反と適合の対。標準の実装マーク)
   check('バッククォートの無い升は推定せず、読めない升として出す', t.tasks[1].unreadable && t.tasks[1].globs.length === 0 && t.tasks[1].cell === '招待の画面', JSON.stringify(t.tasks[1]));
   check('末尾が / の対象パスは、その下のすべてとして読む', JSON.stringify(t.tasks[2].globs) === '["docs/**"]', JSON.stringify(t.tasks[2]));
   const noCol = readPlanTargets('F-001', { text: '## タスク\n\n| ID | 内容 |\n| --- | --- |\n| Task-1 | a |\n' });

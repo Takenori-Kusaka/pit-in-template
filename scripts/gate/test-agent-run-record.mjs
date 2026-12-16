@@ -1,4 +1,4 @@
-// 実行の記録(SessionStart の記録と commit-msg のトレーラ)の試験。IMPL-0207・IMPL-1019。標準 第5章 5.8.2・ADR-0222
+// 実行の記録(SessionStart の記録と commit-msg のトレーラ)の試験。IMPL-0207・IMPL-1019。標準 第5章 5.8.2
 //
 //   node scripts/gate/test-agent-run-record.mjs
 //

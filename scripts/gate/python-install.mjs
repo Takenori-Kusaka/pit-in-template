@@ -2,7 +2,7 @@
 //
 //   node "{root}/scripts/gate/python-install.mjs"
 //
-// pyproject.toml の宣言を読み、次のとおり入れる(ツールを推測しない。宣言に無い形は失敗させる。process-compass #363):
+// pyproject.toml の宣言を読み、次のとおり入れる(ツールを推測しない。宣言に無い形は失敗させる):
 //   - [build-system] がある: `pip install -e .`(extras dev があれば `.[dev]`)。PEP 735 の [dependency-groups] dev があれば `pip install --group dev` も行う
 //   - [build-system] が無い: パッケージとして組まない(uv の既定のアプリの形と同じ扱い)。[project] の dependencies と、
 //     extras dev と、[dependency-groups] dev だけを入れる。組まずに pip の既定(setuptools)へ倒すと、setuptools の自動の検出が

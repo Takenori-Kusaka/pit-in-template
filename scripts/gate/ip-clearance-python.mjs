@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-// 製品のコードの所在(アダプタの projectDir)。adapter.mjs が渡す。無ければ直下(process-compass #363)
+// 製品のコードの所在(アダプタの projectDir)。adapter.mjs が渡す。無ければ直下
 const PROJECT = process.env.PIT_IN_PROJECT_DIR ? path.resolve(process.env.PIT_IN_PROJECT_DIR) : ROOT;
 
 // Read allowed licenses from environment or fallback to process.config.json
@@ -111,7 +111,7 @@ function tokenize(str) {
 }
 
 // pip-licenses は SPDX 式でなく、パッケージの自由文(例: "Mozilla Public License 2.0 (MPL 2.0)"・"Python Software Foundation License")を返すことがある。
-// 自由文を語に分割すると対応表に届く前に不許可になる(process-compass #361 N-5)。演算子(AND・OR・WITH)・複数の列挙(; ,)を含まない
+// 自由文を語に分割すると対応表に届く前に不許可になる(N-5)。演算子(AND・OR・WITH)・複数の列挙(; ,)を含まない
 // 1つの名前は、先に全体を対応表へ当てる。許可に合わなければ従来どおり式として評価する(許可の側へ広げるのは、全体が許可の名に当たるときだけ)。
 // 当てるのは部分一致(mapClassifier)でなく、下の対応表との全体の完全一致(大文字小文字を区別しない)。and・or・with は大文字小文字を区別せず区切りとして扱う
 const FREE_TEXT_NAMES = new Map([
@@ -226,7 +226,7 @@ process.stdin.on('data', chunk => {
   input += chunk;
 });
 process.stdin.on('end', () => {
-  // Empty stdin indicates pipeline failure (Issue #25 Defect 3)
+  // Empty stdin indicates pipeline failure (Issue Defect 3)
   if (!input) {
     console.error('::error::標準入力からデータを受け取れませんでした。パイプラインの接続状態または pip-licenses の動作を確認してください。');
     process.exit(1);

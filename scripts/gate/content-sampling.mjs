@@ -1,4 +1,4 @@
-// 判定記録の記述の内容の四半期ごとの抽出(標準 第5章 5.7.4「四半期の抽出の要求事項」。process-compass #359 / IMPL-0174)
+// 判定記録の記述の内容の四半期ごとの抽出(標準 第5章 5.7.4「四半期の抽出の要求事項」。IMPL-0174)
 //
 //   node scripts/gate/content-sampling.mjs --quarter 2026Q4 [--count <N>] [--seed <照合する種>] [--today YYYY-MM-DD]
 //   node scripts/gate/content-sampling.mjs --verify 2026Q4

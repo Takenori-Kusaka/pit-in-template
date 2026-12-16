@@ -1,4 +1,4 @@
-// 名簿の数値の識別子の提案(標準 第4章「判定の成立」の保全の条件「アカウントと人の対応表」。process-compass #430 / ADR-0108 / IMPL-0426)。
+// 名簿の数値の識別子の提案(標準 第4章「判定の成立」の保全の条件「アカウントと人の対応表」。IMPL-0426)。
 //
 //   node scripts/gate/roster-ids.mjs            記録用ブランチの写しと基底ブランチの複製から提案を出す
 //   node scripts/gate/roster-ids.mjs --lookup   写しに現れないアカウントを gh api users/<login> で引く。写しの値と現在の値の食い違いも確かめる
@@ -9,8 +9,8 @@
 // (records/reviews/pr-*.json の reviews[].user.id・author.id)と基底ブランチの複製(docs/records/reviews/)から識別子を集めて
 // 提案する。
 //   - 写しどうしで、同じログイン名に別の識別子が現れたアカウントは提案しない(改名の後に他人が取得した疑い)。所見に出す
-//   - 提案の源は写しの数値の識別子とし(ADR-0108 決定2)、ホスティングの今の値(gh api users/<login>)と一致するものだけを提案する。
-//     食い違うもの・引けないものは提案せず所見に出す(写しは書き込みの権限を持つ者が書ける。process-compass #379)。ホスティングを
+//   - 提案の源は写しの数値の識別子とし、ホスティングの今の値(gh api users/<login>)と一致するものだけを提案する。
+//     食い違うもの・引けないものは提案せず所見に出す(写しは書き込みの権限を持つ者が書ける)。ホスティングを
 //     読めない実行(gh を使えない)では写しから提案し、照合していない旨を出す
 //   - --lookup では、写しに現れないアカウントも gh api users/<login> で引いて提案する
 //   - 名簿に識別子を持つアカウントで、写しに同じログイン名の別の識別子が現れたものも所見に出す
@@ -24,7 +24,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT, loadConfig, findPersonByAccount, accountKey, accountLoginOf, accountIdOf, numericAccountId, hasWriteAssociation } from './config.mjs';
 import { readRecordsBranch, parseCopy } from './records.mjs';
 
-// ---------------------------------------------------------------- CODEOWNERS の所有者の検査(IMPL-0211。ADR-0200)
+// ---------------------------------------------------------------- CODEOWNERS の所有者の検査(IMPL-0211)
 //
 // 所有者の無い領域と、部署名・グループ名だけの指名を G-5 で失敗させる。機械が見るのは決定可能な条件だけである。
 //   (i) 行の所有者に置き字 `@OWNER` が残る
@@ -127,7 +127,7 @@ export function observationsOfCopy(copy, where) {
   };
   if (copy?.author) push(copy.author, `${where}#author`);
   // リポジトリとの関係(author_association)が書き込みの権限を持つ者の値でないレビューの書き手は、提案の根拠にしない(改名の後に他人が
-  // 旧名を取得してレビューを残した疑い。IMPL-0425 と同じ読み方。#430 突合 M-3)。値の無い古い写しはそのまま読み、件数を返す
+  // 旧名を取得してレビューを残した疑い。IMPL-0425 と同じ読み方)。値の無い古い写しはそのまま読み、件数を返す
   out.excluded = 0;
   out.unassociated = 0;
   (Array.isArray(copy?.reviews) ? copy.reviews : []).forEach((r, i) => {
@@ -145,7 +145,7 @@ export function observationsOfCopy(copy, where) {
 /**
  * 提案を作る。sources は [{ where, copy }]。lookup は (login) => 数値の識別子 | null(--lookup のときだけ渡す。写しに現れない
  * アカウントも提案する)。verify は写しの値をホスティングで照合する関数(同じ形。既定は lookup)。
- * 提案は、ホスティングで照合した値に限る(process-compass #379 / ADR-0109 決定4)。写しは書き込みの権限を持つ者が書けるため、
+ * 提案は、ホスティングで照合した値に限る。写しは書き込みの権限を持つ者が書けるため、
  * 写しにだけある書き手・ホスティングと識別子が食い違う写しを提案の根拠にしない。verify も lookup も無ければ、写しの値を提案せず
  * 「ホスティングで照合していない」として出す。
  * 返り値: { proposals: [{ person, login, id, from }], findings: [文], unresolved: [{ person, login, why }], withId: 件数 }
@@ -192,7 +192,7 @@ export function proposeRosterIds(config, { sources = [], lookup = null, verify =
         const [[id, where]] = [...ids];
         const check = verify ?? lookup;
         if (!check) {
-          // ホスティングを読めない実行: 写しから提案し、照合していない旨を出す(ADR-0108 決定2。process-compass #379 突合 M-5)
+          // ホスティングを読めない実行: 写しから提案し、照合していない旨を出す
           proposals.push({ person: p.name, personId: p.id, login, id, unverified: true, from: `写し(${where.slice(0, 2).join('・')}${where.length > 2 ? ` ほか ${where.length - 2} 件` : ''})。ホスティングで照合していない(gh を使える環境で実行し直すと照合する)` });
           continue;
         }
@@ -285,7 +285,7 @@ if (isMain) {
   const argv = process.argv.slice(2);
   const config = loadConfig();
   const { sources, notes } = copySources(ROOT);
-  // 写しの値は、--lookup の有無に依らずホスティング(gh api users/<login>)で照合する(process-compass #379)
+  // 写しの値は、--lookup の有無に依らずホスティング(gh api users/<login>)で照合する
   const hostOk = ghAvailable();
   const r = proposeRosterIds(config, { sources, lookup: argv.includes('--lookup') && hostOk ? ghUserId : null, verify: hostOk ? ghUserId : null });
   if (!hostOk) notes.push('gh でホスティングを読めないため、写しの値をホスティングの今の値で照合していない(提案に「照合していない」と付けた)');

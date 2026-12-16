@@ -1,5 +1,5 @@
 // 運用引き継ぎ文書の3項目の未記入の検出(handover-items.mjs と、出荷の証跡の集約の基準4)を試験する
-// (標準 第4章 G-7 基準4 の記録 / IMPL-0043・出荷の証跡の集約。process-compass #355)。
+// (標準 第4章 G-7 基準4 の記録 / IMPL-0043・出荷の証跡の集約)。
 //
 //   node scripts/gate/test-handover-items.mjs
 //

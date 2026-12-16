@@ -1,4 +1,4 @@
-// 書き込みの遮断(.claude/hooks/guard-write.mjs)の試験(process-compass #358。IMPL-0187・IMPL-0198)。
+// 書き込みの遮断(.claude/hooks/guard-write.mjs)の試験(IMPL-0187・IMPL-0198)。
 //
 // フックを一時の置き場へ写し、guard.json を置いて、Claude Code の PreToolUse の入力(tool_input.file_path)を標準入力で渡す。
 // 終了コード 2 が遮断、0 が通過。遮断した操作が .claude/denied.log へ残ることも確かめる。
@@ -70,7 +70,7 @@ const logOf = (dir) => {
   check('遮断した操作が denied.log に残る(件数)', log.trim().split('\n').filter(Boolean).length === denied.length, log);
   check('denied.log の行に規則(protected)とパスがある', denied.every((rel) => log.includes(`\tprotected\t${rel}`)), log);
   check('NotebookEdit の notebook_path も遮断する', run(dir, 'scripts/gate/x.ipynb', 'NotebookEdit').code === 2);
-  // 大文字と小文字を変えたパス(NTFS・APFS では同じファイル)も遮断する(#358)
+  // 大文字と小文字を変えたパス(NTFS・APFS では同じファイル)も遮断する
   for (const rel of ['.CLAUDE/Settings.json', '.github/Workflows/x.yml', 'Scripts/Gate/check-pr.mjs']) check(`大文字と小文字を変えても遮断: ${rel}`, run(dir, rel, 'Edit').code === 2);
   // 別の綴りで同じファイルを指す経路(NTFS の代替データストリーム・8.3 の短い名前・末尾のドット。突合 X-1)も遮断する
   fs.mkdirSync(path.join(dir, '.claude'), { recursive: true });
@@ -130,7 +130,7 @@ const logOf = (dir) => {
   check('ロックのファイルの書き換えを遮断(大文字と小文字を変えたパス)', run(dir, '.Claude/.Self-Heal').code === 2);
   check('ロック中のテストを遮断(大文字と小文字を変えたパス)', run(dir, 'src/__TESTS__/A.Test.js').code === 2);
   check('ロック中の遮断が denied.log に self-heal-test で残る', /\tself-heal-test\tsrc\/__tests__\/a\.test\.js/.test(logOf(dir)), logOf(dir));
-  // guard.enabled に依らない(#286)
+  // guard.enabled に依らない
   const dirOff = sandbox({ ...GUARD, enabled: false });
   fs.writeFileSync(path.join(dirOff, '.claude/.self-heal'), '{}');
   check('guard.enabled が偽でもロック中のテストを遮断', run(dirOff, 'src/a.test.js').code === 2);

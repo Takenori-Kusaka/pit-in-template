@@ -1,5 +1,5 @@
 // 出荷判定の証跡の集約(aggregate-evidence.mjs)のうち、承認レビューの写しと記録用ブランチを読む部分の試験
-// (process-compass #321 D2〜D6 / #54 段階 2)。
+// (D2〜D6 段階 2)。
 //
 //   node scripts/gate/test-aggregate-records.mjs
 //
@@ -11,7 +11,7 @@
 //   - G-6 の承認を写しから読む形と、写しと PR の記録の突合(本文の編集・dismiss・ghost 化)
 //   - 様式の帰属(記名者本人の承認レビュー / 署名コミット / 自己申告)と、記名者以外の承認(取り込みの事務)
 //   - 出荷の範囲のマージと写しの件数の一致
-//   - 既定ブランチ以外へ取り込んだマージの、写しの base.ref による検出(process-compass #360 H-4 / IMPL-0248)
+//   - 既定ブランチ以外へ取り込んだマージの、写しの base.ref による検出(H-4 / IMPL-0248)
 // 記録用ブランチの git からの読み取りそのものは test-records.mjs が確かめます。GitHub へ問い合わせません。
 
 import * as JR from './judgement-records.mjs';
@@ -77,7 +77,7 @@ const check = (name, ok, detail = '') => {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // 構成(手で起こしたもの)。山田が価値責任者(G-2・G-4 を判定する席)、鈴木が独立レビュア(G-6)。
-// 名簿の数値の識別子は fixtures/records/reviews/ の写しの user.id と同じ値(名簿の照合は識別子で行う。process-compass #430)
+// 名簿の数値の識別子は fixtures/records/reviews/ の写しの user.id と同じ値(名簿の照合は識別子で行う)
 const UID = { yamada: 22556919, suzuki: 30000001, sato: 40000002 };
 const config = {
   people: [
@@ -141,7 +141,7 @@ const config = {
   const m = mergeRecordSources({ branch, base, baseGates });
   check('突合: 写しは 3 件(12・13 は両方、14 は記録用ブランチだけ)', m.copies.size === 3 && m.copies.has(14), [...m.copies.keys()].join(','));
   check('突合: 同じ内容の写し(12)は出所を 2 つ持ち、記録用ブランチを先に書く', same(m.copies.get(12).sources, ['records/reviews/pr-12.json', `${BASE_COPIES_DIR}/pr-12.json`]), JSON.stringify(m.copies.get(12).sources));
-  // IMPL-0436:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0436:ng(違反と適合の対。標準の実装マーク)
   check(
     '突合: 内容が違う写し(13)は「写しの不一致」になり、正は出荷で基底ブランチへ入った複製(記録用ブランチの側の書き換え)',
     m.mismatches.some((x) => x.kind === 'review' && x.pr === 13 && /写しの不一致/.test(x.text) && /基底ブランチへ入った複製を正/.test(x.text)) &&
@@ -150,7 +150,7 @@ const config = {
       m.copies.get(13).copy === base.reviews.get(13),
     JSON.stringify(m.mismatches)
   );
-  // IMPL-0436:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0436:ok(違反と適合の対。標準の実装マーク)
   check('突合: 同じ内容の写し(12)は不一致に数えない', !m.mismatches.some((x) => x.pr === 12));
   check('突合: 記録用ブランチだけの写し(14)の出所は 1 つ', same(m.copies.get(14).sources, ['records/reviews/pr-14.json']));
   const g7m = m.gates.find((g) => g.name === 'g7-v1.2.0-2026-10-20.md');
@@ -208,13 +208,13 @@ const config = {
   check('G-6 の数え方: COMMENTED は最後の状態を変えない', cm.last.get('suzuki').state === 'APPROVED' && cm.withdrawn === 0);
 }
 
-// ---------------------------------------------------------------- 写しとホスティングの記録(REST)の突合(process-compass #379 / ADR-0109 決定2)
+// ---------------------------------------------------------------- 写しとホスティングの記録(REST)の突合
 {
   // 不変の欄(レビューの識別子・user.id・commit_id・submitted_at)はホスティングの記録を正とし、不一致と写しにだけあるレビューは欠落。
   // 本文・状態の変化は所見。書き手のアカウントの削除(ghost)は照合できなかったもの。ホスティングを読めなければ突合しない(G-6 を数えない)
   const rest = JSON.parse(readFixture('api', 'pr-14.rest.json'));
   const r14 = reconcileCopy(copyOf(14), rest, { pr: 14, mergedAt: '2026-10-24T02:00:00Z' });
-  // IMPL-0435:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0435:ok(違反と適合の対。標準の実装マーク)
   check('突合: 不変の欄が一致し、写しにだけあるレビューが無ければ欠落なし', r14.readable === true && r14.defects.length === 0, JSON.stringify(r14.defects));
   check('突合: 本文の編集・取り下げ(dismiss)は所見(写しを取った時点の値が記録)', r14.findings.some((x) => /5627550001/.test(x) && /本文が写しと違う/.test(x)) && r14.findings.some((x) => /5627550001/.test(x) && /DISMISSED/.test(x)), JSON.stringify(r14.findings));
   check('突合: 書き手のアカウントの削除(ghost)は欠落にせず、照合できなかったもの(G-6 に数えない)', r14.unverifiable.length === 1 && /5627550002/.test(r14.unverifiable[0]) && r14.unverifiableIds.has('5627550002'), JSON.stringify(r14.unverifiable));
@@ -232,7 +232,7 @@ const config = {
     fn(c);
     return reconcileCopy(c, restOf(c12), { pr: 12 });
   };
-  // IMPL-0435:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0435:ng(違反と適合の対。標準の実装マーク)
   const ngCommit = tampered((c) => (c.reviews[0].commit_id = 'f'.repeat(40)));
   check('突合: 写しの commit_id を書き換えたら欠落', ngCommit.defects.length === 1 && /commit_id/.test(ngCommit.defects[0]), JSON.stringify(ngCommit.defects));
   const ngUser = tampered((c) => (c.reviews[0].user.id = 99999999));
@@ -344,7 +344,7 @@ const config = {
 
 // ---------------------------------------------------------------- 様式の帰属(記名者本人の裏づけ)
 //
-// 裏づけは、記名者本人のアカウントの操作をホスティングの記録で確かめたものに限る(process-compass #379 / ADR-0109 決定3)。
+// 裏づけは、記名者本人のアカウントの操作をホスティングの記録で確かめたものに限る。
 // 様式の今の中身を基底ブランチへ入れた変更(introduced。hosting.prOfCommit の形)の作成者・承認者、または記録用ブランチで様式を
 // 足したコミット(added。hosting.commitOf の形。ホスティングが署名を検証し、committer・author とも記名者)。署名の無い author の一致は数えない
 {
@@ -364,12 +364,12 @@ const config = {
   // 記名者以外が承認した(取り込みの事務)。コミットの author は草案の文脈(bot)
   const a2 = formAttribution(rec(bot), { judgeName: '鈴木 一郎', person: suzuki, config, introduced: pull({ approvers: [{ login: 'sato', id: UID.sato }] }) });
   check('帰属: 記名者以外の承認だけ → 自己申告。承認者は取り込みの事務(clerical)に出す', a2.backed === false && a2.selfAttested === true && same(a2.clerical, ['sato']), JSON.stringify(a2));
-  // IMPL-0128:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0128:ng(違反と適合の対。標準の実装マーク)
   const a3 = formAttribution(rec({ ...base, signed: false }), { judgeName: '鈴木 一郎', person: suzuki, config, introduced: pull({ approvers: [{ login: 'sato', id: UID.sato }] }) });
   check('帰属: コミットの author の login が記名者でも、署名の無い author の一致は数えない(自己申告。弱い裏づけを置かない)', a3.backed === false && a3.selfAttested === true && a3.how === 'author-login' && same(a3.clerical, ['sato']), JSON.stringify(a3));
   const a3b = formAttribution(rec({ ...base, signed: true }), { judgeName: '鈴木 一郎', person: suzuki, config });
   check('帰属: 手元の署名の検証(%G?)だけでは数えない(ホスティングの記録が無い)', a3b.backed === false && a3b.selfAttested === true, JSON.stringify(a3b));
-  // IMPL-0128:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0128:ok(違反と適合の対。標準の実装マーク)
   const signedAdd = { number: null, verified: true, authorLogin: 'suzuki', authorId: UID.suzuki, committerLogin: 'suzuki', committerId: UID.suzuki };
   const a4 = formAttribution(rec(bot), { judgeName: '鈴木 一郎', person: suzuki, config, added: signedAdd });
   check('帰属: 記録用ブランチで様式を足したコミットを、ホスティングが署名を検証し committer・author とも記名者 → signed-commit', a4.backed === true && a4.how === 'signed-commit' && a4.clerical.length === 0, JSON.stringify(a4));
@@ -404,7 +404,7 @@ const config = {
   const multiConfig = { ...config, people: config.people.map((p) => (p.id === 'p2' ? multi : p)) };
   const a9 = formAttribution(rec(bot), { judgeName: '鈴木 一郎', person: multi, config: multiConfig, introduced: pull({ approvers: [{ login: 'SUZUKI-OLD', id: 30000009 }] }) });
   check('帰属: 名簿の複数のアカウントのいずれか(数値の識別子で照合)で裏づける', a9.backed === true && a9.how === 'approval-review', JSON.stringify(a9));
-  // IMPL-0426:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0426:ng(違反と適合の対。標準の実装マーク)
   const a10 = formAttribution(rec(bot), { judgeName: '鈴木 一郎', person: suzuki, config, approvers: ['suzuki', { login: 'suzuki', id: 99999999 }] });
   check('帰属: ログイン名だけの承認者・ログイン名が一致し数値の識別子が異なる承認者は、記名者本人の承認に数えない', a10.backed === false && a10.how !== 'approval-review', JSON.stringify(a10));
 }
@@ -419,7 +419,7 @@ const config = {
   check('prRecordFromCopy: 作成者の無い写しは author=null', prRecordFromCopy({ pr: 7, body: 'x', reviews: [] }).author === null);
 }
 
-// ---------------------------------------------------------------- 最新の判定で読む(process-compass #368 の突合 X-2)
+// ---------------------------------------------------------------- 最新の判定で読む
 {
   const g = (gate, target, result, judgedAt) => ({ file: `docs/gates/${gate}-${judgedAt}.md`, gate, target, result, judgedAt });
   const pass = g('G-4 機能仕様承認', 'F-001 / abc', '通過', '2026-10-20 09:00');
@@ -435,13 +435,13 @@ const config = {
   check('集約: 写しの差し戻しが前か、別の仕様か、判定する席の責任者でない者のものなら打ち消さない', reviewSupersededByLater(rp, [rp, rj('差し戻し', '2026-10-19T00:00:00Z'), rj('差し戻し', '2026-10-21T00:00:00Z', ['F-002']), rj('差し戻し', '2026-10-21T00:00:00Z', ['F-001'], false)], 'F-001') === false);
 }
 
-// ---------------------------------------------------------------- 既定ブランチ以外へ取り込んだマージ(process-compass #360 H-4 / IMPL-0248)
+// ---------------------------------------------------------------- 既定ブランチ以外へ取り込んだマージ(H-4 / IMPL-0248)
 // 出荷の範囲の写しの base.ref を既定ブランチと比べ、検出あり / 0 件 / 未確認 の3値で出す。合否・欠落に使わない(返り値に gaps を持たない)
 {
   const cp = (pr, base, extra = {}) => [pr, { copy: { pr, merged_at: '2026-11-01T00:00:00Z', base: base === undefined ? undefined : { ref: base }, default_branch: 'main', ...extra } }];
   const MAIN = { name: 'main', how: 'ホスティング' };
 
-  // IMPL-0248:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0248:ng(違反と適合の対。標準の実装マーク)
   // 手動のスタックの中間の層(feature/a)へ取り込んだマージを、PR 番号と base.ref で出す
   const ng = offDefaultMerges({ copies: new Map([cp(21, 'main'), cp(22, 'feature/a')]), defaultBranch: MAIN });
   check('中間の層のマージ: 写しの base.ref が既定ブランチでなければ「検出あり」', ng.status === 'detected', JSON.stringify(ng));
@@ -449,7 +449,7 @@ const config = {
   check('中間の層のマージ: 検出しても欠落・失敗の値を持たない(合否に使わない)', !('gaps' in ng) && !('errors' in ng) && !('ok' in ng));
   check('中間の層のマージ: 開示の文に PR 番号・base.ref と定型の限界の文を出す', /検出あり 1 件/.test(offDefaultMergesText(ng)) && /#22\(base\.ref feature\/a\)/.test(offDefaultMergesText(ng)) && offDefaultMergesText(ng).includes(OFF_DEFAULT_MERGE_LIMIT_TEXT));
 
-  // IMPL-0248:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0248:ok(違反と適合の対。標準の実装マーク)
   const ok = offDefaultMerges({ copies: new Map([cp(21, 'main'), cp(23, 'main')]), defaultBranch: MAIN });
   check('既定ブランチへのマージだけ: 「0 件」', ok.status === 'none' && ok.detected.length === 0 && ok.checked === 2, JSON.stringify(ok));
   check('0 件でも「PR を経ない push による取り込みは拾わない」の定型の文を出す', /PR を経ない push による取り込み/.test(offDefaultMergesText(ok)) && /^0 件/.test(offDefaultMergesText(ok)));
@@ -475,7 +475,7 @@ const config = {
   check('出荷の範囲の外の写し・読めないファイルは数えない', same(range.detected.map((d) => d.pr), [30]) && range.unconfirmed.length === 0 && range.checked === 1, JSON.stringify(range));
 }
 
-// 「検証方法と結果」の節の、写し(マージの時点)と今の本文の比較(process-compass #333 / ADR-0135 決定5。所見であり欠落にしない。実装マークは付けない)
+// 「検証方法と結果」の節の、写し(マージの時点)と今の本文の比較(所見であり欠落にしない。実装マークは付けない)
 {
   const body = (v) => `## 変更の概要\n\nx\n\n## 検証方法と結果\n\n${v}\n\n## リスク区分\n\nR3\n`;
   const d1 = verificationSectionDiffers(body('単体テストを実行した'), body('単体テストを実行した。全件成功'));
@@ -492,7 +492,7 @@ const config = {
   check('検証の節の所見の文: 限定を同じ文に書く(マージより前の編集・書き換え・妥当性は見ない。欠落にしない)', /マージより前の編集/.test(txt) && /写しの書き換え/.test(txt) && /内容の妥当性も見ない/.test(txt) && /欠落にしない/.test(txt), txt);
 }
 
-// ---------------------------------------------------------------- G-7 の成立の表示は、構成と同じ席で語る(IMPL-0988。process-compass #351)
+// ---------------------------------------------------------------- G-7 の成立の表示は、構成と同じ席で語る(IMPL-0988)
 {
   const mk = (merged, map) => {
     const seats = Object.entries(map).map(([role, accountable]) => ({ role, accountable }));
@@ -585,7 +585,7 @@ const config = {
   check('IMPL-0687:ok 入力を欠いた出力でも、保証の主張の成立判定の見出しが本文つきで出る', /### 保証の主張の成立判定\n+\S/.test(report));
 }
 
-// ---------------------------------------------------------------- 実行の記録の集計(IMPL-0828・IMPL-0743・IMPL-1019。ADR-0222)
+// ---------------------------------------------------------------- 実行の記録の集計(IMPL-0828・IMPL-0743・IMPL-1019)
 // AI の印のあるコミットを、指示資産の版の特定の可否で 5 区分に分けて件数を出し、外す対象の一覧と切り替えの期間のコミットの一覧を出す。
 // 実物の集約を、トレーラ付きのコミットを持つ一時の置き場で動かす
 {

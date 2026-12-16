@@ -1,4 +1,4 @@
-// 本標準の版・適用の終了・適用の開始の境・主張の名の試験(標準 第1章 1.10。process-compass #313 / ADR-0083)。
+// 本標準の版・適用の終了・適用の開始の境・主張の名の試験(標準 第1章 1.10)。
 //
 //   node scripts/gate/test-edition-end.mjs
 //
@@ -59,14 +59,14 @@ const KB = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/vendor/tailoring-
   check('作業中の版の表示は、最後に発行した版と標準のコミットを添える', /作業中の版\(第1版の後。標準のコミット abcdef123456\)/.test(labeled.editionLabel), labeled.editionLabel);
   const issued = { ...c, standard: { edition: '第1版' } };
   const s1 = claimStatus(issued);
-  // IMPL-0305:ok IMPL-0308:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0305:ok IMPL-0308:ok(違反と適合の対。標準の実装マーク)
   check('発行した版に従い、未達も逸脱も列挙に無い離脱も無い構成は「適合の主張」', s1.name === '適合の主張' && s1.blockers.length === 0, JSON.stringify(s1));
   const ended = { ...issued, changeLog: [...issued.changeLog, { kind: 'end', date: '2026-10-20', end: { reason: 'closed' }, decidedBy: '名簿 甲' }] };
   const s2 = claimStatus(ended);
   check('適用を終えた構成は、現在形の表明・主張の名を持たない', s2.name === null && s2.ended?.reason === 'closed', JSON.stringify(s2));
   const legacy = { ...issued, standard: undefined };
   check('欄の無い旧い構成は、作業中の版として読む', standardEdition(legacy) === null && claimStatus(legacy).editionLabel.startsWith('作業中の版'));
-  // IMPL-0305:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0305:ng(違反と適合の対。標準の実装マーク)
   check('版の書式に当たらない値は、発行した版として読まない', standardEdition({ standard: { edition: 'v1.0' } }) === null && standardEdition({ standard: { edition: '第2版 修正1' } }) === '第2版 修正1');
 }
 {
@@ -90,10 +90,10 @@ const KB = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/vendor/tailoring-
     { people: [A, B, X], seats: seatsOf({ 'value-owner': 'a', 'tech-lead': 'a', 'dev-verifier': 'a', 'independent-reviewer': 'x', 'qa-gatekeeper': 'b', 'biz-approver': 'b', 'ai-maintainer': 'a', 'ai-ops': 'b' }) }
   );
   const st2 = claimStatus({ ...same, standard: { edition: '第1版' } });
-  // IMPL-0308:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0308:ng(違反と適合の対。標準の実装マーク)
   check('出荷判定者 × 事業決裁者の兼務(列挙に無い離脱)がある構成は「適用の表明」まで', st2.name === '適用の表明' && st2.unlisted.some((d) => /出荷判定者|事業決裁者/.test(d.label)), JSON.stringify({ name: st2.name, unlisted: st2.unlisted.map((d) => d.label), unmet: st2.unmet }));
 }
-// IMPL-0304:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0304:ok(違反と適合の対。標準の実装マーク)
 check('初期化の記録が changeLog[0] にあれば問題なし', initRecordProblem({ changeLog: [{ kind: 'init' }] }) === null);
 check('changeLog[0] が init でなければ問題を返す', /init/.test(initRecordProblem({ changeLog: [{ kind: 'settings' }] }) ?? ''));
 check('changeLog が無ければ問題を返す', /init/.test(initRecordProblem({}) ?? ''));
@@ -102,7 +102,7 @@ check('changeLog が無ければ問題を返す', /init/.test(initRecordProblem(
 function workspace() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-edition-'));
   copyTemplateTree(dir, { skip: SKIP });
-  // 雛形の所有者(@OWNER)は採用者が置き換える(残すと契約検査が失敗にする。process-compass #315 R-2)
+  // 雛形の所有者(@OWNER)は採用者が置き換える(残すと契約検査が失敗にする。R-2)
   const co = path.join(dir, '.github/CODEOWNERS');
   fs.writeFileSync(co, fs.readFileSync(co, 'utf8').replace(/@OWNER\b/g, '@tester'));
   const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -154,7 +154,7 @@ const base = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer
   const r0 = change({ kind: 'edition', edition: '第1版', summary: '第1版へ', decidedBy: '名簿 甲', reason: '発行された' });
   if (kbEdition !== '第1版') check('知識ベースの版と異なる版へは切り替えない', !r0.ok && /知識ベース/.test(r0.out), r0.out);
   const rDraft = change({ kind: 'edition', edition: null, summary: '作業中へ', decidedBy: '名簿 甲', reason: 'x' });
-  // IMPL-0306:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0306:ng(違反と適合の対。標準の実装マーク)
   check('作業中の版へは切り替えない', !rDraft.ok && /作業中の版/.test(rDraft.out), rDraft.out);
   // 知識ベースを第1版の複製にして切り替える
   const kb = w.readJson('scripts/vendor/tailoring-kb.json');
@@ -164,7 +164,7 @@ const base = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer
   const rNoSign = change({ kind: 'edition', edition: '第1版', summary: '第1版へ' });
   check('版の切り替えは、記名と理由が無ければ拒否する', !rNoSign.ok && /decidedBy/.test(rNoSign.out), rNoSign.out);
   const r1 = change({ kind: 'edition', edition: '第1版', summary: '第1版へ切り替えた', decidedBy: '名簿 甲', reason: '第1版が発行された' });
-  // IMPL-0306:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0306:ok(違反と適合の対。標準の実装マーク)
   check('知識ベースの版へは、記名と理由つきで切り替えられる', r1.ok, r1.out);
   const c1 = w.readJson('process.config.json');
   check('切り替えの後、構成は第1版に従い、記録に前後の版が残る', c1.standard?.edition === '第1版' && c1.changeLog.at(-1).kind === 'edition' && c1.changeLog.at(-1).edition?.to === '第1版', JSON.stringify([c1.standard, c1.changeLog.at(-1).edition]));
@@ -173,10 +173,10 @@ const base = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer
   const editionHash = w.commit('chore: edition');
   check('版の切り替えは、適用の開始(configured が true になった最初のコミット)を動かさない', findInitCommit(w.dir)?.hash === initHash);
   const rEndBad = change({ kind: 'end', endReason: 'paused', summary: '止める', decidedBy: '名簿 甲', reason: 'x' });
-  // IMPL-0307:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0307:ng(違反と適合の対。標準の実装マーク)
   check('一時停止などの理由の区分は受け付けない', !rEndBad.ok && /endReason/.test(rEndBad.out), rEndBad.out);
   const rEnd = change({ kind: 'end', endReason: 'closed', summary: '案件を完了した', decidedBy: '名簿 甲', reason: '納品を終えた' });
-  // IMPL-0307:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0307:ok(違反と適合の対。標準の実装マーク)
   check('適用の終了は、理由の区分と記名つきで記録できる', rEnd.ok, rEnd.out);
   const c2 = w.readJson('process.config.json');
   check('終了の後も configured は true のまま', c2.configured === true && c2.changeLog.at(-1).end?.reason === 'closed');
@@ -220,7 +220,7 @@ const base = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer
   // 旧い構成(standard の欄なし)は、変化点を経ない再生成で欄を足さない
   const w = workspace();
   w.commit('chore: template');
-  // 回答は作業の場所の外へ置く(作業の場所に置くと、事前点検が既存のファイルとして数える。process-compass #315)
+  // 回答は作業の場所の外へ置く(作業の場所に置くと、事前点検が既存のファイルとして数える)
   const answers = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-answers-')), 'answers.json');
   fs.writeFileSync(answers, JSON.stringify({ ...COMMON, 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer-yes' }));
   const init = w.node('scripts/init/generate-profile.mjs', '--answers', answers, '--stack', 'node');
@@ -251,7 +251,7 @@ const base = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer
   const v = w.node('scripts/gate/verify-gate-contract.mjs');
   check('契約検査が、初期化の記録の無いことを注記する', /構成の初期化の記録/.test(v.out), v.out);
   const a = w.node('scripts/gate/aggregate-evidence.mjs');
-  // IMPL-0304:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0304:ng(違反と適合の対。標準の実装マーク)
   check('集約が、適用の開始のコミットに初期化の記録が無いことを注意に出し、欠落に数えない', /適用の開始\([0-9a-f]{12}\): .*欠落に数えず、境も動かしません/.test(a.out) && !/適用の開始\([0-9a-f]{12}\): .*記録の欠落です/.test(a.out), a.out);
   w.done();
 }
@@ -294,7 +294,7 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
   const d0 = fs.readFileSync(path.join(w.dir, 'templates/00-d0-governance.md'), 'utf8').split('\n').filter((l) => !/^- 従う本標準の版:/.test(l)).join('\n');
   fs.writeFileSync(path.join(w.dir, 'docs/D-0-governance.md'), d0);
   const pit = w.node('scripts/gate/next.mjs');
-  // IMPL-0311:ng(違反の入力: 欄の無い D-0。標準の実装マーク。process-compass #314)
+  // IMPL-0311:ng(違反の入力: 欄の無い D-0。標準の実装マーク)
   check('D-0 に従う本標準の版の欄が無ければ、/pit が注記する', /従う本標準の版」が無い/.test(pit.out), pit.out.slice(0, 1500));
   const filled = fs
     .readFileSync(path.join(w.dir, 'templates/00-d0-governance.md'), 'utf8')
@@ -332,14 +332,14 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
   const afterHash = w.commit('feat: 適用の開始の後の製品の変更');
   const a = w.node('scripts/gate/aggregate-evidence.mjs');
   const errs = a.out.split('\n').filter((l) => /::error::/.test(l));
-  // IMPL-0119:ng(違反の入力: 適用の開始の後の、記録の無い製品の変更。標準の実装マーク。process-compass #314)
+  // IMPL-0119:ng(違反の入力: 適用の開始の後の、記録の無い製品の変更。標準の実装マーク)
   check('適用の開始の後の、記録の無い製品の変更は欠落として出る', errs.some((l) => l.includes(`コミット ${afterHash.slice(0, 8)}`)), errs.join('\n'));
   // IMPL-0119:ok(適合の入力: 適用の開始より前の製品の変更は、記録が無くても欠落にしない)
   check('適用の開始より前の製品の変更は、記録が無くても欠落にしない', !errs.some((l) => l.includes(beforeHash.slice(0, 7))), errs.join('\n'));
   w.done();
 }
 
-// ---------------------------------------------------------------- 判定の結果を受け取る者(process-compass #317 / ADR-0087 決定3)
+// ---------------------------------------------------------------- 判定の結果を受け取る者
 {
   const w = workspace();
   const out = build({ 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer-yes', 'q-dev-form': 'outsourcer' }, { people: PEOPLE, seats: SEATS3 });
@@ -378,7 +378,7 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
   w.done();
 }
 
-// ---------------------------------------------------------------- 適用の表明に併記する事項の値の行(IMPL-0120。ADR-0165 決定1)
+// ---------------------------------------------------------------- 適用の表明に併記する事項の値の行(IMPL-0120)
 {
   const draftNoCommit = statementFactsLine({ editionLabel: '作業中の版(第1版の後)', edition: null, kbCommit: null, unmet: [], gapCount: 0, listed: [], unlisted: [] });
   // IMPL-0120:ng(違反の入力: 作業中の版でコミットの識別が無い)
@@ -397,7 +397,7 @@ for (const [label, preflight] of [['preflight が無い', undefined], ['資産�
   check('値の行(ok): 0 件と「無し」が両方出る', /未達のゲート 0 件。/.test(none) && /記録の欠落など 0 件。/.test(none) && !/quality-report/.test(none) && (none.match(/無し/g) || []).length === 2 && !/ADR-0165/.test(none), none);
 }
 
-// ---------------------------------------------------------------- 記録から数える、列挙に無い離脱(process-compass #354 項目2 / ADR-0147)
+// ---------------------------------------------------------------- 記録から数える、列挙に無い離脱
 {
   const issued = { ...base, standard: { edition: '第1版' } };
   const HANDOVER_HEAD = '# 運用引き継ぎ\n\n## 2. コア機能\n\n| 機能 | 理解保持者 | 確認した者(本人以外) | 確認の記録と確認日 | 判断記録 | 関わる登録した変更種別 |\n| --- | --- | --- | --- | --- | --- |\n';
@@ -461,7 +461,7 @@ ${factsLineOf(c1.__full.report)}`);
   check('述べられる名の行: 7.7 の成果の提示の記録を読まない旨を、品質レポートと外へ渡す開示に出す', /述べられる名は、成果を経営層へ示した記録\(第7章 7\.7\)を読んでいない/.test(c1.__full.report) && /述べられる名は、成果を経営層へ示した記録\(第7章 7\.7\)を読んでいない/.test(c1.__full.external));
   // 未測定の値の括弧は、読む範囲(欠陥注入の記録だけ)を先に述べ、「確かめていない」と読める言い方をしない
   check('未測定の値: この見本が読む範囲を先に述べ、ほかの方法の結果を読んでいない旨を出す', /未測定\(この見本は欠陥注入の記録だけを読む。ほかの方法で確かめた結果は、この道具では読んでいない/.test(c1.__full.report) && !/ほかの方法で確かめた結果は読み取らない/.test(c1.__full.report));
-  // ---- 集約の側(process-compass #348 の単位 Z4): IMPL-0645 の1行・トレーラ Spec の読み方・欠陥の台帳の登録外の ID の表示
+  // ---- 集約の側: IMPL-0645 の1行・トレーラ Spec の読み方・欠陥の台帳の登録外の ID の表示
   const aggWith = (files, msgs = []) => {
     const w = workspace();
     w.commit('chore: template');
@@ -502,7 +502,7 @@ ${factsLineOf(c1.__full.report)}`);
   // 表示だけ: 記載の欠落・未確認の一覧に数えない(要求事項7)
   check('集約(IMPL-0645): 是正の行が無くても、台帳の行の有無で欠落の一覧の件数は変わらず、是正の行を欠落に数えない', aMiss.gaps.length === aOk.gaps.length && ![aMiss, aOk, aNone].some((x) => x.gaps.some((g) => /是正の行|要求事項6/.test(g))), String(aMiss.gaps.length));
 
-  // トレーラ Spec は本文の末尾の段落だけを読む(ADR-0172 決定3)。値の形は緩く保つ
+  // トレーラ Spec は本文の末尾の段落だけを読む。値の形は緩く保つ
   const g4Line = (a) => (a.disclosure.match(/G-4: トレーラ Spec が指す仕様 [0-9]+ 件.*?無い [0-9]+ 件(?:\(.*?\))?。/) || [''])[0];
   const mid = aggWith({}, ['feat: a\n\nSpec: F-001 / Task-1\n\nCo-Authored-By: Claude <c@example.com>']);
   // ng(違反の入力: 中の段落の Spec は仕様に数えず、件数を出す)
@@ -530,7 +530,7 @@ ${factsLineOf(c1.__full.report)}`);
   check('集約(Spec): 本文を読めなければ記載の欠落に入れ、終了コードは 0 でなく、「記録は完備しています」と出ない(G-7 を止める)', !unread.run.ok && !/記録は完備しています/.test(unread.run.out) && /本文を読めず/.test(unread.run.out), unread.run.out.slice(0, 300));
 
 
-  // 保持者の数え方(ADR-0147 決定2。独立の突合 1巡目 高-1・中-1)。層1 は様式を写し、記名者(事業決裁者でない人)と力量の確認の周期だけを埋める
+  // 保持者の数え方(独立の突合 1巡目 高-1・中-1)。層1 は様式を写し、記名者(事業決裁者でない人)と力量の確認の周期だけを埋める
   const tpl11 = fs.readFileSync(path.join(ROOT, 'templates/11-quality-assurance-policy.md'), 'utf8').replace(/\r\n/g, '\n');
   const signed = tpl11.replace(/^\| 記名\(記名者\) \|.*$/m, '| 記名(記名者) | 名簿 丁 |').replace(/^\| 記名日 \|.*$/m, '| 記名日 | 2026-10-01 |');
   const POLICY12 = { 'docs/quality-assurance-policy.md': signed.replace(/^(\| AI を使わない力量の確認の周期[^|]*\| )<例: 12か月>/m, '$112か月') };
@@ -606,7 +606,7 @@ ${factsLineOf(c1.__full.report)}`);
   }
 }
 
-// ---------------------------------------------------------------- AI 生成箇所の追跡(IMPL-0760・IMPL-0839。process-compass #448・#446)
+// ---------------------------------------------------------------- AI 生成箇所の追跡(IMPL-0760・IMPL-0839)
 {
   const built = (answers) => quiet(() => buildConfig({ ...COMMON, 'q-team-size': 'size-3-9', 'q-external-reviewer': 'reviewer-yes', ...answers }, { generatedAt: '2026-10-13T09:00:00+09:00', d0Version: null, people: PEOPLE, seats: SEATS3 }));
   const shown = (b) => ({ profile: renderProfileMd(b.config, b.result), rules: renderProcessRules(b.config) });
@@ -623,7 +623,7 @@ ${factsLineOf(c1.__full.report)}`);
   check('追跡: CL0・標準品質の構成は、追跡の文を出さない', !TRACE.test(none.profile) && !TRACE.test(none.rules));
 }
 
-// ---------------------------------------------------------------- 提案書へ写す調整の宣言(process-compass #446)
+// ---------------------------------------------------------------- 提案書へ写す調整の宣言
 {
   const built = (answers, opts = {}) => quiet(() => buildConfig({ ...COMMON, 'q-external-reviewer': 'reviewer-yes', ...answers }, { generatedAt: '2026-10-13T09:00:00+09:00', d0Version: null, people: PEOPLE, seats: SEATS3, ...opts }));
   const section = (b) => {

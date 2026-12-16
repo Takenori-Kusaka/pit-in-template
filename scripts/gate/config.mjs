@@ -73,12 +73,12 @@ export const CHANGE_KINDS = {
   settings: null,
   notice: null,
   // 従う本標準の版の切り替え(標準 第1章 1.10.3)と、適用の終了(同 1.10.4)。体制の変化点に数えない。
-  // どちらも適用の開始を動かさない(同 1.10.1)。process-compass #313 / ADR-0083
+  // どちらも適用の開始を動かさない(同 1.10.1)。
   edition: null,
   end: null,
-  // 構成の形式の移行(process-compass #315 / ADR-0085)。体制の変化点に数えない。値を変えない。強制層の要約値を記録し直さない
+  // 構成の形式の移行。体制の変化点に数えない。値を変えない。強制層の要約値を記録し直さない
   migrate: null,
-  // 準拠テンプレートの更新の取り込み(#315 突合 X-6・X-18)。強制層の要約値を記録し直す唯一の経路で、記名の自然人の決定を要する。
+  // 準拠テンプレートの更新の取り込み。強制層の要約値を記録し直す唯一の経路で、記名の自然人の決定を要する。
   // 取り直す直前の乖離と、取り込みの前後の知識ベースの版(作業中の版の切り替え)を道具が書く。体制の変化点に数えない。値を変えない
   intake: null,
 };
@@ -95,7 +95,7 @@ export const KIND_NOTE = {
   intake: '準拠テンプレートの更新の取り込み(変化点に数えない。値を変えない)',
 };
 
-// ---------------------------------------------------------------- 本標準の版・適用の終了・主張の名(標準 第1章 1.10。process-compass #313 / ADR-0083)
+// ---------------------------------------------------------------- 本標準の版・適用の終了・主張の名(標準 第1章 1.10)
 //
 // 版は、標準の保守者が発行したものだけを指す(「第N版」、要求事項を変えない改訂は「第N版 修正M」)。
 // 発行していない状態は作業中の版で、適用の表明に限りコミットとともに名指せる。2つの適合の主張は発行した版を要する。構成の standard.edition が
@@ -114,7 +114,7 @@ export function standardEdition(config) {
 
 /**
  * 作業中の版の表示。複製した知識ベースの source(edition が null のとき)から、最後に発行した版(basedOn)と
- * 生成元のコミットを添える。作業中の版は、適用の表明に限り、コミットとともに名指せる(標準 第1章 1.10.3。ADR-0083 X-4)
+ * 生成元のコミットを添える。作業中の版は、適用の表明に限り、コミットとともに名指せる(標準 第1章 1.10.3。X-4)
  */
 export function workingDraftLabel(kbSource) {
   const after = kbSource?.basedOn ? `${kbSource.basedOn}の後` : '未発行';
@@ -149,7 +149,7 @@ export function applicationEnd(config) {
 /**
  * 逸脱の閉じた列挙(標準 第1章 1.10.2)。本標準が条項で条件と代償措置を定めて認めた離脱に限る。
  * 構成の deviations[] には、条件と代償措置を定めていない兼務(1〜2名の体制で成立しない兼務禁止)も入る。
- * 初期化と構成の変更は、項目ごとに区分(category: listed / unlisted)を書く(process-compass #316 / ADR-0086)。
+ * 初期化と構成の変更は、項目ごとに区分(category: listed / unlisted)を書く。
  * 区分を持たない旧い構成は書き換えず(要約値を保つため)、読むときにこの列挙で分ける。区分の正本はこの列挙であり、
  * 書かれた区分と列挙が食い違えば、契約検査が失敗にする(区分の記載で逸脱へ格上げさせない)
  */
@@ -164,7 +164,7 @@ export function deviationCategory(d) {
 
 /**
  * deviations[] の書かれた区分(category)と、閉じた列挙から導いた区分の食い違い。区分を持たない旧い記録は問わない。
- * 書かれた区分で、列挙に無い離脱を逸脱へ格上げさせない(標準 第1章 1.10.2。process-compass #316 / ADR-0086)
+ * 書かれた区分で、列挙に無い離脱を逸脱へ格上げさせない(標準 第1章 1.10.2)
  */
 export function deviationCategoryProblems(config) {
   const out = [];
@@ -194,8 +194,8 @@ export function classifyDeviations(config) {
 /**
  * 兼務を禁止した組(構成の separations。実行主体の文脈の単位の規則 unit: 'context' は除く)の2席の担い手が、同じ数値の識別子の
  * 専用のアカウントを申告している組。{ roles, names, id }。標準 第1章 1.10.2 の認証情報の2つの行のうち、
- * (1) 兼務を禁止した組の席どうしの担い手が同じ認証情報を使う構成だけを数える(第3章 3.5.3 のレーンの条件1 と両方の読みで離脱に当たる。ADR-0147)。
- * 兼務を禁止していない組の席どうし(AI の担い手どうしを含む)の共有は、離脱に数えない(ADR-0225 決定3。人が確かめる)。
+ * (1) 兼務を禁止した組の席どうしの担い手が同じ認証情報を使う構成だけを数える(第3章 3.5.3 のレーンの条件1 と両方の読みで離脱に当たる)。
+ * 兼務を禁止していない組の席どうし(AI の担い手どうしを含む)の共有は、離脱に数えない(人が確かめる)。
  * (2) 別の自然人どうしが同じ認証情報を使う構成(帰属の崩れ)は、構成に申告されない共有であり、ここでは数えない。
  * D-0 節12 の表に記録し、個別の認証の記録の実在と突合は採用者が確かめる(IMPL-1030・IMPL-1004。決定5)
  */
@@ -218,7 +218,7 @@ export function sharedCredentialForbiddenPairs(config, states = performerAccount
 }
 
 /**
- * 適用の表明に併記する事項の値の行(標準 第1章 1.10.2。IMPL-0120。ADR-0165 決定1)。値だけを出し、表明の文は書かない(表明する者が述べる)。
+ * 適用の表明に併記する事項の値の行(標準 第1章 1.10.2。IMPL-0120)。値だけを出し、表明の文は書かない(表明する者が述べる)。
  * 0 件と「無し」も省かない。記録の欠落などの件数(gapCount)は、集約が名を下げる式と同じ欠落の一覧の件数を渡す(別の数え方を作らない)。
  * 例外承認の件数は別の行(IMPL-0573)
  */
@@ -243,15 +243,15 @@ export function claimStatus(config, { kbSource = null, ignoreEnd = false } = {})
   const edition = standardEdition(config);
   const ended = applicationEnd(config);
   const { listed, unlisted: declaredUnlisted } = classifyDeviations(config);
-  // AI の担い手の名義を名簿の人と共有する構成、または申告していない構成(第1章 1.10.2、第3章 3.5.3。process-compass #429)。
-  // 名義の申告(seats[].performerAccount。#430)。担い手を宣言した席で専用と申告していないものと、共有と申告した席を離脱に数える
-  // env-check の照合で名簿の人に当たった席は、申告が専用でも共有として数える(#430 突合 H-1)
+  // AI の担い手の名義を名簿の人と共有する構成、または申告していない構成(第1章 1.10.2、第3章 3.5.3)。
+  // 名義の申告(seats[].performerAccount)。担い手を宣言した席で専用と申告していないものと、共有と申告した席を離脱に数える
+  // env-check の照合で名簿の人に当たった席は、申告が専用でも共有として数える
   const paStates = performerAccountStates(config);
   const undeclaredSeats = paStates.filter((st) => st.kind !== 'dedicated');
   // 専用の申告で、その席の担い手の環境での照合(env-check --seat)が確認済みでないもの。1.10.2 の「申告と実行環境での照合で確かめている」を
   // 満たさないため、名義の照合が無い列挙に無い離脱として数える(名義の数え方では専用のまま扱う)
   const unverifiedSeats = paStates.filter((st) => st.kind === 'dedicated' && !st.envConfirmed);
-  // 兼務を禁止した組の2席の担い手が、同じ数値の識別子の専用のアカウントを申告した構成(構成だけで決まる。process-compass #354 項目2 / ADR-0147)。
+  // 兼務を禁止した組の2席の担い手が、同じ数値の識別子の専用のアカウントを申告した構成(構成だけで決まる)。
   // 禁止の組は構成の separations(知識ベース + 出荷判定者 × 事業決裁者 + 規模の組。生成が書く)から読む。
   // 禁止でない組の共有、ホスティングのアカウントの外の認証情報は数えない(人が確かめる)
   const sharedCredentialPairs = sharedCredentialForbiddenPairs(config, paStates);
@@ -284,7 +284,7 @@ export function claimStatus(config, { kbSource = null, ignoreEnd = false } = {})
           },
         ]
       : []),
-    // 判定記録の置き場(記録用ブランチ)の履歴の書き換えと削除を、ホスティングの規則で止めていない構成(process-compass #379 突合 M-8)
+    // 判定記録の置き場(記録用ブランチ)の履歴の書き換えと削除を、ホスティングの規則で止めていない構成
     ...(recordsProtectionState(config).status === 'mismatch'
       ? [{ label: `判定記録の置き場の履歴の書き換えと削除を、ホスティングの規則で止めていない(${recordsProtectionState(config).detail})`, derived: 'records-protection' }]
       : []),
@@ -330,8 +330,8 @@ export function preflightMissingNote(configAtInit) {
 
 /**
  * 事前点検の結果の記録(changeLog[0].preflight)に、止める項目が残っているか、資産を1件以上検出したのに適用の開始のコミットに
- * 一覧が無いか(#315 突合 X-2。第1章 1.10.1「既存のリポジトリで適用を始める場合」)。記録の欠落であり、合否に使うかは呼び出す側が決める
- * (契約検査は注記、出荷の証跡の集約は適用の開始のコミットを範囲に含む場合に記録の欠落。ADR-0083 決定3 と同じ扱い)。
+ * 一覧が無いか(第1章 1.10.1「既存のリポジトリで適用を始める場合」)。記録の欠落であり、合否に使うかは呼び出す側が決める
+ * (契約検査は注記、出荷の証跡の集約は適用の開始のコミットを範囲に含む場合に記録の欠落)。
  * initHash を渡すと、一覧の有無をそのコミットで確かめる。問題が無ければ null
  */
 export function preflightRecordProblem(configAtInit, { root = ROOT, initHash = null } = {}) {
@@ -373,7 +373,7 @@ export const DIRECTION_LABEL = {
 export const SIGNED_DIRECTIONS = ['loosen', 'appoint'];
 
 /**
- * 変化点の記録の差分の行ごとの種類(changeLog[].rowKinds。diff と同じ順。標準 第3章 3.13.4、process-compass #376 / ADR-0110 決定3)。
+ * 変化点の記録の差分の行ごとの種類(changeLog[].rowKinds。diff と同じ順。標準 第3章 3.13.4)。
  * none は、いずれにも当たらない行(名簿への追加、回答の変更など)。旧い記録には rowKinds が無く、種類の区分の無い記録として扱う
  */
 export const ROW_KIND_LABEL = {
@@ -386,7 +386,7 @@ export const ROW_KIND_LABEL = {
 };
 
 /**
- * 変化点の向きの表示名(記録1件から)。単一値の向きは要約であり、記名の要件の根拠に使わない(ADR-0110 決定1)。
+ * 変化点の向きの表示名(記録1件から)。単一値の向きは要約であり、記名の要件の根拠に使わない。
  * 緩める行と任免の行を両方含む記録は「緩める(任免を含む)」と出す。行ごとの種類の無い旧い記録は、向きの表示名のまま
  */
 export function directionLabel(e) {
@@ -510,7 +510,7 @@ export function personKey(config, ref) {
  * G-7 を判定する席の責任者が、開発ラインの席(開発者・独立レビュアの席)の責任者を兼ねないと、席の割り当てで確かめられるか。判定する席は judgeRole で渡す(approverMode が value-owner-merged の構成では value-owner、それ以外は qa-gatekeeper)。
  * 3つの席のすべてに名簿の人が割り当てられ、互いに異なるときだけ true。未割当・名簿が空・名簿に無い名義は、確かめられない(false)。
  * G-7 の判定者を価値責任者へ移した構成(approverMode が value-owner-merged)で、D-1 を出すかどうかの条件に使う。
- * IMPL-0988 (process-compass #351)
+ * IMPL-0988
  */
 export function shippingSeparatedFromDevLine(config, judgeRole = 'qa-gatekeeper') {
   const seats = Array.isArray(config?.seats) ? config.seats : [];
@@ -538,7 +538,7 @@ export function insiderCount(config) {
 /**
  * 氏名の確認(nameConfirmed)の記録。変化点の記録(changeLog[].nameConfirmations の { id } と decidedBy)のうち、AI の名義でない
  * 名簿の人が記名したもの。キーは名簿の id、値は { decidedBy, date, self }。self は確認された本人の記名(自己申告)。
- * 本人の記名を有効に数えるのは、体制の内の人が1名の名簿に限る(nameConfirmationState。process-compass #296 裁定 8 の付記と追加の裁定)
+ * 本人の記名を有効に数えるのは、体制の内の人が1名の名簿に限る(nameConfirmationState。8 の付記と追加の裁定)
  */
 export function confirmedNames(config) {
   const out = new Map();
@@ -562,11 +562,11 @@ export function confirmedNames(config) {
  * 名簿の人の氏名の確認の状態。nameConfirmed: true でなければ null。
  *   'other'       本人以外が記名した記録がある(効く)
  *   'self'        本人が記名した記録がある。体制の内の人が1名の名簿でだけ効き、自己申告の氏名として開示する
- *   'unrecorded'  記録が無い(#296 より前に書いた確認を含む)。体制の内の人が1名の名簿では効かせ、未記録として出す
+ *   'unrecorded'  記録が無い(従来に書いた確認を含む)。体制の内の人が1名の名簿では効かせ、未記録として出す
  *   'invalid'     2名以上の名簿で、本人以外の記名の記録が無い(効かない。契約検査が落とす)
  *   'pending'     確認待ち。体制の内の人が1名から2名以上へ移る変化点で、前の名簿で効いていた本人の自己申告(本人の記名・未記録)の確認。
  *                 その変化点の評価に限って効かせる(/process-change が評価用の構成へ nameConfirmPending を載せる。構成へは書かない)。
- *                 書き出した構成では 'invalid' になり、契約検査と出荷の証跡の集約が欠落として扱う(process-compass #375 追加の裁定 AR-2)
+ *                 書き出した構成では 'invalid' になり、契約検査と出荷の証跡の集約が欠落として扱う(追加の裁定 AR-2)
  */
 export function nameConfirmationState(config, person) {
   if (person?.nameConfirmed !== true || !person.id) return null;
@@ -581,7 +581,7 @@ export function nameConfirmationState(config, person) {
  * 確認待ちの氏名の id(2名以上の名簿で、本人の記名の記録だけがある確認)。本人の記名の記録は、体制の内の人が1名の名簿でだけ
  * 受け付けられる(2名以上では拒否する)ため、この人が記名した既存の記録は、記名した時点では効いていた。
  * 既存の記録の記名者を、氏名の確認の状態の移り変わり(自己申告 → 確認待ち → 確認済み)を理由に照らし直さないために使う
- * (process-compass #375 追加の裁定 2 の AR-4)。新しい記録の記名者の資格には使わない
+ * (追加の裁定 2 の AR-4)。新しい記録の記名者の資格には使わない
  */
 export function awaitingConfirmationIds(config) {
   const recs = confirmedNames(config);
@@ -591,7 +591,7 @@ export function awaitingConfirmationIds(config) {
 }
 
 /**
- * この変化点の記名者による氏名の確認が、記録を足した後の構成で数えられるか(process-compass #434 / ADR-0120 決定1)。
+ * この変化点の記名者による氏名の確認が、記録を足した後の構成で数えられるか。
  * 数え方の関数(confirmedNames と nameConfirmationState)そのものに、この変化点の記録1件だけを渡して照らす。
  * 'other'(本人以外の記名として数える)・'self'(体制の内の人が1名の名簿の本人の記名として数える)・null(数えない)を返す。
  * 確認待ちの本人の記名(AR-5)・AI を示す語を含む氏名の人の記名(本人以外の確認が済んでいても)・名簿に無い人の記名・
@@ -606,7 +606,7 @@ export function nameConfirmationCount(config, id, decidedBy) {
 }
 
 /**
- * 本人以外の確認による、既存の記録の記名者の照合(process-compass #434 / ADR-0120 決定2)。変化点の記録の laterSignerCheck を
+ * 本人以外の確認による、既存の記録の記名者の照合。変化点の記録の laterSignerCheck を
  * 古い順に返す。{ date, decidedBy, confirmations, records }。照合の日付と記名者は、その変化点の記録から読む(別の欄を持たない)。
  * 既存の記録が作られた時点の確認ではない。判定の出力と保証の開示で、作られた時点の照合と区別して出す
  */
@@ -709,7 +709,7 @@ function performerStrings(config) {
  */
 /**
  * AI の名義として拒否した記名の案内。原因(名簿に無い / 確認の旨が無い / 確認の旨に有効な記録が無い)ごとに分ける。
- * 確認はその人を席に置くのと同じ変化点で出せること、確認の記名者の要件を案内する(process-compass #375 / ADR-0111 決定1・2)
+ * 確認はその人を席に置くのと同じ変化点で出せること、確認の記名者の要件を案内する
  */
 const NAME_CONFIRM_SIGNER = '確認の記名者は、確認される本人以外で、AI の名義でない名簿の人に限る(/process-change では、その変化点より前から名簿にいる人。初回の記入を除く)';
 function aiNameHint(config, name) {
@@ -752,7 +752,7 @@ export function rosterProblems(config) {
   const ids = new Set();
   const names = new Set();
   const accounts = new Set();
-  // 数値の識別子 → 書いたアカウント、ログイン名 → 数値の識別子(process-compass #430)
+  // 数値の識別子 → 書いたアカウント、ログイン名 → 数値の識別子
   const accountIdOwners = new Map();
   const loginIds = new Map();
   const performers = performerStrings(config);
@@ -793,7 +793,7 @@ export function rosterProblems(config) {
     }
     // リポジトリ上のアカウント。承認したアカウントを名簿の人へ対応づけるために使う。要素はログイン名の文字列か、
     // ログイン名と数値の識別子の組 { login, id }。ホスティングの記録との照合は数値の識別子で行い、識別子の無い要素へは
-    // 対応づけない(identifyAccount。標準 第4章「アカウントと人の対応表」。process-compass #430 / ADR-0108)。
+    // 対応づけない(identifyAccount。標準 第4章「アカウントと人の対応表」)。
     // 記載が正しいかは機械で確かめない(架空の2人目を書ける)。監査観点6 で確かめる
     if (p.accounts !== undefined) {
       if (!Array.isArray(p.accounts)) out.push(`${at}: accounts は配列で書く(リポジトリ上のアカウント名、または { "login": "...", "id": 数値 })`);
@@ -825,7 +825,7 @@ export function rosterProblems(config) {
           }
           const bot = aiNameReason(login, { account: true });
           // 人が確認したアカウント(accountsConfirmed)は、AI を示す語に当たっても名簿に置ける。ただし [bot] の表記は上書きしない。
-          // 確認は名簿の変更として、本人以外が記名した変化点の記録を要する(accountConfirmationProblems。#296)
+          // 確認は名簿の変更として、本人以外が記名した変化点の記録を要する(accountConfirmationProblems)
           const confirmed = Array.isArray(p.accountsConfirmed) && p.accountsConfirmed.some((c) => accountKey(c) === key) && !/\[bot\]$/i.test(login.trim());
           if (bot && !confirmed) {
             out.push(
@@ -872,7 +872,7 @@ export function accountKey(account) {
 
 /**
  * 名簿の accounts の要素(ログイン名の文字列、または { login, id })のログイン名。先頭の @ は落とす。読めなければ ''。
- * 名簿の表示・CODEOWNERS の生成・確認の照合は、要素をこの値で扱う(process-compass #430)
+ * 名簿の表示・CODEOWNERS の生成・確認の照合は、要素をこの値で扱う
  */
 export function accountLoginOf(entry) {
   const raw = typeof entry === 'string' ? entry : entry && typeof entry === 'object' && typeof entry.login === 'string' ? entry.login : '';
@@ -911,7 +911,7 @@ export function accountRefOf(rec) {
 
 /**
  * ホスティングの記録の書き手(login と数値の識別子)を、名簿の人へ対応づける(標準 第4章「アカウントと人の対応表」。
- * process-compass #430 / ADR-0108 / IMPL-0426)。照合は数値の識別子で行う。戻り値は { person, how, problem, candidate }。
+ * IMPL-0426)。照合は数値の識別子で行う。戻り値は { person, how, problem, candidate }。
  *   - how 'id': 名簿の要素に同じ識別子がある。ログイン名が違っても同じ人(改名)として対応づけ、problem に改名を書く
  *   - how 'mismatch': 同じログイン名の要素が別の識別子を持つ。対応づけない(改名の後の他人の取得の疑い)
  *   - how 'login-only': ログイン名だけが一致する(名簿か記録に識別子が無い)。同定できたものとして扱わない
@@ -969,7 +969,7 @@ export function accountsWithoutId(config) {
  * レビューの書き手のリポジトリとの関係(GitHub の author_association)が、書き込みの権限を持つ者の値か。
  * 値が無ければ(古い写し・手元の実行)null を返し、呼び出し側は判定に使わない。名簿のログイン名を、改名・削除の後に
  * 他人が取得した場合、その者の承認は書き込みの権限を持たない関係(NONE・CONTRIBUTOR など)として現れる
- * (標準 第4章「アカウントと人の対応表」。process-compass #429 / ADR-0108)
+ * (標準 第4章「アカウントと人の対応表」)
  */
 export const WRITE_ASSOCIATIONS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
 export function hasWriteAssociation(review) {
@@ -988,12 +988,12 @@ export function findPersonByAccount(config, account) {
 
 // ---------------------------------------------------------------- AI の担い手の名義
 //
-// 担い手の名義(標準 第3章 3.5.3「人と AI の担い手の名義」。process-compass #430 / ADR-0107)は、担い手の操作をホスティングが
+// 担い手の名義(標準 第3章 3.5.3「人と AI の担い手の名義」)は、担い手の操作をホスティングが
 // どのアカウントの操作として記録するか。構成の seats[].performerAccount で申告する:
 //   { "kind": "dedicated", "account": { "login": "...", "id": 数値 } }  担い手の専用のアカウント・アプリ(人の名簿に書かない)
 //   { "kind": "shared", "person": "<名簿の id>" }                       名簿の人のアカウントとして承認・レビュー・records への push を作れる
 //   無記入                                                              未申告。担い手を宣言した席では、その席の責任者と共有するものとして扱う
-// 名義は担い手の識別(performerKey)に含めない(要求事項1 の権限の組は実行環境の設定。ADR-0107 決定4)。
+// 名義は担い手の識別(performerKey)に含めない(要求事項1 の権限の組は実行環境の設定)。
 // 申告は自己申告であり、機械が確かめるのは名簿との重なりと、env-check を実行した環境で認証したアカウントとの照合だけである
 
 export const PERFORMER_ACCOUNT_KINDS = ['dedicated', 'shared'];
@@ -1012,7 +1012,7 @@ function accountSeats(config) {
  */
 export function performerAccountOf(config, seat, { env = null } = {}) {
   const declared = declaredPerformerAccountOf(config, seat);
-  // env-check の照合(--seat を付けた、その席の担い手の環境での照合。#430 突合 H-1)。認証したアカウントが名簿の人に当たった席は、
+  // env-check の照合(--seat を付けた、その席の担い手の環境での照合)。認証したアカウントが名簿の人に当たった席は、
   // 申告に依らず、その人と名義を共有する席として扱う(要求事項5)。専用の申告は、申告と同じアカウントの照合が確認済みのときだけ
   // envConfirmed を立てる(述べられる名が読む。第1章 1.10.2「申告と実行環境での照合で確かめている」)
   const entry = env && typeof env === 'object' ? env[seat?.role] ?? null : null;
@@ -1039,7 +1039,7 @@ const performerEnvCache = new Map();
  * 記録用ブランチの規則の適用の状態(実環境の統制の確認の所見 recordsBranch。adoption-trial.mjs env-check が書く)。
  * { status: 'confirmed' | 'mismatch' | 'unconfirmed', detail }。mismatch は、ブランチがあるのに履歴の書き換えと削除を規則で止めて
  * いない(ルールセットを使えないプランを含む)構成で、標準 第1章 1.10.2 の列挙に無い離脱に当たる(第4章「判定記録を基底ブランチへ
- * 入れる操作」の置き場の要求の1つ目を満たさない。process-compass #379 突合 M-8)。構成に recordsProtection があればそれを読む(試験)
+ * 入れる操作」の置き場の要求の1つ目を満たさない)。構成に recordsProtection があればそれを読む(試験)
  */
 export function recordsProtectionState(config, { root = ROOT } = {}) {
   if (config && typeof config === 'object' && 'recordsProtection' in config) return config.recordsProtection ?? { status: 'unconfirmed', detail: '記録なし' };
@@ -1131,7 +1131,7 @@ export function dedicatedSeatOf(config, ref) {
 }
 
 /**
- * `gh api --paginate` の出力を読む(#430 突合 C-3)。gh の版によっては頁ごとの配列をそのまま連結して出す(`[...][...]`)ため、
+ * `gh api --paginate` の出力を読む。gh の版によっては頁ごとの配列をそのまま連結して出す(`[...][...]`)ため、
  * 文字列の中を除いて最上位の JSON の値に切り分け、配列は連結して1つの配列に戻す。値が1つならその値を返す。読めなければ例外
  */
 export function parsePagedJson(text) {
@@ -1174,7 +1174,7 @@ export function parsePagedJson(text) {
 export const PERFORMER_ENV_SCOPE = 'この照合は、env-check を実行した環境(その環境の gh が認証したアカウント)と時点に限る。担い手が別の環境・別の認証情報で動く場合は確かめていない';
 
 /**
- * env-check の名義の照合(標準 第3章 3.5.3 要求事項5。process-compass #430 / IMPL-0421)。user は実行した環境の gh が認証した
+ * env-check の名義の照合(標準 第3章 3.5.3 要求事項5。IMPL-0421)。user は実行した環境の gh が認証した
  * アカウント(gh api user の { login, id })。名簿の people[].accounts と各席の performerAccount に照合し、席ごとの所見を返す。
  * 名簿の人に当たり、その環境で動く担い手の申告が専用(または未申告)なら一致しない所見を出す(名簿の人に当たった担い手を専用として
  * 扱ってはならない)。seatRoles を渡すと、その席の担い手だけを「この環境で動く担い手」として照合する(省くと名義を申告する全席)。
@@ -1183,7 +1183,7 @@ export const PERFORMER_ENV_SCOPE = 'この照合は、env-check を実行した�
 export function performerAccountEnvFinding(config, user, { seatRoles = null } = {}) {
   const account = user && typeof user === 'object' ? { login: accountLoginOf(user.login ?? ''), id: numericAccountId(user.id ?? null) } : null;
   const base = { account, scope: PERFORMER_ENV_SCOPE };
-  // どの席の担い手の環境かを指定しない照合は、席ごとの判定に使わない(#430 突合 L-6)。人が自分の環境で実行したときに、
+  // どの席の担い手の環境かを指定しない照合は、席ごとの判定に使わない。人が自分の環境で実行したときに、
   // 担い手の環境を見ていない共有の申告へ「一致する」と出さないため
   if (!Array.isArray(seatRoles) || !seatRoles.length) {
     return { ...base, status: 'notSpecified', person: null, detail: 'どの席の担い手の環境かを指定していない(--seat <ロール>)。席ごとの名義の照合に使わない', seats: [] };
@@ -1215,7 +1215,7 @@ export function performerAccountEnvFinding(config, user, { seatRoles = null } = 
     return { ...row, status: 'unknown', detail: `認証したアカウント ${who} は名簿の人にも専用と申告したアカウントにも当たらない${ident.problem ? `(${ident.problem})` : ''}` };
   });
   const status = seats.some((s) => s.status === 'mismatch') ? 'mismatch' : seats.every((s) => s.status === 'confirmed') ? 'confirmed' : 'unknown';
-  // 名簿のログイン名に当たり識別子の無い要素は、名簿へ識別子を入れる提案だけを出す(名簿を書き換えない。入れるのは人。ADR-0108)
+  // 名簿のログイン名に当たり識別子の無い要素は、名簿へ識別子を入れる提案だけを出す(名簿を書き換えない。入れるのは人)
   const propose = !person && ident.how === 'login-only' && ident.problem === '名簿に数値の識別子が無い' ? `名簿の ${ident.candidate?.name} の "${account.login}" に数値の識別子 ${account.id} を入れる提案(人が /process-change 種別 accountable で記入する)` : null;
   const detail =
     `認証したアカウント ${who}: ${person ? `名簿の人 ${person.name}` : dedicatedHit ? `${dedicatedHit.name}の担い手の専用の名義` : '名簿の人・専用の名義のどちらにも当たらない'}。` +
@@ -1251,7 +1251,7 @@ export function performerAccountProblems(config) {
   const dedicatedIds = new Map();
   for (const s of Array.isArray(config?.seats) ? config.seats : []) {
     const pa = s?.performerAccount;
-    // 未申告の席で席の責任者が未記入(#430 突合 L-3)
+    // 未申告の席で席の責任者が未記入
     if ((pa === undefined || pa === null) && s?.performer && !s.accountable) {
       notes.push(`${s.name ?? s.role} の担い手の名義が未申告で、席の責任者も未記入のため、名義を共有する人が分からない。G-6 の印と効力を持つ記録の帰属の確認が誰にも掛からない(述べられる名は離脱に数える)`);
     }
@@ -1288,7 +1288,7 @@ export function performerAccountProblems(config) {
       if (id !== null) {
         const prevs = dedicatedIds.get(id) ?? [];
         const prev = prevs[0];
-        // 同じ id を申告した席が兼務を禁止した組なら、拒否せず注記を出す(拒否すると構成を記録できず、離脱を表示できない。ADR-0147)
+        // 同じ id を申告した席が兼務を禁止した組なら、拒否せず注記を出す(拒否すると構成を記録できず、離脱を表示できない)
         for (const pv of prevs) if (forbiddenPairOf(config, pv.role, s.role)) notes.push(`${label}: 兼務を禁止した組の ${pv.seat} の担い手と同じ数値の識別子 ${id} を申告している。席ごとに認証情報を分けていない列挙に無い離脱として、述べられる名は適用の表明までになる(標準 第1章 1.10.2)`);
         if (prev && prev.login && login && accountKey(prev.login) !== accountKey(login)) problems.push(`${label}: 数値の識別子 ${id} が、${prev.seat} の担い手の "${prev.login}" と "${login}" の両方に書かれている`);
         else dedicatedIds.set(id, [...prevs, { login, seat: s.name ?? s.role, role: s.role }]);
@@ -1378,7 +1378,7 @@ export function isFilledValue(v) {
 }
 
 /**
- * 例外承認の「対象」が、変更でなくゲートの判定を指すか(#286)。`G-2 F-001`・`G-1 P-001` の形(ゲートと、判定記録の
+ * 例外承認の「対象」が、変更でなくゲートの判定を指すか。`G-2 F-001`・`G-1 P-001` の形(ゲートと、判定記録の
  * 対象)。この形の行は、変更(PR・コミット)の例外承認として対応づけない。指さなければ null
  */
 export function gateExceptionTarget(target) {
@@ -1555,7 +1555,7 @@ export function allowedDeciders(config, seatRole = null) {
     const seat = role ? (config.seats ?? []).find((s) => s.role === role) : null;
     const key = personKey(config, seat?.accountable);
     // 独立レビュアの席の責任者に置いた外部の確認者には、その席の統制を緩める向きの決定権を与えない
-    // (標準 第3章 3.5・3.13.3。#307 / ADR-0060 決定2)。決定できるのは D-0 表1「体制と運用形態」の決定者である
+    // (標準 第3章 3.5・3.13.3)。決定できるのは D-0 表1「体制と運用形態」の決定者である
     if (role === 'independent-reviewer' && role === seatRole && findPerson(config, seat?.accountable)?.external === true) continue;
     if (key) keys.add(key);
   }
@@ -1586,15 +1586,15 @@ export function ruleDeciderProblems(config, rule) {
 export const RULE_APPROVER_SEAT = 'ai-maintainer';
 
 /**
- * ブランチ保護が強制する承認の数と、構成の承認者の数(review.reviewerCount)の比較(標準 第8章 軸E の読み方。process-compass #318 /
- * ADR-0088 決定6)。強制が下回れば問題、上回れば注記。上回る構成は不適合ではないが、外から見える承認の数と、記録が保証する
+ * ブランチ保護が強制する承認の数と、構成の承認者の数(review.reviewerCount)の比較(標準 第8章 軸E の読み方)。
+ * 強制が下回れば問題、上回れば注記。上回る構成は不適合ではないが、外から見える承認の数と、記録が保証する
  * 人数(第4章 G-6 の4条件を満たす承認者を、構成の人数まで数える)の食い違いを隠さない
  * @returns {{ enforced: number|null, required: number, problems: string[], notes: string[] }}
  */
 export function enforcedApprovalFindings(config, ruleset) {
   const pr = (ruleset?.rules ?? []).find((r) => r.type === 'pull_request');
   const enforced = pr ? Number(pr.parameters?.required_approving_review_count ?? 0) || 0 : null;
-  // 下回るかは、承認の要求と承認者の数の大きいほうと比べる(手で書いた構成で requiredApprovals < reviewerCount の穴を塞ぐ。#318 突合 X-6)
+  // 下回るかは、承認の要求と承認者の数の大きいほうと比べる(手で書いた構成で requiredApprovals < reviewerCount の穴を塞ぐ)
   const counted = config?.review?.reviewerCount ?? Math.max(1, config?.review?.requiredApprovals ?? 1);
   // コア機能のパスで承認を掛ける構成は、ブランチ保護が承認の数を強制しない(承認は gate-g5-base が、コア機能に触れる PR にだけ必須にする)
   const required = approvalByPathsOrRange(config) ? 0 : Math.max(1, config?.review?.requiredApprovals ?? 1, config?.review?.reviewerCount ?? 0);
@@ -1612,7 +1612,7 @@ export function enforcedApprovalFindings(config, ruleset) {
 }
 
 /**
- * 委任の規則に、AI維持管理者の承認があるかを確かめる(標準 第5章 5.5.7 / ADR-0038)。
+ * 委任の規則に、AI維持管理者の承認があるかを確かめる(標準 第5章 5.5.7)。
  *
  * 委任の該当を判定する機械の規則は強制層である。規則の追加と範囲の拡大は、事前の承認という
  * 遮断を外す変更であり、統制の弱化として扱う。委任するという決定(席の責任者)とは別に、
@@ -1664,11 +1664,11 @@ export function namingProblems(config) {
 }
 
 /**
- * 外部の確認者(名簿の external)を席の責任者に置く構成の問題(標準 第3章 3.5。process-compass #357 / ADR-0127 決定1・3)。
+ * 外部の確認者(名簿の external)を席の責任者に置く構成の問題(標準 第3章 3.5)。
  *
  * - 外部の確認者を責任者に置ける席は、独立レビュアの席に限る(体制の規模によらない)。ほかの席の責任者は体制の内の人とし、
  *   体制の人数に数える。受託で発注側に置く席の人も同じ。D-0 表1「体制と運用形態」の決定者は席(governance.structureDecider)で
- *   表すため、外部の確認者が決定者になる経路も、この拒否で塞がる(#370 / IMPL-0463)
+ *   表すため、外部の確認者が決定者になる経路も、この拒否で塞がる(IMPL-0463)
  * - 独立レビュアの席の責任者に置く外部の確認者は、(イ)の3条件を満たす。任免の決定者の記名は変化点の入口が要する(受託・委託の構成の席の任免は、表1 の決定者に限らず、名簿の自然人で任命権者でない外部の確認者以外の記名を受け付ける。IMPL-0513)。
  *   残る2つ(力量の確認 3.4.1 と、席の規定に従う書面の合意)の記録の有無を確かめる。中身は確かめない(IMPL-0116)
  *
@@ -1732,10 +1732,10 @@ export function agreementProblems(a) {
   return out;
 }
 
-/** 名簿の人の行に書ける欄(標準 第6章 表5-2。process-compass #357 / ADR-0127 決定10)。これ以外の欄は変化点の入口で拒む */
+/** 名簿の人の行に書ける欄(標準 第6章 表5-2)。これ以外の欄は変化点の入口で拒む */
 export const PERSON_KEYS = ['id', 'name', 'external', 'accounts', 'nameConfirmed', 'accountsConfirmed', 'team', 'appointer', 'reviewCompetence'];
 
-// ---------------------------------------------------------------- 組織上の距離の段の反証(標準 第1章 1.4。process-compass #357 / ADR-0127 決定6)
+// ---------------------------------------------------------------- 組織上の距離の段の反証(標準 第1章 1.4)
 //
 // 段は、判定記録に書いた段と根拠を、求める段と比べる。段2 以上の距離そのものは機械では確かめない(名簿に直属の上長・部門・
 // 法人を持たせない)。構成から導ける反証だけを使い、記録した段を引き下げて数える。満たす向きには使わない
@@ -1774,7 +1774,7 @@ export function stepCeiling(config, ref, against = []) {
 
 /**
  * 受託・委託の構成で、様式 08(docs/ai-sla.md)の「価値責任者(発注側が選任した者)」の行と、構成の価値責任者の席の責任者を照らす
- * (標準 第8章 軸D「価値責任者の所属」。process-compass #357 / ADR-0127 決定7)。値は構成へ写さない(ADR-0087 決定3)。
+ * (標準 第8章 軸D「価値責任者の所属」)。値は構成へ写さない。
  * { applies, state: 'match' | 'blank' | 'mismatch' | 'no-sla', text }。一致しても、発注側の人であることは機械では確かめていない
  */
 export const VALUE_OWNER_ROW = '価値責任者(発注側が選任した者)';
@@ -1784,7 +1784,7 @@ export function valueOwnerAgreementState(config, slaText) {
   if (slaText == null) return { applies: true, state: 'no-sla', text: '委託・受託の構成だが、docs/ai-sla.md が無い。価値責任者(発注側が選任した者)を照らせない' };
   const line = slaText.split(/\r?\n/).find((l) => l.startsWith(`| ${VALUE_OWNER_ROW} |`));
   const cell = line ? (line.split('|')[2] ?? '').trim() : '';
-  // 明示の値「置かない」(NFKC で正規化した完全一致だけ)。発注側が価値責任者を置かない委託で、G-2 を受注側の判定で代えない(IMPL-0755)。空欄は注記のまま(ADR-0127 決定7)
+  // 明示の値「置かない」(NFKC で正規化した完全一致だけ)。発注側が価値責任者を置かない委託で、G-2 を受注側の判定で代えない(IMPL-0755)。空欄は注記のまま
   if (cell.normalize('NFKC').trim() === '置かない') {
     return { applies: true, state: 'not-placed', text: `docs/ai-sla.md の「${VALUE_OWNER_ROW}」が「置かない」。価値責任者が置かれないため、要件合意(G-2)は受注側の判定で代えず、未達として表示する` };
   }
@@ -1902,7 +1902,7 @@ export function headcountProblems(config, { requireRoster = true } = {}) {
     );
   }
   // 3名以上の回答で、D-0 を作成済み(追随する版を取得済み)なのに、名簿の体制の内の人が0名。名簿が空だと、兼務の禁止・分離の検査が
-  // 空振りする(IMPL-0278。process-compass #351 の H-2)。数え方は変えない: 存在だけを見る。初期化の途中として出さない段は2つ:
+  // 空振りする(IMPL-0278)。数え方は変えない: 存在だけを見る。初期化の途中として出さない段は2つ:
   // D-0 の作成前(d0Version が無い構成)と、D-0 の版を取得しただけの段(変更履歴が init だけ)。名簿は D-0 表5-2 を記入した後に
   // /process-change で取り込む(変化点を経て入る)ため、版の取得の直後は名簿が空であるのが正常な途中である。変化点が1つでも
   // 受け付けられた後も名簿が空なら出す
@@ -1953,7 +1953,7 @@ export function answersRosterProblems(config) {
 
 /**
  * 1〜2名の体制で、作成を指示した本人以外の確認者を、人の名簿と席から確かめられるか
- * (標準 第4章 G-6。#302 / ADR-0065 決定5)。
+ * (標準 第4章 G-6)。
  *
  * 確かめられるのは、開発者の席と独立レビュアの席の責任者がどちらも記入されており、別の人である場合に限る。
  * テーラリングの設問(q-external-reviewer)への回答は、判定の根拠にしない。席が未記入のあいだは、確かめられない側
@@ -1972,7 +1972,7 @@ export function confirmerOnRoster(config) {
 
 /**
  * 回答と名簿の食い違いのうち、「確認者がいる」と回答して、名簿と席からは確認者を確かめられない向き
- * (標準 第4章 G-6。#302 / ADR-0065 決定5)。
+ * (標準 第4章 G-6)。
  *
  * 逆の向き(「いない」と回答して、席へ別の人を記入)は answersRosterProblems が拒否する。この向きは拒否しない。
  * 人の離脱で確認者がいなくなった構成を、回答の書き換えを待たずに未達へ反映するためである(第3章 3.13.3)。
@@ -2005,9 +2005,9 @@ export function configIntegrityProblems(config) {
   out.push(...chain.problems);
   out.push(...answersRosterProblems(config), ...headcountProblems(config), ...shipBlockedProblems(config));
   for (const p of namingProblems(config)) out.push(`記名を受け付けられません: ${p}`);
-  // 確認待ちの氏名(本人以外の記名の記録が無い確認)も欠落として扱う(process-compass #375 追加の裁定 AR-2)
+  // 確認待ちの氏名(本人以外の記名の記録が無い確認)も欠落として扱う(追加の裁定 AR-2)
   out.push(...nameConfirmationProblems(config));
-  // AI の担い手の名義の申告(第3章 3.5.3。#430)。名簿の人のアカウントを専用と申告した構成などを、集約の時点でも確かめる
+  // AI の担い手の名義の申告(第3章 3.5.3)。名簿の人のアカウントを専用と申告した構成などを、集約の時点でも確かめる
   for (const p of performerAccountProblems(config).problems) out.push(`担い手の名義: ${p}`);
   for (const s of config.seats ?? []) {
     const ceiling = SEAT_CEILING[s.role] ?? 'delegated';
@@ -2055,7 +2055,7 @@ export const NEVER_DELEGATED = [
   'scripts/vendor/**',
   'docs/gates/**',
   'docs/D-0-governance.md',
-  // 第5章 5.4.6 の停止を導く元の記録。委任された変更が自らの停止を解けないようにする(process-compass #311 X-1)
+  // 第5章 5.4.6 の停止を導く元の記録。委任された変更が自らの停止を解けないようにする(X-1)
   'docs/defect-ledger.md',
   'docs/handover.md',
 ];
@@ -2086,7 +2086,7 @@ export function broadPathReason(glob) {
  */
 /**
  * 変更種別の登録の根拠(標準 第5章 5.5.4「登録の根拠の記録」)。4点の記録が無い種別は登録しない。
- * 機械が確かめるのは記入の有無だけである。内容は、登録する者が判定する(4点目の手段が停止を強制するかも確かめない。ADR-0158)
+ * 機械が確かめるのは記入の有無だけである。内容は、登録する者が判定する(4点目の手段が停止を強制するかも確かめない)
  */
 export const CHANGE_TYPE_BASIS = [
   ['detection', '第5章 5.4.6 の第2区分の検知条件ごとの、算出の所在'],
@@ -2127,7 +2127,7 @@ export const CHANGE_TYPE_DETECTION = [
 ];
 
 /**
- * 検知条件から外した欄(process-compass ADR-0081)。旧い構成に残っていても読まない。登録の要件にも数えない。
+ * 検知条件から外した欄(process-compass)。旧い構成に残っていても読まない。登録の要件にも数えない。
  * 残っている種別を、次の一手の注記へ出す(消すかどうかは /process-change で人が決める)
  */
 export const RETIRED_DETECTION = ['duplicationRate']; // retired-ok: 外した旧い欄の名を、読まずに警告するために持つ
@@ -2475,7 +2475,7 @@ export function matchGlob(glob, file) {
   return new RegExp(`^${re}$`).test(file.replace(/\\/g, '/'));
 }
 
-// ---------------------------------------------------------------- 挙動要約の最低限の形(第4章 G-6 基準2・条件4。#288 第8巡 X8)
+// ---------------------------------------------------------------- 挙動要約の最低限の形(第4章 G-6 基準2・条件4)
 //
 // 承認レビューの本文、または判定記録の「挙動要約」の節が、承認した者自身の挙動要約として数えられる最低限の形。
 // 機械が確かめるのは形だけであり、中身(変更の挙動を述べているか、自分の言葉か)は確かめない(内部監査の抜き取り)。
@@ -2502,7 +2502,7 @@ export function behaviorSummaryShortfall(text) {
 export const hasBehaviorSummary = (text) => behaviorSummaryShortfall(text) === null;
 
 /**
- * 2件の挙動要約が同一の文かを比べるための形(第4章 G-6。#305 / ADR-0067 決定3)。見出し語「挙動要約」・コメント・空白・記号を除き、
+ * 2件の挙動要約が同一の文かを比べるための形(第4章 G-6)。見出し語「挙動要約」・コメント・空白・記号を除き、
  * 英字の大小をそろえた文字の並び。最低限の形を満たさない本文は null(数えないので比べない)。
  * 機械が見るのは文の同一だけであり、言い換えた写しは検出しない(内部監査の抜き取り)
  */
@@ -2519,7 +2519,7 @@ export function behaviorSummaryKey(text) {
     .toLowerCase();
 }
 
-// ---------------------------------------------------------------- コア機能のパスと、コア機能の変更に要する承認者の数(第8章 軸C 高。#288 第8巡 Z7)
+// ---------------------------------------------------------------- コア機能のパスと、コア機能の変更に要する承認者の数(第8章 軸C 高)
 //
 // 「コア機能」の機械の判定は、構成に既にある2つの宣言だけから導く(新しい欄を作らない)。
 //   - 保護するパス(delegation.protectedPaths。委任を適用しない案件でも種別 mode で宣言できる)
@@ -2527,7 +2527,7 @@ export function behaviorSummaryKey(text) {
 // どちらも無い構成では「未宣言」であり、コア機能の変更を判定できない(黙って通さず、未宣言と表示する)
 // 宣言したパスが追跡中のファイルに1件も当たらなければ、そのパスは効いていない(誤記・移動の取り残し)。
 // tracked(追跡中のファイルの一覧)を渡すと、当たるパスだけを数え、当たらないパスを unmatched に出す。
-// 当たるパスが1件も無ければ「未宣言」とする(宣言が空振りしているのを、宣言済みとして扱わない。#296 L-9)。
+// 当たるパスが1件も無ければ「未宣言」とする(宣言が空振りしているのを、宣言済みとして扱わない。L-9)。
 // tracked を渡さない呼び出し(一覧を得られない場面)は、従来どおり宣言の有無だけで判定する
 export function corePathsOf(config, { tracked = null } = {}) {
   const fromProtected = Array.isArray(config?.delegation?.protectedPaths) ? config.delegation.protectedPaths.filter((p) => typeof p === 'string' && p.trim()) : null;
@@ -2609,7 +2609,7 @@ export function touchesCore(config, files, { tracked = null } = {}) {
   return { hit: hit.length > 0, files: hit, paths: core.paths, unmatched: core.unmatched };
 }
 
-// ---------------------------------------------------------------- 規模の基準値(#295 / ADR-0058)
+// ---------------------------------------------------------------- 規模の基準値
 //
 // task.maxChangedLines / maxChangedFiles は「超過で区分の下限を R2 へ上げる基準」であり、遮断の上限ではない。
 // 値は正の整数で置き換える(既定値を上げる向きは理由を付けた緩める決定)。正の整数でない値(null を含む)は読まず、
@@ -2669,7 +2669,7 @@ export function classifyDelegation(config, files, ruleId = null, changedLines = 
     };
   }
   // 委任は変更単位の規模の上限を緩めない(第8章「対象にできる変更の境界」)
-  // 委任は自動マージのため、規模の基準値の超過を人の確認で扱う形に代えられない。正の整数でない値は読まず、既定値で縛る(#295)
+  // 委任は自動マージのため、規模の基準値の超過を人の確認で扱う形に代えられない。正の整数でない値は読まず、既定値で縛る
   // 既定値と、組織が置き換えた値の、小さいほうを超えない(値の引き上げを委任へ及ぼさない)
   const maxFiles = Number.isInteger(config.task?.maxChangedFiles) ? Math.min(config.task.maxChangedFiles, DEFAULT_MAX_CHANGED_FILES) : DEFAULT_MAX_CHANGED_FILES;
   const maxLines = Number.isInteger(config.task?.maxChangedLines) ? Math.min(config.task.maxChangedLines, DEFAULT_MAX_CHANGED_LINES) : DEFAULT_MAX_CHANGED_LINES;
@@ -2749,7 +2749,7 @@ function readGateDocs() {
   const dir = path.join(ROOT, 'docs/gates');
   if (!fs.existsSync(dir)) return { records: [], references: [] };
   // 欄の読み方は records.mjs の recordFromForm(記録用ブランチの様式と同じ)。「対象」だけは ` / ` を許す。推奨の書き方
-  // (`F-012 / PR #34`、`F-012 / 1a2b3c4`)が区切りに使うため。ほかの欄の ` / ` は様式の選択肢が残ったものとして未記入に数える(#321 段階2)
+  // (`F-012 / PR `、`F-012 / 1a2b3c4`)が区切りに使うため。ほかの欄の ` / ` は様式の選択肢が残ったものとして未記入に数える(段階2)
   const records = [];
   const references = [];
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.md'))) {
@@ -2964,7 +2964,7 @@ export function isRealDay(v) {
   return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
 }
 
-// ---------------------------------------------------------------- 観測の窓(第5章 5.4.6。process-compass #349)
+// ---------------------------------------------------------------- 観測の窓(第5章 5.4.6)
 
 /** 観測の窓(月)の名目の値。定めていないとき、表示と取得の長さにだけ使う。既定ではなく、下限でもない(検知は働かない) */
 export const OBSERVATION_WINDOW_DEFAULT = 2;
@@ -3056,13 +3056,13 @@ export function observationWindowProblems(config) {
   return out;
 }
 
-// ---------------------------------------------------------------- 手戻り率の基準値(第5章 5.4.6。process-compass #348)
+// ---------------------------------------------------------------- 手戻り率の基準値(第5章 5.4.6)
 
 /**
  * 構成の手戻り率の基準値(百分率)の形: reworkBaseline = { percent: 0〜100 の数値 | null, history: [{ percent, method?, recordedAt, decidedBy, reason }] }。
  * method は基準値の決め方(pre-measurement = 実測前の組織の値 / measured = 実測から。IMPL-1006)。値を置く記録は入口(settings)が必須にする。
  * 構成の検査は、在るなら列挙の値であることだけを確かめる(無い旧い記録は問題にしない。「決め方の記録なし」と表示する)。決め方は L3 の導出に効かせない。
- * 既定値を置かない(根拠が無い)。欄が無い構成・外した構成(percent が null)は「基準値が未設定」であり、登録した変更種別を止める(適用の条件の欠落。ADR-0158)。
+ * 既定値を置かない(根拠が無い)。欄が無い構成・外した構成(percent が null)は「基準値が未設定」であり、登録した変更種別を止める(適用の条件の欠落)。
  * 効力日は観測の窓と同じ: 記録した日(recordedAt)が評価の日より前の最後の値。同じ日に記録した値は、その日の評価には効かない(遡らない)
  */
 export const REWORK_BASELINE_METHODS = ['pre-measurement', 'measured'];
@@ -3125,7 +3125,7 @@ export function fail(msg) {
   console.log(`::error::${msg}`);
 }
 
-// ---------------------------------------------------------------- アダプタの対象(標準 第4章 G-5「検査対象が存在しない場合の扱い」。process-compass #363)
+// ---------------------------------------------------------------- アダプタの対象(標準 第4章 G-5「検査対象が存在しない場合の扱い」)
 //
 // 製品のコードの所在は、アダプタの projectDir(リポジトリの直下からの相対のパス。既定は直下)で決める。アダプタのコマンドは
 // そこで実行する。秘匿情報の検査(基準7)だけは、所在に依らずリポジトリの直下から全体を検査する(対象なしを認めない)。
@@ -3161,7 +3161,7 @@ export function adapterProjectDir(adapter) {
 
 /**
  * projectDir が指すディレクトリが無ければ例外にする。書き誤った所在で検査を「対象なし」として通さないため。
- * 目印が直下にあっても同じ(process-compass #363 の突合 X-1)
+ * 目印が直下にあっても同じ
  */
 export function assertProjectDirExists(adapter, root = ROOT) {
   const dir = adapterProjectDir(adapter);
@@ -3235,7 +3235,7 @@ export function nestedTargetProblem(adapter, state) {
   );
 }
 
-// ---------------------------------------------------------------- 承認と承認した版(標準 第4章 G-6。process-compass #296)
+// ---------------------------------------------------------------- 承認と承認した版(標準 第4章 G-6)
 //
 // 承認は、承認した差分に対して数える。差分を変える更新の後は数えない。差分が同一であることを機械で確かめられない
 // 更新は、差分を変える更新として扱う。ここでは、承認したコミット(レビューの commit)と、取り込んだ PR の先頭のコミットを
@@ -3244,7 +3244,7 @@ export function nestedTargetProblem(adapter, state) {
 
 /** 承認が取り込んだ版に対するものか。'bound'(同じ版)/ 'stale'(承認の後に更新があった)/ 'unknown'(承認の版を確かめられない) */
 export function approvalBinding(review, headOid) {
-  // 写しから起こしたレビュー(reviewsOfCopy)は commitId に承認の版を持つ(#321 との統合)
+  // 写しから起こしたレビュー(reviewsOfCopy)は commitId に承認の版を持つ(との統合)
   const oid = review?.commit?.oid ?? review?.commit_id ?? review?.commitId ?? null;
   if (!headOid || !oid) return 'unknown';
   return String(oid).toLowerCase() === String(headOid).toLowerCase() ? 'bound' : 'stale';
@@ -3252,7 +3252,7 @@ export function approvalBinding(review, headOid) {
 
 /**
  * gh がレビューの承認した版(reviews[].commit.oid)を返す最初の版。cli/cli の api/query_builder.go の prReviews の断片が
- * v2.30.0 から commit{oid} を含む(v2.20.0 には無い。2026-10-23 に確かめた。process-compass #296 突合 X-7)
+ * v2.30.0 から commit{oid} を含む(v2.20.0 には無い。2026-10-23 に確かめた)
  */
 export const GH_MIN_REVIEW_COMMIT = '2.30.0';
 /** `gh --version` の出力から版を読む。読めなければ null */
@@ -3276,7 +3276,7 @@ export function unboundCauseText(ghVersion) {
     : `gh ${ghVersion} は ${GH_MIN_REVIEW_COMMIT} より前の版で、レビューの承認した版(commit.oid)を返しません。すべての承認が「確かめられない」として数えられません。gh を ${GH_MIN_REVIEW_COMMIT} 以上へ上げてください`;
 }
 
-// ---------------------------------------------------------------- アカウント名の確認済みの上書き(#296)
+// ---------------------------------------------------------------- アカウント名の確認済みの上書き
 //
 // アカウント名が AI を示す語(Devin・Kiro・Cline など)に当たる実在の人のアカウントは、機械の検査では AI と区別できない。
 // 名簿の人の accountsConfirmed に書いたアカウントを、人のアカウントとして扱う。ただし、確認は名簿の変更として、
@@ -3301,7 +3301,7 @@ export function confirmedAccounts(config) {
 }
 
 /**
- * この変化点の記名者によるアカウント名の確認が、記録を足した後の構成で数えられるか(process-compass #434 / ADR-0120 決定1)。
+ * この変化点の記名者によるアカウント名の確認が、記録を足した後の構成で数えられるか。
  * 数え方の関数(confirmedAccounts)そのものに、この変化点の記録1件だけを渡して照らす
  */
 export function accountConfirmationCounts(config, id, account, decidedBy) {
@@ -3347,9 +3347,9 @@ export function aiAccountCheck(config, login, bot = false) {
 
 /**
  * 適用の開始のコミット。process.config.json の configured が true になった最初のコミット(標準 第1章 1.10.1)。
- * changeLog は読まずに境を決める(changeLog[0] は切り詰め・書き換えができ、境を後から動かせるため。ADR-0083)。
+ * changeLog は読まずに境を決める(changeLog[0] は切り詰め・書き換えができ、境を後から動かせるため)。
  * 返す config は、そのコミットの構成。初期化の記録の有無は initRecordProblem で確かめる。
- * 境は、HEAD(既定ブランチ)の第1親の連鎖の上で探す(process-compass #315 / ADR-0085 決定3)。併合した別の履歴の中の
+ * 境は、HEAD(既定ブランチ)の第1親の連鎖の上で探す。併合した別の履歴の中の
  * configured が true のコミットを境にしない。全履歴を歩くと、併合した別の履歴の古いコミットが先に見つかり、
  * 境が別の履歴へ移る(品質保証の委員の V-4。test-adoption.mjs が再現する)
  */
@@ -3373,7 +3373,7 @@ export function findInitCommit(cwd = ROOT) {
   return null;
 }
 
-// ---------------------------------------------------------------- 構成の形式の版と移行(process-compass #315 / ADR-0085 決定5)
+// ---------------------------------------------------------------- 構成の形式の版と移行
 //
 // 構成は形式の版(formatVersion)を持つ。schemaVersion(要約値の連鎖の有無)の意味は変えない。
 // 欄の無い構成は形式の版 0 として読む。読み込み時に既定値で補うのは、判定の結果が補う前と同じか、より厳しくなる場合に限る
@@ -3415,7 +3415,7 @@ export function versionProblems(config) {
  * 形式の版を上げる更新は、ここへ旧い版ごとの変換を足す(保守者の義務。community/standard-editions の「既存の採用者を落とす変更」)
  */
 export const MIGRATIONS = {
-  // 版 0 → 1: 形式の版の欄を足す。取り込んだテンプレートの記録(template)は書かない(種別 intake が記名で書く。#315 突合 X-6)
+  // 版 0 → 1: 形式の版の欄を足す。取り込んだテンプレートの記録(template)は書かない(種別 intake が記名で書く)
   0: (c) => ({ ...c, formatVersion: FORMAT_VERSION }),
 };
 
@@ -3437,18 +3437,17 @@ export function migrationValueChanges(before, after) {
   return keys.filter((k) => canonicalJson(before?.[k] ?? null) !== canonicalJson(after?.[k] ?? null));
 }
 
-// ---------------------------------------------------------------- 取り込んだ準拠テンプレートの記録(process-compass #315 / ADR-0085 決定6)
+// ---------------------------------------------------------------- 取り込んだ準拠テンプレートの記録
 //
 // 構成の template は、取り込んだ準拠テンプレートのコミット(commit)と、記録の時点の強制層のファイルの要約値(digests)を持つ。
-// 書くのは初期化と /process-change の種別 intake(記名の自然人の決定)だけで、手で書かない。種別 migrate は記録し直さない(#315 突合 X-6)。記録は来歴の主張であって、配布したファイルと
+// 書くのは初期化と /process-change の種別 intake(記名の自然人の決定)だけで、手で書かない。種別 migrate は記録し直さない。記録は来歴の主張であって、配布したファイルと
 // 一致することの証明ではない(要約値も同じリポジトリの中の値であり、改ざんを止めない)。要約値と現在のファイルの不一致は
 // 表示に使い、合否に使わない。採用者の正当な書き足し(常駐の規則の前後への追記など)があるため
 
 /**
- * 要約値を記録する強制層のファイル。スキル(手順と禁止の追記)は案件ごとに書き換えないため含める(#315 突合 X-16)。
+ * 要約値を記録する強制層のファイル。スキル(手順と禁止の追記)は案件ごとに書き換えないため含める。
  * 権限設定(.claude/settings.json)と遮断の定義(.claude/guard.json)も含める。初期化はテーラリングした後の内容で記録し、
- * 取り込み(種別 intake)はその時点のファイルで記録する。権限設定の緩みが乖離として出るようにするため(process-compass #317 /
- * ADR-0087 決定2。ADR-0085 決定6 の要約値の範囲を置き換える)。乖離は表示に使い、合否に使わない
+ * 取り込み(種別 intake)はその時点のファイルで記録する。権限設定の緩みが乖離として出るようにするためである。乖離は表示に使い、合否に使わない
  */
 export const ENFORCEMENT_DIGEST_GLOBS = ['.claude/settings.json', '.claude/guard.json', '.claude/hooks/**', '.claude/skills/**', '.github/workflows/**', '.github/rulesets/**', 'scripts/gate/**', 'scripts/init/**', 'scripts/vendor/**', 'adapters/**', '.githooks/**'];
 
@@ -3483,7 +3482,7 @@ export const TEMPLATE_COMMIT_PATTERN = /^[0-9a-f]{7,40}$/;
 
 /** 取り込みの記録を作る。commit は人が渡す識別(分からなければ null) */
 export function templateRecord(commit, root = ROOT, at = null) {
-  // kbCommit: 記録の時点の知識ベースの生成元のコミット。従う作業中の版の識別に使う(#315 突合 X-18)
+  // kbCommit: 記録の時点の知識ベースの生成元のコミット。従う作業中の版の識別に使う
   return { commit: commit ?? null, recordedAt: at, kbCommit: templateImplements(root).commit, digests: enforcementDigests(root) };
 }
 
@@ -3516,7 +3515,7 @@ export function templateImplements(root = ROOT) {
   }
 }
 
-// ---------------------------------------------------------------- フックの登録と CODEOWNERS(process-compass #315 / ADR-0085 決定2)
+// ---------------------------------------------------------------- フックの登録と CODEOWNERS
 
 /**
  * テンプレートのフックの登録。既存の .claude/settings.json を持つリポジトリへ持ち込むと、上書きしない複製では既存の側が残り、
@@ -3524,7 +3523,7 @@ export function templateImplements(root = ROOT) {
  */
 export const TEMPLATE_HOOKS = [
   { event: 'PreToolUse', matcher: 'Edit|Write|MultiEdit|NotebookEdit', command: 'node .claude/hooks/guard-write.mjs', timeout: 15, required: true },
-  // ホスティングへの書き込みの操作の遮断(抑止の層。標準 第3章 3.5.3、ADR-0107。process-compass #429)。分離ではないため、登録の欠けを契約の不備にしない
+  // ホスティングへの書き込みの操作の遮断(抑止の層。標準 第3章 3.5.3)。分離ではないため、登録の欠けを契約の不備にしない
   { event: 'PreToolUse', matcher: 'Bash', command: 'node .claude/hooks/guard-bash.mjs', timeout: 15, required: false },
   { event: 'SessionStart', matcher: null, command: 'node scripts/gate/next.mjs --brief', timeout: 15, required: false },
 ];
@@ -3585,7 +3584,7 @@ export function codeownersState(root = ROOT) {
   return { places, effective, owner };
 }
 
-// --- IMPL-0738: CL1 以上と規制業は、人の確認の未達を解くまで出荷しない(第8章 テーラリングの表。ADR-0218) ---
+// --- IMPL-0738: CL1 以上と規制業は、人の確認の未達を解くまで出荷しない(第8章 テーラリングの表) ---
 
 /** G-3 の未達の条件(generate-profile.mjs の detectUnmet と、下の導き直しが共有する 1 つの関数)。 */
 export function g3UnmetCondition(answers, stack) {
@@ -3608,7 +3607,7 @@ export function g3UnmetEntry() {
   };
 }
 
-// IMPL-0738: 止める未達の範囲の唯一の所在(第8章 テーラリングの表。ADR-0218)
+// IMPL-0738: 止める未達の範囲の唯一の所在(第8章 テーラリングの表)
 export const UNMET_SHIP_SCOPE = Object.freeze({
   g2: 'stop', // 価値責任者を置かない委託
   g6: 'stop', // 独立した人の確認者を置けない

@@ -1,4 +1,4 @@
-// 自己試験の複製の補助(template-copy.mjs)の試験(process-compass #361 D-1)。
+// 自己試験の複製の補助(template-copy.mjs)の試験(D-1)。
 //
 //   node scripts/gate/test-template-copy.mjs
 //

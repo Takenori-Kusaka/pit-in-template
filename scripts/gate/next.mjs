@@ -1,4 +1,4 @@
-// 現在の状態から、次の一手を出す(#286)。決定的であり、AI に判定させない。
+// 現在の状態から、次の一手を出す。決定的であり、AI に判定させない。
 //
 //   node scripts/gate/next.mjs            機能(F)ごと・ロールごとの段階と次の一手
 //   node scripts/gate/next.mjs --brief    セッションの開始時に注入する要約(数百トークン)
@@ -17,7 +17,7 @@
 // 判定記録(下記の 3 つの出所)、specs/F-NNN/(spec.md・plan.md)、ローカルの git(既定ブランチのトレーラ
 // `Spec: F-NNN / Task-N` と、ブランチ feature/F-NNN-task-N)、自己修正のロック(self-heal.mjs)。
 //
-// 判定記録の出所は 3 つである(process-compass #321 / ADR-0070。読み方は records.mjs)。どれも「記録が無い = 未判定」。
+// 判定記録の出所は 3 つである(読み方は records.mjs)。どれも「記録が無い = 未判定」。
 //   (a) 基底ブランチの docs/gates/*.md(様式。従来どおり)
 //   (b) 記録用ブランチ records の records/gates/*.md(様式。対象が PR でない判定の受け皿)
 //   (c) 記録用ブランチ records の records/reviews/pr-<番号>.json(承認レビューの写し。record-copy.yml がマージを契機に置く)。
@@ -65,7 +65,7 @@ usageGuard(import.meta.url, { known: ['--brief', '--json', '--role', '--remainin
 
 /**
  * 直近の出荷の集約の出力(evidence/evidence.json。.gitignore の下。手元で集約を実行したときだけある)。
- * 10名以上の規則の件数(項目1)は PR のレビューを読んで初めて出るため、次の一手は PR を読まず、集約の出力を写す(#288 第7巡 U)。
+ * 10名以上の規則の件数(項目1)は PR のレビューを読んで初めて出るため、次の一手は PR を読まず、集約の出力を写す。
  * 集約の後に既定ブランチが進んでいれば、その旨を添える(件数は集約の時点のもの)
  */
 function lastAggregate() {
@@ -122,7 +122,7 @@ function gateLabel(config, key) {
 /** ゲートの構成のキー(g4)から、/gate の引数(G-4)を作る */
 const gateArg = (key) => key.toUpperCase().replace(/^G(\d)/, 'G-$1');
 
-// 読むべき補助ファイルの所在(#286 段2)。入口のスキルが1枚だけ読ませる。どれを読むかを AI に選ばせないため、ここで出す
+// 読むべき補助ファイルの所在(段2)。入口のスキルが1枚だけ読ませる。どれを読むかを AI に選ばせないため、ここで出す
 const SKILL = '.claude/skills';
 const READ = {
   gate: (key) => `${SKILL}/gate/gates/${gateArg(key)}.md`,
@@ -156,10 +156,10 @@ function gateWait(config, key, target, extra = {}, records = null) {
 
 const forTarget = (r, target) => target === null || (r.target ?? '').split(/[\s,、/]+/).includes(target);
 
-/** 記録の「対象」が当該の PR を指すか(写しの PR 番号、または様式の対象の `PR #12`) */
+/** 記録の「対象」が当該の PR を指すか(写しの PR 番号、または様式の対象の `PR `) */
 const refersPr = (r, n) => r.prNumber === n || new RegExp(`PR\\s*#?${n}(?!\\d)`).test(r.target ?? '');
 
-// ---------------------------------------------------------------- 判定記録の 3 つの出所(process-compass #321 / ADR-0070)
+// ---------------------------------------------------------------- 判定記録の 3 つの出所
 //
 // 3 つの出所の記録を同じ形に揃える。{ file, source, gate, target, result, resultRaw, judgedAt, ... }。
 // 写しから起こした記録は prNumber・reviewId・commitId・login を持つ。通過に数えない記録は issue に理由を持つ
@@ -216,7 +216,7 @@ const isBotUser = (user) => String(user?.type ?? '').toLowerCase() === 'bot' || 
  *   - 宣言行つきのレビュー(判定者本人の判定。G-2・G-3・G-4 と、G-6 の差し戻し): 結果は宣言行の 2 値。通過は commit_id が
  *     取り込んだ版(head)と一致するものだけを成立と見る。ずれは issue「確定していない版を取り込んだ」
  *   - G-6 の通過: 承認者ごとの最後の状態が APPROVED で、挙動要約の形を満たし、commit_id が head と一致するもの。bot を除く。
- *     別のゲートの宣言行(G-2・G-4 など)を持つ承認は、取り込みの事務であり G-6 に数えない(ADR-0070 D4)
+ *     別のゲートの宣言行(G-2・G-4 など)を持つ承認は、取り込みの事務であり G-6 に数えない(D4)
  */
 export function recordsFromCopy(copy, prInfo, { config = null, file = null } = {}) {
   const n = copy?.pr ?? null;
@@ -281,7 +281,7 @@ export function recordsFromCopy(copy, prInfo, { config = null, file = null } = {
     const login = r?.user?.login;
     const state = String(r?.state ?? '').toUpperCase();
     if (!login || !['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(state)) continue;
-    // 承認者は数値の識別子(写しの user.id)で区別する。識別子が無ければログイン名(process-compass #430)
+    // 承認者は数値の識別子(写しの user.id)で区別する。識別子が無ければログイン名
     const id = numericAccountId(r?.user?.id ?? null);
     const lkey = id !== null ? `#${id}` : login;
     const before = last.get(lkey);
@@ -315,7 +315,7 @@ export function recordsFromCopy(copy, prInfo, { config = null, file = null } = {
       rec.resultRaw = '承認(挙動要約なし)';
       rec.issue = `写し ${where} の承認 ${whoAt(r)} は挙動要約が無い(${v.summaryWhy ?? '形を満たさない'})ため、G-6 に数えていない。承認者本人が自分の挙動要約(1〜2文)を付けて承認し直す`;
     } else if (Array.isArray(config?.people) && config.people.length && !identifyAccount(config, { login, id: v.id }).person) {
-      // 名簿の照合は数値の識別子で行う。ログイン名だけの一致は同定に数えない(標準 第4章「アカウントと人の対応表」。process-compass #430)
+      // 名簿の照合は数値の識別子で行う。ログイン名だけの一致は同定に数えない(標準 第4章「アカウントと人の対応表」)
       const ident = identifyAccount(config, { login, id: v.id });
       rec.result = null;
       rec.issue = ident.problem
@@ -396,7 +396,7 @@ const overrides = (r) => !validPass(r) && String(r.state ?? '').toUpperCase() !=
 const timeOf = (r) => r.judgedAt ?? '';
 
 /**
- * 同じ対象の記録の集合で、通過が最新の判定として効いているか(process-compass #368 の突合 X-2)。
+ * 同じ対象の記録の集合で、通過が最新の判定として効いているか。
  * 通過の記録より後(同じ時刻を含む。様式の判定日時は分の精度のため、同時刻は安全側に打ち消しとみなす)に、通過でない判定の記録が
  * あれば、その通過は効いていない。成立した記録は書き換えず、判定者が新しい記録で判定し直す運用(recordIssues の注記)と同じ読み方
  */
@@ -416,7 +416,7 @@ export function passed(records, gateKey, target = null) {
 }
 
 /**
- * 通過に数えなかった判定記録の所在と理由(#286)。結果欄は「通過」「差し戻し」の語だけを完全一致で読む。
+ * 通過に数えなかった判定記録の所在と理由。結果欄は「通過」「差し戻し」の語だけを完全一致で読む。
  * 注記を足した値・様式の文言のままの値は通過に数えない(安全側)。数えなかったことを黙って「待ち」と出さず、
  * 記録の所在と理由を出す。直すのは判定者本人であり、AI の担い手は結果欄を書き換えない。
  * 写しから起こした記録は、通過に数えない理由を issue に持つ(確定していない版、失効、挙動要約なし など)
@@ -482,28 +482,28 @@ function withIssues(step, issues) {
   return issues.length ? { ...step, detail: issues.join(' / '), recordIssues: issues } : step;
 }
 
-// ---------------------------------------------------------------- 着手の前の判定記録の確認(標準 第3章 3.5.5 要求事項5。process-compass #368 / IMPL-0331)
+// ---------------------------------------------------------------- 着手の前の判定記録の確認(標準 第3章 3.5.5 要求事項5。IMPL-0331)
 //
 //   node scripts/gate/next.mjs --pickup <ラベル> <対象> [--from <前のラベル>] [--offline]
 //
 // 受信箱から作業単位を拾った席が、着手の前に実行する。ラベルが遷移していて、その遷移の前提の判定記録が無い作業単位は、
 // 未判定のまま渡ったものとして扱い、着手しない(判定者へ差し戻す)。オプションの名は、/process-change の種別 intake
-// (準拠テンプレートの更新の取り込み)と別物であることを示すため pickup とした(#368 の突合 X-9)。
-// 前提の判定記録(#368 の突合 X-1 の裁定で、3.5.5 の状態の遷移の表から導ける範囲にそろえた):
+// (準拠テンプレートの更新の取り込み)と別物であることを示すため pickup とした。
+// 前提の判定記録(で、3.5.5 の状態の遷移の表から導ける範囲にそろえた):
 //   state:ready-to-merge(対象は PR)  G-6 の通過。3.5.5 の語彙「独立レビュアが G-6 の判定記録を作成し」から
 //   state:qm-blocked(対象は PR)      G-6 の差し戻し。3.5.5 の遷移「G-6 で差し戻しを判定記録へ書く」から。無ければ判定できない
 //                                      (出荷判定者の記録の突合による差し戻しは、テンプレートに判定記録の様式が無い)
 //   state:needs-dev(対象は機能 F-NNN。--from で前のラベルを渡す)
 //     --from state:needs-tech        G-3 の通過。3.5.5 の遷移「技術判断者が G-3 の判定記録を作成し」から
 //     --from state:needs-po / needs-owner  価値責任者の判断・事業決裁者の決裁の記録(テンプレ4 のゲート欄「価値責任者の判断」「事業決裁者の決裁」、
-//                                         対象は作業単位。標準 第3章 3.5.5 要求事項9。process-compass #359 / IMPL-0467)
+//                                         対象は作業単位。標準 第3章 3.5.5 要求事項9。IMPL-0467)
 //     いずれの経路でも G-2・G-4 の通過を求める。これは 3.5.5 からではなく、第5章 5.8.5 の禁止事項1(受入基準を確定せずに
 //     実装を始めない)と /implement の前提による。次の一手が /implement を出す条件と同じ
 //   --from が無い needs-dev は、前提を導けないため判定できない。機能へ対応づけない作業単位は「類型 <名>」で指定し、価値責任者が前もって
 //   記録した類型の判断(ゲート欄「価値責任者の判断」、対象「類型 <名>」)の通過を前提とする。類型の記録が無ければ判定できない
 //   G-6 が省略・未達の構成の state:qm-blocked は、出荷判定者の G-7 の判定記録(結果「差し戻し」、対象 PR #N)を前提とする
 //   遷移の前提に特定の判定記録を置かないラベル(dev-done・needs-po・needs-tech・needs-owner・needs-audit・needs-platform)は着手してよい
-// 判定記録は最新の判定で読む(passed・latestPassIn。#368 の突合 X-2)。構成にゲートのキーが無い・状態が語彙に無いときは
+// 判定記録は最新の判定で読む(passed・latestPassIn)。構成にゲートのキーが無い・状態が語彙に無いときは
 // 判定できない(X-3)。判定記録の読み方は次の一手と同じ 3 つの出所。開いている PR の判定はマージの前で写しが無いため、
 // PR のレビューを gh api で読む(--offline では読まない。読めずに記録が見つからなければ判定できない)。
 // 出力: 着手してよい(終了コード 0) / 着手しない(3) / 判定できない(4)。判定者の本人性・人数は確かめない(G-5 と出荷の証跡の集約が見る)
@@ -564,7 +564,7 @@ export function pickupCheck({ label, target, from = null, records = [], config =
     const role = gateRole(config, key);
     return role ? seatOf(config, role.id) : null;
   };
-  // 構成のゲートの状態。キーが無い・語彙に無い状態は、有効かどうかを導けない(#368 の突合 X-3)
+  // 構成のゲートの状態。キーが無い・語彙に無い状態は、有効かどうかを導けない
   const unknownGates = (keys) => keys.filter((k) => !GATE_STATES.has(config.gates?.[k]?.state));
   const unknownRes = (keys) => res('undetermined', `構成の gates に ${keys.map(gateArg).join('・')} のキーが無いか、状態が語彙(required・simplified・omitted・unmet)に無い。前提の判定記録を導けない。構成を /process-change で直す`);
 
@@ -633,7 +633,7 @@ export function pickupCheck({ label, target, from = null, records = [], config =
 }
 
 /**
- * 機能へ対応づけない作業単位の着手の確認(標準 第3章 3.5.5 要求事項9。process-compass #359 の重の実装の突合 中-3・低-1)。
+ * 機能へ対応づけない作業単位の着手の確認(標準 第3章 3.5.5 要求事項9)。
  * 作業単位(Issue #N)と類型を両方とも指定させ、--from の経路の前提も照らす:
  *   - 類型の判断: 価値責任者が前もって記録した判断(ゲート欄「価値責任者の判断」、対象「類型 <名>」)の最新が通過であること
  *   - needs-po: 類型の判断が価値責任者の判断に当たる(作業単位ごとの判断の記録 Issue #N があればそれも読む。差し戻しなら着手しない)
@@ -776,7 +776,7 @@ function planTasks(text) {
 
 /**
  * 既定ブランチ(git log へ渡す参照)。origin の HEAD を先に読み、手元に同名のブランチがあればそれを、無ければ origin/<名> を返す。
- * origin の HEAD を読めなければ手元の main・master。既定ブランチの名は main に限らない(process-compass #362 / ADR-0123)
+ * origin の HEAD を読めなければ手元の main・master。既定ブランチの名は main に限らない
  */
 export function defaultBranchOf(gitFn = git) {
   const remote = gitFn(['symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD']);
@@ -795,7 +795,7 @@ const doneSpecTasks = (text) => String(text ?? '').split('\n').map(specTaskOfLin
 
 /**
  * 本文の配列から、済みのタスク `F-NNN/Task-N` の集合を作る。読むのは各本文の末尾の段落のトレーラ `Spec:` だけ
- * (段落の読み方は手戻り率の specTrailersOf と同じ。process-compass ADR-0172 決定3)
+ * (段落の読み方は手戻り率の specTrailersOf と同じ。process-compass)
  */
 export function doneTasksOf(bodies) {
   const done = new Set();
@@ -868,7 +868,7 @@ const RECEIVER_ROWS = ['判定の結果を受け取る者(発注側)', '判定�
 
 /**
  * 委託・受託の構成で、判定の結果を受け取る者が様式 08(docs/ai-sla.md 第9節)に無い・空欄・雛形の記入例のままなら、注記の文を返す。
- * それ以外は null。段階を止めない(注記。合否に使わない)。値は構成へ写さず、様式の1か所を読む(process-compass #317 / ADR-0087 決定3)
+ * それ以外は null。段階を止めない(注記。合否に使わない)。値は構成へ写さず、様式の1か所を読む
  */
 export function outsourcingReceiverNote(config, slaText) {
   if (!OUTSOURCING_FORMS.includes(config?.answers?.['q-dev-form'])) return null;
@@ -1020,7 +1020,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
         });
         projectBlocked = true;
       }
-      // 安全重要度の判定の記録(D-0 節16。標準 第8章 軸E「判定の記録と確認」。process-compass #373 / IMPL-0449)。初期化の回答は仮の判定で、
+      // 安全重要度の判定の記録(D-0 節16。標準 第8章 軸E「判定の記録と確認」。IMPL-0449)。初期化の回答は仮の判定で、
       // 判定の欄がそろい、判定者を決定者の席から導けるまで G-1 の審議を開始しない。D-0 の不備と分けて、判定者の席の人の判断待ちとして出す。
       // 確認者の欠落は段階を止めず、注記に出す(未達)。G-1 を通過済みの旧い構成は止めない
       const cl = clJudgmentState(config, { text: fs.readFileSync(d0, 'utf8'), gateRecords: gateRecordsForCl({ branch: recBranch }), root: ROOT });
@@ -1047,7 +1047,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
       }
     }
   }
-  // 期限を過ぎた未返却の例外承認(第7章 7.3。#353 / IMPL-0574)。段階を止めない。出荷の直前まで気づけない状態を作らない
+  // 期限を過ぎた未返却の例外承認(第7章 7.3。IMPL-0574)。段階を止めない。出荷の直前まで気づけない状態を作らない
   try {
     const ledger = path.join(ROOT, 'docs/debt-ledger.md');
     const note = overdueExceptionNote({ ledgerText: fs.existsSync(ledger) ? fs.readFileSync(ledger, 'utf8') : null, today });
@@ -1067,8 +1067,8 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
       );
     }
   }
-  // 従う本標準の版の欄(第8章「調整は宣言を伴う」要求事項4。標準 #313 / ADR-0083 X-15)。要求事項4 を足す前の D-0 には欄が無い。
-  // 欄が無い・空欄のあいだは宣言の記載の欠け(記録の欠落)。段階を止めない。旧い構成の移行は標準 #315
+  // 従う本標準の版の欄(第8章「調整は宣言を伴う」要求事項4。標準 X-15)。要求事項4 を足す前の D-0 には欄が無い。
+  // 欄が無い・空欄のあいだは宣言の記載の欠け(記録の欠落)。段階を止めない。旧い構成の移行は標準 
   if (fs.existsSync(d0) && config.configured !== false) {
     const line = fs.readFileSync(d0, 'utf8').split('\n').find((l) => /^- 従う本標準の版:/.test(l));
     const value = line ? line.replace(/^- 従う本標準の版:\s*/, '').trim() : '';
@@ -1091,7 +1091,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
         read: READ.artifact('10-assumption-ledger'),
       }
     : null;
-  // 層1(品質保証の方針と受容の基準。テンプレ11。#288)。組織に1つ置き、G-1 で層2 を照らす先。無くても段階を止めない
+  // 層1(品質保証の方針と受容の基準。テンプレ11)。組織に1つ置き、G-1 で層2 を照らす先。無くても段階を止めない
   // (保証の主張の成立条件1 を満たさず、出荷が「品質保証の対象外」と出るだけ)。G-1 の材料と同じ時点で作成を案内する
   const policyMissing = !fs.existsSync(path.join(ROOT, 'docs/quality-assurance-policy.md'));
   const policyStep = policyMissing
@@ -1149,16 +1149,16 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
     }
   }
 
-  // 企画書のカバレッジの測る範囲の行(#296 で足した行)。G-1 を通過済みの企画書に無ければ欠落として出す(突合 X-4)
+  // 企画書のカバレッジの測る範囲の行(後から足した行)。G-1 を通過済みの企画書に無ければ欠落として出す(突合 X-4)
   if (config.configured !== false) {
     const briefPath = path.join(ROOT, 'docs/project-brief.md');
     const briefText = fs.existsSync(briefPath) ? fs.readFileSync(briefPath, 'utf8') : null;
     if (briefScopeRowState(briefText, records) === 'gap') result.notes.push(BRIEF_SCOPE_GAP_TEXT);
-    // 試行前チェックリスト(T-1 開始条件。標準 第8章「社会実装の段階の調整」。process-compass #359 / IMPL-0465・IMPL-0466)。
+    // 試行前チェックリスト(T-1 開始条件。標準 第8章「社会実装の段階の調整」。IMPL-0465・IMPL-0466)。
     // 置いた写しに形の問題があれば出す。写しが無いことは出さない(移行段階は組織が適用を広げる計画の区切りで、T-1 を済ませた組織の
-    // 案件にまで写しを求めない。#359 の独立の突合 中-3)
+    // 案件にまで写しを求めない)
     {
-      // 判定記録の記述の内容の四半期の抽出(標準 第5章 5.7.4。process-compass #359 / IMPL-0174)。直前の四半期の記録が無ければ出す
+      // 判定記録の記述の内容の四半期の抽出(標準 第5章 5.7.4。IMPL-0174)。直前の四半期の記録が無ければ出す
       try {
         const d = new Date();
         const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1177,27 +1177,27 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
     }
     // 氏名の確認のうち、1名の体制の自己申告と未記録の確認(追加の裁定。2名以上の名簿の記録の無い確認は契約検査が落とす)
     for (const n of nameConfirmationNotices(config)) result.notes.push(n);
-    // 未適用の厳格化(現行の規則で再導出すると厳しくなるゲート。#318 突合 X-4)。適用されるまで出し続ける。構成は書き換えない
+    // 未適用の厳格化(現行の規則で再導出すると厳しくなるゲート)。適用されるまで出し続ける。構成は書き換えない
     for (const t of pendingTightenings(config)) result.notes.push(t.text);
-    // 委託・受託の構成で、判定の結果を受け取る者が空欄(process-compass #317 / ADR-0087 決定3)
+    // 委託・受託の構成で、判定の結果を受け取る者が空欄
     const slaPath = path.join(ROOT, 'docs/ai-sla.md');
     const slaText = fs.existsSync(slaPath) ? fs.readFileSync(slaPath, 'utf8') : null;
     const rn = outsourcingReceiverNote(config, slaText);
     if (rn) result.notes.push(rn);
-    // 受託・委託の構成の価値責任者(発注側が選任した者)と席の責任者の照合(process-compass #357 / ADR-0127 決定7)。
+    // 受託・委託の構成の価値責任者(発注側が選任した者)と席の責任者の照合。
     // 空欄・食い違いを注記する。食い違いは出荷の証跡の集約が記録の欠落にする
     const vo = valueOwnerAgreementState(config, slaText);
     if (vo.applies && vo.state !== 'match' && vo.state !== 'no-sla' && vo.state !== 'not-placed') result.notes.push(`${vo.text}。読む: ${READ.artifact('08-ai-sla')}`);
   }
 
   // 独立レビュー(G-6)の承認者の数と記録の書式(標準 第8章 軸C 規制業・軸E CL2/CL3)。2名の体制で1名の承認を「確認あり」と
-  // 読まれないよう、注記として常に出す(#288 第5巡)。段階を止めない
+  // 読まれないよう、注記として常に出す。段階を止めない
   if (config.configured !== false && isGateActive(config, 'g6')) {
     const rc = reviewersRequiredOf(config);
     const n = rc.all;
     const audit = config.review?.recordFormat === 'audit';
     const safety = config.gates?.g6?.params?.independentSafetyAssessment === true;
-    // コア機能の変更の承認者の数(第8章 軸C 高 coreReviewerCount。#288 第8巡 Z7)。パスの未宣言は確かめられない旨を出す
+    // コア機能の変更の承認者の数(第8章 軸C 高 coreReviewerCount)。パスの未宣言は確かめられない旨を出す
     const coreApplies = rc.coreDeclared && rc.core > n;
     const cp = coreApplies ? corePathsOf(config, { tracked: trackedFiles(ROOT, 'HEAD') }) : null;
     if (n >= 2 || audit || safety || coreApplies) {
@@ -1214,7 +1214,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
     }
   }
 
-  // 変化点の後に失効・後継不在・未確認になったものを、担当の席への次の一手として出す(#288 第6巡 N)。
+  // 変化点の後に失効・後継不在・未確認になったものを、担当の席への次の一手として出す。
   // 第5巡の判定では、これらが出荷の直前の集約でしか現れず、「/pit → 出力に従う」の運用の形が閉じなかった。
   // 読むのは出荷の集約と同じ関数(org-assurance.mjs)。段階は止めない(注記)。要約・評価は足さない
   if (config.configured !== false && fs.existsSync(d0)) {
@@ -1235,7 +1235,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
     // 委任を使わない構成(安全重要度 CL1 以上・規制業を含む)でも、定めていない値と働いていない検知の名は黙って外さない
     for (const n of undefinedValueNotes(config, `${String(today).slice(0, 7)}-01`)) result.notes.push(n);
   }
-  // --- 名簿の数値の識別子(標準 第4章「アカウントと人の対応表」。process-compass #430 / ADR-0108) ---
+  // --- 名簿の数値の識別子(標準 第4章「アカウントと人の対応表」) ---
   // 識別子の無いアカウントは、ホスティングの記録(承認・判定・帰属)を名簿の人へ対応づけない。提案は機械が出し、名簿へ書くのは人。
   // 段階を止めない(承認を数えない側に倒れているため)
   {
@@ -1388,7 +1388,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
     } else {
       // 出荷の範囲は、最後のタグから既定ブランチの先頭まで。範囲の中の「変更」(判定記録と証跡だけのコミットを除く)の
       // 最後のコミットより後に判定された記録を、この出荷の判定に数える。判定記録を PR で取り込むと、その取り込みの
-      // コミットが最後のコミットになるため、記録だけのコミットを基準にしない(#286)
+      // コミットが最後のコミットになるため、記録だけのコミットを基準にしない
       const lastTag = git(['describe', '--tags', '--abbrev=0', branch]);
       const changes = shipChanges(lastTag, branch);
       if (lastTag && changes !== null && !changes.length) {
@@ -1480,7 +1480,7 @@ function recordsLine(rec) {
   return `判定記録: docs/gates/ ${baseText} / 記録用ブランチ ${RECORDS_REF}(${String(b.head ?? '').slice(0, 7)}): 様式 ${b.gates} 件・写し ${b.copies} 件(写しから読んだ記録 ${b.judgements} 件)${rec.offline ? '。手元の参照だけ(fetch・gh api なし)' : ''}`;
 }
 
-// ---------------------------------------------------------------- 変化点の後の注記(#288 第6巡 N・O・R・Q・⑦)
+// ---------------------------------------------------------------- 変化点の後の注記(O・R・Q・⑦)
 
 /** 席の表示(席名と責任者)。注記に担当の席を書くために使う */
 function seatText(config, roleId) {
@@ -1545,7 +1545,7 @@ function continuityNotes(config) {
   };
   const cont = `${READ.change('settings')}`;
 
-  // 層1 の帰属(第4章「判定記録を基底ブランチへ入れる操作」。process-compass #428 / IMPL-0415)。手元ではホスティングの記録を引かないため、
+  // 層1 の帰属(第4章「判定記録を基底ブランチへ入れる操作」。IMPL-0415)。手元ではホスティングの記録を引かないため、
   // 名簿の側で確かめられる前提(記名者が名簿の人で、数値の識別子つきのアカウントを持つ)だけを確かめ、欠けていれば移行の手順を出す。
   // 層1 を入れた PR の作成者・承認者の照合は、G-5 の pr-rules と出荷の証跡の集約が行う
   if (policy?.present && policy.signerFrom === 'registry' && policy.signer && policy.signerVerified === false) {
@@ -1572,7 +1572,7 @@ function continuityNotes(config) {
   }
   if (policy?.present) for (const n of policy.notices ?? []) notes.push(`${n}(読む: ${READ.artifact('11-quality-assurance-policy')})`);
 
-  // 層1 項目4「AI の利用の拡大」の錠(委任の登録を認めない)と、構成の委任の登録の食い違い。委任の決定と承認が同一人物の記録(#288 第8巡 Y7)
+  // 層1 項目4「AI の利用の拡大」の錠(委任の登録を認めない)と、構成の委任の登録の食い違い。委任の決定と承認が同一人物の記録
   {
     const lock = policy?.delegationLock ?? { locked: false, unclear: false };
     const delegatedSeats = (config.seats ?? []).filter((s) => s.mode === 'delegated').map((s) => s.name);
@@ -1645,7 +1645,7 @@ function continuityNotes(config) {
   // 席の責任者本人の力量の確認(3.4.3 要求事項1)。未確認・失効を、席ごとに1つの注記へまとめて出す
   {
     const comp = competenceState(config, policy, { day: today });
-    // 確認した者が名簿の外の記録(#288 第7巡 T)。受け付けたうえで注記し、内部監査の観点6(名簿の実在)へつなぐ
+    // 確認した者が名簿の外の記録。受け付けたうえで注記し、内部監査の観点6(名簿の実在)へつなぐ
     const outside = comp.filter((c) => c.outsideRoster);
     if (outside.length) {
       notes.push(
@@ -1691,7 +1691,7 @@ function continuityNotes(config) {
         `${seatText(config, 'qa-gatekeeper')}または採用者が、実環境の gh で \`node scripts/gate/adoption-trial.mjs env-check --by <氏名>\` を実行し、記録 ${'docs/adoption-trial/env-check.json'} をコミットする。模擬の gh では「読めない」と出て未確認のまま残る(読む: ${READ.artifact('adoption-trial')})`
     );
   }
-  // 記録用ブランチの所見(#321 段階 2 / #54)。確認済みの判定には入れない。一致しない所見は、保護の欠落または強制層の縮小であり、
+  // 記録用ブランチの所見(段階 2)。確認済みの判定には入れない。一致しない所見は、保護の欠落または強制層の縮小であり、
   // 強制層を持つ AI維持管理者の席へ渡す(緩める向きの変更は state:needs-platform の経路)。記録が無いときは、上の注記が env-check を促している
   if (env.present && env.attention.length) {
     notes.push(
@@ -1704,7 +1704,7 @@ function continuityNotes(config) {
     );
   }
 
-  // 10名以上の規則(第8章 軸A。#288 第6巡 Q)。構成の値が実行層で何を要するかを、名簿の所属の有無とともに出す
+  // 10名以上の規則(第8章 軸A)。構成の値が実行層で何を要するかを、名簿の所属の有無とともに出す
   if (config.answers?.['q-team-size'] === 'size-10plus') {
     const core = config.review?.mode === 'internal-plus-core-external';
     const qaMode = config.gates?.g7?.params?.approverMode === 'dedicated-qa';
@@ -1714,7 +1714,7 @@ function continuityNotes(config) {
     if (core) parts.push(`コア機能(保護するパス${paths ? '' : '。**未宣言**。/process-change の種別 mode で protectedPaths を宣言する'})の独立レビューに、作成を指示した者と別の所属の人を含める(構成 review.mode)`);
     if (qaMode) parts.push('出荷判定は QA 部門・専任者(構成 approverMode: dedicated-qa)');
     parts.push('機能責任者への仕様承認の委譲は機械で確かめない(台帳に「降りていない」と開示)');
-    // 直近の出荷の集約の項目1 の件数(同じ文。#288 第7巡 U)。集約の出力が無ければ、件数は集約で読む旨だけを出す
+    // 直近の出荷の集約の項目1 の件数(同じ文)。集約の出力が無ければ、件数は集約で読む旨だけを出す
     const agg = lastAggregate();
     const counts = [];
     if (agg?.independence) {
@@ -1748,7 +1748,7 @@ function stepLine(s) {
   return '';
 }
 
-// ---- フローの集計(0377・0614・0500。process-compass #443 / ADR-0173) ----
+// ---- フローの集計(0377・0614・0500) ----
 // 純粋関数(git と GitHub を使わない)と、GitHub から材料を読む部分(gh api。--offline では呼ばない)に分ける。
 // 表示だけで、合否には使わない。評価と発火の判断は価値責任者が行い、機械はしない。
 // 作業単位は「閉じた Issue」で数える。企画書の「1件の作業単位の定義」の意味は機械が読まない(定義が Issue でない案件は、
@@ -1770,7 +1770,7 @@ function monthsBefore(day, months) {
 
 /**
  * 観測の窓の単位期間ごとの完了スループット。units は { number, closedAt, completed }(completed は「既定ブランチへ取り込んだ PR が
- * closes で結び付き、完了の理由で閉じた」)。完了の条件が既定の文と一致しなければ算定しない(ADR-0173 決定2)。
+ * closes で結び付き、完了の理由で閉じた」)。完了の条件が既定の文と一致しなければ算定しない。
  * 期間は今日(含む)から単位期間の長さで遡って切り、窓に収まる整数個だけ数える。完了が 0 の期間も除かない
  */
 export function completionThroughput({ doneCondition, units = [], today, periodDays, windowMonths }) {
@@ -1923,7 +1923,7 @@ export function flowReportText({ throughput, forecast, changes = null, confirmed
 
 // ---- --pickup が止めた件数(IMPL-0500) ----
 export const PICKUP_UNDECIDED = 'pit-in: pickup-undecided';
-/** 作業単位の Issue へ残す宣言行(1行)。結果を書くだけで、判定には読まない(#359 の重の裁定5) */
+/** 作業単位の Issue へ残す宣言行(1行)。結果を書くだけで、判定には読まない */
 export const pickupUndecidedLine = (day, label) => `${PICKUP_UNDECIDED} ${day} ${label ?? '(無し)'}`;
 /** 宣言行を残す Issue の番号(Issue #N・PR #N・#N の指定)。F-NNN や類型だけの指定は null */
 export function pickupIssueNumber(target) {
@@ -2167,7 +2167,7 @@ function renderFull(r, roleFilter = null) {
 }
 
 /**
- * 初めて読む人が引っかかる用語の1行の説明(#286)。出力に現れた用語だけを出す。定義の正本は標準と
+ * 初めて読む人が引っかかる用語の1行の説明。出力に現れた用語だけを出す。定義の正本は標準と
  * context/glossary.md であり、ここは読み進めるための要約に留める
  */
 const TERMS = [
@@ -2258,7 +2258,7 @@ function main() {
       const openPr = PICKUP_RULES[label]?.target === 'pr' && t?.pr ? openPrRecords(t.pr, { network: !local, config }) : null;
       c = pickupCheck({ label, target, from, records, config, openPr });
     } catch (e) {
-      // 記録を読めない(置き場の破損など)は、手順に無い出力で終えず、判定できないとして出す(#368 の突合 X-5)
+      // 記録を読めない(置き場の破損など)は、手順に無い出力で終えず、判定できないとして出す
       c = { decision: 'undetermined', label, target, reason: `判定記録を読めない(${String(e.message).split('\n')[0].slice(0, 120)})。推測で着手しない`, issues: [] };
     }
     console.log(renderPickup(c));
@@ -2298,7 +2298,7 @@ function main() {
     }
     console.log(card);
     console.log('');
-    // 受信箱から拾った作業単位に着手する前の確認(標準 第3章 3.5.5 要求事項5。#368 の突合 X-6)
+    // 受信箱から拾った作業単位に着手する前の確認(標準 第3章 3.5.5 要求事項5)
     console.log('受信箱から作業単位を拾ったら、着手の前に `node scripts/gate/next.mjs --pickup <ラベル> <対象>`(state:needs-dev は `--from <前のラベル>` も)を実行する。終了コードが 0 でなければ着手しない(`.claude/skills/pit/reference/handoff.md`「拾った作業単位に着手する前に」)');
     console.log('');
     console.log('### エスカレーションの段階とラベル');

@@ -1,5 +1,5 @@
 // 効力を持つ記録(例外承認の台帳の行・停止の解除の記録)の帰属の検査(material-attribution.mjs)の試験
-// (標準 第4章「判定記録を基底ブランチへ入れる操作」。process-compass #380 / ADR-0106)。PR の時点の検査(check-pr.mjs)と出荷の証跡の集約
+// (標準 第4章「判定記録を基底ブランチへ入れる操作」)。PR の時点の検査(check-pr.mjs)と出荷の証跡の集約
 // (aggregate-evidence.mjs)が同じ関数を使う。IMPL-0414(集約)と IMPL-0416(ルールセット)の対はここ、IMPL-0413(PR の時点の検査に
 // 組み込んだ形)の対は test-check-pr.mjs にある。
 //
@@ -34,7 +34,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'ok  ' : 'NG  '} ${name}${ok || !detail ? '' : `\n       ${String(detail).slice(0, 600)}`}`);
 }
 
-// 名簿とホスティングの記録の数値の識別子(名簿の照合は識別子で行う。process-compass #430 / ADR-0108)
+// 名簿とホスティングの記録の数値の識別子(名簿の照合は識別子で行う)
 const UID = { yamada: 1001, suzuki: 1002, sato: 1003, ext: 1004, 'web-flow': 19864447 };
 const acct = (login) => ({ login, id: UID[login] ?? null });
 const config = {
@@ -63,9 +63,9 @@ check('レビューの形: REST・gh pr view・写しの形をそろえる', (()
 
 // ---------------------------------------------------------------- (A) 例外承認のレビュー
 const backing = (reviews, o = {}) => exceptionReviewBacking(config, row, signer, { reviews, author: 'yamada', head: HEAD, instructorIds: ['p1'], ...o });
-// IMPL-0414:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0414:ok(違反と適合の対。標準の実装マーク)
 check('A: 承認した者本人が、先頭のコミットに対して宣言行のレビューを出した → 裏づける(COMMENT でよい)', backing([review()]).backed);
-// IMPL-0414:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0414:ng(違反と適合の対。標準の実装マーク)
 check('A: レビューの後に先頭が変わった → 失効', !backing([review({ commit_id: OLD })]).backed && /失効/.test(backing([review({ commit_id: OLD })]).why.join('')));
 check('A: 書き手が PR の作成者 → 数えない(本人か AI かを区別できない)', !backing([review()], { author: 'suzuki' }).backed && /作成者/.test(backing([review()], { author: 'suzuki' }).why.join('')));
 check('A: 書き手が台帳の承認した者でない(名前を借りた行) → 数えない', !backing([review({ user: { login: 'sato', id: UID['sato'] } })]).backed);
@@ -86,14 +86,14 @@ const stopBody = '停止の解除: 解除\n\n| 欄 | 記載 |\n| --- | --- |\n| 
 const stopReview = (o = {}) => ({ id: 9, user: { login: 'sato', id: UID['sato'] }, state: 'COMMENTED', body: stopBody, submitted_at: '2026-11-05T12:00:00Z', commit_id: HEAD, edited_by: null, ...o });
 {
   const c = stopReviewCandidates(config, { reviews: [stopReview()], author: 'yamada', head: HEAD, labeledAt: '2026-11-05T09:00:00Z' });
-  // IMPL-0414:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0414:ok(違反と適合の対。標準の実装マーク)
   check('停止の解除: ラベルの後に、権限者本人が先頭に対して出したレビューを候補にする', c.candidates.length === 1);
   const policy = readPolicy(config, { text: null });
   const r = parseStopRelease(config, policy, 'PR #7 のレビュー 9', stopReleaseTextOfReview(c.candidates[0].review, c.candidates[0].person, 7));
   check('停止の解除: レビューの本文の表を、様式と同じ読み方で読み、権限者(層1 が無ければ事業決裁者)と照合する', r && r.valid && r.target === 'PR #7' && r.judge === '佐藤 花子', JSON.stringify(r?.problems));
   const notAuth = c.candidates.length ? parseStopRelease(config, policy, 'x', stopReleaseTextOfReview(stopReview({ user: { login: 'suzuki', id: UID['suzuki'] } }), signer, 7)) : null;
   check('停止の解除: 権限者でない人のレビューは成立しない', notAuth && !notAuth.valid);
-  // IMPL-0414:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0414:ng(違反と適合の対。標準の実装マーク)
   const before = stopReviewCandidates(config, { reviews: [stopReview({ submitted_at: '2026-11-05T08:00:00Z' })], author: 'yamada', head: HEAD, labeledAt: '2026-11-05T09:00:00Z' });
   check('停止の解除: ラベルを付けた時刻より前のレビューは数えない', !before.candidates.length && /より前/.test(before.rejected.join('')));
   const own = stopReviewCandidates(config, { reviews: [stopReview()], author: 'sato', head: HEAD, labeledAt: '2026-11-05T09:00:00Z' });
@@ -105,7 +105,7 @@ const stopReview = (o = {}) => ({ id: 9, user: { login: 'sato', id: UID['sato'] 
 }
 
 // ---------------------------------------------------------------- (B) 基底ブランチの記録を入れた変更
-// IMPL-0414:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0414:ok(違反と適合の対。標準の実装マーク)
 check('B: 行を入れた PR を記名者本人が承認した → 裏づける', introducedBacking(config, signer, { number: 5, author: 'yamada', authorId: UID['yamada'], approvers: [acct('suzuki')] }).backed);
 check('B: 記名者本人が作成し、記名者以外の人が承認した(帰属の確認) → 裏づける', introducedBacking(config, signer, { number: 5, author: 'suzuki', authorId: UID['suzuki'], approvers: [acct('sato')], commitAuthors: [acct('suzuki')] }).backed);
 check('B: PR を経ないコミットで、ホスティングが署名を検証し、committer・author が記名者 → 裏づける', introducedBacking(config, signer, { number: null, verified: true, authorLogin: 'suzuki', authorId: UID['suzuki'], committerLogin: 'suzuki', committerId: UID['suzuki'] }).backed);
@@ -113,7 +113,7 @@ check('B: 署名を検証したコミットでも、committer が記名者でな
 check('B: 記名者の PR に記名者以外のコミットが混じる(他の者が行を push し、無関係の人が承認) → 数えない', !introducedBacking(config, signer, { number: 5, author: 'suzuki', authorId: UID['suzuki'], approvers: [acct('sato')], commitAuthors: [acct('suzuki'), acct('yamada')] }).backed);
 check('B: 記名者の PR のコミットの作成者を読めない → 数えない', !introducedBacking(config, signer, { number: 5, author: 'suzuki', authorId: UID['suzuki'], approvers: [acct('sato')] }).backed);
 check('B: 名簿に無いアカウントの承認は、帰属の確認に数えない', !introducedBacking(config, signer, { number: 5, author: 'suzuki', authorId: UID['suzuki'], approvers: [acct('stranger')], commitAuthors: [acct('suzuki')] }).backed);
-// IMPL-0414:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0414:ng(違反と適合の対。標準の実装マーク)
 check('B: 判定される側が「承認した者: 鈴木」と書いた行の PR を開き、無関係の人が承認した → 数えない(名前を借りる経路)', !introducedBacking(config, signer, { number: 5, author: 'yamada', authorId: UID['yamada'], approvers: [acct('sato')] }).backed);
 check('B: 記名者本人が作成したが、他の人の承認が無い → 数えない', !introducedBacking(config, signer, { number: 5, author: 'suzuki', authorId: UID['suzuki'], approvers: [], commitAuthors: [acct('suzuki')] }).backed);
 check('B: bot・AI の承認は帰属の確認に数えない', !introducedBacking(config, signer, { number: 5, author: 'suzuki', authorId: UID['suzuki'], approvers: ['ci[bot]', 'Claude'], commitAuthors: [acct('suzuki')] }).backed);
@@ -186,10 +186,10 @@ check('固定のホスティング: 未知のコミットは null', fixedHosting
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '.github', 'rulesets');
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
   const problems = files.flatMap((f) => defaultBranchRulesetProblems(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))));
-  // IMPL-0416:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0416:ok(違反と適合の対。標準の実装マーク)
   check(`ルールセット: 準拠テンプレートの既定ブランチのルールセット(${files.length} 件)は bypass actor を置かず、承認の件数を 0 にしない`, files.length >= 3 && !problems.length, problems.join(' / '));
   const base = JSON.parse(fs.readFileSync(path.join(dir, 'team.json'), 'utf8'));
-  // IMPL-0416:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0416:ng(違反と適合の対。標準の実装マーク)
   check('ルールセット: bypass actor を足した形を出す', defaultBranchRulesetProblems({ ...base, bypass_actors: [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }] }).length === 1);
   check('ルールセット: 承認の件数を 0 にした形を出す', defaultBranchRulesetProblems({ ...base, rules: base.rules.map((r) => (r.type === 'pull_request' ? { ...r, parameters: { ...r.parameters, required_approving_review_count: 0 } } : r)) }).length === 1);
   const core = JSON.parse(fs.readFileSync(path.join(dir, 'team-core.json'), 'utf8'));
@@ -206,14 +206,14 @@ check('固定のホスティング: 未知のコミットは null', fixedHosting
   const { claimStatus } = await import('./config.mjs');
   const withAi = claimStatus({ seats: [{ role: 'dev-verifier', accountable: 'p1', performer: { model: 'm', instructions: 'v1', permissions: 'p' } }] });
   const noAi = claimStatus({ seats: [{ role: 'dev-verifier', accountable: 'p1' }] });
-  // 専用の申告は、その席の担い手の環境での照合(env-check --seat)が確認済みのときだけ離脱を持たない(#430 突合 H-1)
+  // 専用の申告は、その席の担い手の環境での照合(env-check --seat)が確認済みのときだけ離脱を持たない
   const dedicated = claimStatus({
     seats: [{ role: 'dev-verifier', accountable: 'p1', performer: { model: 'm' }, performerAccount: { kind: 'dedicated', account: { login: 'agent', id: 9 } } }],
     performerEnvCheck: { 'dev-verifier': { status: 'confirmed', account: { login: 'agent', id: 9 }, person: null, declared: { kind: 'dedicated', account: { login: 'agent', id: 9 } } } },
   });
-  // IMPL-0430:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0430:ng(違反と適合の対。標準の実装マーク)
   check('名義: 担い手を宣言した席で名義が未申告なら、列挙に無い離脱として「適用の表明」まで', withAi.unlisted.some((d) => d.derived === 'performer-account') && withAi.name === '適用の表明', JSON.stringify(withAi.unlisted));
-  // IMPL-0430:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0430:ok(違反と適合の対。標準の実装マーク)
   check('名義: 担い手を宣言していない構成と、専用と申告した構成は、この離脱を持たない', !noAi.unlisted.some((d) => d.derived) && !dedicated.unlisted.some((d) => d.derived));
 }
 {

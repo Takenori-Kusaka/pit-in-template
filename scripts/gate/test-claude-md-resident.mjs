@@ -1,4 +1,4 @@
-// 常駐の規則の照合(claude-md-resident.mjs)の変異の試験(process-compass #314 / ADR-0084 決定2)。
+// 常駐の規則の照合(claude-md-resident.mjs)の変異の試験。
 //
 //   node scripts/gate/test-claude-md-resident.mjs
 //
@@ -12,7 +12,7 @@
 //
 // 変異は、この試験の中に持つ固定の写し(FIXTURE)に対して行います。案件の CLAUDE.md は読みません。
 // 案件の CLAUDE.md の照合は check-process-rules.mjs が行います。案件が太字を外す等の許される編集をしても、
-// この試験は落ちません(process-compass #314 の突合 X-4)。
+// この試験は落ちません。
 
 import { blankComments, buildManifest, extractRules, missingResident, normalizeRule, omitProblems } from './claude-md-resident.mjs';
 

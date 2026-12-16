@@ -1,5 +1,5 @@
 // 効力を持つ記録のうち、層1・D-0 の決定の記名・前倒しで要る SG の判定記録の帰属の試験(標準 第4章「判定記録を基底ブランチへ
-// 入れる操作」。process-compass #428 / ADR-0106 決定5 / IMPL-0415)。
+// 入れる操作」。IMPL-0415)。
 //
 //   node scripts/gate/test-material-records-more.mjs
 //
@@ -42,7 +42,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'ok  ' : 'NG  '} ${name}${ok || !detail ? '' : `\n       ${String(detail).slice(0, 900)}`}`);
 }
 
-// 名簿とホスティングの記録の数値の識別子(名簿の照合は識別子で行う。process-compass #430)
+// 名簿とホスティングの記録の数値の識別子(名簿の照合は識別子で行う)
 const UID = { yamada: 1001, suzuki: 1002, sato: 1003, boss: 1004, tester: 1009 };
 const acct = (login) => ({ login, id: UID[login] });
 const PEOPLE = [
@@ -68,7 +68,7 @@ const POLICY = (signer = '鈴木 一郎') =>
   const activation = { decidedBy: '鈴木 一郎', reason: '委任する(2026-10-01 の決定を、規則の承認により有効にした)', intentApplied: [INTENT] };
   const log = [{ decidedBy: '鈴木 一郎', reason: '委任する', date: '2026-10-01' }, { decidedBy: '山田 太郎', reason: 'y' }, activation];
   check('宣言した時点の変化点: intentApplied と、前の構成の席の宣言と、宣言の記録(決定者・理由・日)が一致すれば宣言の記録を指す', signatureIndexOf(log, 2, { prior }) === 0 && signatureIndexOf(log, 1, { prior }) === 1);
-  // IMPL-0415:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0415:ng(違反と適合の対。標準の実装マーク)
   check('宣言した時点の変化点: 理由の文の一致だけ(intentApplied なし)では宣言の記録を借りず、有効化の記録そのものを指す(突合 H-1)', signatureIndexOf([log[0], log[1], { ...activation, intentApplied: undefined }], 2, { prior }) === 2);
   check('宣言した時点の変化点: 前の構成の席が宣言を保持していなければ、有効化の記録そのものを指す', signatureIndexOf(log, 2, { prior: { seats: [{ role: 'dev-verifier' }] } }) === 2 && signatureIndexOf(log, 2) === 2);
   check('宣言した時点の変化点: 宣言の日が合わない記録は借りない', signatureIndexOf([{ ...log[0], date: '2026-09-30' }, log[1], activation], 2, { prior }) === 2);
@@ -100,9 +100,9 @@ const POLICY = (signer = '鈴木 一郎') =>
   const regPolicy = readPolicy(regConfig, { text: NEWPOLICY });
   const regNg = policyAttribution(regConfig, regPolicy, { git, rev: 'main', hosting: hosting([acct('sato')]) });
   const regOk = policyAttribution(regConfig, regPolicy, { git, rev: 'main', hosting: hosting([acct('suzuki')]) });
-  // IMPL-0415:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0415:ng(違反と適合の対。標準の実装マーク)
   check('層1(体制の登録): 登録された記名者のアカウントが、層1 を入れた PR の作成者・承認者に無ければ、帰属を確かめられない', regPolicy.signerFrom === 'registry' && regNg && !regNg.backed && /鈴木 一郎/.test(regNg.why), JSON.stringify([regPolicy.signerFrom, regNg]));
-  // IMPL-0415:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0415:ok(違反と適合の対。標準の実装マーク)
   check('層1(体制の登録): 登録された記名者本人の承認で入った層1 は裏づける', regOk?.backed === true && regOk.signer === '鈴木 一郎', JSON.stringify(regOk));
   const re = /停止の申し立ての解除/;
   const unatt = withPolicyAttribution(policy, ng);
@@ -195,10 +195,10 @@ const BASE_HOSTING = (o = {}) => ({
   const unatt = hostingOf({ [POLICY_SHA]: { number: 1, author: 'yamada', authorId: UID.yamada, approvers: [acct('sato')] }, [RELEASE_SHA]: releaseBacked });
   const att = hostingOf({ [POLICY_SHA]: { number: 1, author: 'yamada', authorId: UID.yamada, approvers: [acct('suzuki')] }, [RELEASE_SHA]: releaseBacked });
   const r1 = run({ ...STOP, hostingLookup: unatt }, () => write('docs/x.md', 'x\n'));
-  // IMPL-0431:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0431:ng(違反と適合の対。標準の実装マーク)
   check('PR の時点・層1: 帰属を確かめられない層1 の項目4(出荷判定者)では解除できず、その旨を出す', r1.stop?.released === false && /帰属を確かめられない層1/.test(r1.stop.message) && /権限者/.test(r1.stop.message), r1.stop?.message);
   const r2 = run({ ...STOP, hostingLookup: att }, () => write('docs/x.md', 'x\n'));
-  // IMPL-0431:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0431:ok(違反と適合の対。標準の実装マーク)
   check('PR の時点・層1: 記名者本人の承認で入った層1 の項目4 の権限者(出荷判定者)の解除で保留を解く', r2.stop?.released === true && /層1 の帰属/.test(r2.stop.message), r2.stop?.message);
   const r3 = run({ ...STOP, hostingLookup: unatt }, () => write('docs/x.md', 'x\n'));
   check('PR の時点・層1: 帰属を確かめられない層1 では、事業決裁者の席の責任者の解除で保留を解く(層1 が無い場合と同じ)', r3.stop?.released === true && /帰属を確かめられない層1 のため/.test(r3.stop.message), r3.stop?.message);
@@ -207,10 +207,10 @@ const BASE_HOSTING = (o = {}) => ({
 // --- D-0 の決定の記名 ---
 {
   const r = run((head) => ({ reviews: approved(head, 'sato'), ...BASE_HOSTING() }), addEntry(LOOSEN));
-  // IMPL-0431:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0431:ng(違反と適合の対。標準の実装マーク)
   check('PR の時点・D-0: 緩める向きの記録の決定者(鈴木)が PR の作成者でも承認者でもなければ失敗し、再実行を促す', errs(r, /D-0 の決定の記名 changeLog\[2\].*帰属を確かめられない.*gate-g5 の最後の実行を再実行する/).length === 1, JSON.stringify(r.errors));
   const ok = run((head) => ({ reviews: approved(head, 'suzuki'), ...BASE_HOSTING() }), addEntry(LOOSEN));
-  // IMPL-0431:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0431:ok(違反と適合の対。標準の実装マーク)
   check('PR の時点・D-0: 決定者本人が PR の先頭を承認していれば通す', !errs(ok, /D-0 の決定の記名/).length && ok.decisionRecords?.checked?.[0]?.backed === true, JSON.stringify(ok.errors));
   const stale = run((head) => ({ reviews: approved('c'.repeat(40), 'suzuki'), ...BASE_HOSTING() }), addEntry(LOOSEN));
   check('PR の時点・D-0: 決定者の承認が先頭より前のものなら数えない(失効)', errs(stale, /D-0 の決定の記名/).length === 1, JSON.stringify(stale.errors));
@@ -245,10 +245,10 @@ const BASE_HOSTING = (o = {}) => ({
 {
   const BACK = { kind: 'stage', direction: 'loosen', decidedBy: '鈴木 一郎', reason: 'S1 へ戻す', sgRecord: 'docs/gates/sg-back.md' };
   const ng = run((head) => ({ reviews: approved(head, 'suzuki'), ...BASE_HOSTING({ [SG_SHA]: { number: 2, author: 'tester', authorId: UID.tester, approvers: [acct('yamada')] } }) }), addEntry(BACK));
-  // IMPL-0431:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0431:ng(違反と適合の対。標準の実装マーク)
   check('PR の時点・SG: 指す SG の判定記録を入れた PR に判定者(佐藤)の操作が無ければ失敗', errs(ng, /前倒しで要る SG の判定記録.*判定者 佐藤 花子.*帰属を確かめられない/).length === 1 && !errs(ng, /D-0 の決定の記名/).length, JSON.stringify(ng.errors));
   const ok = run((head) => ({ reviews: approved(head, 'suzuki'), ...BASE_HOSTING() }), addEntry(BACK));
-  // IMPL-0431:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0431:ok(違反と適合の対。標準の実装マーク)
   check('PR の時点・SG: 判定者本人の承認で入った SG の判定記録を指す変化点は通す', !errs(ok, /前倒しで要る SG|D-0 の決定の記名/).length, JSON.stringify(ok.errors));
   const inPr = run((head) => ({ reviews: approved(head, 'suzuki', 'yamada'), ...BASE_HOSTING() }), () => {
     write('docs/gates/sg-new.md', SG('山田 太郎'));
@@ -265,8 +265,8 @@ const BASE_HOSTING = (o = {}) => ({
 }
 fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 
-// ---------------------------------------------------------------- 名簿の数値の識別子の移行(#430 の移行。突合 H-2)
-// 既定ブランチの名簿は、アカウントをログイン名だけで持つ(#430 より前)。識別子を足す変化点の決定者は、変化点が書く {login, id} で
+// ---------------------------------------------------------------- 名簿の数値の識別子の移行(突合 H-2)
+// 既定ブランチの名簿は、アカウントをログイン名だけで持つ(従来)。識別子を足す変化点の決定者は、変化点が書く {login, id} で
 // 同定してよい。ただし、PR の作成者・承認者のホスティングの記録(login・id)が、書く値と一致する場合に限る
 function migration(people, after, entry, pr) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-id-migration-'));
@@ -294,7 +294,7 @@ function migration(people, after, entry, pr) {
   const ONE_AFTER = [{ id: 'p1', name: '山田 太郎', accounts: [acct('yamada')] }];
   const selfEntry = { kind: 'accountable', direction: 'none', decidedBy: '山田 太郎', reason: '識別子を足す', rosterEdits: [{ id: 'p1', field: 'accounts', from: 'yamada', to: 'yamada(#1001)', selfIdAddition: true }] };
   const one = migration(ONE, ONE_AFTER, selfEntry, () => ({ author: 'yamada', authorId: UID.yamada, reviews: [], commitAuthors: [acct('yamada')] }));
-  // IMPL-0415:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0415:ok(違反と適合の対。標準の実装マーク)
   check('識別子の移行(1名): 本人が自分の行に識別子を足す PR は、書く {login, id} と作成者のホスティングの記録が一致して通る(自己申告)', !errs(one, /D-0 の決定の記名/).length && one.decisionRecords?.checked?.[0]?.selfAttested === true, JSON.stringify([one.errors, one.decisionRecords]));
   const oneBad = migration(ONE, [{ id: 'p1', name: '山田 太郎', accounts: [{ login: 'yamada', id: 9999 }] }], { ...selfEntry, rosterEdits: [{ id: 'p1', field: 'accounts', from: 'yamada', to: 'yamada(#9999)' }] }, () => ({ author: 'yamada', authorId: UID.yamada, reviews: [], commitAuthors: [acct('yamada')] }));
   check('識別子の移行(1名): 書く識別子が作成者のホスティングの識別子と違えば通さない', errs(oneBad, /D-0 の決定の記名/).length === 1, JSON.stringify(oneBad.errors));
@@ -375,9 +375,9 @@ function migration(people, after, entry, pr) {
   const out = `${r.stdout ?? ''}${r.stderr ?? ''}`;
   const idx = config.changeLog.length;
   check('集約の前提: 集約が最後まで走る', /を出力しました/.test(out), out.slice(-1500));
-  // IMPL-0415:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0415:ng(違反と適合の対。標準の実装マーク)
   check('集約・D-0: 範囲の中の緩める向きの記録で、記録を入れた変更の帰属を確かめられなければ欠落にする', new RegExp(`D-0 の決定の記名 changeLog\\[${idx + 1}\\].*効力を持つ記録の帰属を確かめられません`).test(out), out.split('\n').filter((l) => /D-0/.test(l)).join('\n') || out.slice(-1500));
-  // IMPL-0415:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0415:ok(違反と適合の対。標準の実装マーク)
   check('集約・D-0: 厳しくする向きの記録は照合しない(欠落にしない)', !new RegExp(`D-0 の決定の記名 changeLog\\[${idx}\\]`).test(out), out.split('\n').filter((l) => /D-0/.test(l)).join('\n'));
   const ev = fs.existsSync(path.join(dir, 'evidence/evidence.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'evidence/evidence.json'), 'utf8')) : null;
   const c1 = ev?.assurance?.claim?.conditions?.find((x) => x.id === 1);
@@ -469,12 +469,12 @@ if (process.platform === 'win32') {
     const ok = aggregateOf({ people, seats, answers, commits: [{ message: 'chore: 変化点と SG', files, pr: { number: 5, author: 'acc0', approvers: ['acc4', 'acc3'] } }] });
     const da = ok.ev?.assurance?.generation?.decisionAttribution ?? [];
     check('集約(模擬の gh)の前提: 集約が最後まで走る', /を出力しました/.test(ok.out), ok.out.slice(-1500));
-    // IMPL-0415:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0415:ok(違反と適合の対。標準の実装マーク)
     check('集約・D-0: 決定者本人が承認した PR で入れた緩める向きの記録は裏づき、欠落にしない', da.filter((d) => d.kind === 'd0').length === 2 && da.filter((d) => d.kind === 'd0').every((d) => d.backed) && !/D-0 の決定の記名 changeLog.*帰属を確かめられません/.test(ok.out), JSON.stringify(da));
-    // IMPL-0415:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0415:ok(違反と適合の対。標準の実装マーク)
     check('集約・SG: 判定者本人が承認した PR で入れた SG の判定記録を指す変化点は裏づき、欠落にしない', da.some((d) => d.kind === 'sg' && d.backed) && !/前倒しで要る SG の判定記録.*帰属を確かめられません/.test(ok.out), JSON.stringify(da));
     const ng = aggregateOf({ people, seats, answers, commits: [{ message: 'chore: 変化点と SG', files, pr: { number: 5, author: 'acc0', approvers: ['acc1'] } }] });
-    // IMPL-0415:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0415:ng(違反と適合の対。標準の実装マーク)
     check('集約・SG: 判定者の操作が無い PR で入れた SG の判定記録を指す変化点は欠落にする', /前倒しで要る SG の判定記録.*判定者 名簿 丁.*帰属を確かめられません/.test(ng.out), ng.out.split('\n').filter((l) => /SG/.test(l)).join('\n') || ng.out.slice(-1500));
   }
   // 1名の体制: 層1 を本人が作成した PR で入れる。確認者を置けないため自己申告として受け付け、成立条件1 の帰属は満たす(その旨を出す)
@@ -484,7 +484,7 @@ if (process.platform === 'win32') {
     const answers = { 'q-quality': 'quality-standard', 'q-criticality': 'cl0', 'q-dev-form': 'inhouse', 'q-existing-gates': 'gates-none', 'q-ai-constraint': 'ai-free', 'q-team-size': 'size-1-2', 'q-external-reviewer': 'reviewer-no', 'q-biz-phase': 'poc' };
     const one = aggregateOf({ people, seats, answers, commits: [{ message: 'docs: 層1', files: () => ({ 'docs/quality-assurance-policy.md': POLICY('名簿 甲') }), pr: { number: 6, author: 'acc0', approvers: [] } }] });
     const c1 = one.ev?.assurance?.claim?.conditions?.find((x) => x.id === 1);
-    // IMPL-0415:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0415:ok(違反と適合の対。標準の実装マーク)
     check('集約・層1(1名): 本人が作成した PR で入れた層1 は自己申告として受け付け、成立条件1 に帰属の理由を出さず、自己申告の旨を出す', one.ev?.assurance?.claim?.policy?.attribution?.selfAttested === true && !/層1 の帰属を確かめられない/.test(c1?.reason ?? '') && /自己申告/.test(c1?.note ?? ''), JSON.stringify([one.ev?.assurance?.claim?.policy, c1]) || one.out.slice(-1500));
   }
   fs.rmSync(BIN, { recursive: true, force: true });

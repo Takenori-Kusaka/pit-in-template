@@ -54,7 +54,7 @@ const reviewCopy = (body, pr = 45, submittedAt = '2026-08-07T01:00:00Z') => ({
 
 // [場面, 入力を変える関数, 該当するか(G-6 を事後へ移す委任), 満たさないはずの条件, 扱い(省略時は該当=post-hoc / 該当しない=collab)]
 const cases = [
-  // IMPL-0285:ok IMPL-0286:ok IMPL-0020:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0285:ok IMPL-0286:ok IMPL-0020:ok(違反と適合の対。標準の実装マーク)
   ['該当する(規則の範囲・R3・G-5 通過・トレーラあり)', () => {}, true, []],
   ['範囲外のファイルを含む', (i) => i.files.push({ path: 'src/pay.js', additions: 1, deletions: 0 }), false, ['条件2']],
   ['強制層に触れる(.github/**)', (i) => i.files.push({ path: '.github/workflows/gate-g5.yml', additions: 1, deletions: 1 }), false, ['条件2']],
@@ -102,7 +102,7 @@ const cases = [
     ['G-6', '条件3'],
     'collab',
   ],
-  // IMPL-0020:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0020:ng(違反と適合の対。標準の実装マーク)
   ['適合性確認が失効している(担い手の識別が変わった)', (i) => (seat(i, 'dev-verifier').performer.model = 'model-x-2'), false, ['条件2']],
   ['変更行数が上限を超える', (i) => (i.files[0].additions = 500), false, ['条件2']],
   ['CL1', (i) => (i.config.answers['q-criticality'] = 'cl1'), false, ['条件1']],
@@ -162,12 +162,12 @@ const cases = [
   ['フォークからの PR', (i) => (i.pr.fromFork = true), false, ['前提']],
   ['プロセス構成が未設定', (i) => (i.config.configured = false), false, ['前提', '5.4.6']],
   // 第5章 5.4.6。登録した変更種別の停止(第1区分・第2区分・上限)。止まった種別の変更は協働で扱う
-  // IMPL-0284:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0284:ng(違反と適合の対。標準の実装マーク)
   ['5.4.6: AI 起因の Sev1(登録の判定より後)', (i) => i.records.defects.rows.push(sev('Sev1', 'あり', '2026-10-05')), true, []],
   ['5.4.6: 原因を特定できない Sev2', (i) => i.records.defects.rows.push(sev('Sev2', '特定できない', '2026-10-05')), true, []],
   ['5.4.6: AI 起因の欄が空欄の Sev1(特定できないと同じく扱う)', (i) => i.records.defects.rows.push(sev('Sev1', '', '2026-10-05')), true, []],
   ['5.4.6: 発生日の無い AI 起因の Sev1', (i) => i.records.defects.rows.push(sev('Sev1', 'あり', null)), true, []],
-  // IMPL-0284:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0284:ok(違反と適合の対。標準の実装マーク)
   ['5.4.6: AI 起因でない Sev1 は止めない', (i) => i.records.defects.rows.push(sev('Sev1', 'なし', '2026-10-05')), true, []],
   ['5.4.6: AI 起因の Sev3 は止めない', (i) => i.records.defects.rows.push(sev('Sev3', 'あり', '2026-10-05')), true, []],
   ['5.4.6: 登録の判定より前の AI 起因の Sev1 は止めない(登録し直した)', (i) => i.records.defects.rows.push(sev('Sev1', 'あり', '2026-09-01')), true, []],
@@ -178,10 +178,10 @@ const cases = [
   ['5.4.6: コア機能の理解保持者数が0名(2名から一度に減った)', (i) => (i.records.core.rows[0].holders = 0), false, ['5.4.6']],
   ['5.4.6: 関わらない種別のコア機能の保持者1名は止めない', (i) => Object.assign(i.records.core.rows[0], { holders: 1, changeTypes: [] }), true, []],
   ['5.4.6: 運用引き継ぎ文書が無い(判定できない)', (i) => (i.records.core = { present: false, rows: [] }), false, ['5.4.6']],
-  // IMPL-0285:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0285:ng(違反と適合の対。標準の実装マーク)
   ['5.4.6: 差し戻し率0%の2か月継続(最小標本数以上)', (i) => (i.records.rejections = []), false, ['5.4.6']],
   ['5.4.6: 判定基準の番号を引かない差し戻しは数えない(0%の継続を切らない)', (i) => (i.records.rejections[0].cited = false), false, ['5.4.6']],
-  // レビューを媒体とした G-6 の差し戻し(写しの宣言行)も判定記録として数える(process-compass #321 の突合 F-3)
+  // レビューを媒体とした G-6 の差し戻し(写しの宣言行)も判定記録として数える
   // IMPL-0285:ok
   ['5.4.6: レビューを媒体とした差し戻し(宣言行が基準の番号を引く)を数える', (i) => (i.records.rejections = rejectionsFromReviewCopies([reviewCopy('G-6: 差し戻し / 基準 2 / 期限 2026-08-14\n\n境界の値のテストが無い。')])), true, []],
   // IMPL-0285:ng
@@ -189,14 +189,14 @@ const cases = [
   ['5.4.6: 宣言行の無いレビューは判定に数えない(本文に基準の番号があっても)', (i) => (i.records.rejections = rejectionsFromReviewCopies([reviewCopy('基準2を満たしていません。')])), false, ['5.4.6']],
   ['5.4.6: ほかのゲートの宣言行の差し戻しは G-6 に数えない', (i) => (i.records.rejections = rejectionsFromReviewCopies([reviewCopy('G-4: 差し戻し / 基準 2')])), false, ['5.4.6']],
   ['5.4.6: 判定の日より後のレビューの差し戻しは数えない', (i) => (i.records.rejections = rejectionsFromReviewCopies([reviewCopy('G-6: 差し戻し / 基準 2', 45, '2026-10-25T01:00:00Z')])), false, ['5.4.6']],
-  // IMPL-0286:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0286:ng(違反と適合の対。標準の実装マーク)
   ['5.4.6: 窓が最小標本数に満たない(判定不能)', (i) => (i.records.history.changes = i.records.history.changes.slice(0, 29)), false, ['5.4.6']],
   ['5.4.6: 範囲外の変更は母数に数えない(判定不能)', (i) => i.records.history.changes.slice(0, 3).forEach((c) => (c.files = ['src/pay.js'])), false, ['5.4.6']],
   ['5.4.6: 既定ブランチの履歴を読めない(浅い取得)', (i) => (i.records.history = { available: false, reason: '浅い取得', changes: [] }), false, ['5.4.6']],
   ['5.4.6: 検知の記録を渡していない', (i) => delete i.records, false, ['5.4.6']],
-  // IMPL-0289:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0289:ng(違反と適合の対。標準の実装マーク)
   ['5.4.6: AI自律レベルの上限が L2(構成)', (i) => (i.config.autonomy = { maxLevel: 'L2', source: 'tailoring' }), false, ['5.4.6']],
-  // IMPL-0289:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0289:ok(違反と適合の対。標準の実装マーク)
   ['5.4.6: 上限の欄の無い旧い構成は回答から導く(CL0 は L3)', (i) => delete i.config.autonomy, true, []],
   // 登録の根拠の4点目(IMPL-0834。標準 5.5.4)。実行の単位ごとの記入が無い種別の規則は有効でない(登録の検査と同じ判定)
   // IMPL-0834:ng
@@ -323,7 +323,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   }
   const s0 = autonomyState(base().config, base().records);
   check('導出: 登録した変更種別は L3、それ以外は L1', s0.types[0].level === 'L3' && s0.otherLevel === 'L1');
-  // 期待を改めた場面(単位 Y2): ADR-0158 決定1(読めない)で、ADR-0129 決定3 の「止めずに表示する」1項を置き換えたため、L3 から L1 へ改めた。
+  // 期待を改めた場面(単位 Y2): 読めない場合は「止めずに表示する」1項を置き換えたため、L3 から L1 へ改めた。
   // 入力の側も、fixture が手戻り率の記録(rework)を持つようになったため、記録を渡さない入力を明示的に作る
   const sNoRw = (() => { const i = base(); delete i.records.rework; return autonomyState(i.config, i.records); })();
   check('導出: 手戻り率の記録を渡さない入力は「読めない」と出し、種別を止め(適用の条件の欠落)、数えていない残りを出す', sNoRw.types[0].rework.state === '読めない' && sNoRw.types[0].level === 'L1' && sNoRw.types[0].stops.some((x) => x.kind === 'unmeasurable' && /手戻り率の記録を読めない/.test(x.reason)) && /数えていない/.test(sNoRw.reworkUncounted) && /数えていない/.test(reworkText(sNoRw.types[0])));
@@ -399,7 +399,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   check('判定不能からの回復: 判定可能な窓が得られると、登録し直さずに戻る', autonomyState(r.config, r.records).types[0].level === 'L3');
   // 表示は判定不能を「異常なし」と書かない(突合 X-15)
   const lines1 = autonomyNoteLines(rs1).join('\n');
-  // IMPL-0287:ng(違反の入力: 窓が最小標本数に満たない判定不能。/pit の注記に判定不能と出す。process-compass #314)
+  // IMPL-0287:ng(違反の入力: 窓が最小標本数に満たない判定不能。/pit の注記に判定不能と出す)
   check('表示: 判定不能を出し、「異常なし」と書かない', /判定不能/.test(lines1) && !/異常なし/.test(lines1) && /判定を待たずに戻る/.test(lines1));
   const sOk = autonomyState(base().config, base().records);
   const lines0 = autonomyNoteLines(sOk).join('\n');
@@ -412,7 +412,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   const rej0 = `${rejectionText(sOk.types[0])} / ${stopsText(sOk.types[0])}`;
   // IMPL-0288:ok(適合の入力: 判定可能で停止の無い種別。判定不能と出さない)
   check('開示の行: 判定可能で停止の無い種別は、判定不能と出さず停止なしと出す', !/判定不能/.test(rej0) && !/異常なし/.test(rej0) && /なし$/.test(rej0), rej0);
-  // 観測の窓(process-compass #349。IMPL-0516)。構成の欄 observationWindow = { months, history: [{ months, recordedAt, decidedBy, reason }] }。
+  // 観測の窓(IMPL-0516)。構成の欄 observationWindow = { months, history: [{ months, recordedAt, decidedBy, reason }] }。
   // 評価の日ごとに、記録した日 < 評価の日の最後の値を当てる。遡って当てない。欄の無い構成は既定の 2
   {
     const withWindow = (cfg, history) => {
@@ -422,7 +422,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
     const h4 = (recordedAt) => [{ months: 2, recordedAt: '2026-01-01', decidedBy: '鈴木 一郎', reason: '初回の決定' }, { months: 4, recordedAt, decidedBy: '山田 太郎', reason: '件数が少ない種別のため' }];
     const c0 = base().config;
     check('観測の窓: 欄の無い構成は未定義(名目の 2 か月を返すが、定めていないと読める)', observationWindowAt(c0, '2026-10-01') === 2 && observationWindowAt({}, '2026-10-01') === 2 && observationWindowInfo({}, '2026-10-01').defined === false && observationWindowInfo(c0, '2026-10-01').defined === true);
-    // D-0 の生成区間(renderAutonomyTable は日付を取らない。履歴の固定の値だけで決まる)。process-compass #349 突合2巡目 高-1・中-1・低-3。
+    // D-0 の生成区間(renderAutonomyTable は日付を取らない。履歴の固定の値だけで決まる)。2巡目 高-1・中-1・低-3。
     // 「効く評価の日」の表示は正規表現の \d 落ちで常に「記録なし」と出ていた。停止の残りは本ファイルの IMPL-0516:ng の場面が覆う
     {
       const entry = (months, recordedAt) => ({ months, recordedAt, decidedBy: '山田 太郎', reason: 'x' });
@@ -489,7 +489,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
     const nohT = rejectionText(autonomyState(noh.config, noh.records).types[0]);
     check('観測の窓: 履歴を読めないときも、窓の長さと決定した者を出す', /判定できない\(履歴を読めない\)/.test(nohT) && /観測の窓 4か月\(決定: 山田 太郎/.test(nohT), nohT);
   }
-  // 宣言行の無い CHANGES_REQUESTED(process-compass #350)。判定記録ではないため分子に数えず、件数だけを表示する
+  // 宣言行の無い CHANGES_REQUESTED。判定記録ではないため分子に数えず、件数だけを表示する
   {
     const rv = (id, state, body) => ({ id, user: { login: 'reviewer-a', id: 9 }, body, state, commit_id: 'a'.repeat(40), submitted_at: '2026-08-10T01:00:00Z' });
     const ux = undeclaredChangeRequests([
@@ -517,9 +517,9 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   check('上限: CL2 の L2 は案件の上限で、安全関連部は F.3 により L1 固定、準拠テンプレートは範囲を持たないため登録を適用しない旨を出す', /案件の上限/.test(autonomyCap({ configured: true, answers: { 'q-criticality': 'cl2' } }).reason ?? '') && /L1 固定/.test(autonomyCap({ configured: true, answers: { 'q-criticality': 'cl2' } }).reason ?? ''));
 }
 
-// 一発承認率(IMPL-0268。ADR-0172 決定2。process-compass #441)。分母は窓の中で既定ブランチへ取り込んだ変更のうち承認された変更、
+// 一発承認率(IMPL-0268)。分母は窓の中で既定ブランチへ取り込んだ変更のうち承認された変更、
 // 分子はそのうち、帰属を確かめた G-6 の差し戻し(判定基準の番号の有無を問わない)が対応づかない変更。差し戻し率と同じ行に出し、単独の行を作らない。
-// 評価の日(2026-10-01)の窓は 2026-08-01〜2026-09-30。fixture の変更は PR #40〜#71 の 32 件(すべて窓の中)
+// 評価の日(2026-10-01)の窓は 2026-08-01〜2026-09-30。fixture の変更は PR 32 件(すべて窓の中)
 {
   const prs = (from, to) => Array.from({ length: to - from + 1 }, (_, k) => String(from + k));
   const mkA = ({ approved = prs(40, 69), rej = [], undeclared, available = true } = {}) => {
@@ -574,7 +574,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   }
 }
 
-// 手戻り率(標準 第5章 5.4.6。process-compass #348)。母数は窓の中に種別の範囲の取り込みを持つタスク。分子はトレーラの取り込み2回以上と
+// 手戻り率(標準 第5章 5.4.6)。母数は窓の中に種別の範囲の取り込みを持つタスク。分子はトレーラの取り込み2回以上と
 // 実装計画の履歴の「やり直し」の和。評価の日(2026-10-01)の窓は 2026-08-01〜2026-09-30。日付は固定で、実行日に依らない
 {
   const changes0 = base().records.history.changes;
@@ -610,11 +610,11 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   const rOut = tOf(mk({ doubles: 6, outside: 4 }));
   check('手戻り率: 種別の範囲に入らない変更のタスクは、母数にも分子にも入れない', rOut.rework.n === 32 && rOut.rework.numerator === 6, JSON.stringify(rOut.rework));
 
-  // 期待を改めた場面(単位 Y2): ADR-0158 決定1(判定不能・読めない)/決定2(未設定)で、ADR-0129 決定3 の「止めずに表示する」1項を置き換えたため、期待を L3 から L1 へ改めた。
+  // 期待を改めた場面(単位 Y2): 判定不能・読めない・未設定の場合は「止めずに表示する」1項を置き換えたため、期待を L3 から L1 へ改めた。
   const rSmall = tOf(mk({ doubles: 20, count: 29 }));
   // IMPL-0291:ng(違反の入力: 母数 29 件。最小標本数 30 件に満たない窓は判定不能で、適用の条件の欠落として止める。「異常なし」と書かない)
   check('手戻り率: 母数 29 件は判定不能で、種別を止め(unmeasurable)、理由に「判定不能」と「観測の窓」を出す(「異常なし」と書かない)', rSmall.rework.state === '判定不能' && rSmall.level === 'L1' && rSmall.stops.some((x) => x.kind === 'unmeasurable' && /手戻り率の窓/.test(x.reason) && /判定不能/.test(x.reason) && /観測の窓/.test(x.reason)) && /判定不能/.test(reworkText(rSmall)) && !/異常なし/.test(reworkText(rSmall)), JSON.stringify(rSmall.stops));
-  // 期待を改めた場面(単位 Y2): ADR-0158 決定2(未設定)で、ADR-0129 決定3 の「止めずに表示する」1項を置き換えたため、期待を L3 から L1 へ改めた。
+  // 期待を改めた場面(単位 Y2): 未設定の場合は「止めずに表示する」1項を置き換えたため、期待を L3 から L1 へ改めた。
   const rUnset = tOf(mk({ doubles: 12, pct: null }));
   // IMPL-0291:ng(違反の入力: 基準値が未設定。適用の条件の欠落として止める。戻る日は次の評価の日)
   check('手戻り率: 基準値が未設定でも止めず、手戻り率の検知は働いていないと出し、当月の全件を事後に確かめる側へ倒す', rUnset.rework.state === '基準値未設定' && rUnset.level === 'L3' && rUnset.stops.length === 0 && /働いていない/.test(reworkText(rUnset)) && /全件/.test(reworkText(rUnset)), JSON.stringify(rUnset.stops));
@@ -631,7 +631,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   reReg.config.delegation.changeTypes[0].registeredAt = '2026-10-02';
   check('手戻り率: 評価の日より後に登録し直すと、引き下げは戻る(現在の窓の状態は超過と表示する)', tOf(reReg).level === 'L3' && tOf(reReg).rework.state === '基準値超過');
 
-  // 期待を改めた場面(単位 Y2): ADR-0158 決定1(読めない)で、ADR-0129 決定3 の「止めずに表示する」1項を置き換えたため、期待を L3 から L1 へ改めた。
+  // 期待を改めた場面(単位 Y2): 読めない場合は「止めずに表示する」1項を置き換えたため、期待を L3 から L1 へ改めた。
   const rBad = tOf(mk({ rework: { available: false, reason: '浅い取得(shallow)で、履歴の全体を読めない', trailers: [], plan: [] } }));
   // IMPL-0291:ng(違反の入力: 手戻り率の記録だけ読めない(浅い取得)。判定できないものとして止める)
   check('手戻り率: 記録を読めないとき(浅い取得)は「読めない」と出し、種別を止め、理由に「浅い取得」と fetch-depth: 0 を出す', rBad.rework.state === '読めない' && rBad.level === 'L1' && rBad.stops.some((x) => x.kind === 'unmeasurable' && /手戻り率の記録を読めない/.test(x.reason) && /浅い取得/.test(x.reason) && /fetch-depth: 0/.test(x.reason)) && /読めない/.test(reworkText(rBad)), JSON.stringify(rBad.stops));
@@ -654,7 +654,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   // IMPL-1006:ok(適合の入力: 基準値未設定の停止の理由は、基準値と決め方の記録を案内する)
   check('手戻り率: 基準値が未設定でも停止の理由を出さず、基準値は採用者が定める旨を表示に出す', rUnset.stops.length === 0 && /基準値は採用者が定める/.test(reworkText(rUnset)), reworkText(rUnset));
 
-  // 基準値の決め方(IMPL-1006。第5章 5.4.6 の値の決め方 / ADR-0158)。表示と、先立つ判定可能な窓の有無
+  // 基準値の決め方(IMPL-1006。第5章 5.4.6 の値の決め方)。表示と、先立つ判定可能な窓の有無
   {
     const txt = (t) => reworkText(t);
     const addPrior = (i, n, date) => {
@@ -729,7 +729,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   const sNote = autonomyState(mk({ doubles: 7 }).config, mk({ doubles: 7 }).records);
   check('手戻り率の表示: /pit の注記に、算出した値・母数・内訳・基準値・数えていない残りが出る', (() => { const l = autonomyNoteLines(sNote).join('\n'); return /母数 32 件のうち手戻り 7 件/.test(l) && /基準値 20%/.test(l) && /トレーラの取り込みが2回以上のみ 7 件/.test(l) && /数えていない残り/.test(l); })());
 
-  // IMPL-0983:ok(登録の根拠の記入の表示。次の一手・保証の開示・D-0 の表の4出口が同じ文を出す。process-compass #339)
+  // IMPL-0983:ok(登録の根拠の記入の表示。次の一手・保証の開示・D-0 の表の4出口が同じ文を出す)
   {
     const okB = base();
     const nGate = '保証の開示と次の一手';
@@ -967,7 +967,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   }
 }
 
-// 委任の判定が数える G-6 の差し戻しの記録の帰属(効力を持つ記録。process-compass #379 / ADR-0109 決定4)。
+// 委任の判定が数える G-6 の差し戻しの記録の帰属(効力を持つ記録)。
 // 帰属をホスティングの記録で確かめた記録だけを差し戻し率に数える。偽の差し戻し(写しにだけあるレビュー・書き手の食い違い・
 // 帰属の無い様式)を数えないことは差し戻し率を下げ、引き下げの側へ倒れる
 {
@@ -1004,9 +1004,9 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
     };
     const rr = readRejectionRecords({ root: tmpRoot, branch, config: cfg, hosting });
     const counted = rr.rejections.map((r) => r.target).sort();
-    // IMPL-0440:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0440:ok(違反と適合の対。標準の実装マーク)
     check('差し戻しの帰属: ホスティングのレビュー(識別子・書き手・対象のコミット・宣言行が写しと一致し、書き手が G-6 の席の責任者で PR の作成者と異なる)と、署名を検証した様式を数える', counted.join() === ['PR #60', 'PR #70'].sort().join(), counted.join());
-    // IMPL-0440:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0440:ng(違反と適合の対。標準の実装マーク)
     const why = Object.fromEntries(rr.unattributed.map((u) => [u.target, u.why]));
     check('差し戻しの帰属: 書き手の数値の識別子がホスティングと食い違う写し(偽の差し戻し)は数えない', /数値の識別子/.test(why['PR #61'] ?? ''), JSON.stringify(why));
     check('差し戻しの帰属: ホスティングで PR を引けない写し(存在しない PR 番号を含む)は数えない', /引けない/.test(why['PR #62'] ?? ''), JSON.stringify(why));
@@ -1017,7 +1017,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
     const offline = readRejectionRecords({ root: tmpRoot, branch, config: cfg, hosting: null });
     check('差し戻しの帰属: ホスティングを読めない実行では、どの記録も数えない(停止の側へ倒れる)', offline.rejections.length === 0 && offline.unattributed.length === 7);
 
-    // 書き手を G-6 の席の責任者に限らない(承認の数え方と対称。突合 M-3)。名義の共有は帰属の確認を要する(ADR-0107。突合 M-2)
+    // 書き手を G-6 の席の責任者に限らない(承認の数え方と対称。突合 M-3)。名義の共有は帰属の確認を要する(突合 M-2)
     const cfg2 = {
       people: [...cfg.people, { id: 'p3', name: 'レビュア 丙', accounts: [{ login: 'reviewer-c', id: 13 }] }, { id: 'p4', name: '確認 丁', accounts: [{ login: 'confirm-d', id: 14 }] }],
       roles: cfg.roles,
@@ -1062,7 +1062,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   }
 }
 
-// 安全関連部の委任の停止(IMPL-0919。ADR-0220)。D-0 表10 の F.2 の Q1 を判定のたびに読み、「いいえ」と読めないときは止める。
+// 安全関連部の委任の停止(IMPL-0919)。D-0 表10 の F.2 の Q1 を判定のたびに読み、「いいえ」と読めないときは止める。
 // 委任の判定(autonomyState・judgeDelegatedMerge)・登録の拒否(capRefusal)・D-0 の表の生成(renderAutonomyTable・l3ScopeIds)が同じ関数(safetyPartStop)を通ることを確かめる
 {
   const d0 = (f2) => `# D-0\n\n## 16. 安全重要度の判定の記録\n\n| 項目 | 内容 |\n| --- | --- |\n| 附属書F F.2 の回答 | ${f2} |\n`;
@@ -1165,7 +1165,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   check('IMPL-0834: 4点目を書いた登録は拒まない', changeTypeProblems(base().config, { checkRegistrant: false }).length === 0);
 }
 
-// 理解保持者数による種別の停止(IMPL-0284。ADR-0081 決定6)を、登録した種別を2つ並べた構成で確かめる(K-4)。
+// 理解保持者数による種別の停止(IMPL-0284)を、登録した種別を2つ並べた構成で確かめる(K-4)。
 // 止めるのは、運用引き継ぎ文書の節2 の「関わる登録した変更種別」に当たる種別だけ。空欄(null)はすべての種別、「なし」(空の配列)はどれも止めない。
 // 登録の一覧に無い ID を書いた行は、空欄と同じ扱い(すべての種別を止める)にし、どの機能のどの ID かを出力に出す(書き誤りで止まるべき種別が黙って止まらない経路を作らない)
 {
@@ -1208,7 +1208,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   check('K-4: 登録の ID だけの行は、登録外の ID の注記を出さない', r1.st.coreUnregistered.length === 0 && r2.st.coreUnregistered.length === 0 && r3.st.coreUnregistered.length === 0);
 }
 
-// 欠陥の台帳の「登録した変更種別」の列にある登録外の ID(process-compass #348・#441・#450。運用引き継ぎ文書の K-4 と同じ向き)。
+// 欠陥の台帳の「登録した変更種別」の列にある登録外の ID(運用引き継ぎ文書の K-4 と同じ向き)。
 // 種別を2つ並べ、AI 起因「あり」・運用・登録日より後の Sev1 を1行置く。登録外の ID を含む行は、空欄と同じ扱い(すべての種別を止める)にする。
 {
   const stopped = (type) => type.stops.some((s) => s.category === '第1区分' && /Sev1/.test(s.reason));
@@ -1233,7 +1233,7 @@ check('ワークフロー: 履歴の全体を取得する(差し戻し率の窓�
   check('欠陥の台帳 G: 登録外の ID だけの行は、両方が止まる(空欄と同じ扱い)', g.a === true && g.b === true);
   check('欠陥の台帳 G: 理由に行の ID・登録外の ID・「空欄と同じ扱い」・戻し方を出す', /BUG-9/.test(g.reasons) && /存在しない種別/.test(g.reasons) && /空欄と同じ扱い/.test(g.reasons) && /取り下げた種別の行なら/.test(g.reasons) && /行の記録は書き換えない/.test(g.reasons));
   check('欠陥の台帳 G: defectUnregistered に行と ID を出し、次の一手の注記に出る', g.st.defectUnregistered.length === 1 && g.st.defectUnregistered[0].id === 'BUG-9' && g.st.defectUnregistered[0].ids.join() === '存在しない種別' && /BUG-9/.test(autonomyNoteLines(g.st).join('\n')) && /存在しない種別/.test(autonomyNoteLines(g.st).join('\n')));
-  // 保証の開示(集約の項目3)の行。内部は行の ID と登録外の ID と戻し方、外へ渡す形は件数だけ(process-compass #348 の単位 Z4)
+  // 保証の開示(集約の項目3)の行。内部は行の ID と登録外の ID と戻し方、外へ渡す形は件数だけ
   const gd = defectUnregisteredDisclosure(g.st);
   check('欠陥の台帳 G: 保証の開示の行に行の ID・登録外の ID・「空欄と同じ扱い」・「書き換えない」を出す', gd.length === 1 && /BUG-9/.test(gd[0]) && /存在しない種別/.test(gd[0]) && /空欄と同じ扱い/.test(gd[0]) && /書き換えない/.test(gd[0]), gd.join('|'));
   const gx = defectUnregisteredDisclosure(g.st, { external: true });

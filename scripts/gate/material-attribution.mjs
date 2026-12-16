@@ -1,5 +1,5 @@
 // 効力を持つ記録(例外承認の台帳の行・停止の申し立ての解除の記録)の帰属(標準 第4章「判定記録を基底ブランチへ入れる操作」、
-// フェーズ5「PR 単位の検査」。process-compass #380 / ADR-0106)。
+// フェーズ5「PR 単位の検査」)。
 //
 // 効力を持つ記録は、効力を持つ前に、記名者本人のアカウントの操作で帰属を裏づける。名前の一致だけを裏づけに数えない。
 // 裏づけは2つの経路のどちらか:
@@ -11,7 +11,7 @@
 //       コミットで、author が記名者のアカウントのものに限る
 // 確かめられない記録は数えない。PR の時点の検査(check-pr.mjs)と出荷の証跡の集約(aggregate-evidence.mjs)が同じ関数を使う。
 //
-// 層1・D-0 の決定の記名・前倒しで要る SG の判定記録(process-compass #428 / IMPL-0415)も、(B) で裏づける:
+// 層1・D-0 の決定の記名・前倒しで要る SG の判定記録(IMPL-0415)も、(B) で裏づける:
 //   層1   docs/quality-assurance-policy.md を最後に変えた変更の作成者・承認者に、層1 の記名者(冒頭の「記名」の欄)の
 //         アカウントがあるか(policyAttribution)。項目4 の各行の受容者は、層1 の記名者の記名で一体として扱い、行ごとの帰属を求めない。
 //         確かめられない層1 は、権限者の照合(org-assurance.mjs の checkAuthority)で項目4 を使わず、層1 が無い場合と同じ扱いにする
@@ -20,10 +20,10 @@
 //   SG    事業ステージを前へ戻す変化点(sgRecord)が指す docs/gates/ の判定記録。記録を最後に変えた変更の作成者・承認者に、
 //         記録の判定者のアカウントがあるか
 //
-// 名簿の照合は数値の識別子で行う(people[].accounts の { login, id }。identifyAccount。process-compass #430 / ADR-0108)。
+// 名簿の照合は数値の識別子で行う(people[].accounts の { login, id }。identifyAccount)。
 // ログイン名だけが一致する書き手・作成者・承認者は、記名者のアカウントとして数えない。
 // 名義の共有(標準 第3章 3.5.3「人と AI の担い手の名義」。構成の seats[].performerAccount が shared、または担い手を宣言して
-// 無記入の席の責任者。process-compass #430 / ADR-0107 / IMPL-0427): 記名者が AI の担い手と名義を共有する場合、記名者本人の
+// 無記入の席の責任者。IMPL-0427): 記名者が AI の担い手と名義を共有する場合、記名者本人の
 // アカウントの操作(対象の PR の上のレビュー、記録を入れた変更の作成と承認、署名コミット)だけでは帰属に数えない。記名者以外で
 // 名義を共有していない人の承認(帰属の確認)を要する。その人が名簿にいない体制では、名義の共有を理由とする自己申告として
 // 受け付け、sharedAccount を付けて区別して返す(呼び出し側が保証の開示に出す)。
@@ -274,7 +274,7 @@ export function introducedBacking(config, signer, info, { what = '記録' } = {}
   if (!signer) return { backed: false, why: '記名者が名簿の人へ対応づかない' };
   if (!info) return { backed: false, why: `${what}を基底ブランチへ入れた変更の記録(作成者・承認者)をホスティングから読めない。帰属を確かめられない` };
   if (!(Array.isArray(signer.accounts) ? signer.accounts : []).some((a) => accountKey(a))) return { backed: false, why: `記名者 ${signer.name} のアカウントが名簿(people[].accounts)に無い。帰属を確かめられない` };
-  // 記名者のアカウントかは、数値の識別子で名簿の人へ対応づけて確かめる(process-compass #430)。ログイン名だけの一致は数えず、
+  // 記名者のアカウントかは、数値の識別子で名簿の人へ対応づけて確かめる。ログイン名だけの一致は数えず、
   // 数えなかった理由(名簿・記録に数値の識別子が無い、識別子の食い違い)を why に出す
   const unmatched = [];
   const isSigner = (ref) => {
@@ -286,7 +286,7 @@ export function introducedBacking(config, signer, info, { what = '記録' } = {}
   };
   const unmatchedText = () => (unmatched.length ? `。記名者のログイン名に一致したが数えなかったアカウント: ${[...new Set(unmatched)].join(' / ')}` : '');
   // 帰属の確認者を置けない体制(名簿に記名者以外の人がいない)。記名者本人のアカウントの操作は、本人か AI の担い手かを区別
-  // できないまま受け付け、記名が自己申告であることを出す(第4章「判定記録を基底ブランチへ入れる操作」。ADR-0106 決定3)
+  // できないまま受け付け、記名が自己申告であることを出す(第4章「判定記録を基底ブランチへ入れる操作」)
   const alone = !(Array.isArray(config.people) ? config.people : []).some((p) => p && p.id !== signer.id && p.appointer !== true);
   // 記名者が AI の担い手と名義を共有する場合(IMPL-0427)。記名者本人のアカウントの操作だけでは帰属に数えず、記名者以外で
   // 名義を共有していない人の承認(帰属の確認)を要する。その人が名簿にいなければ、名義の共有を理由とする自己申告として受け付ける
@@ -316,7 +316,7 @@ export function introducedBacking(config, signer, info, { what = '記録' } = {}
     .filter((x) => x.login && !/\[bot\]$/i.test(x.login) && !aiNameBlocked(config, x.login))
     .map((x) => ({ ...x, res: identifyAccount(config, x) }))
     .filter((x) => {
-      // 組織上の任命権者は承認者に数えない。ただし記名者本人が任命権者の場合(層1 の記名者、任命権者の記名による任免)は、本人の承認として数える(#428)
+      // 組織上の任命権者は承認者に数えない。ただし記名者本人が任命権者の場合(層1 の記名者、任命権者の記名による任免)は、本人の承認として数える
       if (x.res.person && (x.res.person.appointer !== true || x.res.person.id === signer.id)) return true;
       if (x.res.candidate?.id === signer.id && x.res.problem) unmatched.push(`@${x.login}: ${x.res.problem}`);
       return false;
@@ -363,15 +363,15 @@ export function lastCommitOfFile(git, rev, file) {
 }
 
 /**
- * 統制の設定を変える変更の AI維持管理者の承認(標準 第4章 G-5「統制の設定の変更の承認」、第1章 1.4 の効力を持つ記録。
- * process-compass #371 / ADR-0115)。AI維持管理者の席の責任者本人のアカウントによる、PR の先頭のコミットへの承認のレビューで成立する。
+ * 統制の設定を変える変更の AI維持管理者の承認(標準 第4章 G-5「統制の設定の変更の承認」、第1章 1.4 の効力を持つ記録)。
+ * AI維持管理者の席の責任者本人のアカウントによる、PR の先頭のコミットへの承認のレビューで成立する。
  * 本文の記名は数えない。書き手の条件は (A) と同じ(reviewerCheck: 名簿の数値の識別子、AI・bot の名義でない、PR の作成者でない、
  * 書き手以外の編集なし、対象のコミットが先頭と一致)。書き手ごとの最後の状態が承認であるものに限る。
  * 席の責任者が AI の担い手と名義を共有する場合は、本人の承認に加えて帰属の確認を要する(IMPL-0427 と同じ)。
  * 席の責任者が PR の作成者である場合(本人は自分の PR を承認できない)は、席の責任者以外で名義を共有していない名簿の人の承認
  * (帰属の確認)を要する。その人が名簿にいない体制(1名の体制)では、席の責任者本人のアカウントの PR の先頭へのレビュー(意見のレビュー
  * を含む)を数値の識別子で照らして自己申告として受け付け、selfAttested を付けて返す。本文の記名・作成の事実だけでは受け付けない(突合 C-6)
- * (ADR-0106 決定3 と同じ扱い。ADR-0115 / 議長の裁定 AR-3)。PR の時点の判定(check-pr.mjs の 3c)と出荷の証跡の集約が同じ関数を使う。
+ * (議長の裁定 AR-3)。PR の時点の判定(check-pr.mjs の 3c)と出荷の証跡の集約が同じ関数を使う。
  * 返り値: { backed, how: 'review' | 'author' | 'self-attested', selfAttested?, sharedAccount?, maintainer, review?, note, why: [] }
  */
 export function controlApprovalBacking(config, { reviews = null, author = null, head = null } = {}) {
@@ -423,7 +423,7 @@ export function controlApprovalBacking(config, { reviews = null, author = null, 
     const alone = !(Array.isArray(config.people) ? config.people : []).some((p) => p && p.id !== maintainer.id && p.appointer !== true);
     if (alone || (sh && !sh.confirmable)) {
       // 自己申告は、席の責任者本人のアカウントの操作(PR の先頭へのレビュー。本人は承認を出せないため、意見のレビューを含む)を
-      // 名簿の数値の識別子で照らして成立させる。本文の記名・作成の事実だけでは数えない(process-compass #371 突合 C-6、実機の確認 F-5)
+      // 名簿の数値の識別子で照らして成立させる。本文の記名・作成の事実だけでは数えない(実機の確認 F-5)
       const own = list.find((r) => {
         if (!r.login || r.isBot || r.state === 'DISMISSED' || !r.state) return false;
         if (r.commitId !== head || !head) return false;
@@ -461,7 +461,7 @@ export function approverLogins(reviews) {
 
 /**
  * 承認者ごとの最後の状態が APPROVED のアカウント([{ login, id }])。書き手は数値の識別子があれば識別子で、
- * 無ければログイン名で区別する(id が読めない承認は id: null。名簿の人へ対応づけない。process-compass #430)
+ * 無ければログイン名で区別する(id が読めない承認は id: null。名簿の人へ対応づけない)
  */
 export function approverAccounts(reviews) {
   const last = new Map();
@@ -479,7 +479,7 @@ export function approverAccounts(reviews) {
  */
 export function ghHosting(repo, { run = null } = {}) {
   const cache = new Map();
-  // --paginate の頁ごとの配列の連結にも耐える読み方(parsePagedJson。#430 突合 C-3)
+  // --paginate の頁ごとの配列の連結にも耐える読み方(parsePagedJson)
   const call = run ?? ((args) => parsePagedJson(execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })));
   return {
     prOfCommit(sha) {
@@ -496,12 +496,12 @@ export function ghHosting(repo, { run = null } = {}) {
           // 承認は、取り込んだ先頭のコミットに対するものだけを数える(承認の後の push で失効。集約の G-6 の数え方と同じ)
           const head = pr.head?.sha ?? null;
           const bound = (Array.isArray(reviews) ? reviews : []).map((r) => (String(r?.state ?? '').toUpperCase() === 'APPROVED' && (!head || r?.commit_id !== head) ? { ...r, state: 'DISMISSED' } : r));
-          // 数値の識別子(REST の user.id・author.id)を捨てない。名簿の照合は識別子で行う(process-compass #430)
+          // 数値の識別子(REST の user.id・author.id)を捨てない。名簿の照合は識別子で行う
           info = {
             number: pr.number,
             author: pr.user?.login ?? null,
             authorId: numericAccountId(pr.user?.id ?? null),
-            // PR の head のブランチ名。出荷の PR(ship/*)の機械の複製のコミットを見分ける(process-compass #379)
+            // PR の head のブランチ名。出荷の PR(ship/*)の機械の複製のコミットを見分ける
             headRef: pr.head?.ref ?? null,
             approvers: approverAccounts(bound),
             commitAuthors: Array.isArray(commits) ? commits.map((c) => (c?.author?.login ? { login: c.author.login, id: numericAccountId(c.author.id ?? null) } : null)) : null,
@@ -525,7 +525,7 @@ export function ghHosting(repo, { run = null } = {}) {
     },
     /**
      * コミットのホスティングの検証(PR を経たかを問わない)。{ verified, authorLogin, authorId, committerLogin, committerId }。
-     * 記録用ブランチへの書き込みの署名の確認と、様式を足したコミットの帰属に使う(process-compass #379)。読めなければ null
+     * 記録用ブランチへの書き込みの署名の確認と、様式を足したコミットの帰属に使う。読めなければ null
      */
     commitOf(sha) {
       if (!repo || !sha) return null;
@@ -543,7 +543,7 @@ export function ghHosting(repo, { run = null } = {}) {
     },
     /**
      * PR のレビューの一次記録(REST。数値の id・user.id・commit_id・submitted_at を持つ)と PR の作成者・マージの時刻。
-     * 写しとの突合と、委任の判定が数える差し戻しの帰属に使う(process-compass #379)。PR を引けなければ null
+     * 写しとの突合と、委任の判定が数える差し戻しの帰属に使う。PR を引けなければ null
      */
     pullOf(number) {
       if (!repo || !number) return null;
@@ -575,7 +575,7 @@ export function ghHosting(repo, { run = null } = {}) {
       cache.set(k, out);
       return out;
     },
-    /** PR のコミットの作成者([{ login, id }])。PR の時点の検査が、検査する PR 自身の帰属を確かめるときに使う(#428)。読めなければ null */
+    /** PR のコミットの作成者([{ login, id }])。PR の時点の検査が、検査する PR 自身の帰属を確かめるときに使う。読めなければ null */
     pullCommitAuthors(number) {
       if (!repo || !number) return null;
       const k = `pull:${number}`;
@@ -595,7 +595,7 @@ export function ghHosting(repo, { run = null } = {}) {
 
 /**
  * --pr の JSON の hosting.commits({ <sha>: info })から引く(試験と、ホスティングの記録を書き出して渡す手元の実行)。
- * pulls({ <PR 番号>: { commitAuthors } })は、検査する PR 自身のコミットの作成者(#428)
+ * pulls({ <PR 番号>: { commitAuthors } })は、検査する PR 自身のコミットの作成者
  */
 export function fixedHosting(commits, pulls = null) {
   const m = commits && typeof commits === 'object' ? commits : {};
@@ -613,10 +613,10 @@ export function fixedHosting(commits, pulls = null) {
   };
 }
 
-// ---------------------------------------------------------------- 層1・D-0 の決定の記名・前倒しで要る SG(#428 / IMPL-0415)
+// ---------------------------------------------------------------- 層1・D-0 の決定の記名・前倒しで要る SG(IMPL-0415)
 
 /**
- * 検査する PR 自身を、記録を入れる変更として introducedBacking へ渡す形(PR の時点の検査。#428)。
+ * 検査する PR 自身を、記録を入れる変更として introducedBacking へ渡す形(PR の時点の検査)。
  * 承認は PR の先頭(head)に対するものだけを数える(先頭より前の承認は失効)。レビューを読めなければ null(帰属を確かめられない)
  */
 export function pullInfoOf({ number = null, author = null, reviews = null, head = null, commitAuthors = null } = {}) {
@@ -666,7 +666,7 @@ export function rosterChangeOf(e) {
 }
 
 /**
- * 変化点の記録のうち、決定者の記名(decidedBy)の帰属を要するもの(D-0 の決定の記名。#428)。緩める向き・任免の決定(SIGNED_DIRECTIONS)と、
+ * 変化点の記録のうち、決定者の記名(decidedBy)の帰属を要するもの(D-0 の決定の記名)。緩める向き・任免の決定(SIGNED_DIRECTIONS)と、
  * 名簿の変更。記名の無い記録は、帰属の照合の対象にしない(緩める向きの記名の欠落は configIntegrityProblems が出す)
  */
 export function decisionNeedsAttribution(e) {
@@ -679,7 +679,7 @@ const HELD_SUFFIX = /[((]\s*[^()()]*の決定を、規則の承認により有�
 
 /**
  * 決定者の記名を持つ記録の添字。保持していた委任の宣言を規則の承認で有効にした変化点は、決定者の記名が宣言した時点の変化点にある。
- * 理由の文の一致だけでは宣言の時点の記録を借りない(理由の文は PR の作成者が書ける。#428 突合 H-1)。次のすべてが一致するときに限り、
+ * 理由の文の一致だけでは宣言の時点の記録を借りない(理由の文は PR の作成者が書ける)。次のすべてが一致するときに限り、
  * 宣言した時点の変化点の添字を返す。一致しなければ index(有効化の記録そのものを照合する)
  *   - 記録が intentApplied(有効にした宣言の席・決定者・理由・宣言の日)を持ち、全件の決定者が記録の決定者と同じ
  *   - 記録の理由が「<宣言の理由>(<宣言の日> の決定を、規則の承認により有効にした)」の形で、宣言の理由・日と一致する
@@ -706,7 +706,7 @@ export function signatureIndexOf(log, index, { prior = null } = {}) {
 }
 
 /**
- * 名簿の数値の識別子を足すだけの変化点(#430 の移行。#428 突合 H-2)の照合に使う名簿。記録を入れる前の名簿(pre)のうち、変化点が
+ * 名簿の数値の識別子を足すだけの変化点の照合に使う名簿。記録を入れる前の名簿(pre)のうち、変化点が
  * アカウントを書き換えた行(rosterEdits の field: accounts)で、ログイン名の集合が同じで既にある識別子を変えないものだけを、変化点が
  * 書く {login, id}(post の行)へ置き換える。ホスティングの記録(REST の user.login・user.id)が書く値と一致したときだけ、その行の人へ
  * 対応づく(identifyAccount)。書く値がホスティングの実際の値と一致することが裏づけになる。当たらなければ pre をそのまま返す

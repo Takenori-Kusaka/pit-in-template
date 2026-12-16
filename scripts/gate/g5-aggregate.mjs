@@ -1,6 +1,6 @@
 // G-5 の集約ジョブ(gate-g5)が合否に使う検査の集合を、ワークフローの定義から読む。
 //
-// 標準 第4章 G-5「判定基準を実装する検査と集約」(process-compass #290 / ADR-0074)。
+// 標準 第4章 G-5「判定基準を実装する検査と集約」。
 // 必須ステータスチェックが指すのは集約ジョブ1つである。個々の検査のジョブを集約の needs から外すと、
 // その検査が落ちても G-5 は通る。ブランチ保護も契約検査も「集約がある」ことしか見ないと、基準を実装する
 // 検査は黙って外れる。ここでは、基準を実装するジョブが集約の needs にあり、集約がその結果を合否に使って
@@ -20,7 +20,7 @@ export const G5_AGGREGATE_JOB = 'gate-g5';
 /**
  * G-5 の判定基準と、それを実装するジョブ(標準 第4章 G-5 の基準表)。基準6 のジョブ(context-format)が確かめるのは参照切れ
  * (相対リンク・取り込み @path・逆引用符の中の .claude/ と scripts/ で始まるパス)だけで、見出しのアンカー・それ以外で始まる逆引用符の中のパスは確かめない
- * (process-compass #314 / ADR-0084 決定3。`.claude/skills/gate/gates/G-5.md`)。基準8 は合否を判定しない(一覧を出すだけ)ため、
+ * (`.claude/skills/gate/gates/G-5.md`)。基準8 は合否を判定しない(一覧を出すだけ)ため、
  * 集約に含めることを求めない
  */
 export const G5_CRITERION_JOBS = [
@@ -36,7 +36,7 @@ export const G5_CRITERION_JOBS = [
 export const G5_RULE_JOBS = [
   { label: '構成と CI・ブランチ保護の整合(契約検査)', job: 'contract' },
   { label: 'PR 単位の検査(基準値と除外設定・陰性の確認・区分の下限ほか)', job: 'pr-rules' },
-  // 段 mutation(案件の条件または R1 の変更で必須。ADR-0224・ADR-0244)と段 regulatory(規制業で必須。ADR-0224)。
+  // 段 mutation(案件の条件または R1 の変更で必須)と段 regulatory(規制業で必須)。
   // 必須かどうかは段の中で判定し、構成済みなら常に走る。集約が success を求めるので、段のジョブを if: で飛ばして集約を通せない
   { label: '段 mutation(変異試験)', job: 'mutation' },
   { label: '段 regulatory(規制要件の検査)', job: 'regulatory' },
@@ -84,7 +84,7 @@ export function needsOf(jobBody) {
 }
 
 /**
- * 集約の手順が success を確かめているジョブの集合を返す(process-compass #326 項目9 b・c)。
+ * 集約の手順が success を確かめているジョブの集合を返す(b・c)。
  * 読み方: 集約の env の `R_NAME: ${{ needs.<job>.result }}` で変数とジョブを結び、手順の `"<job>:$R_NAME"` の組が
  * 同じジョブを指していて、手順が `[ "$res" = "success" ] && continue` で success 以外を失敗にしているものを数える。
  * 確かめないこと: 手順のシェルの実行(試験が実際に流す)、skipped を許す例外が pr-rules だけであること以外の例外の意味
@@ -179,7 +179,7 @@ export function readAggregate(root) {
  */
 export function machineCheckStatus({ adapter, hasTarget, aggregate, name, job, noRecord }) {
   if (!adapter) return noRecord;
-  // 秘匿情報の検査(基準7)は対象なしを認めない。製品のコードが無くても実行する(標準 第4章 G-5。process-compass #363)
+  // 秘匿情報の検査(基準7)は対象なしを認めない。製品のコードが無くても実行する(標準 第4章 G-5)
   if (!hasTarget && name !== 'secretScan') return '未実施(検査対象が存在しない)';
   if (name && !(adapter.commands?.[name] ?? '').trim()) return '未実施(コマンドが未設定)';
   if (!aggregate) return `未実施(集約 ${G5_AGGREGATE_JOB} の定義 ${G5_WORKFLOW} が無い)`;

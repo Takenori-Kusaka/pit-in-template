@@ -1,4 +1,4 @@
-// 試行前チェックリストの検査(trial-checklist.mjs)と /pit の注記の試験。process-compass #359 / IMPL-0465・IMPL-0466
+// 試行前チェックリストの検査(trial-checklist.mjs)と /pit の注記の試験。IMPL-0465・IMPL-0466
 //
 //   node scripts/gate/test-trial-checklist.mjs
 //

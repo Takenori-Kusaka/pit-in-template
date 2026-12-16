@@ -1,11 +1,11 @@
-// G-5 基準6 の参照切れの検査(check-context-refs.mjs)の試験(process-compass #314 / ADR-0084 決定3)。
+// G-5 基準6 の参照切れの検査(check-context-refs.mjs)の試験。
 //
 //   node scripts/gate/test-context-refs.mjs
 //
 // 固定する決定:
 //   - 文脈ファイルの相対リンクと取り込み(@path)の先が無ければ、参照切れとして数える(IMPL-0269:ng)
 //   - 先が在る参照、スキームつきの宛先、見出しだけのアンカーは数えない(IMPL-0269:ok)
-//   - 逆引用符の中の、.claude/ と scripts/ で始まるパスの先が無ければ数える(雛形の記号を含むもの・.gitignore に当たるものを除く。#314 の突合 X-8)
+//   - 逆引用符の中の、.claude/ と scripts/ で始まるパスの先が無ければ数える(雛形の記号を含むもの・.gitignore に当たるものを除く)
 //   - 逆引用符の中の docs/・context/ などのパス・コードブロック・HTML コメント(複数行を含む)の中は読まない(テンプレートの例のパスで誤検出しない)
 //   - テンプレート自身の文脈ファイルに参照切れが無い(G-5 の原則: 既存の違反を解消してから載せる)
 // GitHub へ問い合わせません。リポジトリの状態を変えません。
@@ -75,7 +75,7 @@ const run = (claude, skill = '') => {
   );
 }
 
-// 複数行の HTML コメント(#314 の突合 X-5)
+// 複数行の HTML コメント
 {
   const r = run('<!--\n[y](nothing.md)\n`.claude/nothing.md`\n-->\n[用語集](context/glossary.md)\n<!-- 1行 [z](nothing.md) -->\n');
   check('複数行の HTML コメントの中は読まない。コメントの後の行番号は保つ', r.broken.length === 0 && r.checked === 1, JSON.stringify(r));

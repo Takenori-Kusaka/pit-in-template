@@ -2,7 +2,7 @@
 //
 //   node scripts/gate/test-dependency-diff.mjs
 //
-// 確かめること(process-compass #455 / ADR-0261):
+// 確かめること:
 //   - 解析: package-lock.json の追加・更新、初出の名前、直接と推移、解決元の分類(公開・私設・git・workspace)、ロックファイルの無い構成
 //   - 照会: 公開日時・初回公開日時・公開者・証明の有無。不達は「照会せず」、404 は「取得できず」、私設は「対象外」。合否を返さない
 //   - 印: 初出の名前・解決元の変更・公開者の変更・証明の退行・検証の失敗・照会せず・取得できず・対象外
@@ -20,7 +20,7 @@ import {
 import { queryEntry, queryAll } from './dependency-provenance.mjs';
 import { buildReport, resolutionState, verificationKinds, UNMARKED_ROW_LIMIT } from './dependency-diff.mjs';
 
-// IMPL-1053:ng(違反と適合の対。標準の実装マーク。process-compass #455): 照会せず・取得できず・対象外・公開者の変更・証明の退行の行に印が付く
+// IMPL-1053:ng(違反と適合の対。標準の実装マーク): 照会せず・取得できず・対象外・公開者の変更・証明の退行の行に印が付く
 // IMPL-1053:ok(違反と適合の対): 印の付かない行(照会できて変化の無い行)は印なしで出る
 // IMPL-1054:ng(違反と適合の対): 検証が失敗した名前の行に「検証の失敗」の印が付く
 // IMPL-1054:ok(違反と適合の対): 検証が成功した出力は失敗の名前を持たない

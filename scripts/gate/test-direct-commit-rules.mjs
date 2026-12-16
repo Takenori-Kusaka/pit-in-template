@@ -1,5 +1,5 @@
 // PR を経ないコミットに、区分の下限の規則と判断記録の要否の規則を当てることを、出荷判定の証跡の集約(aggregate-evidence.mjs)の
-// 通しで試験する(標準 第3章 3.8.1 の要求事項2・6、第2章 2.6 の要求事項2・6。process-compass #423 / ADR-0101。IMPL-0389・IMPL-0391)。
+// 通しで試験する(標準 第3章 3.8.1 の要求事項2・6、第2章 2.6 の要求事項2・6。IMPL-0389・IMPL-0391)。
 //
 //   node scripts/gate/test-direct-commit-rules.mjs
 //
@@ -101,16 +101,16 @@ const linesOf = (out, id) => out.split('\n').filter((l) => l.includes(`コミッ
   const both = w.commit('chore: rules and code', 'Risk: R2', { 'process.config.json': JSON.stringify(cfg, null, 2) + '\n', 'src/a.js': 'export const x = 1;\n' });
   const r = w.run();
   check('試験の前提: 集約が最後まで走る', /を出力しました/.test(r.out), r.out);
-  // IMPL-0391:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0391:ng(違反と適合の対。標準の実装マーク)
   check('区分の下限: 規則(src/auth/**、下限 R1)に当たる R3 のコミットを欠落にする', linesOf(r.out, low).some((l) => /区分 R3 は、変更の対象から導いた下限 R1 より低い/.test(l)), linesOf(r.out, low).join('\n') || r.out);
-  // IMPL-0391:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0391:ok(違反と適合の対。標準の実装マーク)
   check('区分の下限: 下限以上(R1)のコミットには出さない', !linesOf(r.out, ok1).some((l) => /下限/.test(l)), linesOf(r.out, ok1).join('\n'));
-  // IMPL-0389:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0389:ng(違反と適合の対。標準の実装マーク)
   check('判断記録の要否: 規則に当たりトレーラ ADR の無いコミットを欠落にする', linesOf(r.out, noAdr).some((l) => /判断記録の要否の規則に当たります.*トレーラ ADR が無い/.test(l)), linesOf(r.out, noAdr).join('\n') || r.out);
   check('判断記録の要否: 指す判断記録がそのコミットに無ければ欠落にする', linesOf(r.out, ghost).some((l) => /ADR-0009\)が、そのコミットの context\/decisions\/ に無い/.test(l)), linesOf(r.out, ghost).join('\n') || r.out);
-  // IMPL-0389:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0389:ok(違反と適合の対。標準の実装マーク)
   check('判断記録の要否: 実在する判断記録を指すコミットには出さない', !linesOf(r.out, withAdr).some((l) => /判断記録の要否/.test(l)), linesOf(r.out, withAdr).join('\n'));
-  // 既定ブランチ以外へ取り込んだマージの検出(process-compass #360 H-4 / IMPL-0248)を、集約の本体の出力で確かめる。
+  // 既定ブランチ以外へ取り込んだマージの検出(H-4 / IMPL-0248)を、集約の本体の出力で確かめる。
   // 記録用ブランチも基底ブランチの複製も無い構成では「未確認」で、0 件と出さない。限界の定型の文も出す。合否に使わない
   {
     const ev = JSON.parse(w.read('evidence/evidence.json'));

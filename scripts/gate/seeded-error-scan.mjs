@@ -1,4 +1,4 @@
-// 出荷の範囲に、欠陥注入の標識が残っていないかを走査する(標準 第5章 5.6.2 の第3層・第4層。process-compass #356 / IMPL-0047・IMPL-0192)
+// 出荷の範囲に、欠陥注入の標識が残っていないかを走査する(標準 第5章 5.6.2 の第3層・第4層。IMPL-0047・IMPL-0192)
 //
 //   node scripts/gate/seeded-error-scan.mjs [--from <起点のタグ>] [--to <終点のタグ>] [--ledger <リポジトリの外の台帳の所在>] [--out <記録の所在>]
 //
@@ -13,8 +13,8 @@
 //
 // 限界(記録にも書く): 標識の残存がないことだけを示す。手で写した変更・標識の形を変えた注入・GitHub 上で文を書き換えた squash・リポジトリの squash の既定の文の設定(PR の題だけ等)は、
 // この走査では拾えない。「流出がない」とは記録しない(標準 5.6.2: 4層あっても流出しないとは記録してはならない)。
-// PR の検査(check-pr.mjs)が、取り込みの前の拒否(process-compass #356)のために、同じ判定の関数 markerCommitsInRange と失敗の文 PR_MARKER_HINT を import する。標識の判定は hasMarker の1か所に置く。
-// 標識の文字列は下の定数1か所に置く。標識の形が変わるとき(標識の可視性と秘匿の審議。#356 B)は、ここだけを直す。
+// PR の検査(check-pr.mjs)が、取り込みの前の拒否のために、同じ判定の関数 markerCommitsInRange と失敗の文 PR_MARKER_HINT を import する。標識の判定は hasMarker の1か所に置く。
+// 標識の文字列は下の定数1か所に置く。標識の形が変わるとき(標識の可視性と秘匿の審議。B)は、ここだけを直す。
 
 import fs from 'node:fs';
 import path from 'node:path';

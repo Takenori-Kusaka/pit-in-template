@@ -1,5 +1,5 @@
 // 記録の無い非推奨の兼務を、出荷判定の証跡の集約(aggregate-evidence.mjs)が記載の欠落にすることを、通しで試験する
-// (標準 第3章 3.5、第4章 G-7 基準9、第6章 テンプレ0 表5。process-compass #312 の IMPL-0298。突合 5節の推奨)。
+// (標準 第3章 3.5、第4章 G-7 基準9、第6章 テンプレ0 表5。IMPL-0298。突合 5節の推奨)。
 //
 //   node scripts/gate/test-discouraged-evidence.mjs
 //
@@ -56,7 +56,7 @@ const RECORD_ROW = '| 価値責任者 × 技術判断者 | 名簿 甲 | 技術�
 const PATTERN = /非推奨の兼務です.*記載の欠落です/;
 
 // crlfSource: 複製の元が CRLF だった場合(Windows の git archive・core.autocrlf=true の複製)を模す。
-// 試験の入力は改行で変わらないよう LF へ正規化する(#361 R-14。CRLF では表の正規表現が当たらず 4 件が落ちた)
+// 試験の入力は改行で変わらないよう LF へ正規化する(R-14。CRLF では表の正規表現が当たらず 4 件が落ちた)
 function workspace(seats, recordRow, changeLog = null, crlfSource = false) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-discouraged-'));
   copyTemplateTree(dir, { skip: SKIP });
@@ -91,7 +91,7 @@ function workspace(seats, recordRow, changeLog = null, crlfSource = false) {
 {
   const r = workspace(SHARED, null);
   const lines = r.out.split('\n').filter((l) => PATTERN.test(l));
-  // IMPL-0298:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0298:ng(違反と適合の対。標準の実装マーク)
   check('記録が無ければ、集約が非推奨の兼務を記載の欠落として出す', lines.length === 1, r.out);
   check('欠落があるとき、集約は失敗する(G-7 を通過できない)', r.status === 1 && /出荷判定\(G-7\)は通過できません/.test(r.out), r.out);
   check('欠落の文が、写す元(templates/00-d0-governance.md の節2)を示す', lines.some((l) => /templates\/00-d0-governance\.md の節2/.test(l)), lines.join('\n'));
@@ -100,10 +100,10 @@ function workspace(seats, recordRow, changeLog = null, crlfSource = false) {
   const r = workspace(SHARED, RECORD_ROW);
   check('試験の前提: D-0 の記録の表へ行を書き込めた', r.recorded);
   check('記録のある構成でも集約は最後まで走る(試験の前提)', /を出力しました/.test(r.out), r.out);
-  // IMPL-0298:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0298:ok(違反と適合の対。標準の実装マーク)
   check('組・責任者・理由のある行があれば、非推奨の兼務の欠落は出ない', !r.out.split('\n').some((l) => PATTERN.test(l)), r.out);
 }
-// #351 H-4: 理由の欄が節13 の特定の日付の行を指すとき、その行が在り理由を持つことも確かめる
+// H-4: 理由の欄が節13 の特定の日付の行を指すとき、その行が在り理由を持つことも確かめる
 {
   const REF_ROW = '| 価値責任者 × 技術判断者 | 名簿 甲 | 節13 の 2026-10-01 の行 | 2026-10-23 |';
   const none = workspace(SHARED, REF_ROW, []);
@@ -114,7 +114,7 @@ function workspace(seats, recordRow, changeLog = null, crlfSource = false) {
   // IMPL-0298:ok(指した日付の行が在り、決定した者と理由を持つ参照は、欠落にしない)
   check('H-4 ok: 指した日付の行が在り理由を持てば、欠落は出ない', /を出力しました/.test(ok.out) && !ok.out.split('\n').some((l) => PATTERN.test(l)), ok.out);
 }
-// #361 R-14: 複製の元が CRLF でも、表への書き込みと欠落の判定は変わらない
+// R-14: 複製の元が CRLF でも、表への書き込みと欠落の判定は変わらない
 {
   const r = workspace(SHARED, RECORD_ROW, null, true);
   check('R-14 ok: 複製の元が CRLF でも、D-0 の記録の表へ行を書き込める', r.recorded);

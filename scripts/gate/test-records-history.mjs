@@ -1,4 +1,4 @@
-// 記録用ブランチの履歴の走査・先頭の固定・署名の要否・置き場の規則・書き込める主体の開示の試験(process-compass #379 / ADR-0109)。
+// 記録用ブランチの履歴の走査・先頭の固定・署名の要否・置き場の規則・書き込める主体の開示の試験。
 //
 //   node scripts/gate/test-records-history.mjs
 //
@@ -70,7 +70,7 @@ try {
   const h1 = commit(A, 'records: G-7 の判定記録', '2026-08-03T00:00:00Z');
   const mergedAtOf = (pr) => ({ 1: '2026-08-02T00:00:00Z', 2: '2026-08-06T00:00:00Z', 3: '2026-08-04T00:00:00Z' })[pr] ?? null;
 
-  // IMPL-0432:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0432:ok(違反と適合の対。標準の実装マーク)
   const clean = classifyRecordsHistory(scanRecordsHistory(A, { rev: `refs/heads/${RECORDS_REF}` }), { mergedAtOf });
   check('走査: 追加だけの履歴(マージの後に置いた写しと様式)は書き換えもマージより前の写しも 0 件', clean.rewrites.length === 0 && clean.premature.length === 0 && clean.additions === 2, JSON.stringify(clean));
   const scan0 = scanRecordsHistory(A, { rev: `refs/heads/${RECORDS_REF}` });
@@ -89,7 +89,7 @@ try {
   commit(A, 'records: 写しを消す', '2026-08-06T03:00:00Z');
   const head = git(A, ['rev-parse', 'HEAD']);
 
-  // IMPL-0432:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0432:ng(違反と適合の対。標準の実装マーク)
   const scan = scanRecordsHistory(A, { rev: `refs/heads/${RECORDS_REF}`, from: h1 });
   const cls = classifyRecordsHistory(scan, { mergedAtOf });
   const kinds = cls.rewrites.map((r) => `${r.status}:${r.path}`).sort();
@@ -109,7 +109,7 @@ try {
   })());
 
   // 先頭の固定(前回の出荷の先頭が今の先頭の祖先か)
-  // IMPL-0433:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0433:ok(違反と適合の対。標準の実装マーク)
   const now = git(A, ['rev-parse', 'HEAD']);
   check('先頭の固定: 前回の先頭が今の先頭の祖先なら連続(欠落にしない)', isAncestorCommit(A, h1, now) === true && recordsHistoryGaps({ branch: readRecordsBranch({ cwd: A, fetch: false }), pinned: { head: h1, file: 'x' }, ancestor: true, scan: { available: true, commits: [] }, classified: { rewrites: [], premature: [] } }).gaps.length === 0);
   // 規則を外して履歴を書き換えた(前回の先頭を含まない履歴へ置き換えた)
@@ -119,7 +119,7 @@ try {
   const forged = commit(A, 'records: 書き換えた履歴', '2026-08-08T00:00:00Z');
   git(A, ['branch', '-f', RECORDS_REF, forged]);
   git(A, ['checkout', '-q', 'main']);
-  // IMPL-0433:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0433:ng(違反と適合の対。標準の実装マーク)
   const rb2 = readRecordsBranch({ cwd: A, fetch: false });
   const anc = isAncestorCommit(A, h1, rb2.head);
   const g2 = recordsHistoryGaps({ branch: rb2, pinned: { head: h1, file: `${RECORDS_HEADS_DIR}/2026-08-06.json` }, ancestor: anc, scan: scanRecordsHistory(A, { rev: rb2.rev }), classified: { rewrites: [], premature: [] } });
@@ -140,12 +140,12 @@ try {
 
   // 署名を要する構成(規制業・CL2 以上)の署名の無い書き込み
   const scanS = scanRecordsHistory(A, { rev: rb2.rev });
-  // IMPL-0434:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0434:ng(違反と適合の対。標準の実装マーク)
   const unsigned = recordsHistoryGaps({ branch: rb2, scan: scanS, classified: { rewrites: [], premature: [] }, requireSigned: true, verifyOf: () => ({ verified: false }) });
   check('署名: 署名を要する構成で、ホスティングが署名を検証していない書き込みを欠落に出す', unsigned.counts.unsigned === scanS.commits.length && unsigned.gaps.every((x) => /署名の無い書き込み/.test(x)), JSON.stringify(unsigned));
   const unknown = recordsHistoryGaps({ branch: rb2, scan: scanS, classified: { rewrites: [], premature: [] }, requireSigned: true, verifyOf: () => null });
   check('署名: ホスティングの検証を読めない書き込みも欠落に出す', unknown.counts.unverifiedSigner === scanS.commits.length && unknown.gaps.length === scanS.commits.length);
-  // IMPL-0434:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0434:ok(違反と適合の対。標準の実装マーク)
   const signedOk = recordsHistoryGaps({ branch: rb2, scan: scanS, classified: { rewrites: [], premature: [] }, requireSigned: true, verifyOf: () => ({ verified: true }) });
   check('署名: ホスティングが署名を検証した書き込みは欠落にしない', signedOk.gaps.length === 0 && signedOk.counts.unsigned === 0);
   check('署名: 署名を要しない構成では、署名を確かめない', recordsHistoryGaps({ branch: rb2, scan: scanS, classified: { rewrites: [], premature: [] }, verifyOf: () => ({ verified: false }) }).gaps.length === 0);
@@ -171,7 +171,7 @@ try {
   git(M, ['commit', '-q', '-m', 'Merge side'], '2026-08-03T00:00:00Z');
   const mScan = scanRecordsHistory(M, { rev: `refs/heads/${RECORDS_REF}`, from: m0 });
   const mCls = classifyRecordsHistory(mScan, { mergedAtOf: () => '2026-08-01T00:00:00Z' });
-  // IMPL-0432:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0432:ng(違反と適合の対。標準の実装マーク)
   check('走査: マージの解決で既存の写しを書き換えたマージコミットを、成立した記録の書き換えとして出す(第1の親との差分)', mCls.rewrites.some((r) => r.status === 'M' && r.path === 'records/reviews/pr-5.json'), JSON.stringify(mCls));
   check('走査: マージで取り込んだ枝の追加は、追加として1件に数える', mCls.additions === 1 && !mCls.rewrites.some((r) => r.path === 'records/reviews/pr-6.json'), JSON.stringify(mCls));
   // 衝突の記録は、走査の範囲で足されたものだけを数える(突合 H-3)
@@ -186,10 +186,10 @@ try {
   const mBranch = readRecordsBranch({ cwd: M, fetch: false });
   const rewrite = mCls.rewrites.find((r) => r.path === 'records/reviews/pr-5.json');
   const target = `${rewrite.hash.slice(0, 9)} records/reviews/pr-5.json`;
-  // IMPL-0443:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0443:ok(違反と適合の対。標準の実装マーク)
   const acc = recordsHistoryGaps({ branch: mBranch, scan: cScan, classified: cCls, accepted: (d) => (detectionReferred(target, d) ? ['docs/debt-ledger.md D-9'] : []) });
   check('受け入れ: 対象に検出の識別子(コミットとファイル)を書いた例外承認で受け入れた書き換えは欠落に数えず、件数に出す', acc.counts.accepted === 1 && acc.accepted[0].detection.kind === 'rewrite' && !acc.gaps.some((g) => g.includes('records/reviews/pr-5.json') && g.includes('成立した記録の書き換え')), JSON.stringify(acc));
-  // IMPL-0443:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0443:ng(違反と適合の対。標準の実装マーク)
   check('受け入れ: 受け入れていない検出(衝突)は欠落に数え、受け入れ方(対象に書く所在)を示す', acc.gaps.some((g) => /衝突/.test(g) && /records\/conflicts\/pr-5-777-1\.json を書きます/.test(g)), JSON.stringify(acc.gaps));
   check('受け入れ: 識別子の照合はコミットの先頭7桁以上とファイルの両方を要する', !detectionReferred(rewrite.hash.slice(0, 6) + ' records/reviews/pr-5.json', { kind: 'rewrite', hash: rewrite.hash, path: 'records/reviews/pr-5.json' }) && !detectionReferred(rewrite.hash.slice(0, 9), { kind: 'rewrite', hash: rewrite.hash, path: 'records/reviews/pr-5.json' }) && detectionReferred('records/conflicts/pr-5-777-1.json', { kind: 'conflict', hash: mHead, path: 'records/conflicts/pr-5-777-1.json' }));
 } finally {
@@ -199,10 +199,10 @@ try {
 // 置き場の規則(雛形のルールセット)
 {
   const read = (f) => JSON.parse(fs.readFileSync(path.join(TEMPLATE, '.github', 'rulesets', f), 'utf8'));
-  // IMPL-0353:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0353:ok(違反と適合の対。標準の実装マーク)
   check('置き場の規則: records.json は履歴の書き換えと削除を止め、bypass actor を置かない', recordsRulesetProblems(read('records.json')).length === 0, JSON.stringify(recordsRulesetProblems(read('records.json'))));
   check('置き場の規則: records-signed.json は加えて署名を課す', recordsRulesetProblems(read('records-signed.json'), { signed: true }).length === 0);
-  // IMPL-0353:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0353:ng(違反と適合の対。標準の実装マーク)
   const weak = { ...read('records.json'), rules: [{ type: 'non_fast_forward' }], bypass_actors: [{ actor_id: 1 }] };
   const p = recordsRulesetProblems(weak);
   check('置き場の規則: 削除を止めない・bypass actor を置くルールセットを問題に出す', p.some((x) => /deletion/.test(x)) && p.some((x) => /bypass/.test(x)), JSON.stringify(p));
@@ -211,10 +211,10 @@ try {
 
 // 書き込める主体の開示(保証の開示の項目1 の定型の文)
 {
-  // IMPL-0439:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0439:ng(違反と適合の対。標準の実装マーク)
   const plain = recordsWriterStatement({ signed: false, protection: 'confirmed' });
   check('開示: 署名を課さない構成では、書き込める主体(書き込みの権限を持つ者とジョブのトークン)、規則が止めないこと、管理者が規則を外せること、主体を確かめられないことを書く', /ジョブのトークン/.test(plain) && /既存の記録の変更ではありません/.test(plain) && /規則そのものを外せます/.test(plain) && /確かめられません/.test(plain) && /防いだことを示しません/.test(plain), plain);
-  // IMPL-0439:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0439:ok(違反と適合の対。標準の実装マーク)
   const signed = recordsWriterStatement({ signed: true, protection: 'confirmed' });
   check('開示: 署名を課す構成では、人の書き込みは署名で主体を確かめられ、ジョブのトークンの書き込みは区別できないことを書く', /署名を課します/.test(signed) && /区別できません/.test(signed) && !/主体を記録から確かめられません/.test(signed), signed);
   check('開示: 定型の文は良否の評価の語を含めない', !/(安全|十分|問題なし|適切)/.test(plain + signed));
@@ -231,10 +231,10 @@ try {
 // 保証の主張の成立条件4 は、帰属を裏づけた記名だけで判定する
 {
   const att = { 'docs/gates/g7.md': { backed: true }, 'docs/gates/g8.md': { backed: false, note: '記名が自己申告' } };
-  // IMPL-0438:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0438:ng(違反と適合の対。標準の実装マーク)
   const ng = unbackedSignerForms([{ file: 'docs/gates/g7.md' }, { file: 'docs/gates/g8.md' }], (f) => att[f]);
   check('成立条件4: 記名が自己申告の G-8 の判定記録を、条件4 を成立させない記録として返す', ng.length === 1 && ng[0].file === 'docs/gates/g8.md' && /自己申告/.test(ng[0].note), JSON.stringify(ng));
-  // IMPL-0438:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0438:ok(違反と適合の対。標準の実装マーク)
   check('成立条件4: 帰属を裏づけた記録だけなら空', unbackedSignerForms([{ file: 'docs/gates/g7.md' }], (f) => att[f]).length === 0);
   check('成立条件4: 帰属の結果が無い記録は、確かめられないものとして返す', unbackedSignerForms([{ file: 'docs/gates/g9.md' }], (f) => att[f])[0]?.note === '帰属を確かめられない');
 }

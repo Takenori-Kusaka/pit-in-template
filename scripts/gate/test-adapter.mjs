@@ -1,12 +1,12 @@
-// アダプタの対象の扱いを、一時のリポジトリで試験する(標準 第4章 G-5「検査対象が存在しない場合の扱い」。process-compass #363)。
+// アダプタの対象の扱いを、一時のリポジトリで試験する(標準 第4章 G-5「検査対象が存在しない場合の扱い」)。
 //
 //   node scripts/gate/test-adapter.mjs
 //
 // 確かめること:
 //   - 秘匿情報の検査(secretScan。基準7)は、製品のコードが無くても実行される(node・python・go・undetermined・none・
-//     python-poetry・python-uv)。検査が落ちれば G-5 の段も落ちる。「対象なし」で通さない(#363 の欠陥①の再現)
+//     python-poetry・python-uv)。検査が落ちれば G-5 の段も落ちる。「対象なし」で通さない(欠陥①の再現)
 //   - 目印がリポジトリの直下に無く下の階層にある(services/api/pyproject.toml・web/package.json)と、install・test・coverage・lint は
-//     「対象なし」で通らず失敗する。アダプタの projectDir に所在を書くと、そこでコマンドを実行する(#363 の欠陥②)
+//     「対象なし」で通らず失敗する。アダプタの projectDir に所在を書くと、そこでコマンドを実行する(欠陥②)
 //   - 目印がどこにも無ければ、従来どおり「対象なし」で通す(基準1・2・3・5・8 は対象なしを認める)
 //   - projectDir は直下の外を指せない。カバレッジの集計ファイルは所在の下から読む
 //   - python の依存の取得(python-install.mjs)の入れ方の決め方(build-system の有無、extras dev・PEP 735 の群、poetry の群)
@@ -83,10 +83,10 @@ function workspace(stack, files = {}, adapterPatch = null, { noRc = false } = {}
 // (node・python・go・undetermined)で「プロジェクト対象が存在しないため実施しません」として終了コード 0 で通っていた
 for (const stack of ['node', 'python', 'go', 'undetermined', 'none', 'python-poetry', 'python-uv']) {
   const W = workspace(stack);
-  // IMPL-0474:ng(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0474:ng(違反と適合の対。標準の実装マーク)
   const ng = W.adapter('secretScan', '3');
   check(`${stack}: 製品のコードが無くても秘匿情報の検査を実行し、検査が落ちれば段も落ちる`, ng.code === 3 && W.ran('.', 'npx') && !/実施しません/.test(ng.out), ng.out);
-  // IMPL-0474:ok(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0474:ok(違反と適合の対。標準の実装マーク)
   const ok = W.adapter('secretScan', '0');
   check(`${stack}: 製品のコードが無く、秘匿情報の検査が通れば段も通る`, ok.code === 0 && W.ran('.', 'npx'), ok.out);
   if (stack !== 'undetermined' && stack !== 'none') {
@@ -105,7 +105,7 @@ for (const stack of ['node', 'python', 'go', 'undetermined', 'none', 'python-poe
 {
   const files = { 'services/api/pyproject.toml': '[project]\nname = "api"\n', 'services/api/api/handler.py': 'def h(x):\n    return x\n' };
   const W = workspace('python', files);
-  // IMPL-0475:ng(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0475:ng(違反と適合の対。標準の実装マーク)
   for (const phase of ['install', 'test', 'coverage', 'lint']) {
     const r = W.adapter(phase, '0');
     check(`python: 目印が下の階層(services/api)にだけあると、${phase} を対象なしで通さず失敗させる`, r.code === 1 && /services\/api\/pyproject\.toml/.test(r.out) && /projectDir/.test(r.out) && !W.ran('.', 'python'), r.out);
@@ -113,7 +113,7 @@ for (const stack of ['node', 'python', 'go', 'undetermined', 'none', 'python-poe
   const cc = W.run('scripts/gate/coverage-check.mjs', []);
   check('python: カバレッジの判定も、目印が下の階層にだけあると未実施として通さない', cc.code === 1 && /下の階層/.test(cc.out), cc.out);
 
-  // IMPL-0475:ok(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0475:ok(違反と適合の対。標準の実装マーク)
   const P = workspace('python', { ...files, 'services/api/coverage.json': JSON.stringify({ meta: { format: 3 }, files: { 'api/handler.py': { executed_lines: [1, 2, 3, 4, 5, 6, 7, 8, 9], missing_lines: [10], excluded_lines: [] } }, totals: { percent_covered: 90, num_statements: 10 } }) }, { projectDir: 'services/api' });
   const t = P.adapter('test', '0');
   check('python: projectDir に所在を書くと、test をそこで実行する', t.code === 0 && P.ran('services/api', 'python') && !P.ran('.', 'python'), t.out);
@@ -151,7 +151,7 @@ for (const bad of ['../outside', '/abs/path']) {
 }
 // projectDir の書き誤り(突合 X-1)。所在のディレクトリが無ければ、目印が直下にあっても失敗させる
 {
-  // IMPL-0475:ng(違反と適合の対。標準の実装マーク。process-compass #363 の突合 X-1)
+  // IMPL-0475:ng(違反と適合の対。標準の実装マーク)
   const W = workspace('python', { 'pyproject.toml': '[project]\nname = "a"\n' }, { projectDir: 'srv' });
   for (const phase of ['test', 'install']) {
     const r = W.adapter(phase, '0');
@@ -223,7 +223,7 @@ for (const id of ['python-poetry', 'python-uv']) {
   check('項目4: 製品のコードが無ければ、テストは従来どおり「検査対象が存在しない」', st('test', 'test') === '未実施(検査対象が存在しない)');
 }
 
-// ---------------------------------------------------------------- 5. 空のコマンドの扱い(標準 第4章 G-5「構成で選んだ未実施」、ADR-0151。process-compass #330 T-4 / IMPL-0992)
+// ---------------------------------------------------------------- 5. 空のコマンドの扱い(標準 第4章 G-5「構成で選んだ未実施」 T-4 / IMPL-0992)
 // 任意の段(lint・audit・licenses・install)が空なら実施せず通す(証跡へ残す)。必須の段(test・secretScan)が空なら失敗させる。
 // coverage が空のときの失敗は coverage-check.mjs の側で、test-coverage-scope.mjs が固定している(ここでは足さない)
 {
@@ -278,7 +278,7 @@ for (const id of ['python-poetry', 'python-uv']) {
   }
 }
 
-// ---------------------------------------------------------------- 6. 暫定のライセンスの許可(ci.provisionalLicenses。IMPL-0683。#447)
+// ---------------------------------------------------------------- 6. 暫定のライセンスの許可(ci.provisionalLicenses。IMPL-0683)
 // 期限の内の暫定の許可だけが許可リストに入る。期限を過ぎた許可・必須の欄の欠けた許可は入らず、基準5 が再び止める
 {
   const { effectiveAllowedLicenses, provisionalLicenseProblems } = await import('./license-allowlist.mjs');
@@ -311,7 +311,7 @@ for (const id of ['python-poetry', 'python-uv']) {
   check('IMPL-0683:ok 欄がそろった暫定の許可は検査を通る', provisionalLicenseProblems(cfg([entry()])).length === 0 && provisionalLicenseProblems({ ci: {} }).length === 0);
 }
 
-// ---------------------------------------------------------------- 7. 段 mutation・regulatory(附属書F F.6・附属書H H.1。ADR-0244。process-compass #445)
+// ---------------------------------------------------------------- 7. 段 mutation・regulatory(附属書F F.6・附属書H H.1)
 // 必須 =「案件の条件(Q1 が「はい」・CL3)」または「R1 の変更」。必須で空・キーなしなら失敗。出力の約束は
 // `mutation-result: score=<数値|none> survivors=<所在>`。閾値は基底の構成から読み、設定があるときだけ合否に使う
 {
@@ -659,7 +659,7 @@ for (const id of ['python-poetry', 'python-uv']) {
   check('出荷の集約が、この注意を機械検査の表へ出す', ev.includes('mutationThresholdNote: mutationThresholdNote(config,') && ev.includes('A.machineChecks.mutationThresholdNote'));
 }
 
-// ---------------------------------------------------------------- 8. 閾値割れを台帳の行(G-5 PR-<番号>)で受ける(ADR-0243。process-compass #445)
+// ---------------------------------------------------------------- 8. 閾値割れを台帳の行(G-5 PR-<番号>)で受ける
 // 期限は固定の日付(2099 年=期限内、2000 年=期限切れ)で書く。実行の時計に依らない。段の実行を作業ツリーで流し、台帳・PR の記録(JSON)・基底の構成を渡す
 {
   const baseCmds = JSON.parse(fs.readFileSync(path.join(ROOT, 'adapters', 'node.json'), 'utf8')).commands;

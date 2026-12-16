@@ -1,4 +1,4 @@
-// python の依存ライセンス検査(ip-clearance-python.mjs)の判定を試験する(process-compass #361 N-5)。
+// python の依存ライセンス検査(ip-clearance-python.mjs)の判定を試験する(N-5)。
 //
 //   node scripts/gate/test-ip-clearance-python.mjs
 //

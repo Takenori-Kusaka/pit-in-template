@@ -1,4 +1,4 @@
-// 依存の来歴の照会(G-5 基準8 の一覧の欄の値。process-compass #455 / ADR-0261)。
+// 依存の来歴の照会(G-5 基準8 の一覧の欄の値)。
 //
 //   node scripts/gate/dependency-provenance.mjs --base origin/main [--verify]
 //

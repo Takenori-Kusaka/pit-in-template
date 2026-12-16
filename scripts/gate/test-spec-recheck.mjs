@@ -1,4 +1,4 @@
-// 確定した版の再確認(spec-recheck.mjs / spec-sections.mjs の3値の比較)の試験。IMPL-0241 / process-compass #355。
+// 確定した版の再確認(spec-recheck.mjs / spec-sections.mjs の3値の比較)の試験。IMPL-0241。
 //
 //   node scripts/gate/test-spec-recheck.mjs
 //
@@ -251,7 +251,7 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
   t('実物の git: squash で取り込み、commit_id のオブジェクトが無い → 未確認(欠落にしない)', ok, detail);
 }
 
-// --- 集約の本体を通しで流す(IMPL-0241。#355 独立の突合 1巡目 R1-02)。一時リポジトリで aggregate-evidence.mjs を実行する ---
+// --- 集約の本体を通しで流す(IMPL-0241。1巡目 R1-02)。一時リポジトリで aggregate-evidence.mjs を実行する ---
 {
   const SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
   const quiet = (fn) => {
@@ -341,12 +341,12 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
     w.commit('docs: g4', G4(w, 'F-001', c1));
     const rb = w.run();
     ran('B', rb);
-    // IMPL-0241:ok(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ok(違反と適合の対。標準の実装マーク)
     t('通し B(適合): 変更が無ければ一致。欠落にしない', rb.sr.match === 1 && rb.sr.mismatch === 0 && recGap(rb, 'F-001').length === 0, JSON.stringify(rb.sr));
     w.commit('docs: spec v2', { 'specs/F-001/spec.md': S3({ ac: 'y' }) });
     const ra = w.run();
     ran('A', ra);
-    // IMPL-0241:ng(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ng(違反と適合の対。標準の実装マーク)
     t('通し A(違反): 判定の版の後に受入基準を変更すると、::error:: の欠落と evidence.json の specRecheck.mismatch', ra.sr.mismatch === 1 && ra.sr.items[0]?.sections?.join() === '受入基準' && recGap(ra, 'F-001').some((l) => /::error::/.test(l)), JSON.stringify(ra.sr) + ra.out.slice(-300));
     const errs = (r) => r.out.split(/\r?\n/).filter((l) => /::error::/.test(l)).length;
     t('通し A: B より ::error:: が増え、終了コードは 0 でない(B は無関係の欠落で既に 0 でないため、増分で確かめる)', ra.status !== 0 && errs(ra) > errs(rb), `A=${ra.status}/${errs(ra)} B=${rb.status}/${errs(rb)}`);
@@ -360,7 +360,7 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
     w.commit('docs: g4 reject', G4(w, 'F-001', c2, '差し戻し', '2026-11-02 10:00'));
     const r = w.run();
     ran('D', r);
-    // IMPL-0241:ng(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ng(違反と適合の対。標準の実装マーク)
     t('通し D(違反): 通過(v1)が打ち消され、先端は差し戻された v2 → 不一致の欠落', r.sr.mismatch === 1 && recGap(r, 'F-001').length === 1 && /打ち消されている/.test(recGap(r, 'F-001')[0]) && r.sr.items[0]?.cancelled === true, JSON.stringify(r.sr));
   });
   // D2 / M: 先端の版の通過が差し戻しで打ち消されている(判定日時が空で前後が決まらない場合を含む) → 未確認。欠落 0
@@ -370,7 +370,7 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
     w.commit('docs: g4 reject', G4(w, 'F-001', c1, '差し戻し', '2026-11-02 10:00'));
     const r = w.run();
     ran('D2', r);
-    // IMPL-0241:ok(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ok(違反と適合の対。標準の実装マーク)
     t('通し D2(適合): 先端の版の通過が後の差し戻しで打ち消されている → 未確認。欠落に数えない', r.sr.unconfirmed === 1 && r.sr.mismatch === 0 && recGap(r, 'F-001').length === 0 && Object.keys(r.sr.unconfirmedReasons).some((k) => /差し戻しで打ち消されている/.test(k)), JSON.stringify(r.sr));
   });
   scene('M', (w) => {
@@ -391,7 +391,7 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
     w.commit('docs: g4 pass no version', { 'docs/gates/g4-F-001-nover.md': w.form('F-001', '通過', '2026-11-03 10:00') });
     const r = w.run();
     ran('D3', r);
-    // IMPL-0241:ng(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ng(違反と適合の対。標準の実装マーク)
     t('通し D3(違反・R2-01): 通過 v1 → 変更 v2 → 差し戻し v2 → 版の無い通過。先端 v2 でも不一致・欠落 1(版の無い通過で欠落を消させない)', r.sr.mismatch === 1 && r.sr.unconfirmed === 0 && recGap(r, 'F-001').length === 1 && /版を書くと比べられます/.test(recGap(r, 'F-001')[0]), JSON.stringify(r.sr));
   });
   scene('D4', (w) => {
@@ -401,7 +401,7 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
     w.commit('docs: g4 pass no version', { 'docs/gates/g4-F-001-nover.md': w.form('F-001', '通過', '2026-11-03 10:00') });
     const r = w.run();
     ran('D4', r);
-    // IMPL-0241:ng(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ng(違反と適合の対。標準の実装マーク)
     t('通し D4(違反・R2-04): 通過 v1 → 変更 v2 → 版の無い通過 → 不一致・欠落 1', r.sr.mismatch === 1 && r.sr.unconfirmed === 0 && recGap(r, 'F-001').length === 1, JSON.stringify(r.sr));
   });
   // D5(R2-05): 版を読めない通過が2件(どちらも効いている) → 未確認。記録の所在は先頭の通過、理由に空の要素が出ない
@@ -423,7 +423,7 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
     w.commit('docs: spec v2', { 'specs/F-001/spec.md': S3({ ac: 'y' }) });
     const r = w.run();
     ran('E', r);
-    // IMPL-0241:ok(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ok(違反と適合の対。標準の実装マーク)
     t('通し E(適合): 対象に版が無ければ未確認。欠落 0、不一致 0', r.sr.unconfirmed === 1 && r.sr.mismatch === 0 && recGap(r, 'F-001').length === 0, JSON.stringify(r.sr));
     t('通し E(R1-06): 品質レポートが未確認の機能・判定記録の所在・理由を一覧に出す', /- 未確認 F-001\(判定記録: docs\/gates\/g4-F-001-2026-11-01\.md\): .*版が無い/.test(r.report), r.report.split('\n').filter((l) => /未確認/.test(l)).join('\n'));
     t('通し E(R1-06): 外部向けの開示は件数だけ(機能 ID・理由の文を出さない)', /確定した版の再確認.*未確認 1/.test(r.external) && !/- 未確認 F-001/.test(r.external) && !/版が無い/.test(r.external), r.external.split('\n').filter((l) => /確定した版/.test(l)).join('\n'));
@@ -435,7 +435,7 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
     w.commit('docs: spec v2', { 'specs/F-001/spec.md': S3({ ac: 'y' }) });
     const r = w.run();
     ran('C', r);
-    // IMPL-0241:ok(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ok(違反と適合の対。標準の実装マーク)
     t('通し C(適合): 記録もトレーラ Spec も無い → 未確認。理由の文は「指さない場合、機械は欠落にしない」。欠落 0', r.sr.unconfirmed === 1 && recGap(r, 'F-001').length === 0 && base5Gap(r, 'F-001').length === 0 && Object.keys(r.sr.unconfirmedReasons).some((k) => /トレーラ Spec がこの機能を指す場合に限り.*指さない場合、機械は欠落にしない/.test(k)), JSON.stringify(r.sr));
   });
   scene('C2', (w) => {
@@ -473,7 +473,7 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
     w.git('tag', 'v1.1.0');
     const r = w.run();
     ran('Q1', r);
-    // IMPL-0241:ok(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ok(違反と適合の対。標準の実装マーク)
     t('通し Q1(適合): 範囲の PR が plan.md だけを変える → 再確認の項目なし(範囲の前の変更を見ない)', r.sr.items.length === 0 && r.sr.mismatch === 0 && recGap(r, 'F-001').length === 0, JSON.stringify(r.sr));
   });
   scene('Q1b', (w) => {
@@ -489,7 +489,7 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
     w.git('tag', 'v1.1.0');
     const r = w.run();
     ran('Q1b', r);
-    // IMPL-0241:ng(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ng(違反と適合の対。標準の実装マーク)
     t('通し Q1b(違反): 範囲の PR が spec.md の受入基準を変える → 不一致の欠落', r.sr.mismatch === 1 && recGap(r, 'F-001').length === 1, JSON.stringify(r.sr));
   });
 
@@ -504,11 +504,11 @@ t('不一致(厳しい側): 節の途中の空行の追加', run(base, SPEC({ pr
     w.commit('docs: copy', { 'docs/records/reviews/pr-2.json': copyOf(2, mc, h, review(h)) });
     const r2 = w.run();
     ran('Q2', r2);
-    // IMPL-0241:ok(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ok(違反と適合の対。標準の実装マーク)
     t('通し Q2(適合): 写しの G-4 の通過(commit_id = head)の版が先端と同じ → 一致', r2.sr.match === 1 && r2.sr.mismatch === 0 && recGap(r2, 'F-001').length === 0, JSON.stringify(r2.sr));
     w.commit('docs: ac again', { 'specs/F-001/spec.md': S3({ ac: 'z' }) });
     const r3 = w.run();
-    // IMPL-0241:ng(違反と適合の対。標準の実装マーク。process-compass #355)
+    // IMPL-0241:ng(違反と適合の対。標準の実装マーク)
     t('通し Q3(違反): その後に判定なしで受入基準を変更 → 不一致。記録は写しの所在(PR #2 のレビュー)', r3.sr.mismatch === 1 && /PR #2 のレビュー/.test(r3.sr.items[0]?.record ?? '') && recGap(r3, 'F-001').length === 1, JSON.stringify(r3.sr));
     void c0;
   });

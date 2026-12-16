@@ -1,4 +1,4 @@
-// ship-evidence.yml の手順の本文を取り出し、偽の gh で実際に動かす試験(process-compass #333 / ADR-0135。IMPL-0246・IMPL-0522)
+// ship-evidence.yml の手順の本文を取り出し、偽の gh で実際に動かす試験(IMPL-0246・IMPL-0522)
 //
 //   node scripts/gate/test-ship-evidence-steps.mjs
 //
@@ -130,7 +130,7 @@ const readPrev = (cwd) => {
 };
 const readSource = (cwd) => JSON.parse(fs.readFileSync(path.join(cwd, 'evidence', 'previous-source.json'), 'utf8'));
 
-// --- 持ち込みの最初の PR(#361 D-4。違反と適合の対) ---
+// --- 持ち込みの最初の PR(D-4。違反と適合の対) ---
 {
   const body = stepBody('基底に準拠テンプレートの道具があるか確かめる');
   const none = mkRepo();

@@ -1,5 +1,4 @@
-// 安全重要度(CL)の判定の記録と確認(D-0 の節16。標準 第6章 テンプレ0 表10、第8章 軸E「判定の記録と確認」。
-// process-compass #373 / ADR-0113)。
+// 安全重要度(CL)の判定の記録と確認(D-0 の節16。標準 第6章 テンプレ0 表10、第8章 軸E「判定の記録と確認」)。
 //
 // 初期化の回答 q-criticality は仮の判定である。判定の記録の欄がそろい、判定者(記録の時点の決定者の席の責任者)を導けるまで、G-1 の審議を開始しない
 // (D-0 の検査 check-d0.mjs が失敗させる。/pit は人の判断待ちとして出す)。確認者の欠落は他の人の手が要るため止めず、
@@ -10,7 +9,7 @@
 // (構成の履歴から導く。席が空・浅い取得は不備、履歴そのものを読めなければ現在の構成で読んで注意)、確認者が AI の名義でないこと、
 // 確認者が導いた判定者と別の名簿の人であること、記録した段と求める段の比較、区分を下げる操作の引き下げの根拠(記入と、引く ADR・機能仕様の実在)。
 // 確かめないもの: 理由・帰結・F.2 の回答の中身の妥当性、段2 以上の距離そのもの(名簿に直属の上長・法人・部門・
-// リリースの権限の欄が無い。#357 / IMPL-0452)
+// リリースの権限の欄が無い。IMPL-0452)
 //
 // 旧い構成(判定の記録を求める前、CL_RECORD_REQUIRED_SINCE より前に G-1 を通過した案件)は遡って止めない。記録がそろうまで、
 // 判定の確認を未達として表示し続ける(legacy)。それ以外の構成の判定の記録の不備は、G-1 の前は D-0 の検査が、
@@ -232,7 +231,7 @@ function g1PassedIn(gateRecords) {
 }
 
 /**
- * 判定の記録を求めた日(ADR-0113 の採用日)。この日より前に G-1 を通過した構成だけを旧い構成として扱い、判定の記録の欠落を
+ * 判定の記録を求めた日(の採用日)。この日より前に G-1 を通過した構成だけを旧い構成として扱い、判定の記録の欠落を
  * 未達として表示する(議長の裁定 J-10)。この日以後に G-1 を通過した構成と、G-1 の判定日時を読めない構成は、旧い構成に数えない
  */
 export const CL_RECORD_REQUIRED_SINCE = '2026-11-05';
@@ -248,7 +247,7 @@ const dayOfIso = (iso) => String(iso ?? '').slice(0, 10);
 
 /**
  * G-1 を、判定の記録を求める前に通過したか。判定記録の自己申告の判定日時に加えて、記録を入れたコミットの時刻(addedAt)も
- * 境界より前であることを要件にする(議長の裁定 X-3。ADR-0109 の検出の原則)。コミットの時刻を導けない記録は数えない
+ * 境界より前であることを要件にする(議長の裁定 X-3。の検出の原則)。コミットの時刻を導けない記録は数えない
  */
 function g1PassedBeforeRule(gateRecords, since) {
   return (gateRecords ?? []).some((r) => {
@@ -393,7 +392,7 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
     if (CL_ORDER.indexOf(answer) < CL_ORDER.indexOf(cls)) recordProblems.push(text);
     else notes.push(`${text}(構成が記録より厳しい区分で動いているため止めません)`);
   }
-  // 構成要素ごとの判定(IMPL-0759。ADR-0221)。全 CL に求める(1行で足りる)。表の最も高い区分を判定した区分とする。
+  // 構成要素ごとの判定(IMPL-0759)。全 CL に求める(1行で足りる)。表の最も高い区分を判定した区分とする。
   // 判定 < 表の最大は記録の不備、判定 > 表の最大は注意(cl-judgment の区分の食い違いと同じ向き)。列挙の十分さは機械で閉じない(確かめる者: 判定の確認者)
   if (parsed.present && text !== null) {
     const comp = componentClasses(text);
@@ -418,7 +417,7 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
   const f2q1 = parsed.present && isFilledValue(v.f2) ? f2Q1OfParsed(parsed) : null;
   if (parsed.present && isFilledValue(v.f2) && f2q1 === null) recordProblems.push(`安全重要度の判定の記録の「附属書F F.2 の回答」を、Q1 の答え(はい / いいえ)で始めてください(${v.f2.slice(0, 40)})`);
 
-  // 構成の回答 q-f2-q1(Q1 の写し。初期化の回答は仮の答え)と D-0 表10 の食い違い(IMPL-1016。ADR-0171 決定2)。正本は D-0。
+  // 構成の回答 q-f2-q1(Q1 の写し。初期化の回答は仮の答え)と D-0 表10 の食い違い(IMPL-1016)。正本は D-0。
   // 写しが「いいえ」か無く、正本が「はい」: 導出が G-7 を戻していないため、記録の不備にする(G-1 の前は失敗、以後は出荷の記載の欠落。
   // G-8 の受容で代えない)。逆向きと、写しが無く正本も「はい」でない場合は注意にとどめる。Q1 の答えの正しさは確かめない
   if (parsed.present) {
@@ -440,7 +439,7 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
   if (parsed.present && isFilledValue(v.judgedAt) && !judgedAt) recordProblems.push(`安全重要度の判定の記録の「判定日」(${clean(v.judgedAt)})を YYYY-MM-DD の形で書いてください`);
 
   // 判定者: 様式に氏名の行は無い。判定者は、記録が作られた時点の D-0 表1「体制と運用形態」の決定者の席の責任者として、構成から導く
-  // (議長の裁定 J-12・X-2・X-5・X-9、ADR-0111 決定6 と同じ原則。D-0 の承認者と同じ作り)。機械が確かめるのは席の責任者までで、
+  // (議長の裁定 J-12・X-2・X-5・X-9。D-0 の承認者と同じ作り)。機械が確かめるのは席の責任者までで、
   // 実際にその人が判定したかは確かめない(G-1 の判定者が確かめる)。
   // 記録の時点は、自己申告の判定日ではなく、節16 の「判定日」「判定した区分」「附属書F F.2 の回答」の行を入れたコミットから導く
   // (区分・回答を後から変えれば、記録の時点が動く)。決定者の交代の前に正しく作られた記録は効力を保つ(現在の名簿に居なくてよい)。
@@ -530,7 +529,7 @@ export function clJudgmentState(config, { text = null, gateRecords = [], root = 
     // 2名の体制で、体制の内の相手を確認者に数えてよいのは段1 に限る(第8章 軸E)
     let capNote = '1〜2名の体制の内の確認者は段1 として数える';
     if (confirmer && confirmer.external !== true && config?.answers?.['q-team-size'] === 'size-1-2' && effective !== null && effective > 1) effective = 1;
-    // 構成から導ける反証(リリースの権限を持つ席、判定者と同じ所属)で引き下げる。満たす向きには使わない(#357 / ADR-0127 決定6)
+    // 構成から導ける反証(リリースの権限を持つ席、判定者と同じ所属)で引き下げる。満たす向きには使わない
     const cap = confirmer ? stepCeiling(config, confirmer.name, [judgePerson?.id ?? judgePerson?.name].filter(Boolean)) : { ceiling: 4, reasons: [] };
     if (effective !== null && effective > cap.ceiling) {
       effective = cap.ceiling;
@@ -665,7 +664,7 @@ export function clJudgmentText(st, { external = false } = {}) {
 }
 
 /**
- * テンプレ9(docs/safety-risk-assessment.md)の「承認」の欄(標準 第6章「AIエージェント安全リスクアセスメント」。#373 突合 X-8 / IMPL-0453)。
+ * テンプレ9(docs/safety-risk-assessment.md)の「承認」の欄(標準 第6章「AIエージェント安全リスクアセスメント」。IMPL-0453)。
  * 承認する人は、表の氏名ではなく、構成の governance.sraApprover(席か名簿の人。体制の登録)から読む。確かめるのは、登録された人が
  * 作成者と別の名簿の人で AI の名義でないこと、承認の記録の所在と承認した版が記入されていること。実際にその人が承認したかは、所在の先の
  * 会社の記録にあり、読まない。表の要否(第6章の4条件)と、危険源の洗い出しの中身は確かめない(人が判定する)。
@@ -837,7 +836,7 @@ function specExists(root, id) {
 }
 
 /**
- * 区分を下げる操作の引き下げの根拠(第8章 軸E「設計によって区分を下げる」。process-compass #373 / IMPL-0451)。
+ * 区分を下げる操作の引き下げの根拠(第8章 軸E「設計によって区分を下げる」。IMPL-0451)。
  * 下げた後の区分が記録の区分と一致し、「区分の引き下げの根拠」の欄に記入があり、欄が引く ADR と機能仕様が実在すること。
  * 設計が実際に帰結を下げたか、ADR が採らなかった選択肢を含むか、必須制約が設計を表すかは確かめない
  */

@@ -15,7 +15,7 @@
 //             理由を読めない失敗は、テストの識別だけで比べる(3.12.10 の定義より多く止まる向き。その旨を出力と記録に出す)。
 //             識別を読めない失敗は、同一と確かめられないため無進捗に数えない(連続失敗の上限は効く)
 //   - 連続失敗: 失敗の反復が task.selfHealMaxIterations 回(既定 3)に達したら保留にする。失敗の内容が毎回変わる振動を
-//             止める歯止めであり、費用の歯止めでもある(上限を外さない。process-compass #296)
+//             止める歯止めであり、費用の歯止めでもある(上限を外さない)
 //   - 単一タスクの累積消費: このスクリプトは消費量を読まない(未達。標準 第3章 3.12.10 の実装マークに表示)
 //
 // ロックがある間、.claude/hooks/guard-write.mjs がテストへの書き込みを拒否する。この遮断は
@@ -51,7 +51,7 @@ const lockRel = () => {
   }
 };
 export const LOCK = path.join(ROOT, lockRel());
-/** 操作の記録の置き場。追跡する(以前の .claude/self-heal.log は *.log として git から外れていた。#296) */
+/** 操作の記録の置き場。追跡する(以前の .claude/self-heal.log は *.log として git から外れていた) */
 export const LOG_DIR_REL = 'docs/self-heal';
 const safePart = (v) => String(v ?? '').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'unknown';
 /** 機能・タスクごとの記録のファイル(リポジトリの直下からの相対) */

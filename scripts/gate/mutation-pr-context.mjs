@@ -1,4 +1,4 @@
-// G-5 の段 mutation が閾値割れを台帳の行で受けるときの、PR の記録(作成者・先頭・本文・レビュー)の取得(ADR-0243。process-compass #445)。
+// G-5 の段 mutation が閾値割れを台帳の行で受けるときの、PR の記録(作成者・先頭・本文・レビュー)の取得。
 //
 //   node scripts/gate/mutation-pr-context.mjs --out <出力の JSON の所在>
 //

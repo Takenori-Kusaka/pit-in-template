@@ -3,9 +3,9 @@
 //   node scripts/gate/license-scan-record.mjs --outcome <steps.lic.outcome>
 //
 // gate-g5.yml の ip-clearance ジョブの「検査の実施記録」の段が呼ぶ。アダプタの licenses は、コマンドが空のとき・検査対象が
-// 存在しないときも終了コード 0 で通る(adapter.mjs。構成で選んだ未実施を失敗にしない。標準 ADR-0151)。その通過を
+// 存在しないときも終了コード 0 で通る(adapter.mjs。構成で選んだ未実施を失敗にしない。標準)。その通過を
 // 「実施した」と記録すると、保証の開示 項目4 が実施(success)と出して通過と取り違えさせる。ここで、実際に検査が走ったかを
-// 決定可能な条件(コマンドが空か・対象があるか)で判定して記録する(process-compass #330 T-8 / IMPL-0995)。
+// 決定可能な条件(コマンドが空か・対象があるか)で判定して記録する(T-8 / IMPL-0995)。
 
 import fs from 'node:fs';
 import path from 'node:path';

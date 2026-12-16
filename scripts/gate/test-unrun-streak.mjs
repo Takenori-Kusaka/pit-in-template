@@ -1,4 +1,4 @@
-// 項目4 の未実施・未測定の継続期間を試験する(process-compass #330 T-1・T-2 / ADR-0151。IMPL-0993)。
+// 項目4 の未実施・未測定の継続期間を試験する(T-1・T-2。IMPL-0993)。
 //
 //   node scripts/gate/test-unrun-streak.mjs
 //

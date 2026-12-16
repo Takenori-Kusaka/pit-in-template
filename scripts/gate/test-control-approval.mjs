@@ -1,5 +1,4 @@
-// 統制の設定の変更の承認と、基底から読む判定の読み方を試験する(標準 第4章 G-5「判定のコードの読み元」「統制の設定の変更の承認」。
-// process-compass #371 / ADR-0115)。
+// 統制の設定の変更の承認と、基底から読む判定の読み方を試験する(標準 第4章 G-5「判定のコードの読み元」「統制の設定の変更の承認」)。
 //
 //   node scripts/gate/test-control-approval.mjs
 //
@@ -174,7 +173,7 @@ const hasErr = (r, re) => r.errors.some((e) => re.test(e));
   check('統制の設定に触れない PR には承認を求めない', !hasErr(r7, /統制の設定の変更の承認/) && r7.controlApproval?.changed.length === 0, JSON.stringify(r7.errors));
 }
 {
-  // 指示資産の変更の承認(標準 第3章 3.11.5。process-compass #358)
+  // 指示資産の変更の承認(標準 第3章 3.11.5)
   // 規則の前の版(既定ブランチの判定のコードが指示資産の承認を持たない)では、指示資産の変更を数えない(遡って欠けにしない)
   const before = pr('規則の前の版で CLAUDE.md を変える', () => write('CLAUDE.md', '# 規約\n'), { body: BODY() });
   check('既定ブランチの判定のコードに指示資産の規則が無い版では、指示資産の変更に承認を求めない', !hasErr(before, /統制の設定の変更の承認/), JSON.stringify(before.errors));

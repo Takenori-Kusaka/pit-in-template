@@ -1,4 +1,4 @@
-// 初期化した直後に、G-5 の手元で確かめられる検査が通ることを試験する(#286 の通しの検証で、初期化の直後から
+// 初期化した直後に、G-5 の手元で確かめられる検査が通ることを試験する(で、初期化の直後から
 // G-5 が落ちた事例の回帰の試験)。
 //
 //   node scripts/gate/test-init-g5.mjs
@@ -6,7 +6,7 @@
 // テンプレートの全ファイルを一時のディレクトリへ写し、1名と3名で初期化して、次を確かめます。
 //   - spec-lint(引数なし = CI と同じ範囲)が通る。様式から作る機能仕様・実装計画・D-0・企画書を置いた後も通る
 //   - 契約検査(verify-gate-contract)と生成区間の検査(check-process-rules)が通る。集約の needs から基準を実装するジョブを外すと、契約検査が落ちる
-//   - フックの保護と権限設定の遮断が、事業ステージ(1名は S0)に依らず有効である(#290)
+//   - フックの保護と権限設定の遮断が、事業ステージ(1名は S0)に依らず有効である
 //   - 既存の CLAUDE.md に区間の目印だけを足した状態(常駐の規則が無い)では、check-process-rules が落ちる。
 //     既存の内容を残してテンプレートの節を含めれば通る。常駐の規則の節の一覧は、テンプレートの CLAUDE.md と一致する
 //   - node の基盤(package.json の test と coverage、秘匿情報の検査の設定、テストの置き場)が作られ、既存のファイルを書き換えない
@@ -61,7 +61,7 @@ function workspace(label) {
   };
   const exists = (rel) => fs.existsSync(path.join(dir, rel));
   const read = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
-  // 雛形の所有者(@OWNER)は採用者が置き換える(置き換えないと事前点検が止める。process-compass #315 R-2)
+  // 雛形の所有者(@OWNER)は採用者が置き換える(置き換えないと事前点検が止める。R-2)
   write('.github/CODEOWNERS', read('.github/CODEOWNERS').replace(/@OWNER\b/g, '@tester'));
   git('init', '-q', '-b', 'main');
   git('config', 'user.email', 't@example.com');
@@ -97,7 +97,7 @@ function signInventory(W) {
 }
 
 // 常駐の規則の一覧が、テンプレートの CLAUDE.md と一致する(節・規則を足したのに一覧へ追加していない状態と、
-// 一覧の規則がテンプレートから消えた状態を落とす。process-compass #306・#314)
+// 一覧の規則がテンプレートから消えた状態を落とす)
 {
   const text = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
   const stored = loadManifest();
@@ -123,7 +123,7 @@ for (const n of [1, 3]) {
   if (n === 3) W.write('package.json', '{ "name": "kept", "private": true, "scripts": { "test": "node --test \\"tests/**/*.test.*\\"" } }\n');
   const answers = answersFile({ ...ANSWERS[n], ...COMMON });
   if (n === 3) {
-    // 既存の package.json は既存の資産。一覧が無ければ事前点検が止め、初期化は構成を書かない(process-compass #315 R-1・R-2)
+    // 既存の package.json は既存の資産。一覧が無ければ事前点検が止め、初期化は構成を書かない(R-1・R-2)
     const stopped = W.node('scripts/init/generate-profile.mjs', '--answers', answers, '--stack', 'node');
     check(`${tag}: 既存の資産があり一覧が無ければ、初期化は止まり構成を書かない`, !stopped.ok && /adoption-inventory/.test(stopped.out) && JSON.parse(W.read('process.config.json')).configured === false, stopped.out);
     signInventory(W);
@@ -143,7 +143,7 @@ for (const n of [1, 3]) {
   // 保管領域の読み込みの拒否は、ステージ(1名は S0、3名は S1)に依らず残る(標準 第3章 3.11.4 要求事項7)
   const deny = JSON.parse(W.read('.claude/settings.json')).permissions?.deny ?? [];
   check(`${tag}: 権限設定が保管領域(context/_archive/)の読み込みを拒否する`, deny.includes('Read(./context/_archive/**)'), JSON.stringify(deny));
-  // 隔離の設定と、強制層の拒否の全パス(IMPL-0506・IMPL-0510。標準 第5章 5.8.6 要求事項3・6。ADR-0222)。
+  // 隔離の設定と、強制層の拒否の全パス(IMPL-0506・IMPL-0510。標準 第5章 5.8.6 要求事項3・6)。
   // **この検査は設定の値の存在だけを確かめる。隔離が実際に効くことは確かめない**(効くかは基盤ごとの実機の確認。EV-0318。確認済みの基盤は WSL2 だけ)
   {
     const st = JSON.parse(W.read('.claude/settings.json'));
@@ -158,10 +158,10 @@ for (const n of [1, 3]) {
     check(`${tag}: IMPL-0510 強制層の全パスの書き込みを deny に置く(生成後。欠けた行 ${missing.length} 件)`, missing.length === 0, missing.join(', '));
   }
 
-  // 組織の管理外への送信を既定で止める(標準 第5章 5.8.6、ADR-0103 決定2。process-compass #425)
+  // 組織の管理外への送信を既定で止める(標準 第5章 5.8.6)
   const settingsAfter = JSON.parse(W.read('.claude/settings.json'));
   check(`${tag}: 道具の利用統計を既定で送らない(env の DO_NOT_TRACK)`, settingsAfter.env?.DO_NOT_TRACK === '1', JSON.stringify(settingsAfter.env));
-  // 強制層は事業ステージで外さない(標準 第8章 軸B、ADR-0050 決定1。#290 / ADR-0074)。1名は S0(PoC)、3名は S1
+  // 強制層は事業ステージで外さない(標準 第8章 軸B)。1名は S0(PoC)、3名は S1
   const guard = JSON.parse(W.read('.claude/guard.json'));
   check(`${tag}: フックの保護(guard.enabled)がステージに依らず有効`, guard.enabled === true, JSON.stringify({ enabled: guard.enabled }));
   for (const rule of ['Edit(./.github/workflows/**)', 'Edit(./scripts/gate/**)', 'Edit(./.claude/settings.json)', 'Bash(gh pr merge:*)']) {
@@ -182,7 +182,7 @@ for (const n of [1, 3]) {
   W.write('specs/F-001/plan.md', W.read('templates/07-implementation-plan.md'));
   r = W.node('scripts/gate/spec-lint.mjs');
   check(`${tag}: 様式から機能仕様・実装計画・D-0・企画書を作った直後も spec-lint が通る`, r.ok, r.out);
-  // 未確定事項(G-2・G-4 の前提条件1)と、受入基準 → タスクの対応の一覧(G-4 基準6)。process-compass #291
+  // 未確定事項(G-2・G-4 の前提条件1)と、受入基準 → タスクの対応の一覧(G-4 基準6)。
   {
     r = W.node('scripts/gate/spec-lint.mjs', '--gate', 'G-2', 'specs/F-001');
     check(`${tag}: 様式のままの機能仕様は、未確定事項の印が残るため spec-lint --gate G-2 が落ちる`, !r.ok && /未確定事項が 1 件/.test(r.out), r.out);
@@ -203,11 +203,11 @@ for (const n of [1, 3]) {
   check(`${tag}: 様式の受入基準の表に、行を足す目印がある`, specBase.includes(acRow));
   W.write('specs/F-001/spec.md', specBase + '\n| 9 | 事象駆動 | 入力が空の場合など、エラーを返す |\n');
   r = W.node('scripts/gate/spec-lint.mjs');
-  // IMPL-0106:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0106:ok(違反と適合の対。標準の実装マーク)
   check(`${tag}: 受入基準の節の外の語では spec-lint が落ちない`, r.ok, r.out);
   W.write('specs/F-001/spec.md', withRow('| 9 | 事象駆動 | 入力が空の場合など、エラーを返す |'));
   r = W.node('scripts/gate/spec-lint.mjs');
-  // IMPL-0106:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0106:ng(違反と適合の対。標準の実装マーク)
   check(`${tag}: 機能仕様に曖昧語を足すと spec-lint が落ちる`, !r.ok && /specs.F-001.spec\.md/.test(r.out), r.out);
   W.write('specs/F-001/spec.md', withRow('| 9 | 常時 | システムは一覧を高速に表示しなければならない |'));
   r = W.node('scripts/gate/spec-lint.mjs');
@@ -225,9 +225,9 @@ for (const n of [1, 3]) {
 
   // 契約検査と生成区間
   r = W.node('scripts/gate/verify-gate-contract.mjs');
-  // IMPL-0264:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0264:ok(違反と適合の対。標準の実装マーク)
   check(`${tag}: verify-gate-contract が通る`, r.ok, r.out);
-  // 集約(gate-g5)の needs から G-5 の基準を実装するジョブを外すと、契約検査が落ちる(標準 第4章 G-5「判定基準を実装する検査と集約」。#290)
+  // 集約(gate-g5)の needs から G-5 の基準を実装するジョブを外すと、契約検査が落ちる(標準 第4章 G-5「判定基準を実装する検査と集約」)
   {
     const wfPath = '.github/workflows/gate-g5.yml';
     const wfText = W.read(wfPath);
@@ -242,7 +242,7 @@ for (const n of [1, 3]) {
     );
     W.write(wfPath, wfText);
   }
-  // 製品のコードに宣言していないスタックがあると、契約検査が落ちる(標準 第4章 G-5「製品のすべてのスタック」。process-compass #363 / ADR-0121)
+  // 製品のコードに宣言していないスタックがあると、契約検査が落ちる(標準 第4章 G-5「製品のすべてのスタック」)
   {
     const stack = JSON.parse(W.read('process.config.json')).adapters.stack;
     const other = stack === 'python' ? ['services/api/package.json', 'services/api/index.js'] : ['services/api/pyproject.toml', 'services/api/app.py'];
@@ -263,7 +263,7 @@ for (const n of [1, 3]) {
     r = W.node('scripts/gate/verify-gate-contract.mjs');
     check(`${tag}: 宣言の外のスタックが無くなれば、契約検査が通る`, r.ok, r.out);
   }
-  // アダプタの projectDir が無いディレクトリを指すと、契約検査が落ちる(process-compass #363 の突合 X-1)
+  // アダプタの projectDir が無いディレクトリを指すと、契約検査が落ちる
   {
     const stack = JSON.parse(W.read('process.config.json')).adapters.stack;
     const aPath = `adapters/${stack}.json`;
@@ -273,7 +273,7 @@ for (const n of [1, 3]) {
     check(`${tag}: アダプタの projectDir が無いディレクトリを指すと、契約検査が落ちる`, !r.ok && /projectDir "no-such-dir" のディレクトリがありません/.test(r.out), r.out);
     W.write(aPath, aText);
   }
-  // 段 mutation の閾値(附属書F F.6・ADR-0224 決定6)。契約検査が閾値の型と、案件の条件での在否を見る(束 B28 の突合 M-5)
+  // 段 mutation の閾値(附属書F F.6)。契約検査が閾値の型と、案件の条件での在否を見る(束 B28 の突合 M-5)
   {
     const cfgText = W.read('process.config.json');
     const cfgObj = JSON.parse(cfgText);
@@ -290,7 +290,7 @@ for (const n of [1, 3]) {
     check(`${tag}: 閾値が数値(80)の構成では、閾値の問題で契約検査が落ちない`, !/ci\.mutationThreshold/.test(r.out), r.out);
     W.write('process.config.json', cfgText);
   }
-  // 承認は承認した差分に対して数える(標準 第4章 G-6。#296 L-2)。適用するルールセットの dismiss_stale_reviews_on_push を外すと契約検査が落ちる
+  // 承認は承認した差分に対して数える(標準 第4章 G-6。L-2)。適用するルールセットの dismiss_stale_reviews_on_push を外すと契約検査が落ちる
   {
     const cfg = JSON.parse(W.read('process.config.json'));
     const rsPath = `.github/rulesets/${cfg.ruleset}.json`;
@@ -300,24 +300,24 @@ for (const n of [1, 3]) {
       check(`${tag}: ルールセット ${cfg.ruleset} に dismiss_stale_reviews_on_push がある`, cut !== rsText);
       W.write(rsPath, cut);
       r = W.node('scripts/gate/verify-gate-contract.mjs');
-      // IMPL-0264:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+      // IMPL-0264:ng(違反と適合の対。標準の実装マーク)
       check(`${tag}: ルールセット ${cfg.ruleset} の dismiss_stale_reviews_on_push を外すと、契約検査が落ちる`, !r.ok && /dismiss_stale_reviews_on_push/.test(r.out), r.out);
       W.write(rsPath, rsText);
     }
-    // カバレッジの測る範囲(G-5 基準3。#296 L-1): node の既定は「変更で加えた・変えたコード」。企画書の記録と食い違えば契約検査が落ちる
+    // カバレッジの測る範囲(G-5 基準3。L-1): node の既定は「変更で加えた・変えたコード」。企画書の記録と食い違えば契約検査が落ちる
     check(`${tag}: node の構成のカバレッジの測る範囲の既定は changed`, cfg.ci?.coverageScope === 'changed', JSON.stringify(cfg.ci));
     const brief = W.read('templates/06-project-brief.md');
     const row = (v) => brief.replace(/^\| カバレッジの測る範囲\(G-5 基準3\) \|.*$/m, `| カバレッジの測る範囲(G-5 基準3) | ${v} |`);
     check(`${tag}: 企画書の様式に「カバレッジの測る範囲」の行がある`, row('全体') !== brief, brief.split('\n').filter((l) => l.includes('カバレッジ')).join(' / '));
     W.write('docs/project-brief.md', row('全体'));
     r = W.node('scripts/gate/verify-gate-contract.mjs');
-    // IMPL-0261:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0261:ng(違反と適合の対。標準の実装マーク)
     check(`${tag}: 企画書の範囲(全体)と構成の範囲(変更)が食い違えば、契約検査が落ちる`, !r.ok && /企画書に記録したカバレッジの測る範囲/.test(r.out), r.out);
     W.write('docs/project-brief.md', row('変更で加えた・変えたコード'));
     r = W.node('scripts/gate/verify-gate-contract.mjs');
-    // IMPL-0261:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0261:ok(違反と適合の対。標準の実装マーク)
     check(`${tag}: 企画書の範囲と構成の範囲が一致すれば、契約検査が通る`, r.ok, r.out);
-    // カバレッジの基準値(G-5 基準3。#337 項目1・2): 企画書の記録と構成の基準値の一致を契約検査が確かめる
+    // カバレッジの基準値(G-5 基準3。2): 企画書の記録と構成の基準値の一致を契約検査が確かめる
     {
       const cfgText = W.read('process.config.json');
       const withCi = (patch) => {
@@ -407,7 +407,7 @@ for (const n of [1, 3]) {
     }
   }
 
-  // 既存のリポジトリへの持ち込み(process-compass #306): 既存の CLAUDE.md を残し、区間の目印だけを足した状態
+  // 既存のリポジトリへの持ち込み: 既存の CLAUDE.md を残し、区間の目印だけを足した状態
   {
     const full = W.read('CLAUDE.md');
     const begin = '<!-- generated:process-rules start -->';
@@ -416,7 +416,7 @@ for (const n of [1, 3]) {
     const own = '# 既存の規約\n\n- 変数名はキャメルケースで書く\n';
     W.write('CLAUDE.md', `${own}\n## このプロジェクトの構成(自動生成)\n\n${region}\n`);
     r = W.node('scripts/gate/check-process-rules.mjs');
-    // IMPL-0123:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0123:ng(違反と適合の対。標準の実装マーク)
     check(
       `${tag}: 区間の目印だけを足した既存の CLAUDE.md では check-process-rules が落ちる(常駐の規則が無い)`,
       !r.ok && /常駐の規則の節が 18 件、規則が \d+ 件ありません/.test(r.out) && /見出しが無い: ### 行ってはならない作業/.test(r.out),
@@ -433,7 +433,7 @@ for (const n of [1, 3]) {
     // 既存の内容を残して、テンプレートの節を含めれば通る
     W.write('CLAUDE.md', `${own}\n${full}\n## 案件で足した節\n\n- 案件の規則\n`);
     r = W.node('scripts/gate/check-process-rules.mjs');
-    // IMPL-0123:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+    // IMPL-0123:ok(違反と適合の対。標準の実装マーク)
     check(`${tag}: 既存の内容を残してテンプレートの節を含めた CLAUDE.md は check-process-rules が通る`, r.ok, r.out);
     W.write('CLAUDE.md', full);
   }
@@ -443,7 +443,7 @@ for (const n of [1, 3]) {
   W.write('package-lock.json', '{ "lockfileVersion": 3 }\n');
   W.git('add', '-A');
   W.git('commit', '-q', '-m', 'chore: プロセス構成を初期化する');
-  // 本文は PR の様式どおり、リスク区分を1つ残す(区分は Spec: setup の PR にも要る。#286 N7)
+  // 本文は PR の様式どおり、リスク区分を1つ残す(区分は Spec: setup の PR にも要る。N7)
   const body = (trailers, risk = 'R2') => `## 変更の概要\n\n初期化\n\n${risk === null ? '' : `## リスク区分\n\n${risk}\n\n`}## トレーラ\n\n${trailers}\n`;
   const pr = (trailers, risk) => {
     W.write('.git/pit-pr.json', JSON.stringify({ number: 1, title: 'chore: 初期化', body: body(trailers, risk), author: 'tester' }));
@@ -488,13 +488,13 @@ for (const stack of ['python', 'python-poetry', 'python-uv', 'go', 'none', 'unde
   check(`${stack}: 初期化が通る`, init.ok, init.out);
   check(`${stack}: package.json を作らない`, !W.exists('package.json'));
   check(`${stack}: 初回の G-5 までに作るものを列挙する`, /初回の G-5 を通すまでに作るもの/.test(init.out), init.out);
-  // 秘匿情報の検査は、スタックに依らず、製品のコードが無くても実行する(G-5 基準7。process-compass #363)
+  // 秘匿情報の検査は、スタックに依らず、製品のコードが無くても実行する(G-5 基準7)
   check(`${stack}: 秘匿情報の検査の設定を作る`, W.exists('.secretlintrc.json'));
   const r = W.node('scripts/gate/spec-lint.mjs');
   check(`${stack}: 初期化の直後に spec-lint(引数なし)が通る`, r.ok, r.out);
 }
 
-// 初期化の問い「AI に GitHub を操作させるとき、どのアカウントで動かすか」(標準 第3章 3.5.3 要求事項1。process-compass #430 / IMPL-0428)。
+// 初期化の問い「AI に GitHub を操作させるとき、どのアカウントで動かすか」(標準 第3章 3.5.3 要求事項1。IMPL-0428)。
 // 全規模で問い、回答から seats[].performerAccount を生成し、PROCESS-PROFILE.md に名義と、共有・未申告なら列挙に無い離脱を出す
 {
   const initWith = (label, pa, n = 1) => {
@@ -506,7 +506,7 @@ for (const stack of ['python', 'python-poetry', 'python-uv', 'go', 'none', 'unde
   };
   const dedicated = initWith('dedicated', { kind: 'dedicated', account: { login: 'pit-agent-acct', id: 7001 } }, 3);
   const nonHuman = (cfg) => cfg.seats.filter((s) => s.modeCeiling !== 'human');
-  // IMPL-0428:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0428:ok(違反と適合の対。標準の実装マーク)
   check(
     '名義の問い: 専用の回答(login と id は人が書く)から、AI の担い手を置ける席へ performerAccount を生成する(人確定の席には書かない)',
     dedicated.init.ok && nonHuman(dedicated.cfg).every((s) => s.performerAccount?.kind === 'dedicated' && s.performerAccount.account.id === 7001) && dedicated.cfg.seats.filter((s) => s.modeCeiling === 'human').every((s) => !s.performerAccount),
@@ -525,14 +525,14 @@ for (const stack of ['python', 'python-poetry', 'python-uv', 'go', 'none', 'unde
   check('名義の問い: まだ決めていない回答は無記入(未申告)で、出力に未申告と出す', undecided.init.ok && undecided.cfg.seats.every((s) => !('performerAccount' in s)) && /\[名義\].*まだ決めていない/.test(undecided.init.out), undecided.init.out);
   const absent = initWith('absent', undefined);
   check('名義の問い: 回答が無い初期化も受け付け、問いの回答が無い旨を出す(旧い回答ファイル)', absent.init.ok && /\[名義\].*問いの回答が無い/.test(absent.init.out), absent.init.out);
-  // IMPL-0428:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0428:ng(違反と適合の対。標準の実装マーク)
   const badId = initWith('bad-id', { kind: 'dedicated', account: { login: 'pit-agent-acct', id: '7001' } });
   check('名義の問い: 専用の id が数値の識別子でない回答を拒否し、構成を書かない', !badId.init.ok && /正の整数/.test(badId.init.out) && JSON.parse(badId.W.read('process.config.json')).configured === false, badId.init.out);
   const withPerson = initWith('with-person', { kind: 'shared', person: 'p1' });
   check('名義の問い: 名簿が空の初期化で共有の相手(person)を書いた回答を拒否する', !withPerson.init.ok && /person/.test(withPerson.init.out), withPerson.init.out);
 }
 
-// 段 mutation の閾値を書く経路(束 B28 の回帰の落ちの直し。ADR-0224 決定6)。
+// 段 mutation の閾値を書く経路(束 B28 の回帰の落ちの直し)。
 // 初期化の直後の CL3 の案件は、閾値が未設定のため契約検査が落ちる(既定値を置かない)。`/process-change` の種別 settings
 // で値を入れると構成に残り、再生成でも消えない。範囲の外・文字列は拒否し、値が無いときは書かない。
 // 構成の JSON を直接書き換えず、生成器の経路だけを通す。

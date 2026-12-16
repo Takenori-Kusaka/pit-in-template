@@ -1,4 +1,4 @@
-// 委任の停止と案件の登録の結線の試験(process-compass #448 / 束 B20 の独立の突合 1巡目 R1-04・R1-13)。
+// 委任の停止と案件の登録の結線の試験(束 B20 の独立の突合 1巡目 R1-04・R1-13)。
 //
 //   node scripts/gate/test-delegation-wiring.mjs
 //

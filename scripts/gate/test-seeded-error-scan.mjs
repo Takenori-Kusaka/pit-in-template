@@ -1,5 +1,5 @@
 // 欠陥注入の標識の走査(seeded-error-scan.mjs)と、集約の走査の記録の検査(readSeededScan)の試験
-// (標準 第5章 5.6.2 の第3層・第4層。process-compass #356 / IMPL-0047・IMPL-0192)
+// (標準 第5章 5.6.2 の第3層・第4層。IMPL-0047・IMPL-0192)
 //
 //   node scripts/gate/test-seeded-error-scan.mjs
 //
@@ -9,7 +9,7 @@
 //   - 台帳は --ledger で渡したときだけ読む。未回収の識別子が差分にある・期限を超えた未回収は失敗。渡さなければ ledgerChecked は false
 //   - 集約は、記録の欠落・scanRun が true でない・residual が 0 でない・範囲の不一致を欠落にする(4つの ng と ok)
 //   - 壊して確かめる: 標識の照合を外した版・集約の欠落の判定を外した版では、ng の場面が通ってしまう(試験が照合を確かめている証拠)
-// 違反と適合の対(標準の実装マーク。process-compass #356):
+// 違反と適合の対(標準の実装マーク):
 //   IMPL-0047:ng 標識を持つコミットを merge・rebase・squash・cherry-pick で運んだ範囲は、走査が失敗する(T-1)。台帳の未回収・期限超過も失敗する(T-2)
 //   IMPL-0047:ok 標識の無い範囲は通る。台帳の回収済み・期限内も通る
 //   IMPL-0192:ng 走査の記録の欠落・scanRun が true でない・residual が 0 でない・範囲の不一致は、集約の欠落になる(T-5)
@@ -339,7 +339,7 @@ function aggCheck(d, rec, mod = readSeededScan) {
   check('T-7 行を持たない旧い様式は止めない', problemsFor(absent).length === 0);
 }
 
-// process-compass #356 /  PR の検査が import する markerCommitsInRange
+// PR の検査が import する markerCommitsInRange
 {
   const { markerCommitsInRange, PR_MARKER_HINT } = await import(pathToFileURL(SCAN).href);
   const d = mkRepo();

@@ -1,4 +1,4 @@
-// 依存関係の差分の解析と印の付け方(G-5 基準8。process-compass #455 / ADR-0261)。
+// 依存関係の差分の解析と印の付け方(G-5 基準8)。
 //
 // 純関数だけを置く。ネットワークも git も使わない(照会は dependency-provenance.mjs、git の読み出しは dependency-collect.mjs)。
 // 解析の対象は node(package-lock.json の v2・v3 と package.json)。python・go ほかの解析は降ろしていない(IMPL に undelivered で表示する)。

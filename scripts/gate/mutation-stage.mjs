@@ -1,17 +1,17 @@
-// G-5 の段 mutation(変異試験)・regulatory(規制要件の検査)の判定(標準 附属書F F.6・附属書H H.1。ADR-0224・ADR-0244。process-compass #445)。
+// G-5 の段 mutation(変異試験)・regulatory(規制要件の検査)の判定(標準 附属書F F.6・附属書H H.1)。
 //
 // adapter.mjs が呼ぶ。段の必須の判定は決定可能な条件だけで行う。
 //   - mutation の必須 =「案件の条件(附属書F F.2 の Q1 が「はい」、または安全重要度 CL3)」または「この変更が R1」
 //   - regulatory の必須 = 構成の回答 q-quality が quality-regulated
 //     標準が求めるのは、R1 の変更で、テストが誤りを見つけることを実行の結果で示すこと(附属書H H.1)。段 mutation で示すのは、この見本の選択である
-// R1 の判定(この見本では、R1 の変更の段 mutation を、案件の条件に依らず必須にする。ADR-0244):
+// R1 の判定(この見本では、R1 の変更の段 mutation を、案件の条件に依らず必須にする):
 //   - PR の経路: PR の本文の区分(riskClassOf)と、区分の下限(riskFloorOf。基底ブランチの構成の規則)の高いほう
 //   - push の経路: コミットのトレーラ Risk: と、区分の下限の高いほう
 //   - 判定の入力が読めないとき(経路が分からない・変更ファイルを取れない・本文が渡されない・コミットを取れない)は、必須の側に倒す
 // 段の出力の約束(コマンドは、次の1行を標準出力へ出す。外部の記録を照らすコマンドも同じ):
 //   mutation-result: score=<0〜100 の数値 または none> survivors=<生き残りの一覧の所在(空でない文字列)>
 //   none は「対象の変異体なし」(差分に変異を作れる箇所が無い)。none は閾値があっても比較せず通す
-// 機械が見る範囲(束 B31・B33 の裁定。ADR-0243):
+// 機械が見る範囲(束 B31・B33 の裁定):
 //   - 行の構文・閾値の型・スコアと閾値の大小(段の本体)
 //   - 閾値割れ(終了コード 0・行の構文が正しい・スコア < 基底の閾値)を、第7章 7.3 の例外承認の台帳の行で受けられるか。
 //     行の約束 8 条件(対象 G-5 PR-<番号>・区分「例外」・印 `変異試験の閾値割れ`・状態・返却の目安・承認した者・受容した理由・
@@ -118,7 +118,7 @@ export function mutationThresholdNote(config, d0Text = null) {
   const t = thresholdOf(config?.ci);
   if (t.problem) return `**注意**: ${t.problem}。G-5 の段 mutation の閾値として使えません`;
   if (t.value !== undefined) return null;
-  // 案件の条件(CL3・Q1「はい」)に当たる構成では、閾値が無いと段も契約検査も失敗にする(ADR-0224 決定6)。通過するとは言わない
+  // 案件の条件(CL3・Q1「はい」)に当たる構成では、閾値が無いと段も契約検査も失敗にする。通過するとは言わない
   if (caseConditionOf(config, d0Text).required) {
     return '**注意**: 構成に閾値(ci.mutationThreshold)がありません。案件の条件(附属書F F.2 の Q1 が「はい」または CL3)に当たる構成なので、閾値が未設定のため、段と契約検査が失敗にします。/process-change(種別 settings)で値を書いてください';
   }
@@ -167,7 +167,7 @@ export function decideStage({ phase, config, env = process.env, root = ROOT, git
 }
 
 /**
- * 閾値割れを第7章 7.3 の例外承認の行で受けられるか(ADR-0243)。閾値割れのときだけ adapter.mjs が呼ぶ。
+ * 閾値割れを第7章 7.3 の例外承認の行で受けられるか。閾値割れのときだけ adapter.mjs が呼ぶ。
  * 入力: PIT_IN_EVENT(pull_request | push)・PIT_IN_PR_CONTEXT(mutation-pr-context.mjs の出力の所在)・
  *       PIT_IN_POLICY_BASE(基底の台帳を読む点。PR は既定ブランチの先端、push は push の直前のコミット)。
  * 返す値: { matched, rejected, reason }。取れない入力はすべて受けない側(reason)に倒す。基底の構成・基底の台帳を読む点が取れないときも作業ツリーへ倒さず受けない。day は呼び出し側が渡す(時計を読まない)

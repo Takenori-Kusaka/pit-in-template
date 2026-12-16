@@ -1,4 +1,4 @@
-// カバレッジの測る範囲(G-5 基準3)の試験(process-compass #296)。
+// カバレッジの測る範囲(G-5 基準3)の試験。
 //
 //   node scripts/gate/test-coverage-scope.mjs
 //
@@ -13,8 +13,8 @@
 //   - 結果には範囲・分母・測っていない製品のファイルの数を書く
 //   - 企画書の記録と構成の範囲の照合(briefCoverageScope)
 //   - 引用符で囲まれる(ASCII 以外を含む)パスを読み、測れない拡張子の製品のファイルを測っていない数に入れる(突合 X-5)
-//   - python(coverage.py の coverage json)と go(coverprofile)でも変更の範囲を測る(IMPL-0259。process-compass #360)。
-//     #360 より前の「python は whole」の決定(新しく生成する構成の既定と、python で changed を選ぶと落ちること)は改めた
+//   - python(coverage.py の coverage json)と go(coverprofile)でも変更の範囲を測る(IMPL-0259)。
+//     従来の「python は whole」の決定(新しく生成する構成の既定と、python で changed を選ぶと落ちること)は改めた
 //   - go の全体の割合は coverage.out の文の数の割合(go tool cover -func の合計と同じ)
 //   - 言語のアダプタで集計の記録が無い(coverageSummary が null・記録が出ない)なら未実施として落とす(IMPL-0495)。none・undetermined は通知して通す
 //   - python の全体の割合からテストのファイル(guard.json の testPatterns)を除く(IMPL-0496)
@@ -60,7 +60,7 @@ const TPL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const readAdapter = (id) => JSON.parse(fs.readFileSync(path.join(TPL, 'adapters', `${id}.json`), 'utf8'));
 const PY = readAdapter('python');
 const GO = readAdapter('go');
-/** #360 より前の形(行単位の被覆を持たない)の手書きのアダプタ */
+/** 従来の形(行単位の被覆を持たない)の手書きのアダプタ */
 const LEGACY = { id: 'custom', coverageSummary: 'coverage.json', coverageDetail: null, thresholdFiles: [] };
 const GUARD = JSON.stringify({ testPatterns: ['**/test/**', '**/tests/**', '**/__tests__/**', '**/spec/**', '**/*.test.*', '**/*.spec.*', '**/*_test.go', '**/test_*.py', '**/*_test.py', '**/conftest.py'] });
 
@@ -80,7 +80,7 @@ check('企画書: 「全体」は whole', briefCoverageScope('| **カバレッ�
 check('企画書: 様式の説明のまま(<…>)は未記入', briefCoverageScope('| カバレッジの測る範囲(G-5 基準3) | <変更で加えた・変えたコード / 全体 のいずれか> |\n')?.blank === true);
 check('企画書: 両方を書いた記載は範囲を読み取れない', briefCoverageScope('| カバレッジの測る範囲(G-5 基準3) | 変更と全体 |\n')?.scope === null);
 check('企画書: 行が無ければ null', briefCoverageScope('| 安定性指標の閾値 | 80 |\n') === null);
-// 基準値の行(#337 項目1)
+// 基準値の行
 check('基準値: 「80%」は 80', briefCoverageBaseline('| カバレッジの基準値(G-5 基準3) | 80% |\n')?.value === 80);
 check('基準値: 「80」(% なし)は 80', briefCoverageBaseline('| **カバレッジの基準値(G-5 基準3)** | 80 |\n')?.value === 80);
 check('基準値: 様式の説明のまま(<…>)は未記入', briefCoverageBaseline('| カバレッジの基準値(G-5 基準3) | <整数の %> |\n')?.blank === true);
@@ -102,7 +102,7 @@ check('基準値: 小数は読めない(value null)', briefCoverageBaseline('| �
   check('範囲の変更の向き: changed → whole は緩める向き', scopeLoosens({ coverageScope: 'changed' }, { coverageScope: 'whole' }));
 }
 check('構成に範囲が無ければ、従来どおり whole で測り、既定から補ったと記録する(既存の構成を壊さない)', coverageScopeOf({ ci: {} }, NODE).scope === 'whole' && coverageScopeOf({ ci: {} }, NODE).defaulted === true && !coverageScopeOf({ ci: {} }, NODE).declared);
-// #360 で改めた決定: python・go も行単位の被覆を持つため、新しく生成する構成の既定は changed。行単位の被覆を持たないアダプタだけ whole
+// 改めた決定: python・go も行単位の被覆を持つため、新しく生成する構成の既定は changed。行単位の被覆を持たないアダプタだけ whole
 check(
   '新しく生成する構成の既定: node・python(3つ)・go は changed、行単位の被覆を持たないアダプタは whole',
   derivedCoverageScope(NODE) === 'changed' &&
@@ -150,12 +150,12 @@ const cfg = (ci) => ({ ci: { coverageThreshold: 80, ...ci } });
 // 既存 100 行は全行被覆、新しい 10 行は未被覆 → 全体は 100/110 = 90.9%、変更の範囲は 0%
 writeCoverage([stmts('src/old.js', 100, () => 1), stmts('src/new.js', 10, () => 0)], 90.91, 110);
 let r = evaluateCoverage({ root: dir, config: cfg({ coverageScope: 'changed' }), adapter: NODE, base: 'main' });
-// IMPL-0245:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0245:ng(違反と適合の対。標準の実装マーク)
 check('changed: 全体が 90.9% でも、変更の範囲が 0%(分母 10 行)なら落とす', r.code === 1 && r.result.scope === 'changed' && r.result.denominator === 10 && r.result.pct === 0, JSON.stringify(r.result));
 check('changed: 結果に範囲・分母・測っていない製品のファイルの数を書く', r.result.scopeLabel === '変更で加えた・変えたコード' && r.result.unmeasuredProductFiles === 0 && r.result.whole.pct === 90.91, JSON.stringify(r.result));
 const changedResult = r;
 r = evaluateCoverage({ root: dir, config: cfg({ coverageScope: 'whole' }), adapter: NODE, base: 'main' });
-// IMPL-0260:ng(違反の入力: 全体で判定し、変更の未被覆が全体の被覆で薄まる。薄まる旨・分母を結果に書く。process-compass #314)
+// IMPL-0260:ng(違反の入力: 全体で判定し、変更の未被覆が全体の被覆で薄まる。薄まる旨・分母を結果に書く)
 check('whole: 全体 90.9% は通るが、変更の未被覆が薄まる旨(dilution)と分母を出す', r.code === 0 && r.result.dilution === true && r.result.denominator === 110 && r.result.scope === 'whole', JSON.stringify(r.result));
 // IMPL-0260:ok(適合の入力: 変更の範囲で判定する。薄まる旨を書かない)
 check('changed: 変更の範囲で判定した結果には、薄まる旨を書かない', changedResult.result.dilution !== true && !changedResult.messages.some((m) => /薄まります/.test(m.text)), JSON.stringify(changedResult.result));
@@ -164,9 +164,9 @@ check('whole: 薄まる旨を通知に出す', r.messages.some((m) => /薄まり
 // 新しい 10 行のうち 9 行を被覆 → 90%
 writeCoverage([stmts('src/old.js', 100, () => 1), stmts('src/new.js', 10, (l) => (l === 10 ? 0 : 3))], 99.09, 110);
 r = evaluateCoverage({ root: dir, config: cfg({ coverageScope: 'changed' }), adapter: NODE, base: 'main' });
-// IMPL-0245:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0245:ok(違反と適合の対。標準の実装マーク)
 check('changed: 変更の範囲 90%(10 行中 9 行)は基準値 80% を通る', r.code === 0 && r.result.pct === 90 && r.result.covered === 9 && r.result.ok === true, JSON.stringify(r.result));
-// 構成に ci.coverageThreshold が無い: 参考の値(80)では判定せず落とす(#337 項目2。標準 第1章 1.7.7)
+// 構成に ci.coverageThreshold が無い: 参考の値(80)では判定せず落とす(標準 第1章 1.7.7)
 r = evaluateCoverage({ root: dir, config: { ci: { coverageScope: 'whole' } }, adapter: NODE, base: 'main' });
 check('基準値なし: ci.coverageThreshold が無い構成は code 1 で、参考の値では判定しない旨を出す', r.code === 1 && r.result.measured === false && r.messages.some((m) => m.level === 'fail' && /参考の値では判定しません/.test(m.text)), JSON.stringify(r));
 r = evaluateCoverage({ root: dir, config: cfg({}), adapter: NODE, base: 'main' });
@@ -187,7 +187,7 @@ git('commit', '-q', '-m', 'drop lib');
 r = evaluateCoverage({ root: dir, config: cfg({ coverageScope: 'changed' }), adapter: NODE, base: 'no-such-ref' });
 check('changed: 比較の起点を解決できなければ落とす(測っていない状態を通過として残さない)', r.code === 1 && r.result.measured === false, JSON.stringify(r.result));
 write('coverage.json', JSON.stringify({ totals: { num_statements: 10, percent_covered: 95 } }));
-// #360 で改めた決定: python は行単位の被覆を持つ。行単位の被覆を持たないのは #360 より前の形の手書きのアダプタ
+// 改めた決定: python は行単位の被覆を持つ。行単位の被覆を持たないのは 従来の形の手書きのアダプタ
 r = evaluateCoverage({ root: dir, config: cfg({ coverageScope: 'changed' }), adapter: LEGACY, base: 'main' });
 check('changed: 行単位の被覆を持たないアダプタ(#360 より前の形)では落とし、whole へ揃える案内を出す', r.code === 1 && r.messages.some((m) => /whole/.test(m.text)), JSON.stringify(r.messages));
 r = evaluateCoverage({ root: dir, config: cfg({}), adapter: LEGACY, base: 'main' });
@@ -225,9 +225,9 @@ check('changed: 複数行の文の継続行が分母に入らない近似を結�
 r = evaluateCoverage({ root: dir, config: cfg({ coverageScope: 'whole' }), adapter: NODE, base: 'main' });
 check('whole: 測れない拡張子の製品のファイルも、測っていない製品のファイルの数に入れる', r.result.unmeasuredProductFiles === 1 && r.result.notMeasurableFiles === 1, JSON.stringify(r.result));
 
-// ---------------------------------------------------------------- 集計の記録の無い言語のアダプタ(IMPL-0495。process-compass #360)
+// ---------------------------------------------------------------- 集計の記録の無い言語のアダプタ(IMPL-0495)
 {
-  // IMPL-0495:ng(違反の入力: 言語のアダプタで集計の記録が無い。#360 より前は code 0 で通っていた)
+  // IMPL-0495:ng(違反の入力: 言語のアダプタで集計の記録が無い。従来は code 0 で通っていた)
   const noSummary = ['go', 'python', 'node'].map((id) => evaluateCoverage({ root: dir, config: cfg({ coverageScope: 'whole' }), adapter: { id, coverageSummary: null, thresholdFiles: [] }, base: 'main' }));
   check('言語のアダプタ(go・python・node)で coverageSummary が null なら、未実施として落とす', noSummary.every((x) => x.code === 1 && x.result.measured === false && x.messages.some((m) => m.level === 'fail' && /未実施/.test(m.text))), JSON.stringify(noSummary.map((x) => x.result)));
   // IMPL-0495:ok(適合の入力: none(手書きの要素の無い場合)・undetermined は対象なしの扱いの規定どおり通知して通す)
@@ -272,7 +272,7 @@ const mkRepo = (prefix) => {
     });
   P.w('coverage.json', pyJson({ executed: [1, 2, 3, 4, 8], missing: [10, 11] }));
   let q = evaluateCoverage({ root: P.d, config: cfg({ coverageScope: 'changed' }), adapter: PY, base: 'main' });
-  // IMPL-0259:ng(違反の入力: python の変更の範囲が基準値を下回る。#360 より前は python で changed を選ぶと測らずに落ちていた)
+  // IMPL-0259:ng(違反の入力: python の変更の範囲が基準値を下回る。従来は python で changed を選ぶと測らずに落ちていた)
   check(
     'python changed: 文の開始行(3・4・8・10・11)だけを分母にし、5 行中 3 行の 60% を落とす(継続行・除外の行は分母の外)',
     q.code === 1 && q.result.format === 'coverage-py' && q.result.denominator === 5 && q.result.covered === 3 && q.result.pct === 60 && JSON.stringify(q.result.uncovered) === JSON.stringify([{ file: 'pkg/mod.py', lines: [10, 11] }]),
@@ -292,7 +292,7 @@ const mkRepo = (prefix) => {
   // 全体の割合: totals.percent_covered(92.59%)はテストのファイルの 20 文で押し上げられている。製品だけなら 7 文中 5 文
   P.w('coverage.json', pyJson({ executed: [1, 2, 3, 4, 8], missing: [10, 11] }));
   q = evaluateCoverage({ root: P.d, config: cfg({ coverageScope: 'whole' }), adapter: PY, base: 'main' });
-  // IMPL-0496:ng(違反の入力: テストのファイルが全体の割合を押し上げる。#360 より前は 92.59% で通っていた)
+  // IMPL-0496:ng(違反の入力: テストのファイルが全体の割合を押し上げる。従来は 92.59% で通っていた)
   check(
     'python whole: テストのファイルを除いて数え(7 文中 5 文 = 71.43%)、totals の 92.59% で通さない',
     q.code === 1 && q.result.pct === 71.43 && q.result.denominator === 7 && q.result.testFilesExcluded === 1 && q.result.limits.some((l) => /テストのファイル/.test(l)),
@@ -411,7 +411,7 @@ const mkRepo = (prefix) => {
   } else {
     G.w('coverage.out', profile());
     q = evaluateCoverage({ root: G.d, config: cfg({ coverageScope: 'changed' }), adapter: GO, base: 'main' });
-    // IMPL-0259:ng(違反の入力: go の変更の範囲が基準値を下回る。#360 より前は go の基準3 を測らずに通していた)
+    // IMPL-0259:ng(違反の入力: go の変更の範囲が基準値を下回る。従来は go の基準3 を測らずに通していた)
     check(
       'go changed: 構文木の文の開始行(11 行)を分母にし、3 行の被覆(27.27%)を落とす。継続行・シグネチャの継続・テストのファイルは分母の外',
       q.code === 1 && q.result.denominator === 11 && q.result.covered === 3 && q.result.pct === 27.27 && q.result.goBlocksMismatched === 0 && q.result.goStatementsUnassigned === 0 && /構文木/.test(q.result.approximation),
@@ -426,7 +426,7 @@ const mkRepo = (prefix) => {
   fs.rmSync(G.d, { recursive: true, force: true });
 }
 
-// 出荷の証跡の開示の文(process-compass #333 / ADR-0135)。範囲が変更のときは起点と「出荷の範囲の全体の被覆ではない」を同じ行に出す
+// 出荷の証跡の開示の文。範囲が変更のときは起点と「出荷の範囲の全体の被覆ではない」を同じ行に出す
 {
   const { coverageScopeText } = await import('./aggregate-evidence.mjs');
   const withBase = coverageScopeText({ scope: 'changed', denominator: 20, unmeasuredProductFiles: 0, base: 'origin/main' });

@@ -1,4 +1,4 @@
-// 記録用ブランチの読み取り(records.mjs)の試験(process-compass #321 / #54 段階 2)。
+// 記録用ブランチの読み取り(records.mjs)の試験(段階 2)。
 //
 //   node scripts/gate/test-records.mjs
 //
@@ -105,12 +105,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const c12 = copyOf(12);
   const [j] = judgementsFromCopy(c12);
   const h = headMatches(c12, j);
-  // IMPL-0129:ok(違反と適合の対。標準の実装マーク。process-compass #314 の規約を #321 との統合で当てる)
+  // IMPL-0129:ok(違反と適合の対。標準の実装マーク)
   check('head の一致: 通過の commit_id == head_sha_at_merge', h.match === true && h.head === c12.head_sha_at_merge, JSON.stringify(h));
   const c13 = copyOf(13);
   const [j13] = judgementsFromCopy(c13);
   const h13 = headMatches(c13, j13);
-  // IMPL-0129:ng(違反と適合の対。標準の実装マーク。process-compass #314 の規約を #321 との統合で当てる)
+  // IMPL-0129:ng(違反と適合の対。標準の実装マーク)
   check('head の不一致: レビューの後に push があった(確定していない版を取り込んだ)', h13.match === false && h13.head === c13.head_sha_at_merge, JSON.stringify(h13));
   const noHead = { ...c12 };
   delete noHead.head_sha_at_merge;
@@ -125,7 +125,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const base = { hash: 'abcdef0123456789', authorName: '鈴木 一郎', authorEmail: '30000001+suzuki@users.noreply.github.com', authorLogin: 'suzuki', date: '2026-10-20T14:00:00+09:00' };
   const a1 = recordAttribution(rec({ ...base, signed: false }), { judgeName: '鈴木 一郎' });
   check('帰属: 名前の一致だけ → 自己申告(backed=false, author-name)', a1.backed === false && a1.how === 'author-name', JSON.stringify(a1));
-  // 署名の無い author の一致は、帰属の裏づけに数えない(process-compass #379 / ADR-0109 決定3)。手元の署名の検証(%G?)も数えない
+  // 署名の無い author の一致は、帰属の裏づけに数えない。手元の署名の検証(%G?)も数えない
   // (判定される側が鍵束を用意できる。署名はホスティングの検証で確かめる。aggregate-evidence.mjs の formAttribution)
   const a2 = recordAttribution(rec({ ...base, signed: false }), { judgeName: '鈴木 一郎', judgeLogin: 'suzuki' });
   check('帰属: 署名なし + login の一致 → 裏づけに数えない(author-login・自己申告)', a2.backed === false && a2.how === 'author-login' && /数えない/.test(a2.note), JSON.stringify(a2));
@@ -149,7 +149,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('様式のゲート欄: 空の欄は null', gateOfRecord('| ゲート |  |\n') === null);
 }
 
-// ---------------------------------------------------------------- 写しと様式の読み方(集約・next・config が共有する。#54)
+// ---------------------------------------------------------------- 写しと様式の読み方(集約・next・config が共有する)
 {
   const text12 = readFixture('reviews', 'pr-12.json');
   const p = parseCopy('records/reviews/pr-12.json', text12);
@@ -319,7 +319,7 @@ try {
   // --- 別の名前のブランチ
   const re = readRecordsBranch({ cwd: A, ref: 'main', fetch: false });
   check('ref を変えると、そのブランチを読む(main には記録が無い)', re.available === true && re.reviews.size === 0 && re.gates.length === 0);
-  // 署名を必須にする構成で records ブランチが無いときの案内(process-compass #358)
+  // 署名を必須にする構成で records ブランチが無いときの案内
   const N = path.join(TMP, 'notice');
   fs.mkdirSync(N);
   git(N, 'init', '-q', '-b', 'main');

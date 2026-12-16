@@ -1,4 +1,4 @@
-// 証跡の一式の写しと digest の一覧の試験(process-compass #333 / ADR-0135。IMPL-0522)
+// 証跡の一式の写しと digest の一覧の試験(IMPL-0522)
 //
 //   node scripts/gate/test-evidence-manifest.mjs
 //

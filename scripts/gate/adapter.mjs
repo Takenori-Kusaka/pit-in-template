@@ -6,13 +6,13 @@
 //
 // phase: install / test / coverage / lint / audit / licenses / secretScan
 //
-// コマンドが空の場合の扱いは、段で分ける(標準 第4章 G-5「構成で選んだ未実施」、ADR-0151。process-compass #330 T-3)。
+// コマンドが空の場合の扱いは、段で分ける(標準 第4章 G-5「構成で選んだ未実施」 T-3)。
 //   - 任意の段(lint・audit・licenses・install)が空: 実施せず終了コード 0 で通す。この事実は証跡へ残る(保証の開示 項目4 が
 //     「未実施(コマンドが未設定)」と継続期間を出す)。通過と取り違えさせないのは、項目4 の表示と、ライセンス検査の記録(license-scan-record.mjs)の役目
 //   - 必須の段(test・secretScan)が空: 失敗させる。「検査したことにする」経路を作らないため
-//   - coverage は任意の検査ではないが、このアダプタは空を通す(ADR-0151 決定1)。失敗にするのは coverage-check.mjs(基準3)で、test-coverage-scope.mjs が固定している
+//   - coverage は任意の検査ではないが、このアダプタは空を通す。失敗にするのは coverage-check.mjs(基準3)で、test-coverage-scope.mjs が固定している
 //
-// 対象の扱い(標準 第4章 G-5「検査対象が存在しない場合の扱い」。process-compass #363):
+// 対象の扱い(標準 第4章 G-5「検査対象が存在しない場合の扱い」):
 //   - 秘匿情報の検査(secretScan。基準7)は、製品のコードの有無に依らず、リポジトリの直下で実行する。対象なしを認めない
 //   - ほかの段は、アダプタの projectDir(製品のコードの所在。既定は直下)で実行する。所在に目印が無ければ「対象なし」として通す。
 //     ただし、目印が下の階層にあれば、製品のコードがあるため対象なしにせず失敗させる
@@ -104,7 +104,7 @@ if (weekly && !cmd.trim()) {
 
 if (!cmd.trim()) {
   if (stage) {
-    // 必須の段が空なら失敗。必須でなければ注意で通す(標準 附属書F F.6・附属書H H.1。ADR-0244)
+    // 必須の段が空なら失敗。必須でなければ注意で通す(標準 附属書F F.6・附属書H H.1)
     if (stage.required) {
       fail(
         `アダプタ ${adapter.id} の "${phase}" が空です(必須の理由: ${stage.reasons.join('、')})。adapters/${adapter.id}.json の commands.${phase} へ実行コマンドを書いてください。` +
@@ -133,7 +133,7 @@ if (!cmd.trim()) {
 }
 
 // secretlint の設定が無いと、secretlint は英語の「config is not found」だけを出して落ちる。何をすればよいかを先に出す。
-// 旧い初期化は undetermined・none で設定を作らなかったため、更新の後に落ちる採用者がいる(process-compass #363 の突合 X-3)。
+// 旧い初期化は undetermined・none で設定を作らなかったため、更新の後に落ちる採用者がいる。
 // 落ちる向きは変えない(基準7 は対象なしを認めない)
 if (phase === 'secretScan' && /\bsecretlint\b/.test(cmd) && !fs.readdirSync(ROOT).some((f) => /^\.secretlintrc(\..+)?$/.test(f))) {
   fail(
@@ -143,7 +143,7 @@ if (phase === 'secretScan' && /\bsecretlint\b/.test(cmd) && !fs.readdirSync(ROOT
   process.exit(1);
 }
 
-// 構成 ci.failOnSeverity を、アダプタの audit コマンドへ渡す(#295 T-19)。npm audit は最小の重大度を取るため、
+// 構成 ci.failOnSeverity を、アダプタの audit コマンドへ渡す(T-19)。npm audit は最小の重大度を取るため、
 // 失敗させる重大度のうち最も低いものを渡す(critical・high なら high)。値が無ければ high
 const SEVERITY_RANK = { info: 0, low: 1, moderate: 2, medium: 2, high: 3, critical: 4 };
 const failLevels = (Array.isArray(config.ci?.failOnSeverity) ? config.ci.failOnSeverity : ['critical', 'high']).map((s) => String(s).toLowerCase()).filter((s) => s in SEVERITY_RANK);
@@ -177,13 +177,12 @@ const env = {
   PIT_IN_AUDIT_LEVEL: auditLevel === 'medium' ? 'moderate' : auditLevel,
   // 恒久の一覧に、期限の内の暫定の許可を足した一覧(license-allowlist.mjs。期限を過ぎた許可は入らない。IMPL-0683)
   PIT_IN_ALLOWED_LICENSES: allowedLicenses.join(';'),
-  // 値の有無は coverage-check と契約検査が確かめて落とす。ここは子の検査器へ渡すだけ(#337 項目2)
+  // 値の有無は coverage-check と契約検査が確かめて落とす。ここは子の検査器へ渡すだけ
   PIT_IN_COVERAGE_THRESHOLD: String(config.ci?.coverageThreshold ?? 80),
   PIT_IN_ROOT: rootPosix,
   PIT_IN_PROJECT_DIR: cwd.replace(/\\/g, '/'),
 };
-// uv は PATH の python と別の版を選びうる。アダプタの runtimeVersion の python を使わせる(既に指定があれば変えない。
-// process-compass #363 の突合 X-4)
+// uv は PATH の python と別の版を選びうる。アダプタの runtimeVersion の python を使わせる(既に指定があれば変えない)
 if (adapter.runtime === 'python' && adapter.runtimeVersion && !process.env.UV_PYTHON) env.UV_PYTHON = String(adapter.runtimeVersion);
 
 // 段 mutation は、必須でない変更(案件の条件にも R1 にも当たらない)ではコマンドを走らせず、注意で通す。

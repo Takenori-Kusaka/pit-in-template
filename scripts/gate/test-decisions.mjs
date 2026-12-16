@@ -45,14 +45,14 @@ const D = (f) => `${DECISIONS_DIR}/${f}`;
 const A = (f) => `${ARCHIVE_DIR}/${f}`;
 
 // ---------------------------------------------------------------- 通る場面
-// IMPL-0139:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0139:ng(違反と適合の対。標準の実装マーク)
 scenario('置き場が空(README だけ)', { [D('README.md')]: '# 判断記録\n\n状態: 置き換え(→ ADR-0009)\n' }, (r) => [...passes(r), ...(r.total === 0 ? [] : [`README を数えた(${r.total} 件)`])]);
 scenario('採用だけ', { [D('0001-a.md')]: adr({ num: '0001', state: '採用(2026-10-01)' }) }, passes);
 scenario('一部置き換え: 両側が互いを指し、旧い側は置き場に残る', {
   [D('0001-a.md')]: adr({ num: '0001', state: '一部置き換え(→ ADR-0002 の決定1)' }),
   [D('0002-b.md')]: adr({ num: '0002', state: '採用(2026-10-02)', replaces: 'ADR-0001 の決定2' }),
 }, passes);
-// IMPL-0131:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0131:ok(違反と適合の対。標準の実装マーク)
 scenario('全部の置き換え: 旧い側は保管領域へ移してある', {
   [A('0001-a.md')]: adr({ num: '0001', state: '置き換え(→ ADR-0002)' }),
   [D('0002-b.md')]: adr({ num: '0002', state: '採用(2026-10-02)', replaces: 'ADR-0001(全部)' }),
@@ -77,7 +77,7 @@ scenario('新しい側だけが旧い側を指す(旧い側の状態が採用の
   [D('0001-a.md')]: adr({ num: '0001', state: '採用(2026-08-01)' }),
   [D('0002-b.md')]: adr({ num: '0002', state: '採用', replaces: 'ADR-0001 の決定7' }),
 }, failsWith(/置き換えた ADR-0001 の状態の行が ADR-0002 を指していない/));
-// IMPL-0131:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0131:ng(違反と適合の対。標準の実装マーク)
 scenario('全部を置き換えたのに、旧い側が置き場に残っている', {
   [D('0001-a.md')]: adr({ num: '0001', state: '置き換え(→ ADR-0002)' }),
   [D('0002-b.md')]: adr({ num: '0002', state: '採用', replaces: 'ADR-0001(全部)' }),
@@ -110,7 +110,7 @@ scenario('番号の重複(置き場と保管領域)', {
     parseDecision(adr({ num: '0006', state: '採用(2026-07-01)' }), D('0006-f.md')),
   ];
   const ids = overdueDecisions(list, '2026-10-23').map((d) => d.id);
-  // IMPL-0140:ng(違反の入力: 期限を過ぎて採用のまま・期限の前の継続だけ。標準の実装マーク。process-compass #314)
+  // IMPL-0140:ng(違反の入力: 期限を過ぎて採用のまま・期限の前の継続だけ。標準の実装マーク)
   check('期限を過ぎて採用のまま・期限の前の継続だけの判断記録を出す', ids.includes('ADR-0001') && ids.includes('ADR-0005'), JSON.stringify(ids));
   // IMPL-0140:ok(適合の入力: 期限の後の継続・廃止・期限前・期限なし)
   check('期限の後の継続・廃止・期限前・期限なしの判断記録は出さない', ['ADR-0002', 'ADR-0003', 'ADR-0004', 'ADR-0006'].every((id) => !ids.includes(id)) && ids.length === 2, JSON.stringify(ids));
@@ -124,7 +124,7 @@ scenario('番号の重複(置き場と保管領域)', {
     parseDecision(adr({ num: '0003', state: '廃止' }), A('0003-c.md')),
   ]);
   const line = countsLine(r);
-  // IMPL-0139:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0139:ok(違反と適合の対。標準の実装マーク)
   check('件数の表示は状態ごとで、README を数えない旨を添える', /採用 1 件 \/ 一部置き換え 1 件 \/ 置き換え 0 件 \/ 廃止 1 件/.test(line) && /README を数えない/.test(line), line);
 }
 
@@ -138,7 +138,7 @@ scenario('番号の重複(置き場と保管領域)', {
   check('権限設定が保管領域の読み込みを拒否している(第3章 3.11.4 要求事項7)', (settings.permissions?.deny ?? []).includes('Read(./context/_archive/**)'), JSON.stringify(settings.permissions?.deny));
 }
 
-// ---------------------------------------------------------------- 事業影響の5欄の検査(IMPL-0132。process-compass #355)
+// ---------------------------------------------------------------- 事業影響の5欄の検査(IMPL-0132)
 // 入口は node scripts/gate/check-decisions.mjs --root <一時> を子として走らせ、終了コードと出力を見る
 const impactSection = (o = {}, heading = '## 事業への影響') => {
   const v = { users: '決済を使う全利用者の購入', signs: '決済の失敗率が 2% を超える', recovery: '30分〜4時間', revocable: '人手で戻せる', criteria: '該当なし', ...o };

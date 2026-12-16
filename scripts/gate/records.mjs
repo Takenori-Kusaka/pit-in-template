@@ -1,4 +1,4 @@
-// 記録用ブランチ(records)の読み取り(process-compass #321 D2〜D6 / #54 段階 2)。next.mjs と aggregate-evidence.mjs が
+// 記録用ブランチ(records)の読み取り(D2〜D6 段階 2)。next.mjs と aggregate-evidence.mjs が
 // 共通に使う。
 //
 // 記録用ブランチには 2 種類のファイルが置かれる。
@@ -12,9 +12,9 @@
 //   - 対象の版はレビューの commit_id。写しの head とずれた判定は「確定していない版を取り込んだ」になる(D4)
 //   - 様式の帰属の裏づけは、ホスティングの記録で確かめた記名者本人のアカウントの操作に限る(呼び出し側が gh で確かめる)。
 //     この層は、記録用ブランチで様式を足したコミット(addedCommitOf)を返すだけで、手元の署名の検証(%G?)と、署名の無い
-//     author の名前・email の一致を裏づけに数えない(process-compass #379 / ADR-0109 決定3)
-//   - 記録用ブランチの履歴を走査し、成立した記録の変更・削除・名前の変更を列挙する(scanRecordsHistory・classifyRecordsHistory。
-//     process-compass #379 / ADR-0109 決定1)。記録用ブランチの規則(non_fast_forward・deletion)が止めるのは履歴の書き換えと削除だけで、
+//     author の名前・email の一致を裏づけに数えない
+//   - 記録用ブランチの履歴を走査し、成立した記録の変更・削除・名前の変更を列挙する(scanRecordsHistory・classifyRecordsHistory)。
+// 記録用ブランチの規則(non_fast_forward・deletion)が止めるのは履歴の書き換えと削除だけで、
 //     書き込みの権限を持つ者とジョブのトークンは新しいコミットで既存の記録を変えられる。変えた事実は履歴に残る
 //   - 読めない写し(壊れた JSON、名前の形が違うファイル)は黙って落とさず skipped に出す
 //
@@ -33,7 +33,7 @@ export const REVIEWS_DIR = 'records/reviews';
 export const GATES_DIR = 'records/gates';
 /**
  * 写しの取り出しの衝突の記録の置き場。`records/conflicts/pr-<番号>-<実行の識別子>.json`。record-copy.yml が、既にある写しと
- * 不変の欄が食い違う写しを取り出したときに追記する(既にある写しは書き換えない。process-compass #379 / ADR-0109 決定4)
+ * 不変の欄が食い違う写しを取り出したときに追記する(既にある写しは書き換えない)
  */
 export const CONFLICTS_DIR = 'records/conflicts';
 /** 記録の置き場の全体(履歴の走査の対象) */
@@ -93,7 +93,7 @@ function loginOfEmail(email) {
 /**
  * ファイルを最後に触ったコミット(author と、手元の署名の検証結果)。rev は読む版(記録用ブランチの参照、基底なら 'HEAD')。
  * 読めなければ null。signed は手元の鍵束による検証(%G?)であり、帰属の裏づけに使わない(判定される側が鍵束を用意できる。
- * 帰属はホスティングの検証で確かめる。process-compass #379 / ADR-0109 決定3)。表示と試験のために返す
+ * 帰属はホスティングの検証で確かめる)。表示と試験のために返す
  */
 export function lastCommitOf(cwd, rev, file) {
   const out = gitIn(cwd, ['log', '-1', '--format=%H%x00%an%x00%ae%x00%aI%x00%G?', rev, '--', file]);
@@ -116,7 +116,7 @@ export function addedCommitOf(cwd, rev, file) {
 }
 
 /**
- * 記録用ブランチの履歴を読む(process-compass #379 / ADR-0109 決定1)。from(前回の出荷で残した先頭)を渡すと from..rev、
+ * 記録用ブランチの履歴を読む。from(前回の出荷で残した先頭)を渡すと from..rev、
  * 渡さなければ rev の最初のコミットから読む。浅い取得(shallow)では履歴の全体を読めないため available=false。
  * 返り値の commits は古い順で、changes は records/ の下の変更([{ status, path, from? }]。status は git の
  * name-status の 1 文字目。A・M・D・R・C・T)。マージコミットは第1の親との差分で読む(--diff-merges=first-parent)。
@@ -190,7 +190,7 @@ export function classifyRecordsHistory(scan, { mergedAtOf = () => null } = {}) {
 
 /**
  * 記録用ブランチのルールセット(.github/rulesets/records.json・records-signed.json)が、置き場の要求を満たす形かを確かめる
- * (標準 第4章「判定記録を基底ブランチへ入れる操作」。process-compass #379 / IMPL-0353)。履歴の書き換え(non_fast_forward)と
+ * (標準 第4章「判定記録を基底ブランチへ入れる操作」。IMPL-0353)。履歴の書き換え(non_fast_forward)と
  * 置き場そのものの削除(deletion)を止め、bypass actor を置かないこと。書き込める主体を限ることは求めない。問題の文の配列を返す
  */
 export function recordsRulesetProblems(ruleset, { signed = false } = {}) {
@@ -210,7 +210,7 @@ export function recordsRulesetProblems(ruleset, { signed = false } = {}) {
 /**
  * 記録用ブランチへの書き込みごとに署名を要する構成か(規制業(第8章 軸C)と安全重要度 CL2 以上(軸E)。標準 第4章
  * 「判定記録を基底ブランチへ入れる操作」)。構成の回答 q-quality・q-criticality だけから導く(リポジトリの変数に頼らない)。
- * 集約の欠落・保証の開示の文・record-copy.yml・ship-evidence.yml が同じ判定を使う(process-compass #379 突合 M-7)。
+ * 集約の欠落・保証の開示の文・record-copy.yml・ship-evidence.yml が同じ判定を使う。
  * ワークフローからは `node scripts/gate/records.mjs --signature-required` で呼ぶ(true / false を出す)
  */
 export function recordsSignatureRequired(config) {
@@ -220,7 +220,7 @@ export function recordsSignatureRequired(config) {
 /**
  * 署名を必須にする構成で、記録用ブランチ `records` が無いときの案内(無ければ null)。この構成では record-copy.yml が GITHUB_TOKEN で
  * ブランチを初期化できず(初期コミットが署名を持たない)、写しが作られない。写しが無いと、出荷の集約は承認のレビューの本文の編集の記録
- * (edited_by)を読めず、正当な承認が数えられずに止まる。/process-init が構成を書いた後に出す(process-compass #358 の裁定)。
+ * (edited_by)を読めず、正当な承認が数えられずに止まる。/process-init が構成を書いた後に出す。
  * ローカルと origin の参照だけを読む(ネットワークに触れない)。読めないときも案内を出す(有ると決めつけない)
  */
 export function recordsBranchNotice(config, cwd = process.cwd()) {
@@ -272,8 +272,8 @@ export const headOfCopy = (copy) => copy?.head_sha ?? copy?.head_sha_at_merge ??
 //
 // 様式の欄の読み方は 1 か所に置く。docs/gates/(config.mjs の readGateRecords)、records/gates/(next.mjs)、集約の帰属の照合
 // (aggregate-evidence.mjs)が同じ読み方を使う。様式の文言を残したままの欄(`<...>`)は未記入。「対象」だけは ` / ` を許す。
-// 推奨の書き方(`F-012 / PR #34`、`F-012 / 1a2b3c4`。標準 第4章 G-2)が区切りに使うため。ほかの欄の ` / ` は様式の選択肢
-// (`通過 / 差し戻し` など)が残ったものとして未記入に数える(#321 段階 2)
+// 推奨の書き方(`F-012 / PR `、`F-012 / 1a2b3c4`。標準 第4章 G-2)が区切りに使うため。ほかの欄の ` / ` は様式の選択肢
+// (`通過 / 差し戻し` など)が残ったものとして未記入に数える(段階 2)
 
 /** 欄の記載そのもの(前後の空白を除く。様式の文言のままの値を含む)。行が無ければ null */
 export function formCellRaw(text, key) {
@@ -464,7 +464,7 @@ const sameText = (a, b) => a != null && b != null && String(a).replace(/\s+/g, '
 /**
  * 様式を置いたコミットの author と記名者の一致(D6 の表示)。**帰属の裏づけに数えない**(backed は常に false)。
  * Git の author と committer は書き手が任意に設定でき、名前・email・email から推したログイン名の一致は認証ではない。
- * 署名の無い author の一致を「弱い裏づけ」として数えていた形を、process-compass #379 / ADR-0109 決定3 で改めた。
+ * 署名の無い author の一致を「弱い裏づけ」として数えていた形を で改めた。
  * 帰属の裏づけは、ホスティングの記録で確かめる(aggregate-evidence.mjs の formAttribution)。この関数は、自己申告の注記に
  * author との一致を添えるためだけに使う。読むのは様式を足したコミット(added)、無ければ最後に触ったコミット(commit)
  *   author-login / author-email / author-name  author が記名者と一致する(自己申告。署名の無い一致)
@@ -522,7 +522,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url &
 }
 
 /**
- * G-1 を通過済みかを、基底ブランチの docs/gates/ と記録用ブランチの records/gates/ の両方から決める(process-compass #359 の
+ * G-1 を通過済みかを、基底ブランチの docs/gates/ と記録用ブランチの records/gates/ の両方から決める(
  * 独立の突合 高-1)。判定記録の正本は記録用ブランチの様式で、基底ブランチへは出荷の PR が複製する。複製の前の案件を「G-1 の前」と
  * 読み違えて、企画書の行の欠けを遡って失敗させないため。
  * 戻り値: { passed: true|false|null, records, reason }。

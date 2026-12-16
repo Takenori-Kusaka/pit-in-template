@@ -1,4 +1,4 @@
-// next.mjs が判定記録の 3 つの出所を読む部分の試験(process-compass #321 / #54 段階 2)。
+// next.mjs が判定記録の 3 つの出所を読む部分の試験(段階 2)。
 //
 //   node scripts/gate/test-next-records.mjs
 //
@@ -6,7 +6,7 @@
 // 様式と承認レビューの写し)を直接読み、readRecordsBranch の戻り値と同じ形を手で組み立てて collectRecords 以下に渡します。
 // 写しの PR と機能の対応(PR 本文の Spec: トレーラ・タイトル・ブランチ名)は、prInfoOf を差し替えて与えます。
 // 記録用ブランチの実際の読み取りは test-records.mjs、next.mjs の全体の段階の導出(構成・D-0・仕様)は、この試験では確かめていません。
-// 着手の前の判定記録の確認(next.mjs --pickup。process-compass #368)は、入口を一時の置き場で --offline で通します(git と GitHub を
+// 着手の前の判定記録の確認(next.mjs --pickup)は、入口を一時の置き場で --offline で通します(git と GitHub を
 // 使いません)。開いている PR のレビューの gh api での読み出し(openPrRecords)は、この試験では確かめていません。
 
 import { spawnSync } from 'node:child_process';
@@ -60,7 +60,7 @@ const PR_INFO = {
 const prInfoOf = (copy) => PR_INFO[copy.pr] ?? { info: null, from: null, failed: '対応なし' };
 const CONFIG = {
   people: [
-    // 名簿の数値の識別子は fixtures/records/reviews/ の写しの user.id と同じ値(名簿の照合は識別子で行う。process-compass #430)
+    // 名簿の数値の識別子は fixtures/records/reviews/ の写しの user.id と同じ値(名簿の照合は識別子で行う)
     { id: 'p1', name: '山田 太郎', accounts: [{ login: 'yamada', id: 22556919 }] },
     { id: 'p2', name: '鈴木 一郎', accounts: [{ login: 'suzuki', id: 30000001 }] },
   ],
@@ -166,7 +166,7 @@ const CONFIG = {
   check('受け皿: G-6 は承認者本人の挙動要約つきの承認レビュー', /承認者本人の挙動要約つきの承認レビュー/.test(recordRoute('g6', 'F-001', [])));
 }
 
-// ---------------------------------------------------------------- 最新の判定で読む(process-compass #368 の突合 X-2)
+// ---------------------------------------------------------------- 最新の判定で読む
 {
   const form = (gate, target, result, judgedAt, extra = {}) => ({ file: `docs/gates/${gate}-${judgedAt}.md`, source: 'base', gate, target, result, resultRaw: result, judgedAt, issue: null, ...extra });
   const passThenReject = [form('G-4 機能仕様承認', 'F-001', '通過', '2026-10-20 09:00'), form('G-4 機能仕様承認', 'F-001', '差し戻し', '2026-10-21 09:00')];
@@ -185,7 +185,7 @@ const CONFIG = {
   check('最新の判定: 後の承認に挙動要約が無くても、先の有効な承認は打ち消さない', passed(recordsFromCopy(twoApprovers, null), 'g6'));
 }
 
-// ---------------------------------------------------------------- 着手の前の判定記録の確認(標準 第3章 3.5.5 要求事項5。process-compass #368 / IMPL-0331)
+// ---------------------------------------------------------------- 着手の前の判定記録の確認(標準 第3章 3.5.5 要求事項5。IMPL-0331)
 // 関数の場面と、入口(node scripts/gate/next.mjs --pickup)を一時の置き場で通す場面の両方を持つ
 {
   const ICONFIG = {
@@ -211,7 +211,7 @@ const CONFIG = {
   const approval = (body, commit = 'h1') => ({ pr: 30, head_sha: 'h1', reviews: [{ id: 9, state: 'APPROVED', commit_id: commit, submitted_at: '2026-10-24T00:00:00Z', user: { id: 30000001, login: 'suzuki' }, body }] });
   const open = (copy) => ({ available: true, reason: null, records: recordsFromCopy(copy, null, { config: ICONFIG }) });
   const PO = 'state:needs-po';
-  // 価値責任者の判断の記録(テンプレ4 のゲート欄「価値責任者の判断」。標準 第3章 3.5.5 要求事項9。process-compass #359 / IMPL-0467)
+  // 価値責任者の判断の記録(テンプレ4 のゲート欄「価値責任者の判断」。標準 第3章 3.5.5 要求事項9。IMPL-0467)
   const poDecision = (target, result = '通過', at = '2026-10-22 09:00') => ({ file: `docs/gates/po-${target.replace(/\s+/g, '-')}.md`, source: 'base', gate: '価値責任者の判断', target, result, resultRaw: result, judgedAt: at, issue: null });
   const RP = [...R, poDecision('F-001'), poDecision('F-009')];
 
@@ -466,7 +466,7 @@ ${r.out}`);
   check('IMPL-0500:ok 書けなかった件数を数えて出す', countUnwrittenPickup(kept.join('\n')) === 2 && /書けず[^\n]*2 件/.test(pickupUndecidedNote({ unwritten: 2 })));
   // 入口: 判定できずに止めた --offline は、書けなかった旨を出す(手元の記録は一時の置き場の evidence/ に作られる)
 
-  // IMPL-0517(次の一手の側。process-compass #441 / ADR-0172 決定3): 済みのタスクは本文の末尾の段落のトレーラ Spec: だけを数える
+  // IMPL-0517(次の一手の側): 済みのタスクは本文の末尾の段落のトレーラ Spec: だけを数える
   const midBody = '機能 A を足す\n\nSpec: F-001 / Task-1\n\nCo-Authored-By: someone <a@example.com>';
   const lastBody = '機能 A を足す\n\nSpec: F-001 / Task-1';
   const squashBody = '* 機能 A を足す\n\n  Spec: F-001 / Task-1\n\n* 機能 B を足す\n\nSpec: F-001 / Task-2';

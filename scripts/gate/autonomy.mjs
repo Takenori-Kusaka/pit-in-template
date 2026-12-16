@@ -95,7 +95,7 @@ export const STOP_KIND = {
 
 
 /**
- * 安全関連部の判定の唯一の所在(IMPL-0919。ADR-0220)。D-0 表10 の F.2 の Q1(読めた値: 真=はい、偽=いいえ、読めなければ null)を受け、
+ * 安全関連部の判定の唯一の所在(IMPL-0919)。D-0 表10 の F.2 の Q1(読めた値: 真=はい、偽=いいえ、読めなければ null)を受け、
  * 委任を止めるかを返す。止めないのは「いいえ」と読めたときだけである。「はい」・未記入・様式のまま・読めない・D-0 が無い、はすべて止める。
  * 種別の停止(autonomyState)・登録の拒否(capRefusal)・D-0 の表の生成と L3 の範囲(renderAutonomyTable・l3ScopeIds)が、この関数だけを通る。
  * 準拠テンプレートは安全関連部の範囲を持たないため、止めるのは案件の全体である(標準が求めるのは安全関連部の L1 固定まで)。
@@ -231,7 +231,7 @@ export function approvalCountOfCopy(copy) {
   return [...last.values()].filter((s) => s === 'APPROVED').length;
 }
 
-/** 差し戻しの判定記録の対象(「PR #12」・コミットの識別子)を、履歴の変更へ対応づける */
+/** 差し戻しの判定記録の対象(「PR 」・コミットの識別子)を、履歴の変更へ対応づける */
 function changeOfTarget(changes, target) {
   const t = String(target ?? '').normalize('NFKC');
   const pr = t.match(/#\s*(\d+)/)?.[1];
@@ -292,7 +292,7 @@ export function autonomyState(config, records) {
   const registeredIds = new Set(types.map((t) => String(t?.id ?? '').trim()).filter(Boolean));
   const unregisteredIdsOf = (list) => (Array.isArray(list) ? [...new Set(list.map((x) => String(x ?? '').trim()).filter((x) => x && !registeredIds.has(x)))] : []);
   out.coreUnregistered = (records?.core?.present ? records.core.rows ?? [] : []).map((c) => ({ name: c.name, ids: unregisteredIdsOf(c.changeTypes) })).filter((x) => x.ids.length);
-  // 欠陥の台帳の「登録した変更種別」の列に、登録の一覧に無い ID を含む Sev1・Sev2 の行(process-compass #348・#441・#450)。
+  // 欠陥の台帳の「登録した変更種別」の列に、登録の一覧に無い ID を含む Sev1・Sev2 の行。
   // 運用引き継ぎ文書の節2(K-4)と同じ向きで、空欄と同じ扱い(すべての種別を止める側)にする。書き誤りで AI 起因の事象が委任を1つも止めない経路を作らない
   out.defectUnregistered = (records?.defects?.present ? records.defects.rows ?? [] : [])
     .filter((d) => ['Sev1', 'Sev2'].includes(d.severity))
@@ -323,7 +323,7 @@ export function autonomyState(config, records) {
     const sp = safetyPartStop(records?.f2q1 ?? null);
     if (sp) stop('安全関連部', sp.kind, sp.reason);
     if (levelRank(cap.level) < levelRank('L3')) stop('上限', 'cap', `AI自律レベルの上限が ${cap.level} である。L3 を適用できない(${cap.reason ?? '理由の記録なし'})`);
-    // 登録の根拠の4点目(IMPL-0834。標準 5.5.4)。実行の単位ごとの記入が欠けた種別は、登録が完了していないものとして止める。記入の内容は確かめない(ADR-0158)
+    // 登録の根拠の4点目(IMPL-0834。標準 5.5.4)。実行の単位ごとの記入が欠けた種別は、登録が完了していないものとして止める。記入の内容は確かめない
     const enfMissing = CHANGE_TYPE_ENFORCEMENT.filter(([k]) => !enforcementFilled(t?.basis).includes(k));
     if (enfMissing.length) stop('登録の根拠', 'enforcement', `登録の根拠の4点目(basis.enforcement。${enfMissing.map(([k, label]) => `${label} ${k}`).join('・')})の記入が無く、登録が完了していない。4点目を記録した時点で戻る`);
     // 登録日の無い種別は、登録の判定と事象・窓の前後を確かめられない(突合 X-9)
@@ -421,7 +421,7 @@ export function autonomyState(config, records) {
         const w = windowOf(m, months);
         const inW = (d) => d >= w.from && d <= w.to;
         const inWin = own.filter((c) => inW(c.date));
-        // 一発承認率(IMPL-0268。ADR-0172 決定2)。分母は窓の中で取り込んだ変更のうち承認された変更(PR 番号を持たない変更は入らない)、分子はそのうち差し戻しを受けなかった変更
+        // 一発承認率(IMPL-0268)。分母は窓の中で取り込んだ変更のうち承認された変更(PR 番号を持たない変更は入らない)、分子はそのうち差し戻しを受けなかった変更
         const approved = approvedPrs === null ? null : inWin.filter((c) => c.pr !== null && c.pr !== undefined && approvedPrs.has(String(c.pr)));
         const approval = approved === null ? null : { approved: approved.length, firstPass: approved.filter((c) => !rejectedRefs.has(c.ref)).length };
         // G-6 を判定した変更(事前の承認・差し戻し・事後の確認の記録のいずれかがある変更)。0% の検知の母数。承認の記録を読めないときは数えられない(null)
@@ -550,7 +550,7 @@ export function stopsText(type) {
 }
 
 /**
- * 一発承認率(IMPL-0268。ADR-0172 決定2)を、差し戻し率と同じ行の文にする。単独の行にしない。値が承認の質を表すとは主張しない。
+ * 一発承認率(IMPL-0268)を、差し戻し率と同じ行の文にする。単独の行にしない。値が承認の質を表すとは主張しない。
  * 母数(承認された変更)が最小標本数に満たなければ値を出さず「判断に用いない」。承認の記録を読めないときは「読めない」(0% とも 100% とも出さない)。
  * 合否・欠落・停止・L には効かせない
  */
@@ -575,7 +575,7 @@ export function rejectionText(type) {
   return r.state === '判定不能' ? `${head}。判定不能(0% の継続は判定しない。適用の条件の欠落として止める。最小標本数 ${r.minSample} 件に満たない)${und}` : `${head}(${r.state})${und}`;
 }
 
-// ---------------------------------------------------------------- 手戻り率(第5章 5.4.6。process-compass #348)
+// ---------------------------------------------------------------- 手戻り率(第5章 5.4.6)
 
 /** トレーラの1行(trim した後)が `Spec: F-NNN / Task-N` の形なら `F-NNN/Task-N`、そうでなければ null。手戻り率と次の一手の済みのタスクが共有する唯一の定義 */
 export function specTaskOfLine(line) {
@@ -853,7 +853,7 @@ export function rejectionsFromReviewCopies(copies) {
         target: pr !== null ? `PR #${pr}` : '',
         cited: j.criteria.length > 0,
         source: 'review',
-        // 帰属の照合の入力(写しの値。ホスティングの記録に照らす。process-compass #379)
+        // 帰属の照合の入力(写しの値。ホスティングの記録に照らす)
         pr: pr !== null ? Number(pr) : null,
         reviewId: j.reviewId,
         login: j.login,
@@ -867,7 +867,7 @@ export function rejectionsFromReviewCopies(copies) {
 }
 
 /**
- * 承認レビューの写しから、宣言行の無い CHANGES_REQUESTED のレビューを取り出す(process-compass #350)。宣言行の読み方は
+ * 承認レビューの写しから、宣言行の無い CHANGES_REQUESTED のレビューを取り出す。宣言行の読み方は
  * records.mjs の parseDeclaration だけを使い、読み方を増やさない。宣言行の無いレビューは判定記録ではないため、差し戻し率の分子に
  * 数えない。ここで取り出すのは数えていない件数の表示のためで、分子には入れない
  */
@@ -905,13 +905,13 @@ function repoOf(root) {
 }
 
 /**
- * 委任の判定が数える G-6 の差し戻しの記録の帰属(標準 第4章「判定記録を基底ブランチへ入れる操作」の効力を持つ記録。
- * process-compass #379 / ADR-0109 決定4)。数えるのは、判定の時点にホスティングの記録で帰属を確かめたものだけである。
+ * 委任の判定が数える G-6 の差し戻しの記録の帰属(標準 第4章「判定記録を基底ブランチへ入れる操作」の効力を持つ記録)。
+ * 数えるのは、判定の時点にホスティングの記録で帰属を確かめたものだけである。
  * 帰属を確かめられない記録(偽の差し戻しを含む)は数えない。数えないことは差し戻し率を下げ、5.4.6 の引き下げの側へ倒れる。
  *   レビューを媒体とする差し戻し: 写しではなく、対象の PR の上のレビュー(hosting.pullOf の REST の記録)で確かめる。レビューの識別子・
  *     書き手の数値の識別子・対象のコミットが写しと一致し、ホスティングの本文の宣言行も G-6 の差し戻しで、書き手が名簿の人(AI・bot・
  *     担い手の専用の名義でなく、書き込みの権限を持つ関係)で、PR の作成者と異なること。G-6 の承認の数え方と対称に、席の責任者に限らない
- *     (突合 M-3)。書き手が名義を共有する場合は、記名者以外で名義を共有していない人の承認を要する(ADR-0107。突合 M-2)
+ *     (突合 M-3)。書き手が名義を共有する場合は、記名者以外で名義を共有していない人の承認を要する(突合 M-2)
  *   様式の差し戻し: 判定記録の帰属の裏づけ(introducedBacking)。記録用ブランチの様式は様式を足したコミット(hosting.commitOf。署名を
  *     検証した、committer・author とも記名者のコミット)、基底ブランチの様式は今の中身を入れた変更(hosting.prOfCommit)。帰属の確認者を
  *     置けない体制の自己申告は数えない
@@ -938,7 +938,7 @@ export function attributeRejection(rej, { config, hosting, text = null, addedSha
     if (dedicatedSeatOf(config, { login, id: hId })) return { counted: false, why: `書き手 @${login} が AI の担い手の専用の名義` };
     const authorId = numericAccountId(pull.author?.id ?? null);
     if (authorId === null || authorId === hId) return { counted: false, why: authorId === null ? `PR #${rej.pr} の作成者を読めない` : `書き手 @${login} が PR #${rej.pr} の作成者である` };
-    // 名義の共有(標準 第3章 3.5.3、ADR-0107。突合 M-2): 書き手が AI の担い手と名義を共有する場合、書き手のアカウントの操作だけでは
+    // 名義の共有(標準 第3章 3.5.3。突合 M-2): 書き手が AI の担い手と名義を共有する場合、書き手のアカウントの操作だけでは
     // 帰属に数えない。記名者以外で名義を共有していない人の承認(帰属の確認。対象の PR の上の承認)を要する。確認者を置けない体制の
     // 自己申告は数えない
     const sh = signerSharing(config, who.person);
@@ -1151,7 +1151,7 @@ export function readAutonomyRecords({ config, root = ROOT, today = null, fetch =
     postHoc = readPostHocRecords({ config, root, forms: rr.g6Forms, approvedPrs: approvals.available ? new Set(approvals.prs.map(String)) : null });
   }
   const rework = types.length ? readReworkRecords({ root, until: asOf }) : { available: true, trailers: [], plan: [] };
-  // D-0 表10 の F.2 の Q1(IMPL-0919)。判定のたびに読む。構成へ写さない(写すと D-0 と食い違う。ADR-0171 決定4)
+  // D-0 表10 の F.2 の Q1(IMPL-0919)。判定のたびに読む。構成へ写さない(写すと D-0 と食い違う)
   return { asOf, f2q1: readF2Q1({ root }), defects, core, history, rejections, undeclared, approvals, postHoc, rework, notes };
 }
 
@@ -1216,13 +1216,13 @@ export function readHandoverVersions({ root = ROOT, until = null } = {}) {
   }
 }
 
-/** 欠陥の台帳の登録外の ID を含む行の注記の文(次の一手と保証の開示が同じ文を使う。process-compass #348 §1.6) */
+/** 欠陥の台帳の登録外の ID を含む行の注記の文(次の一手と保証の開示が同じ文を使う。§1.6) */
 export function defectUnregisteredText(u) {
   return `欠陥の台帳(${DEFECT_FILE})の ${u.id || '(ID なし)'} の「登録した変更種別」に、登録の一覧に無い ID「${u.ids.join('・')}」がある(書き誤りの疑い、または取り下げた種別)。この行は空欄と同じ扱いで、AI 起因の運用の事象なら、すべての登録した変更種別を止める。書き誤りなら直す。AI 起因が「あり」で発生日のある行で取り下げた種別なら、残りの種別は事象の日より後の登録の判定で戻る(発生日の無い行は、発生日を記入するまで、原因を特定できない行は、原因を特定するまで止まる)。行の記録は書き換えない`;
 }
 
 /**
- * 保証の開示の項目3 の、欠陥の台帳の登録外の ID の行(process-compass #348 §1.6)。空欄と同じ扱いで止めている行を、止める理由とは別に1行ずつ出す。
+ * 保証の開示の項目3 の、欠陥の台帳の登録外の ID の行(§1.6)。空欄と同じ扱いで止めている行を、止める理由とは別に1行ずつ出す。
  * 組織の外へ渡す形(external)は件数だけで、行の ID と種別の名を出さない
  */
 export function defectUnregisteredDisclosure(state, { external = false } = {}) {

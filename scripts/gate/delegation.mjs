@@ -333,7 +333,7 @@ export function judgeDelegatedMerge({ config, pr = {}, files = [], commits = [],
       const last = new Map();
       for (const r of reviews) {
         const state = String(r.state ?? '').toUpperCase();
-        // 承認者は数値の識別子で区別し、名簿の人へ識別子で対応づける。ログイン名だけの一致は数えない(process-compass #430)
+        // 承認者は数値の識別子で区別し、名簿の人へ識別子で対応づける。ログイン名だけの一致は数えない
         const id = numericAccountId(r.id ?? null);
         if (r.login && ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(state)) last.set(id !== null ? `#${id}` : r.login, { login: r.login, id, state, bot: Boolean(r.isBot) });
       }

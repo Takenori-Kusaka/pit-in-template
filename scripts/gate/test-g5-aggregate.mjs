@@ -2,7 +2,7 @@
 //
 //   node scripts/gate/test-g5-aggregate.mjs
 //
-// 標準 第4章 G-5「判定基準を実装する検査と集約」と、附属書H H.6 保証の開示 項目4(process-compass #290 / ADR-0074)。
+// 標準 第4章 G-5「判定基準を実装する検査と集約」と、附属書H H.6 保証の開示 項目4。
 // 契約検査と出荷判定の証跡の集約が同じ関数を使います。テンプレートのワークフローそのものが通ること、needs から
 // ジョブを外す・ジョブを消す・continue-on-error を足す・集約が結果を見ない、の各場面で不備が出ることを確かめます。
 
@@ -27,7 +27,7 @@ check('テンプレートのワークフローに、集約の needs の行があ
 // 1. テンプレートのワークフローそのもの
 {
   const f = aggregateFindings(wf);
-  // IMPL-0142:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0142:ok(違反と適合の対。標準の実装マーク)
   check('テンプレートの gate-g5.yml は不備 0 件', f.problems.length === 0, f.problems.join(' / '));
   check('集約の needs を 11 件読む(段 mutation・regulatory を含む)', f.needs.length === 11 && f.needs.includes('mutation') && f.needs.includes('regulatory'), JSON.stringify(f.needs));
   check('基準6 のうち確かめていない部分(アンカー・逆引用符)を注意として出す', f.notes.some((n) => /基準6.*見出しのアンカー/.test(n)));
@@ -37,7 +37,7 @@ check('テンプレートのワークフローに、集約の needs の行があ
 {
   const f = aggregateFindings(wf.replace(NEEDS, 'needs: [config, contract, pr-rules]'));
   const crit = (n) => f.problems.some((p) => new RegExp(`G-5 基準${n}\\(`).test(p));
-  // IMPL-0142:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0142:ng(違反と適合の対。標準の実装マーク)
   check('needs から外すと、基準1・2・3・4・5・6・7 の不備が出る', [1, 2, 3, 4, 5, 6, 7].every(crit), f.problems.join(' / '));
   check('秘匿情報の検査を外した不備が「第8章の調整だけ」を案内する', f.problems.some((p) => /基準7.*第8章の調整だけ/.test(p)));
 }
@@ -95,9 +95,9 @@ check('テンプレートのワークフローに、集約の needs の行があ
   const full = aggregateFindings(wf);
   const cut = aggregateFindings(wf.replace(NEEDS, 'needs: [config, contract, pr-rules]'));
   const st = (o) => machineCheckStatus({ adapter, hasTarget: true, noRecord: '記録なし', ...o });
-  // IMPL-0147:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0147:ok(違反と適合の対。標準の実装マーク)
   check('項目4: 集約が使うジョブは「実施」', /^実施/.test(st({ aggregate: full, name: 'secretScan', job: 'secret-scan' })));
-  // IMPL-0147:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0147:ng(違反と適合の対。標準の実装マーク)
   check('項目4: コマンドがあっても集約が使わなければ「未実施」', /^未実施\(ジョブ secret-scan を集約 gate-g5 が合否に使っていない\)/.test(st({ aggregate: cut, name: 'secretScan', job: 'secret-scan' })));
   check('項目4: コマンドが無ければ「未実施(コマンドが未設定)」', st({ aggregate: full, name: 'lint', job: 'static-analysis' }) === '未実施(コマンドが未設定)');
   check('項目4: 集約の定義が無ければ「未実施」', /^未実施\(集約 gate-g5 の定義/.test(st({ aggregate: null, name: 'test', job: 'test' })));
@@ -105,7 +105,7 @@ check('テンプレートのワークフローに、集約の needs の行があ
   check('項目4: アダプタが読めなければ記録なし', machineCheckStatus({ adapter: null, hasTarget: false, aggregate: full, name: 'test', job: 'test', noRecord: '記録なし' }) === '記録なし');
 }
 
-// 9b. 製品のコードの無い構成の項目4(process-compass #330 T-5)。対象なしの検査は検査ごとに「未実施(検査対象が存在しない)」と出し、
+// 9b. 製品のコードの無い構成の項目4(T-5)。対象なしの検査は検査ごとに「未実施(検査対象が存在しない)」と出し、
 // 秘匿情報の検査(基準7)は対象なしを認めないのでそう出さない。出荷ごとの継続は IMPL-0993(test-unrun-streak.mjs)が固定する。
 // 判定の時刻は記録していない(IMPL-0239 は降りていない規定のまま)
 {
@@ -118,7 +118,7 @@ check('テンプレートのワークフローに、集約の needs の行があ
   check('項目4: 製品のコードが無くても秘匿情報の検査は「検査対象が存在しない」と出さない', /^実施/.test(st('secretScan', 'secret-scan')), st('secretScan', 'secret-scan'));
 }
 
-// 9c. 依存の取得の失敗が黙って続かない(process-compass #330 T-7)。setup-stack の install の段に continue-on-error を置かない。
+// 9c. 依存の取得の失敗が黙って続かない(T-7)。setup-stack の install の段に continue-on-error を置かない。
 // 検査器(npm audit・license-checker 等)が入力の欠落で失敗するかは道具の実装で、ここでは保証しない(降ろさないと決めた)
 {
   const setup = fs.readFileSync(path.join(ROOT, '.github/actions/setup-stack/action.yml'), 'utf8');
@@ -127,7 +127,7 @@ check('テンプレートのワークフローに、集約の needs の行があ
   check('setup-stack: 依存の取得の段に continue-on-error を置かない(失敗が黙って続かない)', step.length > 0 && !/continue-on-error/.test(step), step);
 }
 
-// 9d. 段 mutation・regulatory が needs にあり、集約が success を確かめる(process-compass #326 項目9 b・c。ADR-0224 決定8)
+// 9d. 段 mutation・regulatory が needs にあり、集約が success を確かめる(b・c)
 const wfLf = wf.replace(/\r\n/g, '\n');
 const aggBody = jobsOf(wf).get('gate-g5');
 {

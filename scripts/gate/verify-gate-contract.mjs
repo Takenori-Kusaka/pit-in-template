@@ -225,7 +225,7 @@ function compareWithBase() {
       baseConfigRead = baseConfig;
       const found = baseChainProblems(baseConfig, config);
       for (const p of found) problems.push(`${p}(基底: ${base})`);
-      // 取り込んだテンプレートの記録の上で、要約値が変わったパス(#315 突合 X-6)。強制層を変える変更と記録の取り直しを
+      // 取り込んだテンプレートの記録の上で、要約値が変わったパス。強制層を変える変更と記録の取り直しを
       // 同じ PR に入れると、乖離の注記は「一致」になる。記録の差を列挙して、どのファイルの要約値を取り直したかを見せる
       const bd = baseConfig?.template?.digests;
       const hd = config.template?.digests;
@@ -277,7 +277,7 @@ if (config.configured === false) {
 
 // ---------------------------------------------------------- 0.5 版の欄・取り込んだテンプレート・フックの登録・CODEOWNERS
 //
-// process-compass #315 / ADR-0085 決定2・5・6。知らない版(既知より大きい formatVersion・schemaVersion)の構成は読まずに失敗にする。
+// 知らない版(既知より大きい formatVersion・schemaVersion)の構成は読まずに失敗にする。
 // フックの登録(5.8.5 の禁止事項3 の機械の遮断)の欠けと、CODEOWNERS の雛形の所有者 @OWNER の残りは、黙って統制が外れる状態のため失敗にする。
 // 取り込んだ準拠テンプレートの記録と現在の強制層のファイルの不一致は表示だけで、合否に使わない
 {
@@ -379,10 +379,10 @@ for (const [key, g] of Object.entries(config.gates ?? {})) {
 
 // -------------------------------------------------- 2.5 代償措置つきの逸脱
 
-// 逸脱(第1章 1.10.2 の閉じた列挙。いまは D-1 の G-7 の兼務だけ。ADR-0083)は、判定を実施したうえで代償措置つきで属性を欠く状態のため、state は required か simplified になる。
-// 「逸脱の記録を消して普通の required に見せる」書き換えを検出する(第3章 3.5.2 / ADR-0029)
+// 逸脱(第1章 1.10.2 の閉じた列挙。いまは D-1 の G-7 の兼務だけ)は、判定を実施したうえで代償措置つきで属性を欠く状態のため、state は required か simplified になる。
+// 「逸脱の記録を消して普通の required に見せる」書き換えを検出する(第3章 3.5.2)
 const isActive = (s) => s === 'required' || s === 'simplified';
-// 項目ごとの区分(process-compass #316 / ADR-0086)。区分の正本は閉じた列挙(第1章 1.10.2)
+// 項目ごとの区分。区分の正本は閉じた列挙(第1章 1.10.2)
 problems.push(...deviationCategoryProblems(config));
 for (const d of config.deviations ?? []) {
   const id = d.gate ?? d.separationId ?? '(識別子なし)';
@@ -409,7 +409,7 @@ for (const d of config.deviations ?? []) {
 // 規則による導出より弱い状態(required → simplified・omitted・merged、simplified → omitted・merged)のゲートに、宣言が要る(IMPL-0772。
 // テーラリングの禁止事項6)。宣言は unmet[](未達)か deviations[](代償措置つきの逸脱)。強い向きの差は問わない。
 // 確かめるのはゲートの状態の差に限る。パラメータ(reviewerCount など)の弱めは確かめない(確かめる者: プロセス内部監査)。
-// 取り込んだ知識ベースの更新で導出が強くなっただけの差(未適用の厳格化。ADR-0088 決定4。pendingTightenings が挙げる)は、
+// 取り込んだ知識ベースの更新で導出が強くなっただけの差(未適用の厳格化。pendingTightenings が挙げる)は、
 // この変更が弱めたものではない。構成は知識ベースの版を記録しないため、状態の差だけでは両者を分けられない。
 // 分ける条件は、基底ブランチの構成と比べること(決定可能): 失敗にするのは、変更の後の構成で導出より弱い状態に宣言が無く、かつ
 // (状態・宣言の有無)の組が基底と同じでないもの。基底と同じ状態でも、基底にあった宣言(unmet[]・deviations[])が消えたら失敗。
@@ -470,7 +470,7 @@ if (
     'G-7 の判定者が価値責任者との兼務ですが、deviations[] に逸脱の記録がありません(第3章 3.5.2)'
   );
 }
-// 決定待ちの兼務のまま記録したゲート判定(判定記録の検査。標準 第3章 3.5・3.13.3。process-compass #432 1-D)
+// 決定待ちの兼務のまま記録したゲート判定(判定記録の検査。標準 第3章 3.5・3.13.3。1-D)
 problems.push(...pendingSeparationProblems(config, readGateRecords()));
 
 // ---------------------------------------------------------- 3. 不変条件
@@ -501,7 +501,7 @@ if (config.aiReview?.requiredCheck) {
 // ---------------------------------------------------------- 4.5 席と運用形態
 
 // 運用形態の宣言は上限であり、席の上限(第5章 5.5.6)を案件の構成から引き上げられない。
-// 委任で移るのは判定の時点であり、判定者は席の責任者(人)のままである(ADR-0054)
+// 委任で移るのは判定の時点であり、判定者は席の責任者(人)のままである
 if (!Array.isArray(config.seats)) {
   notes.push(
     'seats がありません(席・運用形態を持たない旧い構成)。どの席も委任なしとして扱います。/process-change で構成を再生成してください'
@@ -559,7 +559,7 @@ if (!Array.isArray(config.seats)) {
       );
     }
     // 委任の範囲は人が記名で定める。決定した者は、席の責任者、または D-0 表1「体制と運用形態」の決定者に限る。
-    // 規則の追加・拡大は統制の弱化であり、AI維持管理者の承認の無い規則では委任は働かない(ADR-0038)。
+    // 規則の追加・拡大は統制の弱化であり、AI維持管理者の承認の無い規則では委任は働かない。
     // 席を委任にできるのは、有効な規則が1つ以上ある場合である。有効でない規則は、その規則だけが働かない
     const seatRules = rules.filter((x) => x.seat === s.role).map((r) => ({ id: r.id ?? '(id なし)', ...ruleStanding(config, r) }));
     const inactive = seatRules.filter((x) => x.problems.length);
@@ -643,11 +643,11 @@ if (!Array.isArray(config.seats)) {
   // 記名の欄。責任者・承認者は記名の自然人であり、AI の名義と、名簿に無い名義を受け付けない
   for (const p of namingProblems(config)) problems.push(`記名を受け付けられません: ${p}(第5章 5.5.1)`);
   for (const n of nameOverrides(config)) notes.push(`名義の機械検査を人が上書きした: ${n}`);
-  // アカウント名の確認済みの上書きは、名簿の変更として本人以外が記名した記録に限る(#296)
+  // アカウント名の確認済みの上書きは、名簿の変更として本人以外が記名した記録に限る
   for (const p of accountConfirmationProblems(config)) problems.push(p);
   for (const p of nameConfirmationProblems(config)) problems.push(p);
   for (const n of nameConfirmationNotices(config)) notes.push(n);
-  // AI の担い手の名義(標準 第3章 3.5.3 要求事項1〜3・6。process-compass #430 / ADR-0107)。共有と未申告は列挙に無い離脱として表示し続ける
+  // AI の担い手の名義(標準 第3章 3.5.3 要求事項1〜3・6)。共有と未申告は列挙に無い離脱として表示し続ける
   const pa = performerAccountProblems(config);
   for (const p of pa.problems) problems.push(`${p}(第3章 3.5.3)`);
   for (const n of pa.notes) notes.push(n);
@@ -691,7 +691,7 @@ if (!Array.isArray(config.seats)) {
   for (const v of sep.notIndependent) {
     notes.push(`責任者が同一人物のため、独立が成立しない組があります: ${v}。AI を何体に分けても独立は成立しません`);
   }
-  // 確認者を置けるかどうかは、人の名簿と席から導く(標準 第4章 G-6。#302 / ADR-0065 決定5)。1〜2名の体制で、名簿と席から
+  // 確認者を置けるかどうかは、人の名簿と席から導く(標準 第4章 G-6)。1〜2名の体制で、名簿と席から
   // 確認者を確かめられないのに、独立レビュー(G-6)が未達になっていない構成は、変化点を経ずに書き換えられたか、
   // この規則より前の版で生成されている。G-6 を省略する構成(S0)にも当てる(未達は体制の表示であり、ステージで変わらない)
   const roster = confirmerOnRoster(config);
@@ -745,7 +745,7 @@ if (!Array.isArray(config.seats)) {
       if (e.kind === 'migrate' && !(Number.isInteger(e.migrate?.from) && Number.isInteger(e.migrate?.to) && e.migrate.from <= e.migrate.to)) {
         problems.push(`changeLog[${i}]: 構成の移行の記録に、移行元と移行先の形式の版がありません(種別 migrate)`);
       }
-      // 取り込み(強制層の要約値の記録し直し)は、記名の自然人の決定である(#315 突合 X-6)
+      // 取り込み(強制層の要約値の記録し直し)は、記名の自然人の決定である
       if (e.kind === 'intake' && !(e.intake && typeof e.intake === 'object' && e.decidedBy && e.reason)) {
         problems.push(`changeLog[${i}]: テンプレートの取り込みの記録に、取り込みの内容(intake)、決定した者、理由のいずれかがありません(種別 intake)`);
       }
@@ -756,7 +756,7 @@ if (!Array.isArray(config.seats)) {
         problems.push(`changeLog[${i}]: 通知先 "${e.notice.to}" は ${aiNameBlocked(config, e.notice.to)}。AI の名義の記名を受け付けません`);
       }
     });
-    // 差分の行ごとの種類(第3章 3.13.4 記録7。ADR-0110 決定3)。旧い記録は並びの位置で見分ける
+    // 差分の行ごとの種類(第3章 3.13.4 記録7)。旧い記録は並びの位置で見分ける
     problems.push(...rowKindsLogProblems(log));
     // 従う本標準の版(第1章 1.10.3)。欄の無い旧い構成と null は作業中の版として読む
     if (config.standard !== undefined && config.standard !== null) {
@@ -768,8 +768,8 @@ if (!Array.isArray(config.seats)) {
     const init = findInitCommit(ROOT);
     const initProblem = init ? initRecordProblem(init.config) : null;
     if (initProblem) notes.push(`${initProblem}(${init.hash.slice(0, 12)})。適用の開始の境は動かしません(第1章 1.10.1)。既存の統制の資産の一覧を残したかは、人が確かめてください`);
-    // 適用の開始の記録の事前点検の結果(#315 突合 X-2)。欄が無いことは注記だけにする(見本の道具の記録)。
-    // 止める項目が残る・資産の一覧が無いことは、記録の欠落として表示し、失敗にはしない(ADR-0083 決定3 と同じ扱い)
+    // 適用の開始の記録の事前点検の結果。欄が無いことは注記だけにする(見本の道具の記録)。
+    // 止める項目が残る・資産の一覧が無いことは、記録の欠落として表示し、失敗にはしない
     const pfMissing = init ? preflightMissingNote(init.config) : null;
     if (pfMissing) notes.push(`${pfMissing}(${init.hash.slice(0, 12)})。欠落には数えません。既存の統制の資産の一覧を残したかは、人が確かめてください(第1章 1.10.1)`);
     const pfProblem = init ? preflightRecordProblem(init.config, { root: ROOT, initHash: init.hash }) : null;
@@ -806,7 +806,7 @@ if (adapter) {
       notes.push(`アダプタ ${adapter.id} の "licenses" が空です。依存関係のライセンス検査を実施しない扱いになります`);
     }
   }
-  // 秘匿情報の検査は、スタックが未確定(undetermined)のあいだも要る。基準7 は対象なしを認めない(標準 第4章 G-5。process-compass #363)
+  // 秘匿情報の検査は、スタックが未確定(undetermined)のあいだも要る。基準7 は対象なしを認めない(標準 第4章 G-5)
   if (!(adapter.commands?.secretScan ?? '').trim()) {
     problems.push(
       `アダプタ ${adapter.id} の "secretScan" が空です。秘匿情報の検査は台帳記録による通過も対象なしによる通過も認めない基準のため、` +
@@ -823,7 +823,7 @@ if (adapter) {
   }
 }
 
-// ---------------------------------------------------------- 5.2 製品のすべてのスタック(G-5 基準1・2・3・5。process-compass #363 / ADR-0121)
+// ---------------------------------------------------------- 5.2 製品のすべてのスタック(G-5 基準1・2・3・5)
 //
 // 製品のコードにあるスタック(目印のファイルと拡張子の集計)を、「宣言したスタック × 作業の場所 + 登録した除外」と突き合わせる。
 // 外れたスタックがあれば失敗にする。ゲートの単位では「基準1 未充足」、検査の単位では「未実施(構成のアダプタの外)」と出す。
@@ -835,7 +835,7 @@ if (adapter && config.gates?.g5?.state !== 'omitted') {
   for (const n of sc.notes) notes.push(n);
 }
 
-// ---------------------------------------------------------- 5.5 カバレッジの測る範囲(G-5 基準3。#296)
+// ---------------------------------------------------------- 5.5 カバレッジの測る範囲(G-5 基準3)
 //
 // 基準3 の基準値は、測る範囲(変更で加えた・変えたコードか、全体か)を併せて企画時に決めて記録する(標準 第4章 G-5)。
 // 構成の範囲(ci.coverageScope。無ければ従来どおり whole。突合 X-4)と、企画書(G-1)の「カバレッジの測る範囲(G-5 基準3)」の記録が
@@ -845,18 +845,18 @@ if (adapter && config.gates?.g5?.state !== 'omitted') {
   const sc = coverageScopeOf(config, adapter);
   if (sc.invalid !== undefined) problems.push(`構成 ci.coverageScope の値 "${sc.invalid}" は changed / whole のいずれでもありません`);
   else {
-    // 被覆の記録の形式と、言語のアダプタの集計の記録(IMPL-0259・IMPL-0495。process-compass #360)
+    // 被覆の記録の形式と、言語のアダプタの集計の記録(IMPL-0259・IMPL-0495)
     if (coverageFormatOf(adapter) === null) problems.push(`アダプタ ${adapter.id} の coverageFormat "${adapter.coverageFormat}" は ${Object.keys(COVERAGE_FORMATS).join(' / ')} のいずれでもありません`);
     if (isLanguageAdapter(adapter) && !adapter.coverageSummary) problems.push(`アダプタ ${adapter.id} はカバレッジの集計の記録(coverageSummary)を持ちません。言語のアダプタでは基準3 は未実施で、未実施は失敗に数えます。adapters/${adapter.id}.json に集計の記録と形式(coverageFormat)を書いてください`);
     if (sc.scope === 'changed' && !canMeasureChanged(adapter)) {
       problems.push(`構成のカバレッジの測る範囲は「変更で加えた・変えたコード」ですが、アダプタ ${adapter.id} は行単位の被覆(coverageDetail)を持たず、変更の範囲を測れません。範囲を whole にするか、アダプタに行単位の被覆を足してください`);
     }
     if (!sc.declared) notes.push(`構成にカバレッジの測る範囲(ci.coverageScope)がありません。従来どおり「${SCOPE_LABEL[sc.scope]}」で測り、既定から補った旨を結果と保証の開示に出します。/process-change(種別 settings)で範囲を記録し、企画書(G-1)の「カバレッジの測る範囲(G-5 基準3)」と揃えてください`);
-    // 基準値の有無(組織が定める値。無いとき参考の値は効かない。標準 第1章 1.7.7。#337 項目2)
+    // 基準値の有無(組織が定める値。無いとき参考の値は効かない。標準 第1章 1.7.7)
     const cfgThreshold = config.ci?.coverageThreshold;
     const thresholdOk = typeof cfgThreshold === 'number' && Number.isFinite(cfgThreshold) && cfgThreshold >= 0 && cfgThreshold <= 100;
     if (!thresholdOk) problems.push('構成に ci.coverageThreshold(G-5 基準3 の基準値。組織が定める値)がありません。参考の値では判定しません(第1章 1.7.7)。/process-change(種別 settings)で値を書いてください');
-    // ミューテーションの閾値の型と在否(附属書F F.6・ADR-0224 決定6。案件の条件に当たる構成では必須、それ以外は任意で、定めた場合は数値)
+    // ミューテーションの閾値の型と在否(附属書F F.6。案件の条件に当たる構成では必須、それ以外は任意で、定めた場合は数値)
     for (const msg of thresholdProblems(config, read('docs/D-0-governance.md'))) problems.push(msg);
     const brief = read('docs/project-brief.md');
     if (brief !== null) {
@@ -889,13 +889,13 @@ if (config.gates?.g5?.state !== 'omitted') {
   } else if (!/^\s{2}gate-g5:/m.test(g5wf)) {
     problems.push('gate-g5.yml に集約ジョブ "gate-g5" がありません。必須ステータスチェックの名前は gate-g5 に固定です');
   } else {
-    // G-5 の判定基準を実装する検査が、集約の合否に使われていること(標準 第4章 G-5「判定基準を実装する検査と集約」。#290 / ADR-0074)。
+    // G-5 の判定基準を実装する検査が、集約の合否に使われていること(標準 第4章 G-5「判定基準を実装する検査と集約」)。
     // 集約が在ることだけを見ると、needs から検査を外して基準を黙って外せる
     const agg = aggregateFindings(g5wf);
     for (const p of agg.problems) problems.push(`gate-g5.yml: ${p}`);
     for (const n of agg.notes) notes.push(n);
   }
-  // 既定ブランチへの push の契機の形(標準 第3章 3.13.5。process-compass #362 / ADR-0123)。gate-g5.yml へ push の契機を戻す変更、
+  // 既定ブランチへの push の契機の形(標準 第3章 3.13.5)。gate-g5.yml へ push の契機を戻す変更、
   // gate-g5-push.yml の欠け・書き換え、ほかのワークフローの名が gate-g5 のジョブを、PR と push のたびに検出する
   if (g5wf) for (const p of pushTriggerProblems(readWorkflows(ROOT))) problems.push(`既定ブランチへの push の契機: ${p}`);
 }
@@ -920,7 +920,7 @@ if (config.gates?.g6?.state === 'required') {
     problems.push(`config.ruleset "${config.ruleset}" に一致するルールセットが .github/rulesets にありません`);
   } else {
     const pr = (activeRuleset.rules ?? []).find((r) => r.type === 'pull_request');
-    // 強制する承認の数。下回れば失敗、上回れば注記(標準 第8章 軸E の読み方。process-compass #318 / ADR-0088 決定6)
+    // 強制する承認の数。下回れば失敗、上回れば注記(標準 第8章 軸E の読み方)
     const approvals = enforcedApprovalFindings(config, pr ? activeRuleset : { rules: [{ type: 'pull_request', parameters: {} }] });
     problems.push(...approvals.problems);
     notes.push(...approvals.notes);
@@ -929,7 +929,7 @@ if (config.gates?.g6?.state === 'required') {
         'ルールセットの require_last_push_approval が true ではありません。最後に push した本人の承認を無効化する設定です'
       );
     }
-    // 承認は承認した差分に対して数える(標準 第4章 G-6。#296)。push のたびに古い承認を失効させる設定が、差分を変える更新の後の
+    // 承認は承認した差分に対して数える(標準 第4章 G-6)。push のたびに古い承認を失効させる設定が、差分を変える更新の後の
     // 承認を数えない規定を、マージの時点で満たす。差分を変えない更新で承認を維持する設定は課さない(差分の同一を機械で確かめない)
     if (pr?.parameters?.dismiss_stale_reviews_on_push !== true) {
       problems.push(
@@ -941,7 +941,7 @@ if (config.gates?.g6?.state === 'required') {
     if (!names.includes('gate-g5')) {
       problems.push('ルールセットの必須ステータスチェックに gate-g5 が含まれていません');
     }
-    // 基底から読む判定(既定ブランチの判定のコードで動く PR 単位の検査と、統制の設定の変更の承認)。process-compass #371 / ADR-0115
+    // 基底から読む判定(既定ブランチの判定のコードで動く PR 単位の検査と、統制の設定の変更の承認)。
     if (!names.includes('gate-g5-base')) {
       problems.push('ルールセットの必須ステータスチェックに gate-g5-base が含まれていません(既定ブランチの判定のコードで動く判定。標準 第4章 G-5「判定のコードの読み元」)');
     }

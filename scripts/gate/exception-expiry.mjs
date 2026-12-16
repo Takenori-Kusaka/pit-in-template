@@ -1,4 +1,4 @@
-// 例外承認(標準 第7章 7.3)の回収の期限と、範囲の件数の算出(process-compass #353 / ADR-0134)。
+// 例外承認(標準 第7章 7.3)の回収の期限と、範囲の件数の算出。
 //
 // 機械で決めるのは、決定可能な条件(日付の比較・状態の値・件数・有無)だけである。
 //   - 期限の比較: 状態が有効のまま、期限の日が突合の日より前の行は、期限の翌日から効力を失う。失効の行も同じく効力が無い
@@ -169,7 +169,7 @@ export function lapsedSimilarGapText(x, day) {
 }
 
 /**
- * 台帳の行の印(ADR-0200 決定2): 区分「例外」の行の内容の先頭が `ファストトラック(短縮: <ゲート>)` の行をファストトラックの適用とする。
+ * 台帳の行の印: 区分「例外」の行の内容の先頭が `ファストトラック(短縮: <ゲート>)` の行をファストトラックの適用とする。
  * 強調の `*`・`` ` `` と括弧の前の空白は、印の読みから除く(太字にした印が G-4・G-5 を名指す行の拒否を素通りしないため。IMPL-0612)。
  * 印を書かない行は、機械が当該の種類の行として見分けられない(印の付け忘れは機械で捕まえない)。check-pr.mjs と集約が同じ関数を使う
  */
@@ -305,9 +305,9 @@ export function overdueExceptionNote({ ledgerText, today }) {
 }
 
 /**
- * ゲートの判定を対象とする例外承認の行のうち、判定を行わないまま 7.3 で進めるものを選ぶ(IMPL-0996 / ADR-0153 決定2)。
+ * ゲートの判定を対象とする例外承認の行のうち、判定を行わないまま 7.3 で進めるものを選ぶ(IMPL-0996)。
  *   G-4: 当該の機能仕様の G-4 の判定記録が無い行(judged(subject) が偽)。判定を行った証跡を見る
- *   G-5: 常に。ただし対象が `G-5 PR-<番号>` で内容の先頭が印(変異試験の閾値割れ)の行は除く(ADR-0243。段 mutation が受ける行)。準拠テンプレートの G-5 は PR ごとの gate-g5 で、それ以外の失敗は例外承認で解かず、台帳の行を当該の集約の結果へ機械は結べない
+ *   G-5: 常に。ただし対象が `G-5 PR-<番号>` で内容の先頭が印(変異試験の閾値割れ)の行は除く(段 mutation が受ける行)。準拠テンプレートの G-5 は PR ごとの gate-g5 で、それ以外の失敗は例外承認で解かず、台帳の行を当該の集約の結果へ機械は結べない
  *   それ以外のゲートは変えない。rows は { label, t: { gate, subject }, content? } の配列。戻りは { label, text } の配列
  */
 export function unjudgedGateExceptions(rows, judged) {
@@ -316,7 +316,7 @@ export function unjudgedGateExceptions(rows, judged) {
     if (t.gate === 'G-4' && !judged(t.subject)) {
       out.push({ label, text: `ゲートの判定を対象とする例外承認 ${label}: 当該の機能仕様の G-4 の判定記録(様式、または判定者本人のレビューの宣言行)が無い。判定を行わないまま 7.3 で進めることはできない(第7章 7.3・7.4)。G-4 を判定してから記録し直すか、状態を「取り下げ」にする` });
     } else if (t.gate === 'G-5') {
-      // 段 mutation が閾値割れを受ける行(対象が G-5 PR-<番号>・内容の先頭が印。ADR-0243)は欠落にしない。段と同じ関数で読む。
+      // 段 mutation が閾値割れを受ける行(対象が G-5 PR-<番号>・内容の先頭が印)は欠落にしない。段と同じ関数で読む。
       // 行の内容が渡されない呼び出しは印を確かめられないので、従来どおり欠落にする(subject の形だけでは判定しない)。
       // 帰属は呼び出し側(集約の ledgerRowUnbacked)が行ごとに確かめ、満たさない行はここへ渡らない
       if (mutationBreachPrOf(t) !== null && mutationBreachMarkOf(content)) continue;
@@ -327,7 +327,7 @@ export function unjudgedGateExceptions(rows, judged) {
 }
 
 /**
- * G-5 の段 mutation の閾値割れを第7章 7.3 の例外承認で受ける台帳の行の約束(ADR-0243。process-compass #445)。
+ * G-5 の段 mutation の閾値割れを第7章 7.3 の例外承認で受ける台帳の行の約束。
  * 内容の先頭の印は固定語だけにする。スコアの下限は書かせない(書き手が 0 と書けば空になる。承認した者が段の出力のスコアを読む)
  */
 export const MUTATION_BREACH_MARK = '変異試験の閾値割れ';
@@ -350,7 +350,7 @@ export function mutationBreachMarkOf(content) {
  *   条件: 区分=例外 / 対象=G-5 PR-<番号>(完全一致) / 内容の先頭=印 / 状態=有効の値 / 返却の目安が日付で、期限の日まで
  *         / 承認した者=記入あり・名簿の人・AI の名義でない・PR の作成者でない / 作成を指示した者の全員が名簿に対応づく
  *         / 受容した理由=記入あり / 帰属=(A) 承認した者本人が当該の PR の上で宣言行のレビューを出し、対象のコミットが PR の先頭と一致する
- * 基底にある ID は基底の内容で読む(PR の中で期限・状態を書き換えても効かない)。帰属は (A) だけ(名前の一致だけでは数えない。ADR-0106)
+ * 基底にある ID は基底の内容で読む(PR の中で期限・状態を書き換えても効かない)。帰属は (A) だけ(名前の一致だけでは数えない)
  *   author: PR の作成者 { login, id }。instructorIds: 作成を指示した者の名簿の id。instructorUnresolved: 名簿に対応づかなかった指示者の記載
  */
 export function mutationBreachExceptionFor({ config, baseLedgerText = null, headLedgerText = null, prNumber, day, author = null, reviews = null, head = null, instructorIds = [], instructorUnresolved = [] }) {

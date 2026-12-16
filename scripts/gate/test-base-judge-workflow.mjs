@@ -1,5 +1,5 @@
 // 基底から読む判定のワークフロー(gate-g5-base.yml)と、書き込みの権限を持つ record-copy.yml の定義を静的に試験する
-// (標準 第4章 G-5「判定のコードの読み元」、議長の裁定 AR-1・AR-2。process-compass #371 / ADR-0115)。
+// (標準 第4章 G-5「判定のコードの読み元」、議長の裁定 AR-1・AR-2)。
 //
 //   node scripts/gate/test-base-judge-workflow.mjs
 //
@@ -14,7 +14,7 @@
 //   - 保証の開示の層の値(baseJudgeLayers)が、ファイルが無い・書き換えた定義で未達を出す
 //   - record-copy.yml は pull_request_target の closed で動き、既定ブランチを checkout する(PR の側の定義で contents: write を動かさない)
 //   - ルールセットの雛形の必須チェックに gate-g5-base があり、ai-review が無い(AI の確認を合否条件にしない)
-//   - ai-review.yml が、AI レビューの指示を既定ブランチの .github/ai-review/ から読む(標準 第5章 5.8.6 の要求事項7。#369)。
+//   - ai-review.yml が、AI レビューの指示を既定ブランチの .github/ai-review/ から読む(標準 第5章 5.8.6 の要求事項7)。
 //     pull_request_target、checkout は既定ブランチだけ、AI レビューのジョブは read だけ、書き込みは別のジョブで PR の内容に依らない
 //     入力(enabled)だけ、題名・本文を渡さない、秘密情報は環境変数でだけ、承認・commit status を出さない、AI の手順は continue-on-error。
 //     指示の置き場は CONTROL_FILES に入る。ai-review.yml そのものは実機で動かしていない(同じ型の gate-g5-base.yml の確認に依る)
@@ -39,7 +39,7 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'NG  '} ${name}${ok ? '' : `\n       ${detail}`}`);
 };
 
-// 読み込みの側で改行を LF へ揃える(Windows の作業ツリーは CRLF で取り出される。照合の正規表現・置換の文字列は LF のまま緩めない。#360 H-8)
+// 読み込みの側で改行を LF へ揃える(Windows の作業ツリーは CRLF で取り出される。照合の正規表現・置換の文字列は LF のまま緩めない。H-8)
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const wf = read('.github/workflows/gate-g5-base.yml');
 // IMPL-0455:ok
@@ -88,7 +88,7 @@ check('record-copy.yml: pull_request_target の closed で、既定ブランチ�
   check('record-copy.yml の変異(pull_request の closed で動く)を検出する', m1 !== rc && recordCopyWorkflowProblems(m1).some((x) => /pull_request_target で起動しない|契機 pull_request/.test(x)));
   const m2 = rc.replace('ref: ${{ github.event.repository.default_branch }}', 'ref: ${{ github.event.pull_request.head.sha }}');
   check('record-copy.yml の変異(PR の先頭を checkout する)を検出する', m2 !== rc && recordCopyWorkflowProblems(m2).length > 0);
-  // #361 D-2(違反と適合の対。連続のマージの取りこぼし)。静的な検査であり、やり直しの挙動は確かめない(実機の再現は未確認)
+  // D-2(違反と適合の対。連続のマージの取りこぼし)。静的な検査であり、やり直しの挙動は確かめない(実機の再現は未確認)
   const m3 = rc.replace(/group: record-copy-\$\{\{ github\.event\.pull_request\.number \}\}/, 'group: record-copy');
   check('record-copy.yml の変異(並行のグループが PR ごとでない)を検出する', m3 !== rc && recordCopyWorkflowProblems(m3).some((x) => /PR ごとでない/.test(x)));
   const m4 = rc.replace(/^(\s+)push_records\n/m, '$1git push origin "$RECORDS_BRANCH"\n');
@@ -99,10 +99,10 @@ check('record-copy.yml: pull_request_target の closed で、既定ブランチ�
   check('record-copy.yml: 誤ったコメント(pull_request の closed はマージ後の基底ブランチの定義を読む)が残っていない', !/pull_request の closed は、マージ後の基底ブランチの定義を読む/.test(rc));
 }
 
-// AI レビューの指示を既定ブランチの版から読む(標準 第5章 5.8.6 の要求事項7、附属書H H.4 条件3。process-compass #369)。
-// #371 の「基底から読む」型に、プロンプトの注入の条件(read だけ、書き込みは別のジョブ、題名・本文を渡さない、PR のコードを
+// AI レビューの指示を既定ブランチの版から読む(標準 第5章 5.8.6 の要求事項7、附属書H H.4 条件3)。
+// 「基底から読む」型に、プロンプトの注入の条件(read だけ、書き込みは別のジョブ、題名・本文を渡さない、PR のコードを
 // checkout しない、承認・合否条件にしない)を足した定義を、違反と適合の対で確かめる
-// AI レビューを無効にした構成(/process-init が ai-review.yml を消す)では、対象外として飛ばし、飛ばした件数を出す(#369 の突合 F-1)
+// AI レビューを無効にした構成(/process-init が ai-review.yml を消す)では、対象外として飛ばし、飛ばした件数を出す
 check('CONTROL_FILES に AI レビューの指示の置き場(.github/ai-review/**)がある(指示を変える PR は統制の設定の変更)', CONTROL_FILES.includes('.github/ai-review/**') && controlTouchedOf([{ path: '.github/ai-review/instructions.md' }]).length === 1, JSON.stringify(CONTROL_FILES));
 check('構成の aiReview(有効化・フォークの扱い)の変更は、承認を要する統制の設定に数える(#369 の突合 F-9)', CONTROL_CONFIG_KEYS.includes('aiReview'), JSON.stringify(CONTROL_CONFIG_KEYS));
 check('対象の判定: ai-review.yml があれば検査する', aiReviewCheckPlan({ exists: true, config: { aiReview: { enabled: false } } }).plan === 'check');
@@ -183,7 +183,7 @@ check('ai-review.yml: 指示の置き場(.github/ai-review/instructions.md)が�
   }
 }
 {
-  // #369 の独立の突合 F-2・F-3・F-5 の変異。否定のリストの外の書き方を、許す形の一覧の検査(aiReviewAllowlistProblems)が検出する
+  // 変異。否定のリストの外の書き方を、許す形の一覧の検査(aiReviewAllowlistProblems)が検出する
   const RUN = '          echo "::notice::AI レビューの実装は未設定です。';
   const ins = (lines) => ar.replace(RUN, `${lines}\n${RUN}`);
   const KEY = '          AI_REVIEW_FINDINGS: ${{ runner.temp }}/ai-review/findings.json'; // 差し込みの手順の env の決まった行の最後
@@ -223,7 +223,7 @@ check('ai-review.yml: 指示の置き場(.github/ai-review/instructions.md)が�
   }
 }
 {
-  // #360 論点C: 入力の記録(IMPL-0253)・その成果物・欠落の表示(IMPL-0155)の決まった手順。実物の定義にあり、許す形の外の書き換えと
+  // 論点C: 入力の記録(IMPL-0253)・その成果物・欠落の表示(IMPL-0155)の決まった手順。実物の定義にあり、許す形の外の書き換えと
   // 許す形の外の手順の追加は従来どおり拒む(違反と適合の対)
   const INPUTS = /( {6}- name: 入力を記録する\n[\s\S]*?ai-review-record\.mjs inputs --dir "\$RUNNER_TEMP\/ai-review"\n)/;
   const UPLOAD = /( {6}- uses: actions\/upload-artifact@v4\n[\s\S]*?if-no-files-found: warn\n)/;
@@ -263,7 +263,7 @@ check('ai-review.yml: 指示の置き場(.github/ai-review/instructions.md)が�
 }
 }
 
-// #360 論点C: 決まった手順が呼ぶ記録のスクリプト(scripts/gate/ai-review-record.mjs)。違反と適合の対
+// 論点C: 決まった手順が呼ぶ記録のスクリプト(scripts/gate/ai-review-record.mjs)。違反と適合の対
 {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-ai-review-record-'));
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');

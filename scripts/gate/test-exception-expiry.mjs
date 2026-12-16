@@ -1,4 +1,4 @@
-// 例外承認の回収の期限と、範囲の件数の試験(標準 第7章 7.3・第1章 1.10.2。process-compass #353 / ADR-0134。IMPL-0573・IMPL-0574)
+// 例外承認の回収の期限と、範囲の件数の試験(標準 第7章 7.3・第1章 1.10.2。IMPL-0573・IMPL-0574)
 //
 //   node scripts/gate/test-exception-expiry.mjs
 //
@@ -315,7 +315,7 @@ ${JSON.stringify(late.claim.exceptions)}`);
   w2.done();
 }
 
-// ---- ゲートの判定を対象とする例外承認の照合(G-4・G-5。IMPL-0996 / ADR-0153 決定2)。G-4 は当該の機能仕様の判定記録が無ければ、G-5 は常に、成立させない
+// ---- ゲートの判定を対象とする例外承認の照合(G-4・G-5。IMPL-0996)。G-4 は当該の機能仕様の判定記録が無ければ、G-5 は常に、成立させない
 // 関数の試験(時計・ホスティングに依らない)
 {
   const rowsOf2 = (...targets) => targets.map((t, i) => ({ label: `D-00${i + 1}(${t})`, t: gateExceptionTarget(t) }));
@@ -512,7 +512,7 @@ if (process.platform === 'win32') {
   check('ok ghHosting.pullFilesOf は gh が失敗したら null を返す(拒まず注意に出す側)', ghHosting('o/r', { run: () => { throw new Error('x'); } }).pullFilesOf(5) === null && ghHosting('', { run: () => [] }).pullFilesOf(5) === null);
 }
 
-// ---- 閾値割れを台帳の行で受ける約束(ADR-0243。mutationBreachExceptionFor)。日付は引数。期限は固定の日付(2099 年=期限内、2000 年=期限切れ)
+// ---- 閾値割れを台帳の行で受ける約束(mutationBreachExceptionFor)。日付は引数。期限は固定の日付(2099 年=期限内、2000 年=期限切れ)
 {
   const PEOPLE = [
     { id: 'p1', name: '山田 太郎', accounts: [{ login: 'yamada', id: 1001 }] },

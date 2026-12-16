@@ -32,17 +32,17 @@
 // 人に新しい記述を書かせません。導けない項目は「未測定」「記録なし」を値として出します。
 // 値の良否では落としません。落とすのは記録の欠落だけです(標準 附属書H H.6)。
 //
-// 保証の主張の成立判定(附属書H H.1 の6条件。#288)も、開示に出力します。層1(docs/quality-assurance-policy.md)、
+// 保証の主張の成立判定(附属書H H.1 の6条件)も、開示に出力します。層1(docs/quality-assurance-policy.md)、
 // 層2(企画書の「品質の約束と保証範囲」と G-1 の判定記録)、7項目の値から機械で判定し、成立しない範囲には
 // 「品質保証の対象外として出荷した」の定型の文を出します。組織継続の側の状態(依存先の一覧と単一障害点の一覧。
 // 第3章 3.12.11)は項目5・7 へ出し、期限を過ぎた受容(D-0 節15)を記載の欠落にします。読み方は org-assurance.mjs。
 //
-// 第2巡(#288): D-0 節7 の有事の決定者の空欄・識別子(QC-NN)を持たない品質条件・欠陥の台帳が無いことを記載の欠落に、
+// 第2巡: D-0 節7 の有事の決定者の空欄・識別子(QC-NN)を持たない品質条件・欠陥の台帳が無いことを記載の欠落に、
 // 出荷の範囲の PR とリリースの未解除の停止の申し立てを保留(集約の失敗)にします。G-7 基準1・2 の件数と、品質条件と
 // 受入基準・テストの参照の突合(参照の無い条件は項目5)を出します。読み方は verification-trace.mjs。AI の層は、附属書H H.4 の
 // 条件2〜5 の確認の記録(seats[].qualification.conditions)が無いか古い場合に「条件未確認」として検出の層に数えません。
 //
-// 効力を持つ記録のうち層1・D-0 の決定の記名・前倒しで要る SG の判定記録(#428 / IMPL-0415): 層1 を最後に変えた PR に層1 の記名者の
+// 効力を持つ記録のうち層1・D-0 の決定の記名・前倒しで要る SG の判定記録(IMPL-0415): 層1 を最後に変えた PR に層1 の記名者の
 // 操作が無ければ「帰属を確かめられない層1」として項目4 を権限者の照合に使わず(事業決裁者の席へ戻す。成立条件1 は変えない)、
 // 範囲の中の変化点の記録のうち決定者の記名を要するものと、sgRecord が指す SG の判定記録を、記録を入れた PR の作成者・承認者に
 // 照合して、裏づけの無いものを記載の欠落にします(material-attribution.mjs)。
@@ -207,7 +207,7 @@ import { readClJudgment, clJudgmentText, clStopText, gateRecordsForCl, readF2Q1 
 import { usageGuard } from './usage.mjs';
 usageGuard(import.meta.url, { known: ['--from', '--to', '--previous', '--period-from', '--period-to', '--repo', '--exception-day'] });
 
-// --- 承認レビューの写しと記録用ブランチ(process-compass #321 D2〜D6 / #54 段階 2) ---------------------
+// --- 承認レビューの写しと記録用ブランチ(D2〜D6 段階 2) ---------------------
 //
 // 判定記録の読み取り元は 2 つある。
 //   1. 基底ブランチ(手元の作業木)。docs/gates/*.md(様式)と、docs/records/reviews/pr-<番号>.json(写しの複製)。
@@ -252,7 +252,7 @@ const normText = (t) => String(t ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+$
  * 2 つの読み取り元を突き合わせる。写しは PR 番号、様式はファイル名(basename。ship-evidence.yml は basename のまま複製する)で
  * 対応づける。返す copies は PR 番号 → { copy, sources[] }(sources の先頭が、欄の出所に併記する所在。一致すれば記録用ブランチを先に書く)。
  * 内容の違いは mismatches に出し、呼び出し側が欠落に数える。
- * 食い違ったときの正は、出荷で基底ブランチへ入った複製である(process-compass #379 / ADR-0109 決定2。標準 第4章 G-7 基準5)。
+ * 食い違ったときの正は、出荷で基底ブランチへ入った複製である(標準 第4章 G-7 基準5)。
  * 基底ブランチの複製は出荷の PR と既定ブランチの強制層の下にあり、記録用ブランチは書き込みの権限を持つ者とジョブのトークンが
  * 新しいコミットで変えられる。弱い置き場に照らして強い置き場を「書き換えた」と判定しない。食い違いは記録用ブランチの側の書き換えとして出す
  */
@@ -317,7 +317,7 @@ export function reviewsOfCopy(copy, { apiReviews = null, stateById = null } = {}
     const isBot = r?.user?.type !== undefined ? String(r.user.type) === 'Bot' : Boolean(api?.author?.is_bot);
     // 状態は、ホスティングの記録の状態があればそれを使う(stateById。reconcileCopy が返す。突合 H-2)。写しの状態を差し替えて数えさせない
     let state = String((stateById && r?.id != null ? stateById.get(String(r.id)) : null) ?? r?.state ?? '').toUpperCase();
-    // 書き込みの権限を持たない関係のアカウントの承認(名簿のログイン名を他人が取得した疑い)は数えない(#429)
+    // 書き込みの権限を持たない関係のアカウントの承認(名簿のログイン名を他人が取得した疑い)は数えない
     if (state === 'APPROVED' && hasWriteAssociation(r) === false) state = 'UNTRUSTED';
     if (state === 'APPROVED' && head && r?.commit_id && r.commit_id !== head) {
       stale.push({ login, reviewId: r.id ?? null, commitId: r.commit_id });
@@ -331,7 +331,7 @@ export function reviewsOfCopy(copy, { apiReviews = null, stateById = null } = {}
       submittedAt: r?.submitted_at ?? null,
       commitId: r?.commit_id ?? null,
       author_association: r?.author_association ?? null,
-      // 本文を編集した者(record-copy.yml が GraphQL の editor から写す。#380)。写しに欄が無ければ写さない(編集の記録を読めない)
+      // 本文を編集した者(record-copy.yml が GraphQL の editor から写す)。写しに欄が無ければ写さない(編集の記録を読めない)
       ...(r && 'edited_by' in r ? { editedBy: r.edited_by } : {}),
     });
   }
@@ -361,7 +361,7 @@ export function prRecordFromCopy(copy) {
 }
 
 /**
- * PR の本文の「検証方法と結果」の節を、マージの時点の写しと今のホスティングの本文で比べる(process-compass #333 / ADR-0135 決定5)。
+ * PR の本文の「検証方法と結果」の節を、マージの時点の写しと今のホスティングの本文で比べる。
  * 一致は値の一致(行末の空白と改行を正規化する)。どちらかの本文が文字列でなければ比べない(compared: false)。
  * 結果は所見であり、欠落にも判定の条件にもしない(誤字の訂正でも不一致になる)。節の有無の判定は変えない。
  * マージより前の編集と、規則のバイパスによる写しの書き換えは見ない。内容の妥当性も見ない
@@ -380,10 +380,10 @@ export function verificationDiffText(number) {
 }
 
 /**
- * カバレッジの結果の範囲・分母・測っていない製品のファイルの数(標準 第4章 G-5 基準3。#296)。全体で判定した結果には、
+ * カバレッジの結果の範囲・分母・測っていない製品のファイルの数(標準 第4章 G-5 基準3)。全体で判定した結果には、
  * 変更の未被覆が全体の被覆で薄まる旨を付ける。範囲を持たない旧い結果は、範囲を記録していないと出す。
  * 範囲が変更のときは、起点と、取り込んだ値が1回の実行の差分の値で出荷の範囲の全体の被覆ではない旨を同じ行に出す
- * (既定ブランチへの push の gate-g5 は、起点を push の直前のコミットにする。process-compass #333 / ADR-0135)
+ * (既定ブランチへの push の gate-g5 は、起点を push の直前のコミットにする)
  */
 export function coverageScopeText(c) {
   if (!c?.scope) return '。測った範囲と分母の記録なし';
@@ -398,7 +398,7 @@ export function coverageScopeText(c) {
 export const G5_PR_EVENTS = ['pull_request', 'pull_request_target'];
 
 /**
- * PR の head の gate-g5 のワークフローの実行(runs)から、成功が PR を評価した起動によるものかを判定する(IMPL-0987。process-compass #329 / ADR-0165)。
+ * PR の head の gate-g5 のワークフローの実行(runs)から、成功が PR を評価した起動によるものかを判定する(IMPL-0987)。
  * runs は { id, event, status, conclusion } の配列。読めなかった(null)・実行が1件も無い場合は、起動の事象を読めない(unverified)。
  * 実行があるのに、PR を評価した起動(G5_PR_EVENTS)の成功が1件も無い場合は not-pr。1件でもあれば pr。
  * 手動の起動は PR の変更を評価しないため、その成功を PR の通過に数えない。限界: 実行の履歴の保持期間の後は unverified になる(通過に数えない側へ倒れる)。
@@ -421,8 +421,8 @@ export function g5TriggerGapText({ number, verdict, events = [] }) {
 /**
  * ホスティングから gate-g5 の結果を読めない PR の欠落の文。PR の記録は読めたが head の check-runs に gate-g5 が無い場合は、
  * マージの時点の写し(record-copy が足す checks.gate_g5)で、保持切れの可能性と、必須チェックを経ていない可能性を書き分ける
- * (process-compass #333 / ADR-0135 / IMPL-0244)。どの場合も欠落に数え、写しの値で G-5 の充足に数えない
- * (照合できない写しで数えない。ADR-0109 決定2 と同じ向き)。日数は mergedAt と now の差で、表示にだけ使う(分岐に使わない)。
+ * (IMPL-0244)。どの場合も欠落に数え、写しの値で G-5 の充足に数えない
+ * (照合できない写しで数えない)。日数は mergedAt と now の差で、表示にだけ使う(分岐に使わない)。
  * 限界: 欄を足す前にマージした PR と、写しの取り出しで check run を読めなかった PR は区別できない
  */
 export function g5MissingText({ number, recordFound, fetchError = null, mergedAt = null, now = null, copyG5 = null }) {
@@ -448,7 +448,7 @@ const stripReviewComments = (s) => String(s ?? '').replace(/<!--[\s\S]*?-->/g, '
 /**
  * レビュアごとの最後の状態。COMMENTED は状態を変えない。承認の本文は、最後の承認までの連続した承認のいずれかにあれば足る。
  * headOid を渡すと、取り込んだ PR の先頭と異なる版への承認(承認の後に更新があった)と、版を確かめられない承認を数えない
- * (標準 第4章 G-6「承認は承認した差分に対して数える」。#296)。数えない承認は stale / unbound として数を返す。
+ * (標準 第4章 G-6「承認は承認した差分に対して数える」)。数えない承認は stale / unbound として数を返す。
  * 承認者ごとの最後の状態で数える(第4章 G-6 と「承認レビューを判定記録とする条件」の条件4。IMPL-0357)。
  * reviews は PR の記録の形(author.login・state・body・commit)。写しは reviewsOfCopy で同じ形にしてから渡す
  */
@@ -459,7 +459,7 @@ export function lastReviewStates(reviews, headOid = undefined) {
   let unbound = 0;
   for (const r of reviews ?? []) {
     const login = r.author?.login;
-    // 書き手の数値の識別子(写し・REST の user.id)。レビュアは識別子で区別し、識別子が無ければログイン名で区別する(process-compass #430)
+    // 書き手の数値の識別子(写し・REST の user.id)。レビュアは識別子で区別し、識別子が無ければログイン名で区別する
     const id = numericAccountId(r.author?.id ?? r.user?.id ?? null);
     const lkey = id !== null ? `#${id}` : login;
     let state = String(r.state ?? '').toUpperCase();
@@ -474,7 +474,7 @@ export function lastReviewStates(reviews, headOid = undefined) {
       }
     }
     const before = last.get(lkey);
-    // 承認の本文は、挙動要約の最低限の形(承認の語だけでない、8文字以上)を満たすときだけ挙動要約に数える(#288 第8巡 X8)
+    // 承認の本文は、挙動要約の最低限の形(承認の語だけでない、8文字以上)を満たすときだけ挙動要約に数える
     const body = hasBehaviorSummary(stripReviewComments(r.body));
     // 挙動要約の文(同一の文かを比べる形)。本文の無い再承認は、直前の承認の文を引き継ぐ
     const key = body ? behaviorSummaryKey(stripReviewComments(r.body)) : before?.state === 'APPROVED' ? before.key ?? null : null;
@@ -510,7 +510,7 @@ const isGhost = (h) => h.user === null || h.user === undefined || accountKey(h.l
 
 /**
  * 写しとホスティングの一次記録(REST の pulls/N/reviews。数値の id・user.id・commit_id・submitted_at を持つ)の突合
- * (標準 第4章 G-6 条件5。process-compass #379 / ADR-0109 決定2)。レビューはレビューの識別子で対応づける。欄によって正が違う:
+ * (標準 第4章 G-6 条件5)。レビューはレビューの識別子で対応づける。欄によって正が違う:
  *   不変の欄(レビューの識別子・user.id・commit_id・submitted_at)  ホスティングの記録を正とする。不一致は欠落(defects)
  *   写しにだけあるレビュー                                           欠落(defects)
  *   本文・状態(写しを取った時点の値を記録とする)                    ホスティングの側の変化(マージ後の編集・取り下げ)は所見(findings)。
@@ -573,7 +573,7 @@ export function judgeLoginsOf(config, gate) {
   const person = seat?.accountable ? findPerson(config, seat.accountable) : null;
   const accounts = Array.isArray(person?.accounts) ? person.accounts : [];
   const logins = new Set(accounts.map((a) => accountKey(a)).filter(Boolean));
-  // 数値の識別子(名簿の { login, id })。照合は識別子で行う(process-compass #430)
+  // 数値の識別子(名簿の { login, id })。照合は識別子で行う
   const ids = new Set(accounts.map((a) => accountIdOf(a)).filter((x) => x !== null));
   return { role: role.id, seat: seat ?? null, person, logins, ids };
 }
@@ -589,7 +589,7 @@ export function gateJudgementsOfCopy(copy, config) {
   const out = [];
   for (const j of judgementsFromCopy(copy)) {
     const who = judgeLoginsOf(config, j.gate);
-    // 書き手は数値の識別子で名簿の人へ対応づける。ログイン名だけの一致は同定に数えない(標準 第4章「アカウントと人の対応表」。process-compass #430)
+    // 書き手は数値の識別子で名簿の人へ対応づける。ログイン名だけの一致は同定に数えない(標準 第4章「アカウントと人の対応表」)
     const ident = j.login ? identifyAccount(config, { login: j.login, id: j.userId ?? null }) : null;
     const person = ident?.person ?? null;
     let judgeOk = null;
@@ -654,7 +654,7 @@ export function machineFields(j, copy, { source, pr = null, instructors = null, 
     else if (instructors.known?.has(person.id)) relation = '作成を指示した者本人';
     else if ((instructors.unresolved ?? []).length) relation = `判定できない(指示した者 ${instructors.unresolved.join(' / ')} を名簿と対応づけられない)`;
     else relation = '作成を指示した者でない';
-    // 作成者とレビューの書き手の別は、両方に数値の識別子があれば識別子で比べる(process-compass #430)
+    // 作成者とレビューの書き手の別は、両方に数値の識別子があれば識別子で比べる
     const authorId = numericAccountId(pr?.authorId ?? null);
     const judgeId = numericAccountId(j.userId ?? null);
     const sameAuthor = authorId !== null && judgeId !== null ? authorId === judgeId : Boolean(pr?.authorLogin && j.login && accountKey(pr.authorLogin) === accountKey(j.login));
@@ -685,7 +685,7 @@ export function machineFields(j, copy, { source, pr = null, instructors = null, 
   };
 }
 
-// --- 記録用ブランチの履歴の走査と先頭の固定(process-compass #379 / ADR-0109 決定1) -----------------------------------
+// --- 記録用ブランチの履歴の走査と先頭の固定 -----------------------------------
 //
 // 記録用ブランチの規則(records.json・records-signed.json の non_fast_forward・deletion)が止めるのは履歴の書き換えと削除だけで、
 // 書き込みの権限を持つ者とジョブのトークンは、新しいコミットで既存の記録を変えられる。置き場の要求は「成立した記録を、記録を
@@ -716,7 +716,7 @@ export function readPinnedRecordsHead(root) {
 }
 
 // 署名を要する構成かの判定は1か所(records.mjs の recordsSignatureRequired)に置き、集約の欠落・開示の文・record-copy.yml・
-// ship-evidence.yml が同じ判定を使う(process-compass #379 突合 M-7)
+// ship-evidence.yml が同じ判定を使う
 export { recordsSignatureRequired };
 
 /**
@@ -728,7 +728,7 @@ export { recordsSignatureRequired };
  *               (初回と連続しないときは全体)。範囲の外の検出は、前回までの出荷で扱い済みとして数えない
  *   requireSigned  署名を要する構成か。verifyOf(sha) はホスティングの検証({ verified } か null=読めない)
  *   accepted(detection)  検出を受け入れる例外承認の行(技術負債台帳の区分「例外」で、「対象」に検出の識別子を書いたもの)を返す関数。
- *               受け入れた検出は欠落に数えず、accepted に出す(process-compass #379 突合 H-3)
+ *               受け入れた検出は欠落に数えず、accepted に出す
  * 検出の識別子(例外承認の「対象」に書くもの): 書き換え・マージより前の写しは「コミットの識別子(先頭7桁以上) とファイル」、
  * 衝突は「衝突の記録の所在(records/conflicts/…)」、署名の無い書き込みと読めない署名は「コミットの識別子」、連続しない先頭は
  * 「今の先頭の識別子(先頭7桁以上)」
@@ -819,7 +819,7 @@ export function detectionReferred(target, d) {
 }
 
 /**
- * 保証の開示の項目1 に出す、記録用ブランチへ書き込める主体の定型の文(process-compass #379 / ADR-0109 決定5)。構成ごとに固定で、
+ * 保証の開示の項目1 に出す、記録用ブランチへ書き込める主体の定型の文。構成ごとに固定で、
  * 良否の評価を含めない。signed は書き込みごとに署名を要する構成か(recordsSignatureRequired)。protection は記録用ブランチの規則の
  * 適用の状態(config.mjs の recordsProtectionState の status。confirmed / mismatch / unconfirmed。突合 M-8)
  */
@@ -839,8 +839,8 @@ export function recordsWriterStatement({ signed = false, protection = 'unconfirm
 }
 
 /**
- * 保証の主張の成立条件4 の記名のうち、帰属を裏づけていないもの(第4章 G-7「保証の主張の成立条件」。process-compass #379 /
- * ADR-0109 決定3)。条件4 は、帰属を裏づけた G-7・G-8 の判定記録の記名者だけで判定する。forms は判定記録([{ file }])、
+ * 保証の主張の成立条件4 の記名のうち、帰属を裏づけていないもの(第4章 G-7「保証の主張の成立条件」)。
+ * 条件4 は、帰属を裏づけた G-7・G-8 の判定記録の記名者だけで判定する。forms は判定記録([{ file }])、
  * attributionOf(file) は formAttribution の返り値。帰属を裏づけていない(記名が自己申告の)記録を、理由つきで返す
  */
 export function unbackedSignerForms(forms, attributionOf) {
@@ -856,14 +856,14 @@ export function copyCoverage(prNumbers, copies) {
 
 /**
  * 既定ブランチ以外へ取り込んだマージの、マージの後の検出が拾わない形の定型の文(第4章 G-7 / 手動のスタックの中間の層のマージ。
- * process-compass #360 H-4・H-5 / IMPL-0248)。0 件のときも出す(0 件は「拾わない形が無かった」を意味しない)
+ * H-4・H-5 / IMPL-0248)。0 件のときも出す(0 件は「拾わない形が無かった」を意味しない)
  */
 export const OFF_DEFAULT_MERGE_LIMIT_TEXT =
   'PR を経ない push による取り込み(手元で上の層を下の層へ git merge して git push する経路を含む)は、承認レビューの写しが作られないため拾いません。' +
   '写しの base.ref は、マージの時点の PR の基底です。マージの前に基底を付け替えた経過は見ません。この検出の一覧は合否・出荷の失敗に使いません(層の合わさりの承認の数え方は、別に IMPL-0498 が定めます)';
 
 /**
- * 既定ブランチ以外へ取り込んだマージの、マージの後の検出(IMPL-0248。process-compass #360 H-4)。出荷の範囲の写し(record-copy の
+ * 既定ブランチ以外へ取り込んだマージの、マージの後の検出(IMPL-0248。H-4)。出荷の範囲の写し(record-copy の
  * 写し)の base.ref を、写しの default_branch(マージの時点の既定ブランチ。無ければ fallback)と比べる。合否・欠落に使わない。
  *   copies        PR 番号 → { copy }(mergeRecordSources の copies)
  *   inRange(n, c) 出荷の範囲の写しか
@@ -901,7 +901,7 @@ export function offDefaultMerges({ copies, inRange = () => true, missing = [], s
 }
 
 /**
- * 層の合わさり(IMPL-0498。ADR-0218)。既定ブランチ以外へ取り込んだ層 X のうち、その層の承認が無いものが、
+ * 層の合わさり(IMPL-0498)。既定ブランチ以外へ取り込んだ層 X のうち、その層の承認が無いものが、
  * 既定ブランチへ入った PR Y の先頭(head_sha)の祖先なら、Y を層ごとの確認に数えない(IMPL-0250)。
  *   copies  PR 番号 → { copy }(mergeRecordSources の copies)
  *   git     (args) => { status, out }。例外を投げない
@@ -981,17 +981,17 @@ export function offDefaultMergesText(r) {
 }
 
 /**
- * 様式の帰属の裏づけ(IMPL-0128 / 第4章「判定記録を基底ブランチへ入れる操作」。process-compass #379 / ADR-0109 決定3)。
+ * 様式の帰属の裏づけ(IMPL-0128 / 第4章「判定記録を基底ブランチへ入れる操作」)。
  * 裏づけは、記名者本人のアカウントの操作をホスティングの記録で確かめたものに限る。効力を持つ記録の照合(material-attribution.mjs の
  * introducedBacking)と同じ関数・同じ強さで照らす(名義の共有・帰属の確認者を置けない体制の扱いも同じ):
  *   added       記録用ブランチで様式を足したコミット(hosting.commitOf の返り値)。ホスティングが署名を検証し、committer と author が
  *               いずれも記名者のアカウント(数値の識別子)であること。記録用ブランチを経た様式の主の経路(裁定 R-3)
  *   introduced  様式の今の中身を基底ブランチへ入れた変更(hosting.prOfCommit の返り値)。記名者本人の承認、または作成者が記名者で
  *               記名者以外のコミットを含まず帰属の確認があること。出荷の PR の機械の複製のコミット(github-actions[bot])も記名者以外の
- *               コミットに数える(出荷の PR を開いたことは、記録用ブランチへ誰が様式を足したかを示さない。process-compass #379 突合 M-1)
+ *               コミットに数える(出荷の PR を開いたことは、記録用ブランチへ誰が様式を足したかを示さない)
  * 署名の無い author の名前・email の一致、手元の署名の検証(%G?)は数えない。どれでも裏づかない記録は自己申告(selfAttested)。
  * 帰属の確認者を置けない体制で受け付けた記録(introducedBacking の selfAttested)も、判定記録では自己申告に数える。
- * 記名者以外の承認者は、転記の確認・帰属の確認として clerical に出す(判定ではない。欠落にも数えない。ADR-0106)。
+ * 記名者以外の承認者は、転記の確認・帰属の確認として clerical に出す(判定ではない。欠落にも数えない)。
  * approvers は互換の入力(introduced を渡さない呼び出し)で、承認者だけの PR として照らす
  */
 export function formAttribution(gateRecord, { judgeName = null, person = null, approvers = null, config = null, introduced = null, added = null } = {}) {
@@ -1051,7 +1051,7 @@ export function controlRuleBoundary(git, rev = 'HEAD') {
 }
 
 /**
- * 統制の設定の変更の承認(標準 第4章 G-5「統制の設定の変更の承認」、G-7「保証の開示」項目1。process-compass #371 / ADR-0115 / IMPL-0457)。
+ * 統制の設定の変更の承認(標準 第4章 G-5「統制の設定の変更の承認」、G-7「保証の開示」項目1。IMPL-0457)。
  * 出荷の範囲の PR(集約の prs の要素。control・material を持つ)のうち統制の設定を変えたものに、AI維持管理者の席の責任者本人の
  * 承認のレビュー(名簿の数値の識別子、PR の先頭)があるかを、PR の時点の判定(gate-g5-base の check-pr 3c)と同じ関数で照らす。
  * 承認の無い変更は記載の欠落(gaps)に数える。1名の体制の自己申告(本人のアカウントのレビューを照らしたもの)は欠落に数えず、件数を返す。
@@ -1083,7 +1083,7 @@ export function controlApprovalSummary(prs, config, { beforeRuleOf = () => false
 }
 
 /**
- * 様式の判定記録 g(通過)が、同じゲート・同じ対象の後の判定で打ち消されているか(process-compass #368 の突合 X-2)。
+ * 様式の判定記録 g(通過)が、同じゲート・同じ対象の後の判定で打ち消されているか。
  * 打ち消す記録は、判定日時が g と同じか後で、結果が「通過」でないもの(差し戻し、結果欄が2値でない記録)。判定者が名簿の人でない・AI の名義のもの(judgeOk が偽)は打ち消さない(reviewSupersededByLater と同じ)。成立した記録は
  * 書き換えず、判定者が新しい記録で判定し直す運用のため、効いている判定は最新の記録である。同じ時刻は安全側に打ち消しとみなす。
  * sameTarget(o) は、o が g と同じ対象を指すか。様式と写し(レビュー)の間の前後は比べない(判定日時の形が違う)
@@ -1186,7 +1186,7 @@ export function readSeededScan({ exists, root, git, to, from, period }) {
 
 /**
  * 構成の上の G-7 の成立の表示。G-7 を判定する席は、価値責任者の兼務の構成(approverMode が value-owner-merged)では価値責任者の席、
- * それ以外は qa-gatekeeper の席。構成(判定者の表示・D-1)と契約検査と同じ席で語る(IMPL-0988。process-compass #351)
+ * それ以外は qa-gatekeeper の席。構成(判定者の表示・D-1)と契約検査と同じ席で語る(IMPL-0988)
  */
 export function g7StatusText({ config, seats, deviation, active, omitted, whoKey, whoName }) {
   const judgeRole = config?.gates?.g7?.params?.approverMode === 'value-owner-merged' ? 'value-owner' : 'qa-gatekeeper';
@@ -1199,7 +1199,7 @@ export function g7StatusText({ config, seats, deviation, active, omitted, whoKey
 }
 
 /**
- * ライセンス検査を「実施した」と数えてよいか、と項目4 に出す文(process-compass #330 T-8 / IMPL-0995)。
+ * ライセンス検査を「実施した」と数えてよいか、と項目4 に出す文(T-8 / IMPL-0995)。
  * アダプタの licenses は、コマンドが空・検査対象なしでも終了コード 0 で通る。その通過を実施と数えない。古い記録(scanRun: true)や
  * 構成の変化があっても効くよう、記録の側(license-scan-record.mjs)とこの集約の側の両方で判定する。
  *   licenseScan: evidence/license-scan.json の中身(無ければ { scanRun: false })
@@ -1330,7 +1330,7 @@ if (isMain) {
   function gh(args) {
     try {
       const text = execFileSync('gh', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-      // --paginate の頁ごとの配列の連結にも耐える(#430 突合 C-3)
+      // --paginate の頁ごとの配列の連結にも耐える
       return args.includes('--paginate') ? parsePagedJson(text) : JSON.parse(text);
     } catch (e) {
       lastGhError = String(e.stderr || e.message || '').split('\n').find((l) => l.trim()) ?? null;
@@ -1378,7 +1378,7 @@ if (isMain) {
   // 適用の開始(process.config.json が設定済みになった最初のコミット)より前の履歴は、出所を問わず(採用者の過去の変更、
   // 併合した他の履歴、テンプレートの開発履歴)本標準の要求事項の対象外である。対象外(pre-init)として扱い、件数だけを
   // 表示する。内訳を分類しない(テンプレート由来かどうかの識別で免除しない。識別を誤ると製品の変更が開示から消える。
-  // トレーラ・作者・ファイルの一覧は出所を証明しない。process-compass #315 / ADR-0085 決定3)。初期化のコミット自身は対象である。
+  // トレーラ・作者・ファイルの一覧は出所を証明しない)。初期化のコミット自身は対象である。
   // 境は、既定ブランチの第1親の連鎖の上で configured が true になった最初のコミット(標準 第1章 1.10.1。findInitCommit)。
   // 開始の後に共通の祖先の無い履歴を併合した場合、その履歴のコミットは境の祖先でないため、対象として数える(免除しない)。
   // 開始の前の集合は、境のコミットの全祖先(第2親の側を含む。境自身を除く)。境がマージのとき、併合した側の開始より前の
@@ -1421,8 +1421,8 @@ if (isMain) {
     return rest === undefined ? null : rest.split(/^(?:##\s|---\s*$)/m)[0].trim();
   }
   /**
-   * PR の番号への参照を含むか。PR を指すのは「PR #12」、前に語の無い「#12」、PR の URL(…/pull/12)に限る。
-   * 「Issue #12」「課題#12」「org/repo#12」のように、前に PR 以外の語がある番号は PR を指さない(K75)
+   * PR の番号への参照を含むか。PR を指すのは「PR 」、前に語の無い「」、PR の URL(…/pull/12)に限る。
+   * 「Issue 」「課題」「org/repo」のように、前に PR 以外の語がある番号は PR を指さない(K75)
    */
   const refersToPr = (text, n) => {
     const s = String(text ?? '');
@@ -1451,7 +1451,7 @@ if (isMain) {
   const gateReferences = readGateReferences();
   const gateRecords = listDir('docs/gates').filter((f) => !gateReferences.includes(`docs/gates/${f}`));
   // 判断記録は件数を出さない。状態ごとの件数と、置き換えの両側の参照の不一致の件数を出す(README を数えない。
-  // 「計測: 問いと見方」の「採用しない指標」、標準 第6章 テンプレ2「置き換えと廃止」。process-compass #289)
+  // 「計測: 問いと見方」の「採用しない指標」、標準 第6章 テンプレ2「置き換えと廃止」)
   const decisionList = loadDecisions(ROOT);
   const decisionCheck = checkDecisions(decisionList);
   {
@@ -1461,7 +1461,7 @@ if (isMain) {
   }
   const debtFile = DEBT_FILE;
   const handoverFile = HANDOVER_FILE;
-  // 運用引き継ぎ文書の3項目の未記入(標準 第4章 G-7 基準4 の記録。process-compass #355)。同梱の様式(templates/05-handover.md)の初期の文と比べる。様式が無ければ空欄だけを見る
+  // 運用引き継ぎ文書の3項目の未記入(標準 第4章 G-7 基準4 の記録)。同梱の様式(templates/05-handover.md)の初期の文と比べる。様式が無ければ空欄だけを見る
   const handoverInfo = exists(handoverFile)
     ? handoverItems(
         fs.readFileSync(path.join(ROOT, handoverFile), 'utf8'),
@@ -1481,7 +1481,7 @@ if (isMain) {
     ? JSON.parse(fs.readFileSync(path.join(ROOT, LICENSE_SCAN_FILE), 'utf8'))
     : { scanRun: false };
 
-  // 欠陥注入の標識の走査の記録(seeded-error-scan.mjs が出荷の経路で毎回作る。標準 5.6.2 第3層・第4層。#356 / IMPL-0192)。
+  // 欠陥注入の標識の走査の記録(seeded-error-scan.mjs が出荷の経路で毎回作る。標準 5.6.2 第3層・第4層。IMPL-0192)。
   // 欠落・scanRun が true でない・residual が 0 でない・範囲が対象と合わない、のいずれかは欠落。項目6(検出率)とは別の行に出す
   const seededScan = readSeededScan({ exists, root: ROOT, git, to, from, period });
 
@@ -1492,7 +1492,7 @@ if (isMain) {
   // (G-5 の PR の検査と共通。標準 第6章 テンプレ3)
   const readLedger = () => (exists(debtFile) ? parseLedger(fs.readFileSync(path.join(ROOT, debtFile), 'utf8')) : null);
   const ledgerRows = readLedger();
-  // 例外承認の回収の期限と比べる突合の日(第7章 7.3。#353)。引数 --exception-day で渡す(実行の時計に依らない)。
+  // 例外承認の回収の期限と比べる突合の日(第7章 7.3)。引数 --exception-day で渡す(実行の時計に依らない)。
   // 無ければ範囲の終点のコミットの日(判定の日と同じ)。引数が日付として読めなければ、使わず記録の欠落に出す
   const exceptionDayArg = arg('--exception-day', null);
   const exceptionEndDay = (period?.to && validDay(period.to) ? period.to : null) || git(['log', '-1', '--format=%cs', to]) || null;
@@ -1508,7 +1508,7 @@ if (isMain) {
     const t = from ? git(['show', `${from}:${debtFile}`]) : '';
     return t ? new Set(parseLedger(t).filter((r) => r.kind === '例外').map((r) => r.id)) : null;
   })();
-  // 独立した人の確認を経ず、例外承認の記録が対応づいて出荷した変更の数(PR と PR を経ないコミット。#353 / IMPL-0573)
+  // 独立した人の確認を経ず、例外承認の記録が対応づいて出荷した変更の数(PR と PR を経ないコミット。IMPL-0573)
   let exceptionShipments = 0;
 
   // ゲート判定記録の、様式(テンプレ4)に依る欄。対象・判定者・結果・挙動要約・出荷判定者の異議を読む。
@@ -1528,22 +1528,22 @@ if (isMain) {
     const objection = normLine(objectionRaw ?? '');
     const judge = rowValue(text, '判定者');
     // 監査対応書式(構成 review.recordFormat: audit。テンプレ4「監査対応書式」)の行。2人目の承認者は、G-6 を2名で行う体制の
-    // 2人目の独立した確認者であり、自分の挙動要約を同じ節に書く。安全性の評価者は、実装の責任者から組織上の距離の段で CL2 は段2 以上・CL3 は段3 以上の者(標準 第1章 1.4・附属書F)。記録した段を比べ、構成から導ける反証で引き下げる。距離そのものは確かめない(process-compass #357 / ADR-0127 決定6)。
-    // 様式の説明(<…>)を残したままの欄は未記入として扱う(#288 第5巡)
+    // 2人目の独立した確認者であり、自分の挙動要約を同じ節に書く。安全性の評価者は、実装の責任者から組織上の距離の段で CL2 は段2 以上・CL3 は段3 以上の者(標準 第1章 1.4・附属書F)。記録した段を比べ、構成から導ける反証で引き下げる。距離そのものは確かめない。
+    // 様式の説明(<…>)を残したままの欄は未記入として扱う
     const auditCell = (key) => {
       const v = rowValue(text, key, false);
       if (v === null) return { present: false, value: null };
       const cleaned = v.replace(/\*\*/g, '').trim();
       return { present: true, value: cleaned && !cleaned.startsWith('<') && !/^(—|-|―)$/.test(cleaned) ? cleaned : null };
     };
-    // 行の題は「2人目の承認者」(標準 第6章 テンプレ4。#305 / ADR-0067 決定4)。旧い題「2人目の判定者」で書かれた判定記録も読む
+    // 行の題は「2人目の承認者」(標準 第6章 テンプレ4)。旧い題「2人目の判定者」で書かれた判定記録も読む
     // (成立した判定記録は書き換えないため)
     const secondNew = auditCell('2人目の承認者');
     const second = secondNew.present ? secondNew : auditCell('2人目の判定者');
     const secondSummary = auditCell('2人目の挙動要約');
     const safety = auditCell('安全性の評価者');
     const safetyRecord = auditCell('安全性の評価の記録の所在');
-    // 評価者と段階「最強」の検証の担当者の段(第1章 1.4・第8章 軸E。#357 / ADR-0127 決定6)。段の値は記録した値を読む
+    // 評価者と段階「最強」の検証の担当者の段(第1章 1.4・第8章 軸E)。段の値は記録した値を読む
     const safetyStep = auditCell('安全性の評価者の段');
     const safetyStepBasis = auditCell('安全性の評価者の段の根拠');
     const strongest = auditCell('最強の検証の担当者');
@@ -1558,7 +1558,7 @@ if (isMain) {
         rowsPresent: second.present || safety.present,
         secondJudge: second.value ? second.value.replace(/。.*$/, '').trim() : null,
         secondJudgeRowPresent: second.present,
-        // 2人目の挙動要約も、挙動要約の最低限の形(承認の語だけでない、8文字以上)を要する(#288 第8巡 X8)
+        // 2人目の挙動要約も、挙動要約の最低限の形(承認の語だけでない、8文字以上)を要する
         secondSummaryPresent: Boolean(secondSummary.value) && hasBehaviorSummary(secondSummary.value),
         // 同一の文かを比べる形(1人目の要約を写した2人目を、2件目に数えないため)
         secondSummaryKey: secondSummary.value ? behaviorSummaryKey(secondSummary.value) : null,
@@ -1577,14 +1577,14 @@ if (isMain) {
       ),
       // 「変更のリスク区分」の欄。選択肢を残したままの欄は未記入として扱う
       riskClass: ((m) => (m.size === 1 ? [...m][0] : null))(new Set((rowValue(text, '変更のリスク区分') ?? '').match(/R[123]/g) ?? [])),
-      // 「挙動要約」の節は、様式の説明文を除いた本文が最低限の形(承認の語だけでない、8文字以上)を満たすときだけ有りとする(#288 第8巡 X8)
+      // 「挙動要約」の節は、様式の説明文を除いた本文が最低限の形(承認の語だけでない、8文字以上)を満たすときだけ有りとする
       behaviorSummaryPresent: summary.length > 0 && hasBehaviorSummary(summary.join('\n')),
       behaviorSummaryKey: summary.length > 0 ? behaviorSummaryKey(summary.join('\n')) : null,
       objectionRowPresent: objectionRaw !== null,
       objection: objection && objection !== templateObjection && !objection.startsWith('<') ? objection : null,
     };
   });
-  // 結果欄は「通過」「差し戻し」の語だけを完全一致で読む(next.mjs と同じ。注記を足した値は通過に数えない。#286)
+  // 結果欄は「通過」「差し戻し」の語だけを完全一致で読む(next.mjs と同じ。注記を足した値は通過に数えない)
   const resultWord = (v) => String(v ?? '').replace(/\*/g, '').trim();
   const passed = (g) => resultWord(g.result) === '通過';
   /**
@@ -1607,7 +1607,7 @@ if (isMain) {
     ? `所在の参照 ${referencesInRange.length} 件(${referencesInRange.join('、')}。所在の参照か、欄が未記入の様式。中身は機械が読んでいない。会社の決裁の仕組みの記録は、人が確かめる)`
     : '';
 
-  // 記録の読み取り元の 2 つ目(#321 D5・D6 / #54 段階 2): 記録用ブランチ records(承認レビューの写しと様式)と、基底ブランチの
+  // 記録の読み取り元の 2 つ目(D5・D6 段階 2): 記録用ブランチ records(承認レビューの写しと様式)と、基底ブランチの
   // 写しの複製(docs/records/reviews/。出荷の PR が運ぶ)。同じ PR 番号・同じファイル名が両方にあれば内容の一致を確かめる。
   // 記録用ブランチを読めない理由は、黙って落とさずに保証の開示の項目1 へ出す
   const recordsBranch = readRecordsBranch({ cwd: ROOT });
@@ -1624,7 +1624,7 @@ if (isMain) {
   const trailerFormat =
     '%H%x09%an%x09%ae%x09%(trailers:key=Delegated,valueonly,separator=%x2C)%x09%(trailers:key=Co-Authored-By,valueonly,separator=%x2C)%x09%(trailers:key=Risk,valueonly,separator=%x2C)%x09%(trailers:key=Verification,valueonly,separator=%x2C)%x09%(trailers:key=Agent-Run,valueonly,separator=%x2C)%x09%(trailers:key=Agent-Assets,valueonly,separator=%x2C)%x09%cs';
   // トレーラ Spec は git の `%(trailers)` でなく、本文(%B)の末尾の段落を autonomy.mjs の specLinesOf で読む(手戻り率・次の一手と同じ読み方。
-  // process-compass #348 項5 / ADR-0172 決定3)。値の形は緩く保つ(`Spec: F-001` のようにタスクを欠く行も仕様を指すものとして G-4 の要否に数える。
+  // 項5)。値の形は緩く保つ(`Spec: F-001` のようにタスクを欠く行も仕様を指すものとして G-4 の要否に数える。
   // 値の形まで厳しくすると、PR の検査を経ないコミットで G-4 の要否が消えて緩む)。末尾の段落の外の `Spec:` 行は数えず、持つコミットの件数を出す(表示だけ。欠落に数えない)
   const specOf = new Map();
   const specOutside = [];
@@ -1657,7 +1657,7 @@ if (isMain) {
             risk: (risk ?? '').split(',')[0].trim() || null,
             verification: (verification ?? '').trim() || null,
             // 仕様の識別子(F-NNN)。様式の例(F-xxx)は数えない
-            // 読む段落は本文の末尾の段落だけ(下の specOf。ADR-0172 決定3)
+            // 読む段落は本文の末尾の段落だけ(下の specOf)
             specs: specOf.get(hash)?.specs ?? [],
             // 実行の記録のトレーラ(agent-run-record.mjs。IMPL-0207・IMPL-1019)と、コミットの日(切り替えの期間との突合に使う)
             agentRun: (agentRun ?? '').split(',')[0].trim() || null,
@@ -1673,7 +1673,7 @@ if (isMain) {
 
   // PR の記録を引くリポジトリ(owner/name)。CI は GITHUB_REPOSITORY を渡す。手元では --repo、無ければ git remote
   // (origin、無ければ最初の remote)の GitHub の URL から推定する。特定できなければ、PR の記録を引かず、
-  // 原因を欠落として出す(全 PR が「記録を取得できない」になる理由を、出力から読めるようにする。#286)
+  // 原因を欠落として出す(全 PR が「記録を取得できない」になる理由を、出力から読めるようにする)
   function inferRepo() {
     const fromArg = arg('--repo', null);
     if (fromArg) return { repo: fromArg, source: '--repo' };
@@ -1724,7 +1724,7 @@ if (isMain) {
   for (const n of candidateNumbers) fetchPr(n);
   /**
    * PR の作成者の数値の識別子。写しから起こした記録(author.id は数値)、REST から補った値(authorDatabaseId)の順に読む。
-   * gh pr view の author.id はノードの識別子(数値でない)のため使わない(process-compass #430)
+   * gh pr view の author.id はノードの識別子(数値でない)のため使わない
    */
   const authorIdOf = (d) => numericAccountId(d?.author?.id ?? null) ?? numericAccountId(d?.authorDatabaseId ?? null);
   /**
@@ -1739,7 +1739,7 @@ if (isMain) {
       const rv = gh(['api', '--paginate', `repos/${repo}/pulls/${n}/reviews`]);
       const pr = gh(['api', `repos/${repo}/pulls/${n}`]);
       out = {
-        // マージの時刻(写しの取りこぼしの判定と、マージより前に置かれた写しの検出に使う。process-compass #379)
+        // マージの時刻(写しの取りこぼしの判定と、マージより前に置かれた写しの検出に使う)
         mergedAt: pr?.merged_at ?? null,
         reviews: Array.isArray(rv)
           ? rv.map((r) => ({
@@ -1884,7 +1884,7 @@ if (isMain) {
     // 文言は変更ごとに件数を埋める(下の insufficientText)
     insufficientApprovers: 'G-6 の承認者の数が、構成の要求(review.reviewerCount)に満たない',
   };
-  /** 承認者の数が要求に満たない変更の文言。「G-6 の承認者 N 名 / 要求 M 名」(#288 第5巡) */
+  /** 承認者の数が要求に満たない変更の文言。「G-6 の承認者 N 名 / 要求 M 名」 */
   const insufficientText = (counted, required, core = null) =>
     core?.hit
       ? `G-6 の承認者 ${counted} 名 / 要求 ${required} 名(コア機能。構成 gates.g6.params.coreReviewerCount。当たったパス: ${core.files.slice(0, 3).join(', ')}${core.files.length > 3 ? ' ほか' : ''}。独立した人の確認に数えられる承認者が要求に満たない。名簿の別人が、自分の挙動要約を付けて承認するか、判定記録の「2人目の承認者」に記名する)`
@@ -1914,16 +1914,16 @@ if (isMain) {
   const REVIEWERS_REQUIRED = REVIEWERS_OF_CONFIG.all;
   const g6AppliedStructure = ['required', 'simplified'].includes(config.gates?.g6?.state) && !g6Unmet && !reviewerIsDeveloper;
   const reviewersRequired = g6AppliedStructure ? REVIEWERS_REQUIRED : 1;
-  // コア機能の変更に要する承認者の数(第8章 軸C 高の coreReviewerCount。規制業の reviewerCount 2 とは大きいほう。#288 第8巡 Z7)。
+  // コア機能の変更に要する承認者の数(第8章 軸C 高の coreReviewerCount。規制業の reviewerCount 2 とは大きいほう)。
   // コア機能の判定は、保護するパス(delegation.protectedPaths)と区分の下限の規則のパス(riskFloor.rules[].paths)による。
   // どちらも未宣言なら「判定できない」と出し、黙って全変更の数で通さない
   const coreReviewersRequired = g6AppliedStructure ? REVIEWERS_OF_CONFIG.core : 1;
-  // 宣言したパスが追跡中のファイルに1件も当たらなければ未宣言として扱う(#296 L-9)
+  // 宣言したパスが追跡中のファイルに1件も当たらなければ未宣言として扱う(L-9)
   const TRACKED_FILES = trackedFiles(ROOT, 'HEAD');
   const corePaths = corePathsOf(config, { tracked: TRACKED_FILES });
   const coreCountApplies = g6AppliedStructure && REVIEWERS_OF_CONFIG.coreDeclared && REVIEWERS_OF_CONFIG.core > reviewersRequired;
 
-  // 承認・判定の時点の名簿(#288 第8巡 Y8)。名簿から外した人が、在籍中に行った承認・判定は数える。承認は変更を取り込む前の
+  // 承認・判定の時点の名簿。名簿から外した人が、在籍中に行った承認・判定は数える。承認は変更を取り込む前の
   // 構成(マージコミットの親)の名簿へ、判定記録は記録を足したコミットの構成の名簿へ対応づける。外した後の承認は、その時点の
   // 名簿に無いため数えない。現在の名簿に対応づく人は、現在の名簿を使う(当時の名簿は現在に無い人にだけ使う)
   const historicalConfigs = new Map();
@@ -1940,11 +1940,11 @@ if (isMain) {
     return historicalConfigs.get(rev);
   }
 
-  // --- G-6 の範囲(事業ステージ S1 のコア機能への限定。標準 第8章 軸B、ADR-0112 決定1。process-compass #435) ---
+  // --- G-6 の範囲(事業ステージ S1 のコア機能への限定。標準 第8章 軸B) ---
   //
   // 構成の gates.g6.params.scope が core-only のとき、コア機能に当たらない PR の変更を G-6 の範囲の外とし、G-6 を適用しない
   // 体制と同じ扱い(R1 の変更だけ例外承認を要する)にする。期間は、変更の親のコミットの構成の事業ステージで分ける。
-  // 次のどれかに当たれば範囲を限らず、全変更を数える(#435 の裁定の歯止め)。
+  // 次のどれかに当たれば範囲を限らず、全変更を数える(歯止め)。
   //   1. コア機能のパス(corePathsOf: delegation.protectedPaths と riskFloor.rules[].paths の和)が、変更の親の版か HEAD の版で
   //      未宣言(追跡中のファイルに1件も当たらない宣言を含む)。理由を欠落の文に添える
   //   2. 変更の親の版と HEAD の版のパスの和で、コア機能に当たる(後から狭めた宣言で範囲の外へ出さない)
@@ -1958,7 +1958,7 @@ if (isMain) {
     return trackedAtRev.get(rev);
   };
   // 安全重要度 CL1 以上の回答の構成は、範囲を限らない(規則 r-e-cl1 は scope all。古い core-only の構成でも PR ごとの限定を掛けない。
-  // 出荷を止める未適用の厳格化とそろえる。#435 の突合 X-4)
+  // 出荷を止める未適用の厳格化とそろえる)
   const cl1Of = (c) => ['cl1', 'cl2', 'cl3'].includes(c?.answers?.['q-criticality']);
   /** 範囲の限定(コア機能)の数え方に入る構成か: 事業ステージ S1・G-6 が適用・範囲 core-only・CL0 */
   const coreOnlyCounting = (c) => stageOf(c) === 'S1' && c?.gates?.g6?.state === 'required' && c?.gates?.g6?.params?.scope === 'core-only' && !cl1Of(c);
@@ -1966,7 +1966,7 @@ if (isMain) {
   let rangeMigrationCache = null;
   /**
    * 出荷の範囲に、範囲の限定の数え方へ入る移行を含むか(移行の後の最初の出荷)。移行は、親の版の構成が数え方に入らない
-   * (S0・S2・範囲 all・CL1 以上)コミットを範囲に含むことで判定する(S0 → S1、S2 → S1、範囲 all → core-only のいずれも。#435 の突合 X-2)。
+   * (S0・S2・範囲 all・CL1 以上)コミットを範囲に含むことで判定する(S0 → S1、S2 → S1、範囲 all → core-only のいずれも)。
    * 構成の初期化より前(親の版に設定済みの構成が無い)は移行に数えない。返り値は移行の元の事業ステージの一覧(無ければ null)
    */
   function rangeMigration() {
@@ -2072,7 +2072,7 @@ if (isMain) {
   }
   /**
    * ホスティングの記録の書き手({ login, id })を、承認の時点の名簿の人へ対応づける。照合は数値の識別子で行う(identifyAccount。
-   * 標準 第4章「アカウントと人の対応表」。process-compass #430 / ADR-0108)。現在の名簿に当たらない(how 'none')ときだけ当時の名簿を引く。
+   * 標準 第4章「アカウントと人の対応表」)。現在の名簿に当たらない(how 'none')ときだけ当時の名簿を引く。
    * ログイン名だけの一致・識別子の食い違いは対応づけず、理由(problem)を返す
    */
   const identifyAt = (ref, rev) => {
@@ -2082,7 +2082,7 @@ if (isMain) {
     if (!c) return now;
     const then = identifyAccount(c, ref);
     if (then.person) return { ...then, person: { ...then.person, former: true, formerAt: String(rev).slice(0, 8) } };
-    // 名簿から外した人の、照合の切り替え(#430)より前の承認。当時の名簿に識別子が無く、現在の名簿に行が無いため直せない(#430 突合 M-4)
+    // 名簿から外した人の、照合の切り替えより前の承認。当時の名簿に識別子が無く、現在の名簿に行が無いため直せない
     if (then.how === 'login-only' && then.candidate && !findPerson(config, then.candidate.id)) {
       return { ...then, formerUnfixable: true, problem: `${then.problem}。名簿から外した人 ${then.candidate.name} の承認(承認の時点の名簿の記載)。現在の名簿に行が無いため、識別子を足して直せない` };
     }
@@ -2112,8 +2112,8 @@ if (isMain) {
       .filter(Boolean);
   }
   // 氏名の空白・括弧書き・敬称、アカウントの @ の有無を正規化して、名簿の人へ対応づける(例外承認の承認した者と同じ照合)
-  // 作成を指示した者のアカウントの記載は、repo を引ける実行では gh api users/<login> で数値の識別子へ解決し、identifyAccount で照合する
-  // (ADR-0108 決定1。#430 突合 M-1)。引けない実行は名の解決(ログイン名)のまま、その旨を出力に出す。PR の時点の検査と同じ関数を使う
+  // 作成を指示した者のアカウントの記載は、repo を引ける実行では gh api users/<login> で数値の識別子へ解決し、identifyAccount で照合する。
+  // 引けない実行は名の解決(ログイン名)のまま、その旨を出力に出す。PR の時点の検査と同じ関数を使う
   const instructorLookup = repo ? ghUserLookup() : null;
   const instructorAccountTokens = new Set();
   const resolvePerson = (token) => {
@@ -2143,7 +2143,7 @@ if (isMain) {
     // 欄が未記入。PR の作成者(人のアカウントの場合)と、開発者の席の責任者を指示者とみなす
     const login = d.author?.login ?? null;
     if (login && !d.author?.is_bot && !aiAccountCheck(config, login, false).reason) {
-      // PR の作成者はホスティングの記録。数値の識別子で名簿の人へ対応づける(process-compass #430)
+      // PR の作成者はホスティングの記録。数値の識別子で名簿の人へ対応づける
       const ref = { login, id: authorIdOf(d) };
       const res = identifyAccount(config, ref);
       noteAccount(`PR #${d.number ?? '?'} の作成者`, ref, res);
@@ -2185,7 +2185,7 @@ if (isMain) {
 
   /** 承認者として名簿の人へ対応づける。組織上の任命権者(appointer)は確認者ではないため、対応づけない */
   const reviewerPerson = (p) => (p && p.appointer !== true ? p : null);
-  // 名簿で本人以外が確認したアカウントは、語の一致を上書きする(#296)。is_bot は上書きしない
+  // 名簿で本人以外が確認したアカウントは、語の一致を上書きする。is_bot は上書きしない
   const isAiLogin = (login, bot) => Boolean(aiAccountCheck(config, login ?? '', bot).reason);
   const accountOverridden = (login, bot) => aiAccountCheck(config, login ?? '', bot).overridden;
 
@@ -2290,7 +2290,7 @@ if (isMain) {
     const none = (reason, extra = {}) => ({ counted: false, reason, reasonText: UNCONFIRMED[reason], by: [], byLogins: [], ...about, ...extra });
     const { last, withdrawn, stale, unbound } = lastReviewStates(reviews, headOid);
     about.withdrawnApprovals = withdrawn;
-    // 承認の後の更新で数えなかった承認と、承認した版を確かめられず数えなかった承認(#296)
+    // 承認の後の更新で数えなかった承認と、承認した版を確かめられず数えなかった承認
     about.staleApprovals = stale;
     about.unboundApprovals = unbound;
     // 取り込んだ後に作った記録の独立性。数えない記録は候補に入れず、理由を残す
@@ -2317,7 +2317,7 @@ if (isMain) {
       }
       const ref = { login, id: v.id ?? null };
       // 名義を「専用」と申告した AI の担い手のアカウントの承認は、AI を示す語の有無に依らず数えない(数値の識別子で照合する。
-      // 標準 第4章 G-6。#430 / IMPL-0423)
+      // 標準 第4章 G-6。IMPL-0423)
       const dedicated = dedicatedSeatOf(config, ref);
       if (dedicated) {
         ai++;
@@ -2370,7 +2370,7 @@ if (isMain) {
     if (ins.unresolved.length) return none('instructorUnresolved');
     const summarizedAll = eligible.filter((c) => c.summary);
     if (!summarizedAll.length) return none('noReviewerSummary');
-    // 先に数えた別の承認者と同一の文の挙動要約は、2件目に数えない(標準 第4章 G-6。#305 / ADR-0067 決定3)。
+    // 先に数えた別の承認者と同一の文の挙動要約は、2件目に数えない(標準 第4章 G-6)。
     // 機械が見るのは文の同一だけで、言い換えた写しは検出しない(内部監査の抜き取り)
     const perPerson = new Map();
     for (const c of summarizedAll) {
@@ -2394,7 +2394,7 @@ if (isMain) {
     const reviewerKey = whoKey('independent-reviewer');
     const byNames = [...new Set(summarized.map((c) => c.person.name))];
     // 承認者の数(構成 review.reviewerCount)。名簿の別人で、各自の挙動要約を伴う承認者の数が要求に満たない変更は、
-    // 独立した人の確認を経ていない変更に数える(第8章 軸C・軸E の「独立レビューは2名で実施する」。#288 第5巡)
+    // 独立した人の確認を経ていない変更に数える(第8章 軸C・軸E の「独立レビューは2名で実施する」)
     about.approversCounted = byNames.length;
     about.approversRequired = required;
     about.approverNames = byNames;
@@ -2409,16 +2409,16 @@ if (isMain) {
       reasonText: null,
       by: byNames,
       byLogins: summarized.map((c) => c.login).filter(Boolean),
-      // 名簿のアカウントの確認(本人以外の記名)で、語の一致を上書きして数えた承認者(#296)
+      // 名簿のアカウントの確認(本人以外の記名)で、語の一致を上書きして数えた承認者
       overriddenLogins: summarized.map((c) => c.login).filter((l) => l && accountOverridden(l, false)),
-      // 名義を共有する人(第3章 3.5.3。未申告を含む)のアカウントの承認(印。#430 / IMPL-0423)。数えたうえで項目1 に件数を出す。
+      // 名義を共有する人(第3章 3.5.3。未申告を含む)のアカウントの承認(印。IMPL-0423)。数えたうえで項目1 に件数を出す。
       // 判定記録の記名は名義の操作ではないため、PR の承認(source が review)に限る
       sharedApprovers: [...new Set(summarized.filter((c) => c.source === 'review' && c.person && sharingOf(config, c.person)).map((c) => c.person.name))],
       source: summarized.some((c) => c.source === 'review') ? 'review' : 'gate-record',
       summarySource: summarized.some((c) => c.summary === 'review') ? 'review' : 'gate-record',
       // 承認した者に、独立レビュアの席の責任者が含まれるか(件数として別に出す。欠落にはしない)
       byReviewerSeat: Boolean(reviewerKey) && summarized.some((c) => c.person.id === reviewerKey || personKey(config, c.person.name) === reviewerKey),
-      // 確認者の力量の確認(第3章 3.4.1。#357 / ADR-0127 決定4)。記録が無い確認者と、力量を確認した者がこの変更の作成を指示した者
+      // 確認者の力量の確認(第3章 3.4.1)。記録が無い確認者と、力量を確認した者がこの変更の作成を指示した者
       // (依頼した本人)である確認者。名簿の現在の行で引く。中身は確かめない
       noCompetenceApprovers: byNames.filter((n) => !findPerson(config, n)?.reviewCompetence),
       requesterConfirmedApprovers: byNames.filter((n) => {
@@ -2442,17 +2442,17 @@ if (isMain) {
    * 記録の置き場。ここだけを変えるコミット・PR は、製品の変更でない(PR を経ていないコミットの対象外の判定と、記録だけの PR の
    * 識別に使う)。
    *
-   * 無条件で対象外にするのは、判定記録、承認レビューの写しの複製(docs/records/。#321)、証跡、導入前の検証の記録
+   * 無条件で対象外にするのは、判定記録、承認レビューの写しの複製(docs/records/)、証跡、導入前の検証の記録
    * (docs/adoption-trial/。合否の基準・封じた要約値・見つける者の記録・演習の記録・記録の様式。標準 附属書I I.11)、演習の報告
    * (docs/drills/)、退出の予行の記録(docs/exit-rehearsal.json)、技術負債台帳、体制図、構成書(全体が生成物)である。試すための
    * 材料は評価の入力であり記録ではないため、PR で入れる。
    * 体制図は、決定の理由と記名の記録である。生成区間と構成の一致は、D-0 の検査(check-d0)が確かめる
    */
   // docs/safety/ は独立した安全性の評価の記録(附属書F。CL2 以上の監査対応書式の「安全性の評価の記録の所在」)の置き場。記録を
-  // リポジトリに置く組織が、記録のコミットを製品の変更に数えられないようにする(#288 第8巡 W8)。文書管理システム(DHF など)を
+  // リポジトリに置く組織が、記録のコミットを製品の変更に数えられないようにする。文書管理システム(DHF など)を
   // 所在にする組織は、この置き場を使わず、判定記録の所在の欄に文書管理システムの識別子を書く
   // 記録だけのコミット(Risk・Verification のトレーラを要しないコミット)の判定に使う一覧。効力を持つ記録の帰属の要求の範囲ではない
-  // (帰属は記録の種別ごとに照合する: 台帳の行は ledgerRowUnbacked、停止の解除は stopReleases と stopFindings。#380 / ADR-0106)
+  // (帰属は記録の種別ごとに照合する: 台帳の行は ledgerRowUnbacked、停止の解除は stopReleases と stopFindings)
   const RECORD_PATHS = ['docs/gates/**', 'docs/records/**', 'evidence/**', 'docs/self-heal/**', 'docs/self-heal-log.tsv', 'docs/adoption-trial/**', 'docs/drills/**', 'docs/safety/**', 'docs/exit-rehearsal.json', 'docs/debt-ledger.md', 'docs/D-0-governance.md', 'docs/quality-assurance-policy.md', 'PROCESS-PROFILE.md'];
 
   /**
@@ -2539,7 +2539,7 @@ if (isMain) {
   /**
    * 作成から最後の人の承認まで(分)。レビューの開始日時は記録に無いため、判定完了時間の上側の近似である(承認者が掛けた時間の上限)。
    * 数える承認は、人の承認者(humanApprovers。isAiLogin で AI 名義を除いた G-6 と同じ集合)のものだけ。AI 名義の承認は判定でない。
-   * 人の承認が無い、または記録が無ければ null(#355 束4)。承認者の名は返さない
+   * 人の承認が無い、または記録が無ければ null(束4)。承認者の名は返さない
    */
   function approvalMinutes(d, humanLogins) {
     const t0 = Date.parse(d?.createdAt ?? '');
@@ -2603,9 +2603,9 @@ if (isMain) {
     const g5Trigger = g5Success ? g5TriggerVerdict(g5RunsOf(headSha)) : null;
     // 写しが無い PR は、レビューと作成者の数値の識別子を REST(user.id を持つ)から読む。gh pr view の reviews・author は
     // 数値の識別子を持たない。REST を読めなければ gh pr view の値を使い、書き手・作成者は「記録に数値の識別子が無い」として
-    // 名簿へ対応づけない(process-compass #430)。作成者の識別子は、既定値の指示者(instructorsOf)より先に補う
+    // 名簿へ対応づけない。作成者の識別子は、既定値の指示者(instructorsOf)より先に補う
     // 写しのある PR も REST を引く。写しの不変の欄(レビューの識別子・user.id・commit_id・submitted_at)をホスティングの記録に照らす
-    // (標準 第4章 G-6 条件5。process-compass #379 / ADR-0109 決定2)
+    // (標準 第4章 G-6 条件5)
     const rest = api ? restAccountsOf(n) : null;
     if (d && rest?.authorId != null && d.authorDatabaseId == null) d.authorDatabaseId = rest.authorId;
     // 写しがあれば、写しの author.id(record-copy.yml が github.event.pull_request.user.id を写す)を作成者の識別子とする
@@ -2616,7 +2616,7 @@ if (isMain) {
     // commit_id がマージ時の head と違うものは、失効した承認として数えない。突合(reconcileCopy): 不変の欄の不一致と写しにだけある
     // レビューは欠落、本文・状態の変化は所見、書き手のアカウントの削除は照合できなかったもの(そのレビューは数えない)。
     // ホスティングの記録を読めない写し(PR を引けない・存在しない PR 番号の写しを含む)では G-6 を数えない
-    // (標準 第4章 G-6 条件5。process-compass #379 / ADR-0109 決定2)
+    // (標準 第4章 G-6 条件5)
     const apiReviews = rest?.reviews ?? api?.reviews ?? [];
     const copyRec = copyEntry ? reconcileCopy(copyEntry.copy, rest?.reviews ?? null, { pr: n, mergedAt: rest?.mergedAt ?? null }) : null;
     // G-6 の承認の状態はホスティングの記録の状態で数える(写しの状態との食い違いは所見。突合 H-2)
@@ -2632,10 +2632,10 @@ if (isMain) {
     const verifDiff = copyEntry && api ? verificationSectionDiffers(copyEntry.copy?.body, api.body) : { compared: false, differs: false };
     if (verifDiff.differs) copyFindings.push(verificationDiffText(n));
     // 変更したファイル(コア機能の判定と、記録だけの PR の識別に使う。第1の親との差分。マージコミットの方式でも読める)と、
-    // 承認の時点の名簿(マージの前の構成。#288 第8巡 Z7・Y8)
+    // 承認の時点の名簿(マージの前の構成)
     const prFiles = git(['diff', '--name-only', `${hash}^1`, hash]).split('\n').filter(Boolean);
     const recordOnly = prFiles.length > 0 && notRecordReasons(hash, prFiles).length === 0;
-    // 統制の設定を変えた変更(標準 第4章 G-5「統制の設定の変更の承認」。process-compass #371 / ADR-0115)。マージの前の構成が設定済みのときだけ数える
+    // 統制の設定を変えた変更(標準 第4章 G-5「統制の設定の変更の承認」)。マージの前の構成が設定済みのときだけ数える
     // 範囲は PR の時点の判定(check-pr 3c)と同じ関数で決める(名前の変更の元・アダプタの閾値・構成の閾値を含む。突合 C-4)
     const controlTouched = controlTouchedBetween(gitRaw, `${hash}^1`, hash);
     let parentConfigured = false;
@@ -2647,8 +2647,8 @@ if (isMain) {
         parentConfigured = false;
       }
     }
-    // 承認は、取り込んだ PR の先頭の版に対するものだけを数える(#296)。PR の記録に先頭が無ければ、版を確かめられない。
-    // PR の記録(gh)が無く写しで対応づけた PR は、写しの head(record-copy.yml の head_sha)を先頭とする(#321 との統合)
+    // 承認は、取り込んだ PR の先頭の版に対するものだけを数える。PR の記録に先頭が無ければ、版を確かめられない。
+    // PR の記録(gh)が無く写しで対応づけた PR は、写しの head(record-copy.yml の head_sha)を先頭とする(との統合)
     const headOid = api ? (api.headRefOid ?? null) : (headOfCopy(copyEntry?.copy) ?? null);
     // 出荷の前の確認の形(変更の親の版の構成が approvalByPreRead)の変更は、取り込んだ後(取り込みの時刻より後)に付けた承認レビューを、
     // 独立した確認の候補に入れない(出荷の前の確認は判定記録の様式で残し、出荷判定の記録より前に足す。取り込んだ後の承認レビューは、その前後の条件を当てられない)。
@@ -2676,14 +2676,14 @@ if (isMain) {
     const { last } = lastReviewStates(reviewsForConfirmation, headOid);
     const humanApproverAccounts = [...last.values()].filter((v) => v.state === 'APPROVED' && !isAiLogin(v.login, v.bot)).map((v) => ({ login: v.login, id: v.id ?? null }));
     // 効力を持つ記録・様式の帰属に使う承認者は、ホスティングの記録(REST)から読む。読めなければ G-6 に数えた承認者
-    // (写しを数えなかった PR は空。帰属を確かめられない側へ倒れる。process-compass #379)
+    // (写しを数えなかった PR は空。帰属を確かめられない側へ倒れる)
     const hostApproverAccounts = Array.isArray(rest?.reviews)
       ? [...lastReviewStates(rest.reviews, headOid).last.values()].filter((v) => v.state === 'APPROVED' && !isAiLogin(v.login, v.bot)).map((v) => ({ login: v.login, id: v.id ?? null }))
       : humanApproverAccounts;
     const humanApprovers = humanApproverAccounts.map((a) => a.login);
     // PR の変更に属するコミット(マージコミットと構成要素)
     const own = [...commitPr].filter(([, x]) => x.number === n).map(([h]) => h);
-    // 規模の観測(#295 / ADR-0058)。マージコミットの差分を、PR の検査と同じ読み方で測る。測れなければ null(黙って 0 にしない)
+    // 規模の観測。マージコミットの差分を、PR の検査と同じ読み方で測る。測れなければ null(黙って 0 にしない)
     const sizeMeasured = measureMergedSize(hash, own, riskClassOf(d?.body));
     (recordOnly ? recordPrs : prs).push({
       size: sizeMeasured,
@@ -2700,11 +2700,11 @@ if (isMain) {
       // 記録だけの PR(変更の単位に数えない)
       recordOnly,
       files: prFiles.length,
-      // 統制の設定を変えたファイルと、マージの前の構成が設定済みか(承認の照合は下の「統制の設定の変更の承認」。#371)
+      // 統制の設定を変えたファイルと、マージの前の構成が設定済みか(承認の照合は下の「統制の設定の変更の承認」)
       control: { files: controlTouched, parentConfigured },
-      // G-6 の範囲(S1 のコア機能への限定)。outOfScope が真なら独立した人の確認の欠落に数えない。why は範囲を限らなかった理由(#435)
+      // G-6 の範囲(S1 のコア機能への限定)。outOfScope が真なら独立した人の確認の欠落に数えない。why は範囲を限らなかった理由
       // 判定に渡すファイルは名前の変更の元のパスを含める(--no-renames で消した側と足した側の両方を出す。コア機能のファイルを範囲の外の
-      // パスへ移す変更を、移す前のパスで判定する。#435 の突合 X-1)
+      // パスへ移す変更を、移す前のパスで判定する)
       choiceReview: choiceReviewOf(configAt(`${hash}^1`), parseNameStatus(git(['diff', '--name-status', '-M', '-z', `${hash}^1`, hash])), riskClassOf(d?.body)),
       g6Scope: g6ScopeOf(hash, [...new Set([...prFiles, ...git(['diff', '--name-only', '--no-renames', `${hash}^1`, hash]).split('\n').filter(Boolean)])]),
       // 承認レビューの写し(所在・失効した承認・PR の記録との所見)。無ければ null
@@ -2716,19 +2716,19 @@ if (isMain) {
             stale: fromCopy.stale,
             findings: copyFindings,
             verificationSectionDiffers: verifDiff.differs,
-            // ホスティングとの突合(process-compass #379): 読めたか、欠落、照合できなかったもの。counted は G-6 をこの写しで数えたか
+            // ホスティングとの突合: 読めたか、欠落、照合できなかったもの。counted は G-6 をこの写しで数えたか
             reconciled: copyRec.readable,
             defects: copyRec.defects,
             unverifiable: copyRec.unverifiable,
             counted: copyCounted,
           }
         : null,
-      // PR の head のブランチ名(出荷の PR の機械の複製のコミットを見分ける。process-compass #379)
+      // PR の head のブランチ名(出荷の PR の機械の複製のコミットを見分ける)
       headRef: api?.headRefName ?? copyEntry?.copy?.head_ref ?? null,
       mergedAt: rest?.mergedAt ?? null,
       // 変更したファイルが指す仕様(specs/F-NNN/)。トレーラ Spec と合わせて、判定者本人のレビューによる G-4 の対応づけに使う
       specsTouched: [...new Set(prFiles.map((x) => x.match(/^specs\/(F-\d+)\//)?.[1]).filter(Boolean))],
-      // 確定した版の再確認の対象は spec.md の変更に限る(plan.md などだけの変更は対象にしない。直接コミットと同じ。SPEC_FILE。#355 R1-03)
+      // 確定した版の再確認の対象は spec.md の変更に限る(plan.md などだけの変更は対象にしない。直接コミットと同じ。SPEC_FILE。R1-03)
       specFilesTouched: [...new Set(prFiles.filter((x) => SPEC_FILE.test(x)).map((x) => x.match(/^specs\/(F-\d+)\//)?.[1]).filter(Boolean))],
       mergeCommit: hash.slice(0, 8),
       mergeCommitFull: hash,
@@ -2754,14 +2754,14 @@ if (isMain) {
       g6: {
         approver: humanApprovers[0] ?? null,
         approvers: humanApprovers,
-        // 承認者の数値の識別子({ login, id })(process-compass #430)
+        // 承認者の数値の識別子({ login, id })
         approverAccounts: humanApproverAccounts,
-        // 効力を持つ記録・様式の帰属の照合に使う承認者(ホスティングの記録。process-compass #379)
+        // 効力を持つ記録・様式の帰属の照合に使う承認者(ホスティングの記録)
         hostApproverAccounts,
         approvals: humanApprovers.length,
         // 承認の後に変更要求を出し、承認を取り下げたレビュア
         withdrawnApprovals: independent.withdrawnApprovals ?? 0,
-        // 承認の後に PR が更新され、数えなかった承認(stale)と、承認した版を確かめられず数えなかった承認(unbound)。#296
+        // 承認の後に PR が更新され、数えなかった承認(stale)と、承認した版を確かめられず数えなかった承認(unbound)。
         staleApprovals: independent.staleApprovals ?? 0,
         unboundApprovals: independent.unboundApprovals ?? 0,
         // 承認者の同一性と挙動要約を確かめたうえで、独立した人の確認に数えたか。数えない理由は independent にある
@@ -2775,7 +2775,7 @@ if (isMain) {
       commits: own.map((h) => h.slice(0, 8)),
       // 本文の末尾の段落に仕様のトレーラ(Spec: F-NNN)を持つコミットがあるか(出荷の前の確認の投影で、依存するタスクを照らせなかった件数に使う)
       hasSpecTrailer: own.some((h) => (specOf.get(h)?.specs ?? []).length > 0),
-      // 効力を持つ記録の帰属(#380)。対象の PR の上のレビュー、PR の先頭、作成者
+      // 効力を持つ記録の帰属。対象の PR の上のレビュー、PR の先頭、作成者
       material: {
         reviews,
         head: headOid,
@@ -2824,7 +2824,7 @@ if (isMain) {
   for (const p of prs) p.deferredReview = deferredReviewOf(p);
 
   // 効力を持つ記録(台帳の行・停止の解除の記録)を基底ブランチへ入れた変更の記録(作成者・承認者)。出荷の範囲の PR は
-  // 集約が読んだ記録から、範囲の外のコミットはホスティング(gh)から引く(process-compass #380 / ADR-0106 / IMPL-0414)
+  // 集約が読んだ記録から、範囲の外のコミットはホスティング(gh)から引く(IMPL-0414)
   const remoteHosting = repo ? ghHosting(repo) : null;
   const materialHosting = {
     prOfCommit(sha) {
@@ -2860,7 +2860,7 @@ if (isMain) {
    */
   // 帰属の確認者を置けない体制(名簿に記名者以外の人がいない)で、自己申告として数えた効力を持つ記録。保証の開示の項目1 へ出す
   const materialSelfAttested = [];
-  // 記名者が AI の担い手と名義を共有する効力を持つ記録(第4章「判定記録を基底ブランチへ入れる操作」。#430 / IMPL-0427)。
+  // 記名者が AI の担い手と名義を共有する効力を持つ記録(第4章「判定記録を基底ブランチへ入れる操作」。IMPL-0427)。
   // 帰属の確認で裏づけたものと、名義の共有を理由とする自己申告で受け付けたもの。保証の開示の項目1 に件数を出す
   const materialShared = [];
   const noteShared = (file, judge, b) => {
@@ -2868,14 +2868,14 @@ if (isMain) {
   };
   function ledgerRowUnbacked(r, signer, { material = null, instructorIds = [], aOnly = false } = {}) {
     if (material) {
-      // PR の作成者は数値の識別子つきで渡す(ログイン名だけの比較で、改名した作成者を除外し損ねない。#430 突合 L-1)
+      // PR の作成者は数値の識別子つきで渡す(ログイン名だけの比較で、改名した作成者を除外し損ねない)
       const a = exceptionReviewBacking(config, r, signer, { reviews: material.reviews, author: material.author ? { login: material.author, id: material.authorId ?? null } : null, head: material.head, instructorIds });
       if (a.backed) {
         noteShared(`${debtFile} ${r.id}`, signer?.name ?? r.approver, a);
         if (a.selfAttested && !materialSelfAttested.some((x) => x.file === `${debtFile} ${r.id}`)) materialSelfAttested.push({ file: `${debtFile} ${r.id}`, judge: signer?.name ?? r.approver, how: 'self-attested', note: a.note, pr: null, sharedAccount: true });
         return null;
       }
-      // 閾値割れの行(ADR-0243 決定5)は帰属を (A) に限る。(A) を満たさなければ (B) へ落とさず欠落にする
+      // 閾値割れの行は帰属を (A) に限る。(A) を満たさなければ (B) へ落とさず欠落にする
       if (aOnly) return `帰属を確かめられない(閾値割れの行は、対象の PR の上で承認した者本人の宣言行「例外承認: ${r.id}」のレビューだけで数える。作成者・承認者(B)では数えない): ${a.why ?? '(A) を満たさない'}`;
     }
     const sha = lastCommitOfRow(gitText, 'HEAD', debtFile, r.id);
@@ -2891,7 +2891,7 @@ if (isMain) {
   // レビューに限り、対象の版(commit_id)がマージ時の head と一致しない判定は「確定していない版を取り込んだ」として欠落に数える
   // (下の gaps)。宣言行の無いレビューは取り込みの事務であり、G-2・G-4 に数えない。
   // この承認は G-6 の独立した人の確認に数えない。G-6 の数え方は別に走り、判定者本人が作成を指示した者なら条件2 で、挙動要約が
-  // 無ければ条件4 で数えない(確定は独立した確認ではない。ADR-0060)。
+  // 無ければ条件4 で数えない(確定は独立した確認ではない)。
   // 機械が出す欄は、写し・PR の記録・マージ前の基底ブランチの構成から推定を含まずに写し、欄ごとに出所を併記する。人が書く欄は
   // 本文の所在だけを示す
   const reviewJudgements = [];
@@ -2937,7 +2937,7 @@ if (isMain) {
     }
   }
 
-  // --- 規模の観測(#295 / ADR-0058。保証の開示の観測。上限へは自動で反映しない) --------------
+  // --- 規模の観測(保証の開示の観測。上限へは自動で反映しない) --------------
   //
   // 規模の基準値の超過は、失敗でなく区分の下限 R2 と G-6 の確認で扱う。その根拠(基準値が妥当か)は、超過の分布と、
   // 超過した変更の判定完了時間でしか較正できない。ここでは出荷の範囲の PR について、規模の分布・size:over の件数・
@@ -2959,7 +2959,7 @@ if (isMain) {
 
   // 適用の開始より前のコミット。出所を問わず要求事項の対象外として、件数だけを保証の開示の項目1・5 と品質レポートに出す
   // (隠さない)。欠落にはしない。独立した人の確認・リスク区分・検証の記載は確かめていない。1件ずつの分類はしない
-  // (大きな履歴で出荷のたびに重くならないため。process-compass #315)
+  // (大きな履歴で出荷のたびに重くならないため)
   const preInitDetail = { total: preInitCommits.length };
   const commitRefers = (hash) => (text) => (String(text ?? '').match(/\b[0-9a-f]{7,40}\b/gi) ?? []).some((t) => hash.toLowerCase().startsWith(t.toLowerCase()));
   const directChanges = trailers
@@ -3135,7 +3135,7 @@ if (isMain) {
     return { matched, rejected };
   }
 
-  // ゲートの判定を対象とする例外承認(台帳の「対象」が `G-2 F-001` の形。#286)。変更の例外承認と区別して照合する。
+  // ゲートの判定を対象とする例外承認(台帳の「対象」が `G-2 F-001` の形)。変更の例外承認と区別して照合する。
   // 有効を示す状態の行だけを見て、7.3 の記録の事項(承認した者・理由・期限)が記入され、承認した者が名簿の人で
   // AI の名義でないことを確かめる。成立しない行は欠落にする(記録として例外承認の成立を示さないため)。
   // どの基準を欠いた判定か、承認した者が成果物の作成者と別の人か、権限を持つ者かは、機械では確かめない
@@ -3158,7 +3158,7 @@ if (isMain) {
     if (!filled(r.content) || (r.reason !== null && !filled(r.reason))) why.push('理由(内容・受容した理由)が未記入');
     if (!filled(r.due) || !dueDayOf(r.due)) why.push(`期限(返却の目安)が未記入、または日付として解釈できない(${r.due || '未記入'})`);
     if (!why.length) {
-      // 段 mutation が閾値割れを受ける行(G-5 PR-<番号> で印あり。ADR-0243)は、段と同じ関数の読み(mutationBreachPrOf・mutationBreachMarkOf)で
+      // 段 mutation が閾値割れを受ける行(G-5 PR-<番号> で印あり)は、段と同じ関数の読み(mutationBreachPrOf・mutationBreachMarkOf)で
       // 見分け、対象の PR の写しの上のレビュー・作成者・マージ時の先頭で (A) を数える。(A) を満たさない・写しが無いときは (B) へ落とさず欠落にする
       let material = null;
       let instructorIds = [];
@@ -3202,12 +3202,12 @@ if (isMain) {
   // 構成の整合(契約検査のうち、構成だけから確かめられる部分)。PR を経ない体制では、契約検査が走らないまま
   // 出荷へ進む場合があるため、集約の時点でも確かめる(要約値の連鎖、回答と名簿の食い違いなど)
   for (const p of configIntegrityProblems(config)) gaps.push(`構成の整合: ${p}`);
-  // 受託・委託の構成で、価値責任者(発注側が選任した者)が様式 08 と構成で食い違えば記録の欠落(#357 / ADR-0127 決定7)。
+  // 受託・委託の構成で、価値責任者(発注側が選任した者)が様式 08 と構成で食い違えば記録の欠落。
   // 空欄(旧い様式を含む)は次の一手の注記にとどめる。値は構成へ写さない
   const slaFile = path.join(ROOT, 'docs/ai-sla.md');
   const valueOwner = valueOwnerAgreementState(config, fs.existsSync(slaFile) ? fs.readFileSync(slaFile, 'utf8') : null);
   if (valueOwner.applies && valueOwner.state === 'mismatch') gaps.push(`価値責任者の所属: ${valueOwner.text}`);
-  // 未適用の厳格化(#318 突合 X-4)。安全重要度 CL1 以上で G-6・G-7 が規則より緩いまま残る構成は欠落として数える
+  // 未適用の厳格化。安全重要度 CL1 以上で G-6・G-7 が規則より緩いまま残る構成は欠落として数える
   // (CL1 以上は未達のまま出荷しない)。ほかの差は保証の開示に出す
   const tightenings = pendingTightenings(config);
   for (const t of tightenings.filter((x) => x.blocking)) gaps.push(t.text);
@@ -3220,7 +3220,7 @@ if (isMain) {
     // 事前点検の結果の欄(preflight)も見本の道具の記録である。無いことは、init が無いことと同じ注意にする
     const missing = preflightMissingNote(initFound.config);
     if (missing) warn(`適用の開始(${initFound.hash.slice(0, 12)}): ${missing}。欠落に数えません。既存の統制の資産の一覧を残したかは、人が確かめてください(第1章 1.10.1)`);
-    // 事前点検の記録があり、止める項目が残る場合と、資産を検出したのに一覧が無い場合は、記録の欠落とする(#315 突合 X-2)
+    // 事前点検の記録があり、止める項目が残る場合と、資産を検出したのに一覧が無い場合は、記録の欠落とする
     const pf = preflightRecordProblem(initFound.config, { root: ROOT, initHash: initFound.hash });
     if (pf) gaps.push(`適用の開始(${initFound.hash.slice(0, 12)}): ${pf}。記録の欠落です(第1章 1.10.1「既存のリポジトリで適用を始める場合」)`);
   }
@@ -3228,7 +3228,7 @@ if (isMain) {
     gaps.push(`--exception-day の値 "${exceptionDayArg}" が実在する日付(YYYY-MM-DD)として読めません。回収の期限との比較に使わず、範囲の終点の日(${exceptionDay})で比べました`);
   }
   // 回収の期限を過ぎた例外承認(有効のまま期限を過ぎた行と失効の行)。台帳全体で数える。対象が出荷の範囲の外の行、
-  // ゲートの判定を対象とする行も含む。新しい行で承認し直された元の行は数えない(第7章 7.3。#353 / IMPL-0574)
+  // ゲートの判定を対象とする行も含む。新しい行で承認し直された元の行は数えない(第7章 7.3。IMPL-0574)
   for (const x of lapsedExceptions(exceptionRows, exceptionDay, exceptionStartIds)) gaps.push(lapsedGapText(x, exceptionDay));
   // 返却の目安を延ばした書き換え(IMPL-0787)。始点の台帳が読めないときは比べず、欠落にしない
   {
@@ -3284,7 +3284,7 @@ if (isMain) {
         ? '。承認レビューの写しをホスティングの記録と照合できなかったため、写しで G-6 を数えていない(gh・リポジトリを読めない実行、または PR をホスティングで引けない。第4章 G-6 条件5)'
         : '。承認レビューの写しにホスティングの記録との食い違いがあるため、写しで G-6 を数えていない(第4章 G-6 条件5)';
   for (const p of prs) {
-    // G-6 の範囲の外(S1 のコア機能への限定で、コア機能に当たらない PR の変更)は、G-6 を適用しない体制と同じ扱い(#435)
+    // G-6 の範囲の外(S1 のコア機能への限定で、コア機能に当たらない PR の変更)は、G-6 を適用しない体制と同じ扱い
     const outOfScope = Boolean(p.g6Scope?.outOfScope);
     const needs = exceptionNeeded(p.g6.independent.counted, p.g6PostHoc, p.riskClass, outOfScope);
     const ex = needs ? exceptionMatch((text) => refersToPr(text, p.number), { known: new Map(p.g6.independent.instructors.map((n) => [personKey(config, n), n])), unresolved: p.g6.independent.unresolvedInstructors }, p.material) : { matched: [], rejected: [] };
@@ -3347,11 +3347,11 @@ if (isMain) {
   // 軸E の CL2 以上は「独立レビューとは別に、実装の責任者から組織上の距離の段(CL2 は段2 以上、CL3 は段3 以上)の評価者による安全性の評価を重ねる」。判定記録の
   // 「安全性の評価者」の記名(名簿の人で、開発者の席の責任者・作成を指示した者・当該の判定者と別人)、または
   // 「該当なし(理由)」を要する。機械が確かめるのは記名の有無と独立までで、評価の実施と内容は確かめない(附属書F は人が行う)。
-  // 構成がこれらを要しない体制では、この節は何もしない(#288 第5巡)
+  // 構成がこれらを要しない体制では、この節は何もしない
   const auditFormat = g6Applied && config.review?.recordFormat === 'audit';
   const safetyAssessmentRequired = g6Applied && config.gates?.g6?.params?.independentSafetyAssessment === true;
   const auditRecordGaps = [];
-  // 段の比較を通った記録の件数(通ったことを「確かめ済み」と読ませないため、保証の開示に件数と範囲の限定を出す。#357 / ADR-0127 決定6)
+  // 段の比較を通った記録の件数(通ったことを「確かめ済み」と読ませないため、保証の開示に件数と範囲の限定を出す)
   const stepChecked = { safety: 0, strongest: 0 };
   if (auditFormat || safetyAssessmentRequired) {
     const devKey = whoKey('dev-verifier');
@@ -3415,7 +3415,7 @@ if (isMain) {
             }
             if (!a.safetyRecord) why.push('「安全性の評価の記録の所在」が未記入である');
             // 段の比較(第8章 軸E。CL2 は段2 以上、CL3 は段3 以上)。記録した段を、構成から導ける反証で引き下げて数える。
-            // 段2 以上の距離そのものは確かめない(#357 / ADR-0127 決定6。O-5 の解消)
+            // 段2 以上の距離そのものは確かめない(O-5 の解消)
             if (person) {
               const st = stepCompare('安全性の評価者の段', a.safetyStep, a.safetyStepBasis, person, [seatOf('dev-verifier')?.accountable, ...(u.instructors ?? []), g.judge].filter(Boolean));
               if (st) why.push(st);
@@ -3482,7 +3482,7 @@ if (isMain) {
     );
   }
 
-  // 規模の基準値を超えてマージされた PR(#295 / ADR-0058)。超過した変更の区分の下限は R2 である。
+  // 規模の基準値を超えてマージされた PR。超過した変更の区分の下限は R2 である。
   // R3 の記載のままマージされたものは、記載の欠落である。
   // 基底の台帳に有効な例外承認の行がある PR は、従来どおり対象外とする。基準値は変更の起点(マージ時点)の構成で判定している
   for (const p of prs) {
@@ -3528,7 +3528,7 @@ if (isMain) {
           `コミットの識別子 ${d.commit.slice(0, 7)} を、「変更のリスク区分」へ区分を書いて確定してください`
       );
     }
-    // 区分の下限と判断記録の要否の規則(第3章 3.8.1 の要求事項2・6、第2章 2.6 の要求事項2・6。process-compass #423)。
+    // 区分の下限と判断記録の要否の規則(第3章 3.8.1 の要求事項2・6、第2章 2.6 の要求事項2・6)。
     // PR を経ないコミットにも、PR の検査(check-pr.mjs の 7・7b)と同じ規則を当てる。規則は当該コミットの直前の構成から読む
     // (コミット自身が規則を書き換えて、自らを規則の外へ出す経路を作らない)
     {
@@ -3669,7 +3669,7 @@ if (isMain) {
       before: e.d0Before ? String(e.d0Before) : null,
     }));
   /**
-   * 版の不一致が、判定日時と変化点の前後のずれに由来するかを添える(#286)。判定日時を目安で書くと、実際は変化点より
+   * 版の不一致が、判定日時と変化点の前後のずれに由来するかを添える。判定日時を目安で書くと、実際は変化点より
    * 前の判定が、変化点より後の判定に見える。どの変化点の前か後かと、記録を取り込んだコミットの時刻を示し、
    * 判定日時の書き誤りか、改訂前の版で判定したのかを人が見分けられるようにする。どちらであるかは判定しない
    */
@@ -3735,10 +3735,10 @@ if (isMain) {
       );
     }
   }
-  // 決定待ちの兼務(発生で入り、選択の余地が生じた後に決めていない)のまま記録したゲート判定は、記載の欠落である(標準 第3章 3.5・3.13.3。process-compass #432 1-D)
+  // 決定待ちの兼務(発生で入り、選択の余地が生じた後に決めていない)のまま記録したゲート判定は、記載の欠落である(標準 第3章 3.5・3.13.3。1-D)
   gaps.push(...pendingSeparationProblems(config, gateRecordList));
   // gate-g5 の成功を持たない PR は欠落である。結果の記録が無い PR(unknown)も含める。ブランチ保護(必須チェック)を
-  // 適用していない、またはプランの都合で適用できないリポジトリでは、G-5 を経ずにマージされた PR をここで事後に検出する(#286)
+  // 適用していない、またはプランの都合で適用できないリポジトリでは、G-5 を経ずにマージされた PR をここで事後に検出する
   for (const p of [...prs, ...recordPrs]) {
     if (p.g5 === 'unknown') gaps.push(g5MissingText({ number: p.number, recordFound: p.recordFound, fetchError: p.fetchError, mergedAt: p.mergedAt, now: new Date(), copyG5: p.g5AtMerge }));
     else if (p.g5 === 'event-not-pr' || p.g5 === 'event-unverified') gaps.push(g5TriggerGapText({ number: p.number, ...p.g5Trigger }));
@@ -3755,9 +3755,9 @@ if (isMain) {
   // 者の宣言行でないものに限る。仕様の対応づけは、その PR のトレーラ Spec と、変更したファイル(specs/F-NNN/)による
   const specRe = (spec) => new RegExp(`(?<![A-Za-z0-9])${spec}(?!\\d)`);
   // 仕様の G-4 の通過の記録の一覧。効いているか(後の差し戻しに打ち消されていないか)の印を付けて返す。
-  // 基準5 の g4Approved と確定した版の再確認(下の specRecheckItems)は、この一覧を使う(「効いている」の定義を二重に持たない。IMPL-0241 / #355)
+  // 基準5 の g4Approved と確定した版の再確認(下の specRecheckItems)は、この一覧を使う(「効いている」の定義を二重に持たない。IMPL-0241)
   //   様式: 結果が通過で、対応は判定記録の「対象」欄が仕様の ID を指していることで確かめる(ファイル名だけでは対応づけない)。
-  //         通過の後に同じ仕様の差し戻しの記録があれば、その通過は効いていない(process-compass #368 の突合 X-2)
+  //         通過の後に同じ仕様の差し戻しの記録があれば、その通過は効いていない
   //   写し: 通過・headMatch・判定する席の責任者でない者の宣言行でないもの(judgeOk が偽のもの・headMatch が偽のものは通過の記録に数えない)
   //   記録用ブランチの様式: 基底へ複製される前(出荷の PR より前)の G-4 の記録も読む。G-3 と同じく、基底に同名の複製が無いものに限り、
   //         判定者が名簿の人で AI の名義でないもの(judgeOk)だけを数える
@@ -3779,10 +3779,10 @@ if (isMain) {
       .map((j) => ({ kind: 'review', j, effective: !reviewSupersededByLater(j, reviewJudgements, spec) })),
   ];
   const g4Approved = (spec) => g4Passes(spec).some((p) => p.effective);
-  // ゲートの判定を対象とする例外承認の行のうち、判定を行わないまま 7.3 で進めるものを成立させない(IMPL-0996 / ADR-0153 決定2)。
+  // ゲートの判定を対象とする例外承認の行のうち、判定を行わないまま 7.3 で進めるものを成立させない(IMPL-0996)。
   //   G-4: 当該の機能仕様の G-4 の判定記録(様式、または判定者本人のレビューの宣言行)が無い行。結果は通過か差し戻しの語を数える
   //        (判定を行った証跡を見る。版の一致は G-4 の通過の側の検査が持つため、headMatch は問わない)。出所は g4Passes と同じ
-  //   G-5: 常に成立させない。ただし対象が G-5 PR-<番号> で内容の先頭が印の行(段 mutation が閾値割れを受ける行。ADR-0243)は、帰属の照合を通ったものを成立させる。準拠テンプレートの G-5 は PR ごとの gate-g5 で、それ以外の失敗は例外承認で解かず、台帳の行を当該の集約の結果へ機械は結べない
+  //   G-5: 常に成立させない。ただし対象が G-5 PR-<番号> で内容の先頭が印の行(段 mutation が閾値割れを受ける行)は、帰属の照合を通ったものを成立させる。準拠テンプレートの G-5 は PR ごとの gate-g5 で、それ以外の失敗は例外承認で解かず、台帳の行を当該の集約の結果へ機械は結べない
   const g4Judged = (spec) =>
     g4Pool.some((g) => /G-4/.test(g.gate ?? '') && ['通過', '差し戻し'].includes(resultWord(g.result)) && g.judgeOk !== false && specRe(spec).test(String(g.target ?? ''))) ||
     reviewJudgements.some((j) => j.gate === 'G-4' && ['通過', '差し戻し'].includes(resultWord(j.result)) && j.judgeOk !== false && j.specs.includes(spec));
@@ -3799,7 +3799,7 @@ if (isMain) {
     );
   }
 
-  // 確定した版の再確認(IMPL-0241 / #355)。出荷の範囲で spec.md が変わった機能ごとに、G-4 の通過の記録(spec-recheck.mjs の式)が
+  // 確定した版の再確認(IMPL-0241)。出荷の範囲で spec.md が変わった機能ごとに、G-4 の通過の記録(spec-recheck.mjs の式)が
   // 対象とする版と範囲の先端とで、3節の本文の文字列が一致するかを比べる。効いている通過のいずれかが一致すれば一致、版を読めた通過の全件が
   // 一致しなければ不一致(記載の欠落)。版を読めない通過は根拠に数えない。通過の記録が無い・版に届かない場合は未確認(欠落にしない)
   const specRecheckItems = (() => {
@@ -3837,7 +3837,7 @@ if (isMain) {
   const specRecheckInfo = { ...specRecheckSummary(specRecheckItems), items: specRecheckItems };
 
   // 判断記録の再検査(IMPL-0523。束 B20)。出荷の範囲で変わった判断記録について、G-3 で判定した版と先端の本文を、状態の行だけを除いた
-  // 文字列で比べる(3 値。ADR-0136 と同じ)。不一致と、G-3 の通過の無い「置き換える決定」を記載の欠落にする。範囲の外の履歴は見ない
+  // 文字列で比べる(3 値。と同じ)。不一致と、G-3 の通過の無い「置き換える決定」を記載の欠落にする。範囲の外の履歴は見ない
   const LF_RE = /\r?\n/;
   const decisionRecheckInfo = (() => {
     if (!isActive('g3') || !from) return { match: 0, mismatch: 0, unconfirmed: 0, items: [] };
@@ -3915,7 +3915,7 @@ if (isMain) {
   // 宣言行の無い承認レビューを G-6 の記録として数えた PR(宣言行のある G-6 の判定を持つ PR は、上の判定の側で数える)
   const copyG6InRange = prs.filter((p) => p.copy && p.g6.independentHuman && p.g6.reviewerSummarySource === 'review' && !reviewJudgements.some((j) => j.pr === p.number && j.gate === 'G-6'));
   const copyRange = copyCoverage([...anyPrByNumber.keys()], recordSources.copies);
-  // 既定ブランチ以外へ取り込んだマージの、マージの後の検出(process-compass #360 H-4 / IMPL-0248)。出荷の範囲の写しの base.ref を
+  // 既定ブランチ以外へ取り込んだマージの、マージの後の検出(H-4 / IMPL-0248)。出荷の範囲の写しの base.ref を
   // 既定ブランチと比べる。合否・欠落に使わない(gaps へ入れない)。範囲の写しは、範囲の PR(マージコミットで突合したもの・件名の候補)と、
   // マージの時刻が範囲(起点のコミットの日付より後、終点のコミットの日付まで。期間の指定では期間の日付)に入るもの。中間の層の
   // スカッシュのマージは既定ブランチの履歴に残らないため、時刻でも拾う。既定ブランチの名前は写しの default_branch を先に使い、
@@ -3955,11 +3955,11 @@ if (isMain) {
   // 写しの不一致(基底ブランチの複製と記録用ブランチ)は、記録用ブランチの側の書き換えとして欠落に数える(第4章 G-7 基準5)
   for (const m of recordSources.mismatches) gaps.push(m.text);
   // 写しとホスティングの記録の突合の欠落(不変の欄の不一致・写しにだけあるレビュー)と、ホスティングで照合できなかった写し
-  // (PR を引けない・存在しない PR 番号)。照合できなかった写しでは G-6 を数えていない(第4章 G-6 条件5。process-compass #379)
+  // (PR を引けない・存在しない PR 番号)。照合できなかった写しでは G-6 を数えていない(第4章 G-6 条件5)
   for (const p of [...prs, ...recordPrs]) {
     for (const d of p.copy?.defects ?? []) gaps.push(`${d}(写し ${p.copy.source})`);
   }
-  // 記録用ブランチの履歴の走査と先頭の固定(process-compass #379 / ADR-0109 決定1 / IMPL-0432・0433・0434)。写しの取り出しの衝突の
+  // 記録用ブランチの履歴の走査と先頭の固定(IMPL-0432・0433・0434)。写しの取り出しの衝突の
   // 記録(record-copy.yml が追記する records/conflicts/)も、走査の範囲(前回の出荷の先頭より後。初回は全体)で足されたものを数える。
   // 検出は、技術負債台帳の区分「例外」の行で「対象」に検出の識別子を書いた例外承認(帰属の照合は変更の例外承認と同じ)で受け入れる
   const pinnedRecordsHead = readPinnedRecordsHead(ROOT);
@@ -3992,7 +3992,7 @@ if (isMain) {
     }
   }
 
-  // --- 統制の設定の変更の承認(標準 第4章 G-5「統制の設定の変更の承認」、G-7「保証の開示」項目1。process-compass #371 / ADR-0115) ---
+  // --- 統制の設定の変更の承認(標準 第4章 G-5「統制の設定の変更の承認」、G-7「保証の開示」項目1) ---
   // 出荷の範囲の PR のうち統制の設定を変えたものに、AI維持管理者の席の責任者本人の承認のレビュー(名簿の数値の識別子、PR の先頭)があるかを、
   // PR の時点の判定(gate-g5-base の check-pr 3c)と同じ関数で照らす。承認の無い変更は記載の欠落に数える。1名の体制の自己申告は欠落に
   // 数えず、件数を項目1 に出す。規定を取り込む前の変更(基底ブランチの第1親の連鎖で gate-g5-base.yml を初めて足したコミットと同じか前に
@@ -4023,15 +4023,15 @@ if (isMain) {
 
   // --- 記録の帰属(IMPL-0128 / 第4章「判定記録を基底ブランチへ入れる操作」) --------------------------------------------
   //
-  // 帰属の裏づけは、記名者本人のアカウントの操作をホスティングの記録で確かめたものに限る(formAttribution。process-compass #379 /
-  // ADR-0109 決定3)。様式の今の中身を基底ブランチへ入れた PR の作成者・承認者、または記録用ブランチで様式を足したコミット
+  // 帰属の裏づけは、記名者本人のアカウントの操作をホスティングの記録で確かめたものに限る(formAttribution)。
+  // 様式の今の中身を基底ブランチへ入れた PR の作成者・承認者、または記録用ブランチで様式を足したコミット
   // (ホスティングが署名を検証し、committer・author とも記名者)。署名の無い author の一致は数えない。裏づかない様式は記名が
   // 自己申告である。件数で保証の開示の項目1 に出し、欠落には数えない。記録だけの PR に記名者以外の承認が付いていれば、
-  // 転記の確認・帰属の確認として開示する(判定ではない。ADR-0106)
+  // 転記の確認・帰属の確認として開示する(判定ではない)
   const attribution = { backed: [], selfAttested: [], clerical: [] };
   // 様式ごとの結果(保証の主張の成立条件4 が、帰属を裏づけた記名だけで判定するために引く。IMPL-0438)
   const formAttributionOf = new Map();
-  // 効力を持つ記録(台帳の行・停止の解除の記録)のうち、自己申告として数えたもの(#380)
+  // 効力を持つ記録(台帳の行・停止の解除の記録)のうち、自己申告として数えたもの
   for (const m of materialSelfAttested) attribution.selfAttested.push(m);
   const branchFormByBase = new Map(recordSources.gates.filter((g) => g.baseFile).map((g) => [g.baseFile, g]));
   const attributeForm = (gateRecord, { introduced = null, addedSha = null, prNumber = null, record = true } = {}) => {
@@ -4109,15 +4109,15 @@ if (isMain) {
         '記載の欠落です。出荷判定者が記載します。異議が無い場合も「異議なし」と書きます'
     );
   }
-  // 欠落にするのは記録が無いときだけ。構成で選んだ未実施(コマンドが空・検査対象なし)は欠落にしない(議長の裁定 2026-11-17。ADR-0151 決定1・3)
+  // 欠落にするのは記録が無いときだけ。構成で選んだ未実施(コマンドが空・検査対象なし)は欠落にしない(議長の裁定 2026-11-17)
   if (!period && !exists(LICENSE_SCAN_FILE)) {
     gaps.push('知財潔白性の検査記録がありません。判定するのは検査を実施し記録したことです');
   }
 
   for (const p of seededScan.problems) gaps.push(p);
 
-  // 層1(品質保証の方針と受容の基準。テンプレ11)。保証の主張の成立条件1・5・6 と、G-8 の照合の材料(#288)
-  // 層1 の帰属(第4章「判定記録を基底ブランチへ入れる操作」。#428 / IMPL-0415)。層1 を最後に変えた PR の作成者・承認者に、
+  // 層1(品質保証の方針と受容の基準。テンプレ11)。保証の主張の成立条件1・5・6 と、G-8 の照合の材料
+  // 層1 の帰属(第4章「判定記録を基底ブランチへ入れる操作」。IMPL-0415)。層1 を最後に変えた PR の作成者・承認者に、
   // 層1 の記名者のアカウントがあるか。確かめられない層1 は、項目4 の権限者の照合(checkAuthority)に使わず、事業決裁者の席の
   // 責任者へ戻す(層1 が無い場合と同じ扱い)。項目4 の各行の受容者の記名は、層1 の記名者の記名で一体として扱う
   const policyRead = readPolicy(config, { today: localDay() });
@@ -4157,7 +4157,7 @@ if (isMain) {
     .filter(Boolean)
     .filter((r) => !recordsInRange || recordsInRange.has(r.file))
     .map((r) => {
-      // 解除の記録の帰属(#380 / IMPL-0414)。記録を入れた PR の作成者・承認者に、解除した者本人のアカウントがあるか
+      // 解除の記録の帰属(IMPL-0414)。記録を入れた PR の作成者・承認者に、解除した者本人のアカウントがあるか
       if (!r.valid) return r;
       const sha = lastCommitOfFile(gitText, 'HEAD', r.file);
       const b = introducedBacking(config, resolveSigner(config, r.judge), sha ? materialHosting.prOfCommit(sha) : null, { what: '解除の記録' });
@@ -4178,7 +4178,7 @@ if (isMain) {
     label: u.label ?? u.gate,
     reason: u.reason,
     compensation: u.compensation ?? [],
-    // 較正で代償措置の下限(90)を下回る場合の旨(値の事実。#337 項目5)。表示と実態を食い違わせない
+    // 較正で代償措置の下限(90)を下回る場合の旨(値の事実)。表示と実態を食い違わせない
     compensationNote: typeof u.compensationNote === 'string' && u.compensationNote ? u.compensationNote : null,
     reviewSourcing: u.reviewSourcing ?? null,
   }));
@@ -4187,7 +4187,7 @@ if (isMain) {
     unmet.push({ gate: 'g2', label: 'G-2 要件合意(価値責任者を置かない委託。様式 08)', reason: valueOwner.text, compensation: [], compensationNote: null, reviewSourcing: null, howToResolve: ['価値責任者を置く(様式 08)'] });
   }
 
-  // --- 安全重要度の判定の確認(D-0 節16。標準 第8章 軸E「判定の記録と確認」、第4章 G-7「保証の開示」項目1。process-compass #373 / IMPL-0450) ---
+  // --- 安全重要度の判定の確認(D-0 節16。標準 第8章 軸E「判定の記録と確認」、第4章 G-7「保証の開示」項目1。IMPL-0450) ---
   // 確認者の欠落は未達として項目1 に出し、欠落に数えない(CL0 で規制業でない案件は G-8 の受容で出荷できる)。
   // CL1 以上・規制業の案件と、附属書F F.2 の Q1 が「はい」で段3 の確認が欠ける案件は、記載の欠落に数える(G-8 の受容で代えない)。
   // 判定の記録そのものの不備は G-1 の前提条件(D-0 の検査)が止める。G-1 を通過済みの旧い構成(記録を求める前の構成)は、
@@ -4201,7 +4201,7 @@ if (isMain) {
 
   // --- 代償措置つきの逸脱(未達と区別して載せる) ------------------------------
 
-  // 区分(listed: 閉じた列挙の逸脱 / unlisted: 列挙に無い離脱。標準 第1章 1.10.2。process-compass #316)
+  // 区分(listed: 閉じた列挙の逸脱 / unlisted: 列挙に無い離脱。標準 第1章 1.10.2)
   const deviations = (config.deviations ?? []).map((d) => ({
     gate: d.gate,
     category: deviationCategory(d),
@@ -4331,7 +4331,7 @@ if (isMain) {
     structure: unconfirmedBy('structure'),
     instructorUnresolved: unconfirmedBy('instructorUnresolved'),
     noReviewerSummary: unconfirmedBy('noReviewerSummary'),
-    // 承認者の数が構成の要求(review.reviewerCount)に満たない(G-6 を2名で行う体制。#288 第5巡)
+    // 承認者の数が構成の要求(review.reviewerCount)に満たない(G-6 を2名で行う体制)
     insufficientApprovers: unconfirmedBy('insufficientApprovers'),
     recordNotFound: approvalRecordNotFound,
     directCommits: count(directProduct, (d) => !d.independent.counted),
@@ -4340,7 +4340,7 @@ if (isMain) {
   const insufficientApproverChanges = changeUnits.filter((c) => c.independent.reason === 'insufficientApprovers').map((c) => `${c.label}(承認者 ${c.independent.approversCounted ?? 0} 名 / 要求 ${c.independent.approversRequired ?? reviewersRequired} 名)`);
   const confirmedUnits = changeUnits.filter((c) => c.independent.counted);
 
-  // 10名以上の規則(第8章 軸A。#288 第6巡 Q)。構成の値が実行層で何も変えていなかったため、確かめられる範囲を降ろす。
+  // 10名以上の規則(第8章 軸A)。構成の値が実行層で何も変えていなかったため、確かめられる範囲を降ろす。
   //   reviewMode internal-plus-core-external: コア機能(保護するパス = delegation.protectedPaths)に触れる変更の、
   //     数えた承認者に、作成を指示した者と別の所属(名簿の team)の人を含むか。所属の欄が無い名簿、コア指定のパスの未宣言は
   //     「判定できない」と出す(欠落にはしない。第8章の表は手引きの位置づけ)
@@ -4482,7 +4482,7 @@ if (isMain) {
   const objectionSelfAccepted = Boolean(whoKey('qa-gatekeeper')) && whoKey('qa-gatekeeper') === whoKey('biz-approver');
 
   // ルールセットが強制する承認の数(.github/rulesets/<config.ruleset>.json)。構成の承認者の数を上回る強制は不適合ではないが、
-  // 上回る承認は保証の主張に数えない。(標準 第8章 軸E の読み方。process-compass #318 / ADR-0088 決定6)。その旨を項目1 に並べて出すのは、この見本の選択である
+  // 上回る承認は保証の主張に数えない。(標準 第8章 軸E の読み方)。その旨を項目1 に並べて出すのは、この見本の選択である
   const enforcedApprovals = (() => {
     if (!config.ruleset) return null;
     const dir = path.join(ROOT, '.github/rulesets');
@@ -4513,11 +4513,11 @@ if (isMain) {
       recordFormat: config.review?.recordFormat ?? 'standard',
       independentSafetyAssessment: config.gates?.g6?.params?.independentSafetyAssessment === true,
       insufficient: insufficientApproverChanges,
-      // ルールセットが強制する承認の数。構成の承認者の数を上回る分は保証の主張に数えない(#318)
+      // ルールセットが強制する承認の数。構成の承認者の数を上回る分は保証の主張に数えない
       enforced: enforcedApprovals,
-      // 未適用の厳格化(現行の規則で再導出すると厳しくなるゲート。#318 突合 X-4)
+      // 未適用の厳格化(現行の規則で再導出すると厳しくなるゲート)
       pendingTightenings: tightenings.map(({ gate, from, to, blocking, text }) => ({ gate, from, to, blocking, text })),
-      // コア機能の変更に要する承認者の数(第8章 軸C 高 coreReviewerCount。#288 第8巡 Z7)。構成に値が無ければ null。
+      // コア機能の変更に要する承認者の数(第8章 軸C 高 coreReviewerCount)。構成に値が無ければ null。
       // パス(保護するパス + 区分の下限の規則)が未宣言なら、コア機能の変更を判定できない(undeclared)
       core: REVIEWERS_OF_CONFIG.coreDeclared
         ? {
@@ -4532,10 +4532,10 @@ if (isMain) {
             undeclaredChanges: corePaths.declared ? 0 : changesTotal,
           }
         : null,
-      // 名簿から外した人が在籍中に行った承認・判定を数えた変更(当時の名簿へ対応づけた。#288 第8巡 Y8)
+      // 名簿から外した人が在籍中に行った承認・判定を数えた変更(当時の名簿へ対応づけた)
       formerRosterApprovals: changeUnits.filter((c) => (c.independent?.formerApprovers ?? []).length).map((c) => `${c.label}(${c.independent.formerApprovers.join('・')})`),
     },
-    // 10名以上の規則(第8章 軸A。#288 第6巡 Q)。構成に値がある場合だけ出す
+    // 10名以上の規則(第8章 軸A)。構成に値がある場合だけ出す
     coreReview,
     qaAffiliation,
     teamSize: config.answers?.['q-team-size'] ?? null,
@@ -4544,7 +4544,7 @@ if (isMain) {
         (samplerIsAuthor ? '(抜き取りは責任者本人が実施する。独立した確認に数えない)' : '(独立レビュアの席の責任者が事後に抜き取る)')
       : 'なし',
     g7: g7Status,
-    // 安全重要度の判定の確認(D-0 節16。#373 / IMPL-0450)。氏名は組織の内側の出力にだけ出す
+    // 安全重要度の判定の確認(D-0 節16。IMPL-0450)。氏名は組織の内側の出力にだけ出す
     clJudgment: {
       text: clJudgmentText(clJudgment),
       externalText: clJudgmentText(clJudgment, { external: true }),
@@ -4570,9 +4570,9 @@ if (isMain) {
     nameOverrides: nameOverrides(config),
     // 上書きの内訳。self は自己申告の氏名(1名の体制の本人の記名)、unrecorded は未記録の確認(追加の裁定)
     nameOverrideDetails: nameOverrideDetails(config),
-    // 本人以外の確認で記名者を照合した既存の記録(process-compass #434 / ADR-0120 決定2)。作られた時点の照合と区別して開示する
+    // 本人以外の確認で記名者を照合した既存の記録。作られた時点の照合と区別して開示する
     laterSignerChecks: laterSignerChecks(config),
-    // 段の比較を通った記録の件数と、価値責任者の照合の結果(通ったときも範囲の限定を出すため。#357 / ADR-0127 決定6・7)
+    // 段の比較を通った記録の件数と、価値責任者の照合の結果(通ったときも範囲の限定を出すため)
     stepChecked,
     valueOwnerState: valueOwner.applies ? valueOwner.state : null,
     changes: {
@@ -4588,15 +4588,15 @@ if (isMain) {
       instructorsByDefault: count(confirmedUnits, (c) => c.independent.instructorsByDefault),
       // 数えた変更のうち、承認した者に独立レビュアの席の責任者が含まれる件数と、含まれない件数(欠落にはしない)
       byReviewerSeat: count(confirmedUnits, (c) => c.independent.byReviewerSeat),
-      // アカウント名の確認済みの上書きで数えた承認の件数(承認者の数で数える。#296)
+      // アカウント名の確認済みの上書きで数えた承認の件数(承認者の数で数える)
       overriddenApprovals: confirmedUnits.reduce((n, c) => n + (c.independent.overriddenLogins?.length ?? 0), 0),
       // 数えた変更のうち、G-6 の判定記録の足し手を作成者の名義で照らしたもの(署名の無い構成)と、署名者で照らしたもの
       recordAdderByAuthor: count(confirmedUnits, (c) => (c.independent.recordAdderChecked ?? []).some((x) => x.basis === 'author')),
       recordAdderBySignature: count(confirmedUnits, (c) => (c.independent.recordAdderChecked ?? []).some((x) => x.basis === 'signature')),
-      // 確認者の力量(第3章 3.4.1。#357 / ADR-0127 決定4)。承認者の数で数える
+      // 確認者の力量(第3章 3.4.1)。承認者の数で数える
       noCompetenceConfirmations: confirmedUnits.reduce((n, c) => n + (c.independent.noCompetenceApprovers?.length ?? 0), 0),
       requesterConfirmations: confirmedUnits.reduce((n, c) => n + (c.independent.requesterConfirmedApprovers?.length ?? 0), 0),
-      // 名義を共有するアカウントの承認(承認者の数で数える)と、それを数えた変更の件数(第4章 G-6。#430 / IMPL-0423・IMPL-0424)
+      // 名義を共有するアカウントの承認(承認者の数で数える)と、それを数えた変更の件数(第4章 G-6。IMPL-0423・IMPL-0424)
       sharedAccountApprovals: confirmedUnits.reduce((n, c) => n + (c.independent.sharedApprovers?.length ?? 0), 0),
       sharedAccountChanges: count(confirmedUnits, (c) => (c.independent.sharedApprovers?.length ?? 0) > 0),
       // 専用と申告した担い手のアカウントの承認を数えなかった変更の件数
@@ -4604,21 +4604,21 @@ if (isMain) {
       notByReviewerSeat: count(confirmedUnits, (c) => !c.independent.byReviewerSeat),
       // 承認の後に同じ人が変更要求を出し、取り下げた承認を持つ PR の件数
       withdrawnApprovals: count(prs, (p) => (p.g6.withdrawnApprovals ?? 0) > 0),
-      // 承認の後に PR が更新され、その承認を数えなかった変更と、承認した版を確かめられず数えなかった変更(#296)
+      // 承認の後に PR が更新され、その承認を数えなかった変更と、承認した版を確かめられず数えなかった変更
       staleApprovals: count(prs, (p) => (p.g6.staleApprovals ?? 0) > 0),
       unboundApprovals: count(prs, (p) => (p.g6.unboundApprovals ?? 0) > 0),
       // 承認した版を確かめられない承認があるとき、gh の版(2.30.0 より前はレビューの commit.oid を返さない。突合 X-7)
       ...(prs.some((p) => (p.g6.unboundApprovals ?? 0) > 0) ? { ghVersion: ghVersionNow(), unboundCause: unboundCauseText(ghVersionNow()) } : {}),
     },
     accountsRegistered: roster.some((p) => Array.isArray(p?.accounts) && p.accounts.length > 0),
-    // アカウントと人の対応表(標準 第4章。process-compass #430 / ADR-0108 / IMPL-0426)。名簿の数値の識別子の欠けと、ホスティングの
+    // アカウントと人の対応表(標準 第4章。IMPL-0426)。名簿の数値の識別子の欠けと、ホスティングの
     // (login, id) と名簿の (login, id) の食い違い(改名・ログイン名が一致し識別子が異なるもの・識別子が無く対応づけなかったもの)
     accountMatching: {
       withoutId: accountsWithoutId(config).map((x) => ({ person: x.person.name, login: x.login })),
       findings: [...accountFindings.values()],
-      // 名簿から外した人の、照合の切り替えより前の承認で、直す手段の無いもの(#430 突合 M-4)
+      // 名簿から外した人の、照合の切り替えより前の承認で、直す手段の無いもの
       formerUnfixable: [...accountFindings.values()].filter((f) => f.formerUnfixable).length,
-      // 作成を指示した者のアカウントの記載の解決(#430 突合 M-1)。mode: id(gh api users で解決)/ login(名の解決のまま)
+      // 作成を指示した者のアカウントの記載の解決。mode: id(gh api users で解決)/ login(名の解決のまま)
       instructorResolution: {
         mode: instructorLookup ? 'id' : 'login',
         at: instructorLookup ? instructorLookup.at : null,
@@ -4626,7 +4626,7 @@ if (isMain) {
         entries: instructorLookup ? [...instructorLookup.entries.values()] : [],
       },
     },
-    // AI の担い手の名義(標準 第3章 3.5.3、第4章 G-7「保証の開示」項目1。#430 / ADR-0107 / IMPL-0424)。席ごとの状態(専用 / 共有する人 /
+    // AI の担い手の名義(標準 第3章 3.5.3、第4章 G-7「保証の開示」項目1。IMPL-0424)。席ごとの状態(専用 / 共有する人 /
     // 未申告)と、名義の共有に依って数えた承認・帰属の件数。共有・未申告は列挙に無い離脱(第1章 1.10.2)
     performerAccounts: {
       seats: performerAccountStates(config).map((st) => ({
@@ -4637,11 +4637,11 @@ if (isMain) {
         account: st.kind === 'dedicated' ? st.account : null,
         person: st.kind === 'dedicated' ? null : (st.person?.name ?? null),
         personByDefault: st.kind === 'dedicated' ? false : st.personByDefault,
-        // env-check の照合(--seat を付けたもの。#430 突合 H-1)。名簿の人に当たって共有へ倒した席と、専用の照合の確認の有無
+        // env-check の照合(--seat を付けたもの)。名簿の人に当たって共有へ倒した席と、専用の照合の確認の有無
         ...(st.env ? { envCheckedAt: st.env.checkedAt ?? null } : {}),
         ...(st.env?.override ? { envOverride: true, declaredKind: st.declaredKind } : {}),
         ...(st.kind === 'dedicated' ? { envConfirmed: Boolean(st.envConfirmed) } : {}),
-        // 共有・未申告で、名義を共有する人が分からない(相手も席の責任者も未記入。#430 突合 L-3)
+        // 共有・未申告で、名義を共有する人が分からない(相手も席の責任者も未記入)
         ...(st.kind !== 'dedicated' && !st.person ? { personUnknown: true } : {}),
       })),
       sharedApprovals: confirmedUnits.reduce((n, c) => n + (c.independent.sharedApprovers?.length ?? 0), 0),
@@ -4680,10 +4680,10 @@ if (isMain) {
   const STATE_TEXT = { simplified: '簡略化', omitted: '省略', unmet: '未達' };
   // 範囲を限って適用するゲート(S1 の G-6 のコア機能への限定)も、状態を変えたゲートと同じく宣言する。理由は範囲の設定の注記だけ。
   // 旧い構成で簡略として記録された G-7 は、未適用の厳格化として状態に添える(欠落の計上は変えない。CL0 では数えない)。
-  // 表示を広げるのは裁定の範囲(簡略で記録された G-7)に限る(process-compass #374 / ADR-0112 決定1・決定4、突合 X-3・X-5・X-7)
+  // 表示を広げるのは裁定の範囲(簡略で記録された G-7)に限る(決定4、突合 X-3・X-5・X-7)
   const GATE_STATE_TEXT = { required: '適用', simplified: '簡略', omitted: '省略', unmet: '未達' };
   const scopeLimited = (key, g) => key === 'g6' && g.state === 'required' && g.params?.scope === 'core-only';
-  // 範囲の限定の行は、集約の数え方と一致させる(process-compass #435 の裁定6)。集約が範囲を限らなかった構成・出荷では、その旨を状態に添える。
+  // 範囲の限定の行は、集約の数え方と一致させる。集約が範囲を限らなかった構成・出荷では、その旨を状態に添える。
   // ブランチ保護の必須の承認数(generate-profile.mjs の review.requiredApprovals)はパスで分けられず全 PR に掛かることも開示する(裁定4)
   // 状態の文には、出荷の範囲の計上(範囲の外として数えなかった PR、範囲を限らず数えた PR とその理由、PR を経ないコミット)を添える(突合 X-3)
   const g6ScopeStateText = () => {
@@ -4801,7 +4801,7 @@ if (isMain) {
       ? { R1: byClass('R1'), R2: byClass('R2'), R3: byClass('R3'), notRecorded: byClass('notRecorded') }
       : NO_RECORD,
     // 区分の出所。低い区分への自己記載で、人の確認を経ない変更が増える経路を見えるようにする。
-    // 確定した者の記名は、判定記録(「変更のリスク区分」の確定者)と PR 本文(「確定した者」)の両方を数える(#288 第3巡)
+    // 確定した者の記名は、判定記録(「変更のリスク区分」の確定者)と PR 本文(「確定した者」)の両方を数える
     riskClassSource: (() => {
       const parts = [];
       if (riskConfirmed) parts.push(`区分を確定した者の記名がある判定記録 ${riskConfirmed} 件`);
@@ -4866,7 +4866,7 @@ if (isMain) {
   } catch {
     adapter = null;
   }
-  // 「実施」は、集約 gate-g5 が合否に使ったジョブの検査に限る(標準 附属書H H.6 項目4、第4章 G-5「判定基準を実装する検査と集約」。#290)。
+  // 「実施」は、集約 gate-g5 が合否に使ったジョブの検査に限る(標準 附属書H H.6 項目4、第4章 G-5「判定基準を実装する検査と集約」)。
   // アダプタにコマンドが書かれていること(設計の有効性)だけで「実施」と出さない。集約の定義は出荷の時点のワークフローから読む
   const g5Aggregate = readAggregate(ROOT);
   const phase = (name, job) =>
@@ -4879,7 +4879,7 @@ if (isMain) {
           success: count(prs, (p) => p.g5 === 'success'),
           notSuccess: count(prs, (p) => p.g5 !== 'success' && p.g5 !== 'unknown'),
           notRecorded: count(prs, (p) => p.g5 === 'unknown'),
-          // 読めない PR のマージの時点の写しの gate-g5 の結論(g5AtMerge。照合できない値。G-5 の充足には数えない。#333)
+          // 読めない PR のマージの時点の写しの gate-g5 の結論(g5AtMerge。照合できない値。G-5 の充足には数えない)
           notRecordedAtMerge: prs.filter((p) => p.g5 === 'unknown').map((p) => ({ number: p.number, g5AtMerge: p.g5AtMerge ?? null })),
         }
       : NO_RECORD,
@@ -4898,10 +4898,10 @@ if (isMain) {
     mutationThresholdNote: mutationThresholdNote(config, fs.existsSync(path.join(ROOT, 'docs/D-0-governance.md')) ? fs.readFileSync(path.join(ROOT, 'docs/D-0-governance.md'), 'utf8') : null),
     aggregateProblems: g5Aggregate ? g5Aggregate.problems : ['集約 gate-g5 の定義(.github/workflows/gate-g5.yml)が無い'],
     dependencyDiff: depDiff ? '実施' : NO_RECORD,
-    // 実環境の統制の確認(附属書I I.11 要件⑦。#288 第6巡)。ブランチ保護の適用・PR のレビューの取得・ship-evidence の成果物の取得を、
+    // 実環境の統制の確認(附属書I I.11 要件⑦)。ブランチ保護の適用・PR のレビューの取得・ship-evidence の成果物の取得を、
     // 採用者が実環境の gh で確かめた記録(docs/adoption-trial/env-check.json)。未確認は未達のゲートと同じく表示し続ける(欠落にはしない)
     envControls: envCheck.summary,
-    // 記録用ブランチの所見(#321 段階 2 / #54)。確認済みの判定に入れない。一致しない所見は保護の欠落または強制層の縮小として開示する(欠落にはしない)
+    // 記録用ブランチの所見(段階 2)。確認済みの判定に入れない。一致しない所見は保護の欠落または強制層の縮小として開示する(欠落にはしない)
     envFindings: envCheck.findingsText ?? '記録なし',
     envControlsDetail: { present: envCheck.present, confirmed: envCheck.confirmed, items: envCheck.items, findings: envCheck.findings, attention: envCheck.attention.map((f) => f.id), problems: envCheck.problems, committed: envCheck.committed, checkedAt: envCheck.record?.checkedAt ?? null, checkedBy: envCheck.record?.checkedBy ?? null, repoUrl: envCheck.record?.repoUrl ?? null, evidenceText: envCheck.evidenceText ?? null },
   };
@@ -4910,7 +4910,7 @@ if (isMain) {
   const briefQuality = readBriefQuality();
   const trace = traceVerification({ conditions: briefQuality.conditions });
   const defects = readDefectLedger(config);
-  // 確定した欠陥の検出工程(「計測: 問いと見方」。#413 / ADR-0102)。原因の変更の PR の作成を指示した者は、PR の記録から引く
+  // 確定した欠陥の検出工程(「計測: 問いと見方」)。原因の変更の PR の作成を指示した者は、PR の記録から引く
   // 確定日で出荷の範囲(期間の指定ではその期間)に絞る。起点の無い初回は終点まで
   const defectStages = readDefectStages(config, {
     since: period ? period.from : from ? git(['log', '-1', '--format=%cs', from]) || null : null,
@@ -4966,7 +4966,7 @@ if (isMain) {
   // 6. 検出能力の測定値と測定時点(人の層・AI の層)
   // 測定の記録は、記録の置き場 docs/adoption-trial/seeded-errors.json(導入前の検証の tally が書き、コミットされる)を読む。
   // 記録の置き場に記録があるときは、evidence/seeded-errors.json(.gitignore の下。CI が成果物として置く場合の経路)を読まない。
-  // 誰でも書ける未コミットの記録が、測定時点が新しいだけでコミット済みの目隠しの測定に勝つ経路を閉じる(#288 第5巡。
+  // 誰でも書ける未コミットの記録が、測定時点が新しいだけでコミット済みの目隠しの測定に勝つ経路を閉じる(
   // 第4巡の「両方あれば新しいほう」を置き換えた)。記録の置き場に記録が無いときに限り evidence/ を読む。採った出所と、
   // 読まなかった記録を項目6 に出す
   const SEEDED_SOURCES = ['docs/adoption-trial/seeded-errors.json', 'evidence/seeded-errors.json'];
@@ -4987,7 +4987,7 @@ if (isMain) {
   const seededSource = seededPick
     ? `${seededPick.source}${seededIgnored.length ? `(${seededIgnored.map((c) => `${c.source}(測定時点 ${seededLatestAt(c.value) || '記録なし'})`).join(' / ')} は読まない。記録の置き場に記録があるとき、evidence/ の記録は測定時点に依らず採らない)` : ''}`
     : `記録なし(${SEEDED_SOURCES.join(' / ')} のいずれも無い)`;
-  // 記録の置き場の記録は、コミットされていて、コミットの後の変更が無いことを要する(見つける者の記録と同じ。#288 第4巡 C と同じ扱い)。
+  // 記録の置き場の記録は、コミットされていて、コミットの後の変更が無いことを要する(見つける者の記録と同じ。と同じ扱い)。
   // evidence/ の記録は .gitignore の下にあるため、コミットの有無では検証できない。出所の印(method・blind)で読む
   const seededProvenance = (() => {
     if (!seededPick) return { ok: false, why: null };
@@ -5020,7 +5020,7 @@ if (isMain) {
 
   // 組織継続の側の状態(依存先の一覧・単一障害点の一覧。第3章 3.12.11 / 附属書H H.6)。判定の日は出荷の終点の日付。
   // 期限を過ぎた受容は、状態が解消していなければ記載の欠落である(第4章 G-7 基準9)
-  // D-0 節15 の受容の記名の帰属(#428 突合 M-1)。受容の行を今の形で入れたコミット(git log -S)の PR の作成者・承認者に、受容した者の
+  // D-0 節15 の受容の記名の帰属。受容の行を今の形で入れたコミット(git log -S)の PR の作成者・承認者に、受容した者の
   // アカウントがあるか。節15 は生成区間の外(人が書く欄)のため、生成区間の再生成では行の最後の変更が変わらない
   const continuity = continuityState(config, policy, {
     day: releaseDay,
@@ -5047,7 +5047,7 @@ if (isMain) {
     );
   }
 
-  // 記録の無い非推奨の兼務は記載の欠落(標準 第3章 3.5、第6章 テンプレ0 表5。#312)。理由の妥当性は確かめない
+  // 記録の無い非推奨の兼務は記載の欠落(標準 第3章 3.5、第6章 テンプレ0 表5)。理由の妥当性は確かめない
   if (continuity.d0Present) {
     for (const p of continuity.discouragedUnrecorded ?? []) {
       gaps.push(`${discouragedText(p, { recorded: false })}。記載の欠落です`);
@@ -5062,7 +5062,7 @@ if (isMain) {
         '記載の欠落です。「壊してはならない品質条件(識別子)」の表で条件ごとに識別子を振り、受入基準とテストから参照させます'
     );
   }
-  // 企画書のカバレッジの測る範囲の行(#296 で足した行)。G-1 を通過済みの企画書に無ければ記載の欠落(突合 X-4)
+  // 企画書のカバレッジの測る範囲の行(後から足した行)。G-1 を通過済みの企画書に無ければ記載の欠落(突合 X-4)
   if (briefScopeRowState(exists('docs/project-brief.md') ? fs.readFileSync(path.join(ROOT, 'docs/project-brief.md'), 'utf8') : null, gateRecordList) === 'gap') gaps.push(BRIEF_SCOPE_GAP_TEXT);
   // G-7 基準2: 欠陥の台帳。台帳が無い出荷は、基準2 を確かめられないため記載の欠落
   if (!period && g7Active(config.gates.g7?.state)) {
@@ -5108,7 +5108,7 @@ if (isMain) {
         const released = gateRecordList
           .map((g) => parseStopRelease(config, policy, g.file, fs.readFileSync(path.join(ROOT, g.file), 'utf8')))
           .filter((x) => x && x.valid && String(x.target ?? '').includes(to))
-          // 解除の記録の帰属(#380 / IMPL-0414)
+          // 解除の記録の帰属(IMPL-0414)
           .filter((x) => introducedBacking(config, resolveSigner(config, x.judge), materialHosting.prOfCommit(lastCommitOfFile(gitText, 'HEAD', x.file)), { what: '解除の記録' }).backed);
         if (!released.length) stopHolds.push({ target: `リリース ${to}(Issue #${i.number})`, message: `リリース ${to} を対象とする停止の申し立て(Issue #${i.number})に、成立した解除の記録(対象に ${to} を書いた解除の記録)が無い。PR の段階の解除は、リリースの申し立てを解かない` });
       }
@@ -5156,7 +5156,7 @@ if (isMain) {
   const seededHumanRaw = seeded ? (seeded.human ?? (seeded.ai === undefined ? seeded : null)) : null;
   const seededAiRaw = seeded?.ai ?? null;
   const measuredAtOf = (v) => (v && typeof v === 'object' ? (v.measuredAt ?? v.scannedAt ?? null) : null);
-  // 測定値として読まない層と、その理由(標準 附属書I I.11 の要件③。#288 第4巡・第5巡)。
+  // 測定値として読まない層と、その理由(標準 附属書I I.11 の要件③。第5巡)。
   //   目隠しを確かめられない層(tally が blind:false を書いた層。見つける者が注入した者と同じ、など)
   //   出所を検証できない層(method と blind の記録が無い。tally が書いた記録はどちらも持つ。手で書いた記録と区別する印)
   //   記録の置き場の記録がコミットされていない、またはコミットの後に変更がある
@@ -5177,7 +5177,7 @@ if (isMain) {
   const performerSeats = seats.filter((s) => s.performer);
   // 測定の後に担い手の識別が変わっていれば、AI の層の値は失効している(標準 附属書H H.6 項目6)。
   // 判定は、記録に書かれた測定した担い手の識別(tally が書く performers[]: 席・モデル・指示資産の版)と、現在の構成の識別の一致で行う。
-  // 同じ日の世代交代でも失効する(#288 第5巡)。記録に識別が無い旧い記録は、日付の比較で補う(測定時点の日付が最後の担い手の
+  // 同じ日の世代交代でも失効する。記録に識別が無い旧い記録は、日付の比較で補う(測定時点の日付が最後の担い手の
   // 変化点の日付より前なら失効)。測定時点の記録が無い値は、失効していないことを示せない
   const lastPerformerChange =
     (config.changeLog ?? [])
@@ -5185,9 +5185,9 @@ if (isMain) {
       .map((e) => changeDay(e))
       .sort()
       .at(-1) ?? null;
-  // 識別の比較は org-assurance.mjs の関数(next.mjs も同じ関数で、変化点の直後に失効を注記として出す。#288 第6巡 N)
+  // 識別の比較は org-assurance.mjs の関数(next.mjs も同じ関数で、変化点の直後に失効を注記として出す)
   const aiIdentityMismatch = identityMismatchOf(config, seededAi);
-  // 人の層の測定した見つける者と、現在の独立レビュアの席の責任者・名簿の対応(#288 第6巡 O)。
+  // 人の層の測定した見つける者と、現在の独立レビュアの席の責任者・名簿の対応。
   // 全員が離れた層、層1 の「人の層の再測定の契機」に当たる層は失効。一部が離れた層は、残る者の指摘の和集合で読み直す
   const humanFinders = humanFinderState(config, policy, seededHuman ?? seededHumanRaw);
   const humanExpiredByFinders = Boolean(seededHuman) && Boolean(humanFinders?.expired);
@@ -5251,7 +5251,7 @@ if (isMain) {
     human: humanExpiredByFinders
       ? `${UNMEASURED}(失効: ${humanFinders.why}。測定値は測定した見つける者の値であり、現在の体制の検出能力を示さない。tally をやり直す)`
       : (seededHumanShown ?? (seededHumanBlind ? `${UNMEASURED}(${seededHumanBlind})` : `${UNMEASURED}(この見本は欠陥注入の記録だけを読む。ほかの方法で確かめた結果は、この道具では読んでいない。欠陥注入の記録は無い)`)),
-    // 人の層の測定した見つける者と、現在の独立レビュアの席の責任者・名簿の対応(#288 第6巡 O)。失効と注記の根拠
+    // 人の層の測定した見つける者と、現在の独立レビュアの席の責任者・名簿の対応。失効と注記の根拠
     humanFinders: humanFinders
       ? {
           recorded: humanFinders.recorded,
@@ -5272,7 +5272,7 @@ if (isMain) {
     unmeasuredReleases: humanStreak.releases,
     unmeasuredNote: humanStreak.note,
     ai: aiValue,
-    // 測定した担い手の識別(記録の performers[])と現在の識別。失効の判定の根拠(#288 第5巡)
+    // 測定した担い手の識別(記録の performers[])と現在の識別。失効の判定の根拠
     aiPerformers: {
       recorded: Array.isArray(seededAiRaw?.performers) ? seededAiRaw.performers.map((p) => `${p.seat ?? p.role ?? '(席の記録なし)'}: ${performerIdentity(p)}`) : null,
       current: performerSeats.map((s) => `${s.name ?? s.role}: ${performerIdentity(s.performer)}`),
@@ -5357,7 +5357,7 @@ if (isMain) {
       ? { required: true, to: n.to, at: String(n.at).slice(0, 10), self: n.self === true, also: Array.isArray(n.also) ? n.also.map((a) => ({ to: a?.to ?? null, role: a?.role ?? null })) : [] }
       : { required: true, to: null, at: null, self: false, also: [] };
   };
-  // 実行の記録(IMPL-0743・IMPL-0828。ADR-0222)。AI の印(Co-Authored-By または実行の識別子のトレーラ)のあるコミットを、指示資産の版の特定の可否で 5 区分に分ける。
+  // 実行の記録(IMPL-0743・IMPL-0828)。AI の印(Co-Authored-By または実行の識別子のトレーラ)のあるコミットを、指示資産の版の特定の可否で 5 区分に分ける。
   // 外す対象の一覧を出すだけで、外すのは監査人(消さない)。印の無いコミットが AI の出力かは機械では判別できない。導入の境は .githooks/commit-msg を入れたコミットの祖先かで決める(日付で決めない)
   const agentRecord = (() => {
     const intro = (git(['log', '--diff-filter=A', '--format=%H', '--', '.githooks/commit-msg']) ?? '').split('\n').filter(Boolean).pop() ?? null;
@@ -5386,12 +5386,12 @@ if (isMain) {
         decidedBy: e.decidedBy ?? null,
         // 前任の決定者が体制から外れ、組織上の任命権者の記名で任免を決定した(第3章 3.13.3)
         appointerSigned: e.appointerSigned === true,
-        // 当事者以外で記名できる者がいない体制で、決定者が自分に関わる変更を自分の記名で決めた(自己の決定。第3章 3.13.3。#432)
+        // 当事者以外で記名できる者がいない体制で、決定者が自分に関わる変更を自分の記名で決めた(自己の決定。第3章 3.13.3)
         selfDecided: e.selfDecided === true,
-        // 1名の体制の自己の任命(第3章 3.13.3 の例外。#359 / IMPL-0342)
+        // 1名の体制の自己の任命(第3章 3.13.3 の例外。IMPL-0342)
         selfAppointed: e.selfAppointed === true,
         selfAppointedNoExternalRef: e.selfAppointedNoExternalRef === true,
-        // 委任の規則の承認(AI維持管理者)が、委任を決定した者と同一人物の変化点(#288 第8巡 Y7)
+        // 委任の規則の承認(AI維持管理者)が、委任を決定した者と同一人物の変化点
         samePersonApproval: e.ruleApproval?.samePersonAsDecider === true,
         // 人の名簿の表記の変更(旧い値と新しい値。席の責任者の行なら、その席。K74)
         rosterEdits: e.rosterEdits ?? [],
@@ -5414,7 +5414,7 @@ if (isMain) {
     changeLogPresent: Array.isArray(config.changeLog),
   };
 
-  // D-0 の決定の記名と、前倒しで要る SG の判定記録の帰属(第4章「判定記録を基底ブランチへ入れる操作」。#428 / IMPL-0415)。
+  // D-0 の決定の記名と、前倒しで要る SG の判定記録の帰属(第4章「判定記録を基底ブランチへ入れる操作」。IMPL-0415)。
   // 範囲の中の変化点の記録のうち、決定者の記名を要するもの(緩める向き・任免・名簿の変更)は記録を入れたコミットの PR を、
   // 事業ステージを前へ戻す変化点は sgRecord が指す SG の判定記録を最後に変えたコミットの PR を、introducedBacking で記名者に照合する。
   // 名簿は記録を入れる前の構成(コミットの親)から読み、読めなければ今の構成を使う。PR を経ないコミットは署名の検証と author、
@@ -5495,14 +5495,14 @@ if (isMain) {
       ref: recordsBranch.ref,
       reason: recordsBranch.reason,
       head: recordsBranch.head ? recordsBranch.head.slice(0, 8) : null,
-      // 完全な識別子。出荷の証跡(docs/records/heads/)へ残し、次の集約が祖先関係を確かめる(process-compass #379 / IMPL-0433)
+      // 完全な識別子。出荷の証跡(docs/records/heads/)へ残し、次の集約が祖先関係を確かめる(IMPL-0433)
       headFull: recordsBranch.head ?? null,
       copies: recordsBranch.reviews.size,
       forms: recordsBranch.gates.length,
       skipped: recordsBranch.skipped,
       conflicts: recordsBranch.available ? recordsBranch.conflicts.map((c) => c.file) : [],
     },
-    // 記録用ブランチへ書き込める主体の定型の文と、履歴の走査の件数(process-compass #379 / ADR-0109 決定5 / IMPL-0439)
+    // 記録用ブランチへ書き込める主体の定型の文と、履歴の走査の件数(IMPL-0439)
     writers: {
       statement: recordsWriterStatement({ signed: recordsSignRequired, protection: recordsProtectionState(config, { root: ROOT }).status }),
       protection: recordsProtectionState(config, { root: ROOT }),
@@ -5519,7 +5519,7 @@ if (isMain) {
       accepted: recordsHistory.accepted.map((a) => ({ kind: a.detection.kind, hash: a.detection.hash ? String(a.detection.hash).slice(0, 12) : null, path: a.detection.path, rows: a.rows })),
       historyReadable: Boolean(recordsScan?.available),
     },
-    // 写しとホスティングの記録の突合(process-compass #379 / IMPL-0435)
+    // 写しとホスティングの記録の突合(IMPL-0435)
     reconcile: {
       defects: [...prs, ...recordPrs].reduce((s, p) => s + (p.copy?.defects?.length ?? 0), 0),
       unverifiable: [...prs, ...recordPrs].flatMap((p) => p.copy?.unverifiable ?? []),
@@ -5528,13 +5528,13 @@ if (isMain) {
     },
     base: { present: baseCopies.present, copies: baseCopies.reviews.size, skipped: baseCopies.skipped },
     range: copyRange,
-    // 既定ブランチ以外へ取り込んだマージ(マージの後の検出。合否に使わない。process-compass #360 H-4 / IMPL-0248)
+    // 既定ブランチ以外へ取り込んだマージ(マージの後の検出。合否に使わない。H-4 / IMPL-0248)
     offDefaultMerges: offDefault,
     // 層の合わさり(IMPL-0498): 確認ありに数えなかった PR と未確認の件数
     stackedLayers: { unapprovedLayers: stackedLayers.unapprovedLayers, fetched: stackedLayers.fetched, verdicts: [...stackedLayers.verdicts].map(([pr, v]) => ({ pr, ...v })), text: stackedLayerText(stackedLayers) },
     mismatches: recordSources.mismatches.map((m) => m.text),
     copyFindings: [...prs, ...recordPrs].flatMap((p) => p.copy?.findings ?? []),
-    // 「検証方法と結果」の節が、写しと今の本文で食い違う PR(所見の件数。合否に使わない。#333)
+    // 「検証方法と結果」の節が、写しと今の本文で食い違う PR(所見の件数。合否に使わない)
     verificationSectionDiffs: [...prs, ...recordPrs].filter((p) => p.copy?.verificationSectionDiffers).map((p) => p.number),
     staleApprovals: [...prs, ...recordPrs].filter((p) => (p.copy?.stale ?? []).length).map((p) => `#${p.number}(${p.copy.stale.map((s) => `@${s.login ?? '?'}`).join('・')})`),
     judgements: reviewJudgements,
@@ -5561,7 +5561,7 @@ if (isMain) {
     tailoring.push({ label: t.startsWith('警告') ? '重大な事故の警告' : '定めていない値と、働いていない検知', state: '開示(止めていない)', why: [t, '欠落には数えない。値・事故への対処は採用者が決める'] });
   }
 
-  // 判定のコードの読み元と統制の設定の変更の承認(標準 第4章 G-5、G-7「保証の開示」項目1。process-compass #371 / ADR-0115 / EV-0233)。
+  // 判定のコードの読み元と統制の設定の変更の承認(標準 第4章 G-5、G-7「保証の開示」項目1。EV-0233)。
   // 層ごとの充足と未達を値で出す(評価を足さない)。必須チェックの構成は env-check の3値(満たす・満たさない・確かめていない)
   const controls = {
     baseJudge: envCheck.baseJudge ?? { status: 'unconfirmed', detail: '記録なし' },
@@ -5593,7 +5593,7 @@ if (isMain) {
     detection,
     // 組織の外へ渡す形の項目6。値を含まない
     detectionExternal,
-    // 規模の観測(7項目に数えない。#295)。evidence.json にも出し、集約を読む側が基準値の較正に使える
+    // 規模の観測(7項目に数えない)。evidence.json にも出し、集約を読む側が基準値の較正に使える
     sizeObservation,
     generation,
     exceptionUse,
@@ -5613,7 +5613,7 @@ if (isMain) {
       cycle: continuity.cycle,
       cycleNotices: continuity.cycleNotices,
       core: continuity.core.map((c) => ({ name: c.name, holders: c.holders.length, uncounted: c.uncounted.length, uncountedDetail: c.uncounted })),
-      // 席の責任者本人の力量の確認(第3章 3.4.3 要求事項1。#288 第6巡 R)。記録の無い任命は暫定任命、周期を過ぎた確認は失効
+      // 席の責任者本人の力量の確認(第3章 3.4.3 要求事項1)。記録の無い任命は暫定任命、周期を過ぎた確認は失効
       competence: competenceState(config, policy, { day: releaseDay }),
       rehearsals: continuity.rehearsals,
       dependencies: continuity.dependencies,
@@ -5729,7 +5729,7 @@ if (isMain) {
   const fullMonthsByType = Object.fromEntries((autonomy.types ?? []).map((t) => [t.id, t.postHoc?.fullMonths ?? []]));
   const samplingByMonth = samplingMonthly(sampling.map((x) => ({ month: x.month, type: x.type, sampled: x.bySeat })), { perMonth: config.delegation?.sampling?.perMonth ?? null, reviewerResolved: Boolean(whoKey('independent-reviewer')), fullMonths: fullMonthsByType });
 
-  // --- 保証の主張の成立判定(標準 第4章 G-7「保証の主張の成立判定」/ 附属書H H.1・H.6。#288) -----------------
+  // --- 保証の主張の成立判定(標準 第4章 G-7「保証の主張の成立判定」/ 附属書H H.1・H.6) -----------------
   //
   // 保証範囲に入る変更が6つの成立条件をすべて満たすかを、層1・層2 の記録と7項目の値から機械で判定する。人が判定しない。
   // 条件1・2・4・5・6 は出荷(期間)の単位で、条件3 は変更ごとに判定する。変更が保証範囲に入るかどうかは、企画書の
@@ -5738,7 +5738,7 @@ if (isMain) {
   // 作られるため。記録を書いた後に集約し直すと、記名で判定し直す)。条件6 の「記載の欠落」には、この判定から導く
   // G-8 の対象外の受容の欄の欠落を含めない(判定の結果に依る欠落であるため)
   // 層1 項目4「AI の利用の拡大」の水準が「認めない」(構成の錠)なのに、構成に委任の登録(席の委任、または委任の規則)がある。
-  // トップマネジメントの定めが構成に優先する。委任を解くのは厳しくする向きであり、記名を要しない(#288 第8巡 Y7)
+  // トップマネジメントの定めが構成に優先する。委任を解くのは厳しくする向きであり、記名を要しない
   {
     const lock = policy.delegationLock ?? { locked: false };
     const delegatedSeats = seats.filter((s) => s.mode === 'delegated').map((s) => s.name);
@@ -5767,7 +5767,7 @@ if (isMain) {
   let cond4 = { ok: false, basis: null, reason: null };
   const qaWho = seatOf('qa-gatekeeper')?.accountable ?? null;
   const bizWho = seatOf('biz-approver')?.accountable ?? null;
-  // 出荷ごとの条件(標準 第4章 G-7 成立条件4。#304 / ADR-0066 決定2): 出荷判定(G-7)を記名した人が、範囲内の変更の
+  // 出荷ごとの条件(標準 第4章 G-7 成立条件4): 出荷判定(G-7)を記名した人が、範囲内の変更の
   // 作成を指示した者でも、G-6 の承認者でもない。席の兼務禁止(出荷判定者 × 開発者・独立レビュア)は、席の責任者でない担い手
   // としての指示・承認で迂回できるため、行為の記録で確かめる。指示者は、PR の「作成を指示した者」の欄(未記入なら PR の作成者と
   // 開発者の席の責任者)。承認者は、G-6 の独立した人の確認に数えた承認者(数が要求に満たない変更の承認者を含む)
@@ -5788,7 +5788,7 @@ if (isMain) {
   };
   const g7SelfReason = (hits) => `出荷判定(G-7)を記名する人が、開発ラインの責任者、範囲内の変更の作成を指示した者、または G-6 の承認者である: ${hits.join(' / ')}`;
   // 条件4 の記名者は、帰属を裏づけた判定記録の記名者に限る。記名が自己申告の G-7・G-8 の判定記録では条件4 を成立させない
-  // (第4章 G-7「保証の主張の成立条件」。process-compass #379 / ADR-0109 決定3 / IMPL-0438)
+  // (第4章 G-7「保証の主張の成立条件」。IMPL-0438)
   const unbackedForms = (list) => unbackedSignerForms(list, (file) => formAttributionOf.get(file) ?? attributeBaseForm(file, { record: false }));
   if (g8For.length && (period || g7For.length)) {
     const g7Judges = period ? (qaWho ? [qaWho] : []) : g7For.map((g) => g.judge).filter(Boolean);
@@ -5827,9 +5827,9 @@ if (isMain) {
   const openLedger = debtRows ?? [];
   const nonAcceptableFacts = [];
   const notChecked = [];
-  // 層1 の条件の文と機械の判定の食い違い(印 [未測定] の文に期間の表現がある、など)。出荷判定者へ出す注記(#288 第7巡 S)
+  // 層1 の条件の文と機械の判定の食い違い(印 [未測定] の文に期間の表現がある、など)。出荷判定者へ出す注記
   const conditionNotes = [];
-  // 項目4「AI の利用の拡大」の水準に語「認めない」があるが、機械が読む形(欄の先頭が「認めない」)でない。錠は掛からない(#288 第8巡 Y7)
+  // 項目4「AI の利用の拡大」の水準に語「認めない」があるが、機械が読む形(欄の先頭が「認めない」)でない。錠は掛からない
   if (policy.delegationLock?.unclear) {
     conditionNotes.push(`項目4「AI の利用の拡大」の水準「${policy.delegationLock.level}」は語「認めない」を含むが、機械が読む形(欄の先頭が「認めない」)でないため、構成の錠(委任の登録の拒否)は掛からない。意図が「認めない」なら欄の先頭に「認めない」と書く(人が確かめる)`);
   }
@@ -5842,22 +5842,22 @@ if (isMain) {
     } else if (c.kind === '未達ゲート') {
       if (unmet.length) hit(`未達のゲート ${unmet.map((u) => u.label).join(' / ')}`, '保証の開示 項目1・5');
     } else if (c.kind === '逸脱' || c.kind === '列挙に無い離脱') {
-      // 印の照合は deviationTagHits による(旧版の [逸脱] の意味を保つ移行。process-compass #316 / ADR-0086。IMPL-0334)
+      // 印の照合は deviationTagHits による(旧版の [逸脱] の意味を保つ移行。IMPL-0334)
       for (const h of deviationTags.hits.filter((x) => x.condition === c.text)) hit(h.fact, h.source);
     } else if (c.kind === '未回収の例外') {
       const ex = openLedger.filter((r) => r.kind === '例外');
       if (ex.length) hit(`未回収の例外 ${ex.map((r) => r.id).join(', ')}`, '技術負債台帳(保証の開示 項目5)');
     } else if (c.kind === '未測定') {
       // 印 [未測定] は層1 項目1 の許容期間に依らず、未測定の最初の出荷から当たる(即時)。期間の猶予は成立条件5 だけが見る。
-      // 猶予を与える組織は印を付けない(#288 第7巡 S。ADR-0057 補足 S45)。層を指定した印([未測定:人] / [未測定:AI])は、その層だけを
-      // 照合する(#288 第8巡 X7。AI の層を検出の層に数えない組織が、世代交代のたびに全変更を不成立にしないため)
+      // 猶予を与える組織は印を付けない(補足 S45)。層を指定した印([未測定:人] / [未測定:AI])は、その層だけを
+      // 照合する(AI の層を検出の層に数えない組織が、世代交代のたびに全変更を不成立にしないため)
       const layers = [
         c.layer !== 'ai' && typeof detection.human === 'string' ? '人の層' : null,
         c.layer !== 'human' && performerSeats.length && !aiMeasured ? 'AI の層' : null,
       ].filter(Boolean);
       const scope = c.layer === 'human' ? '人の層だけ' : c.layer === 'ai' ? 'AI の層だけ' : '人の層・AI の層';
       if (layers.length) hit(`検出能力が未測定(${layers.join('・')})。印 [${c.tag}](照合する層: ${scope})は項目1 の許容期間(${tolText})に依らず当たる`, '保証の開示 項目6');
-      // 文に量を伴う期間の表現があり、機械と同じ意味(依らず・即時・猶予を与えない)とも読めない。食い違いとは断定せず、人が確かめる(#288 第8巡 W7・Z8)
+      // 文に量を伴う期間の表現があり、機械と同じ意味(依らず・即時・猶予を与えない)とも読めない。食い違いとは断定せず、人が確かめる
       if (c.periodWords) conditionNotes.push(`条件「${c.text}」の文に期間の表現(「${c.periodWords}」)がある。印 [${c.tag}] は項目1 の許容期間を読まず、未測定の最初の出荷から当たる。文の意図が期間の猶予なら印を外す(成立条件5 が期間を見る)。意図が即時なら、文に「許容期間に依らず」と書けばこの注記は消える。出荷判定者が文と機械の判定の一致を確かめる(出荷は止めない)`);
     } else if (c.kind === 'ledger') {
       const rows = openLedger.filter((r) => `${r.content ?? ''} ${r.id ?? ''}`.normalize('NFKC').includes(c.word.normalize('NFKC')));
@@ -5866,7 +5866,7 @@ if (isMain) {
   }
   const gapsForClaim = claimGapsBefore;
   const releaseConditions = [
-    // 帰属を確かめられない層1 は、記名が層1 の記名者本人のものかを確かめられないため、成立条件1 を満たさない(#428 / IMPL-0415)。
+    // 帰属を確かめられない層1 は、記名が層1 の記名者本人のものかを確かめられないため、成立条件1 を満たさない(IMPL-0415)。
     // 確認者を置けない体制で自己申告として受け付けた層1 は成立に数え、その旨を出す
     {
       id: 1,
@@ -6068,7 +6068,7 @@ if (isMain) {
     },
   ];
 
-  // 集約の範囲について述べられる表明・主張の名(標準 第1章 1.10.2。process-compass #313 / ADR-0083 X-7)。
+  // 集約の範囲について述べられる表明・主張の名(標準 第1章 1.10.2。X-7)。
   // 名は範囲ごとに求める。範囲の終点のコミットの構成で導き、範囲の記録の欠落を重ねる。文そのものは出さない(IMPL-0120)
   //   - 範囲の中で従う版が変わった(種別 edition)場合は、版の切り替えをまたぐ範囲なので名を出さない(範囲を分ける)
   //   - 適用の終了の記録は、終了より前の範囲の名を消さない(過去の範囲の主張として述べる。現在形の表明はしない)
@@ -6085,7 +6085,7 @@ if (isMain) {
   const editionsInRange = [...new Set(commits.map((c) => configAt(c.hash)).filter(Boolean).map((c) => standardEdition(c) ?? '作業中の版'))];
   const straddles = editionsInRange.length > 1;
   const endedForRange = claimBase.ended;
-  // 記録から決まる、列挙に無い離脱(標準 第1章 1.10.2。process-compass #354 項目2 / ADR-0147)。決定可能な条件だけを数える:
+  // 記録から決まる、列挙に無い離脱(標準 第1章 1.10.2)。決定可能な条件だけを数える:
   //   (a) 運用引き継ぎ文書の節2 の、保持者(本人以外の確認つき)が1名以下のコア機能  (b) 層1 の記名者が事業決裁者の席の責任者と同一
   // 数える線(保持者): 書いた名が1名以下、または数えられるか決まらない名を足しても1名以下 → 離脱。書いた名は2名以上あり、
   // 数えられるか決まらない名(周期の欠け・層1 なし・日付の書式。日付らしい語が無い確認日は書式でなく確認日なし)を足せば2名に届く → 名を下げず、数えなかった理由を出す。
@@ -6125,7 +6125,7 @@ if (isMain) {
     if (departed.length) recordDepartures.push({ label: `コア機能の理解の保持者が1名以下(${departed.map((c) => `${c.name} 数えた ${c.holders.length} 名・書いた ${c.written} 名${detail(c)}`).join('・')}。運用引き継ぎ文書の節2。本人以外の確認つきで数えた)`, derived: 'core-holders' });
     for (const c of undecided) recordUnverifiable.push(`コア機能「${c.name}」は書いた ${c.written} 名のうち数えたのは ${c.holders.length} 名で、数えなかった理由が書式・層1 の欠けのため、離脱かどうかを決められません${detail(c)}`);
   }
-  // 開示の表(assurance.continuity.core)も、名と同じ終点の記録で読む(同じ出力の中で、表と名が別の時点を示さない。ADR-0147)
+  // 開示の表(assurance.continuity.core)も、名と同じ終点の記録で読む(同じ出力の中で、表と名が別の時点を示さない)
   assurance.continuity.core = recCore.map((c) => ({ name: c.name, holders: c.holders.length, uncounted: c.uncounted.length, uncountedDetail: c.uncounted }));
   // 保持者が1名以下のコア機能の是正の行(IMPL-0645)。名と同じ終点の引き継ぎ文書と、同じ終点の技術負債台帳を渡す(2つの記録の版を揃える)。表示だけ。記載の欠落・G-7・委任の判定に数えない(3.4.3 要求事項7)
   assurance.continuity.coreRemediation = coreRemediationState({ core: recCore, ledgerText: recordAt(debtFile) });
@@ -6151,7 +6151,7 @@ if (isMain) {
       unmet: claimBase.unmet,
       gapCount: gaps.length,
     },
-    // 範囲の第7章の例外承認の件数(第1章 1.10.2 の併記する事項。#353 / IMPL-0573)。claimStatus と閉じた列挙は変えない(例外承認は逸脱でない)。
+    // 範囲の第7章の例外承認の件数(第1章 1.10.2 の併記する事項。IMPL-0573)。claimStatus と閉じた列挙は変えない(例外承認は逸脱でない)。
     // 台帳の始点は範囲の始点のコミット、終点は範囲の終点のコミット(上の記録と同じ読み方)。数えた日は突合の日
     exceptions: {
       ...countRangeExceptions({
@@ -6183,14 +6183,14 @@ if (isMain) {
     preInit: {
       commits: preInitCommits.length,
       initCommit: initCommit ? initCommit.slice(0, 8) : null,
-      // 出所を問わず要求事項の対象外。内訳は分類しない(テンプレート由来の識別はしない。ADR-0085 決定3)
+      // 出所を問わず要求事項の対象外。内訳は分類しない(テンプレート由来の識別はしない)
       outOfScope: true,
     },
     // G-7 の基準ごとの、機械が確かめた範囲
     criteria,
     gatesInRange,
     specsWithoutG4,
-    // 末尾の段落の外に `Spec:` 行を持つコミットの件数(数えていない。表示だけ。process-compass #348 項5)
+    // 末尾の段落の外に `Spec:` 行を持つコミットの件数(数えていない。表示だけ。項5)
     specOutsideParagraph: specOutside.length,
     // 確定した版の再確認(IMPL-0241)。機能ごとの3値と未確認の理由
     specRecheck: specRecheckInfo,
@@ -6237,7 +6237,7 @@ if (isMain) {
   fs.mkdirSync(path.join(ROOT, OUT_DIR), { recursive: true });
   fs.writeFileSync(path.join(ROOT, OUT_DIR, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n', 'utf8');
   // 集約が読んだ記録用ブランチの先頭(完全な識別子)。ship-evidence.yml が出荷の PR で docs/records/heads/ へ足し、次の集約が
-  // 今の先頭の祖先であることを確かめる(process-compass #379 / ADR-0109 決定1 / IMPL-0433)。読めなければ書かない
+  // 今の先頭の祖先であることを確かめる(IMPL-0433)。読めなければ書かない
   if (recordsBranch.available && recordsBranch.head) {
     fs.writeFileSync(path.join(ROOT, OUT_DIR, 'records-head.json'), JSON.stringify({ ref: recordsBranch.ref, head: recordsBranch.head, recordedAt: new Date().toISOString(), range }, null, 2) + '\n', 'utf8');
   }
@@ -6427,12 +6427,12 @@ if (isMain) {
     R.push(`- 確認の周期と後継(層1): 演習の頻度 ${cy.drill ?? '**空欄**'} / 退出の予行の間隔 ${cy.exit ?? '**空欄**'} / 縮退の実測の頻度 ${cy.degradation ?? '**空欄**'} / 力量の確認の周期 ${cy.competence ?? '**空欄**'} / 後継候補の最低数 ${cy.successorMin ? Object.entries(cy.successorMin).map(([k, v]) => `${k} ${v}`).join('・') : '**空欄**'} / 育成の担当 ${cy.trainer ?? '**空欄**'}`);
     for (const n of ct.cycleNotices ?? []) R.push(`- ${n}`);
     R.push(`- 判断を担う席の後継(確認済みで周期内の候補の数 / 最低数): ${ct.successors.map((x) => `${x.seat} ${x.counted ?? 0} / ${x.min ?? '空欄'}${x.vacant ? '(後継不在)' : ''}`).join(' / ')}`);
-    // 席の責任者本人の力量の確認(第3章 3.4.3 要求事項1。#288 第6巡 R)。記録は構成の seats[].competence。失効と未確認を出す(欠落にはしない)
+    // 席の責任者本人の力量の確認(第3章 3.4.3 要求事項1)。記録は構成の seats[].competence。失効と未確認を出す(欠落にはしない)
     if (Array.isArray(ct.competence)) {
       const text = ct.competence
         .map((c) => {
           const who = external ? (c.accountable ? '記名あり' : '未記入') : (c.accountable ?? '未記入');
-          // 確認した者が名簿の外(#288 第7巡 T)。受け付けたうえで注記し、内部監査の観点6 へつなぐ。外部向けには氏名を出さない
+          // 確認した者が名簿の外。受け付けたうえで注記し、内部監査の観点6 へつなぐ。外部向けには氏名を出さない
           const outside = !c.outsideRoster ? '' : external ? '。確認した者は名簿の外' : `。確認した者 ${c.record.confirmedBy}(名簿の外。所属・役職は確認の記録で示す。内部監査の観点6 で突合)`;
           if (c.status === 'valid') return `${c.seat} ${who} 確認済み(${c.record.confirmedAt}。次回 ${c.nextDue}${outside})`;
           if (c.status === 'expired') return `${c.seat} ${who} **失効**(${c.why}${outside})`;
@@ -6503,7 +6503,7 @@ if (isMain) {
         R.push(
           `| G-6 に要する独立した人の承認者の数(構成 review.reviewerCount) | ${rv.required} 名${rv.applied ? '' : `(構成の値 ${rv.configured} 名。G-6 を適用しない体制のため人数の要求は掛けていない)`} / 記録の書式 ${fmt}${safety} | ${prev((p) => (p.independence.reviewers ? `${p.independence.reviewers.required} 名` : '値なし'))} |`
         );
-        // コア機能の変更に要する承認者の数(第8章 軸C 高 coreReviewerCount。#288 第8巡 Z7)。構成に値のある体制でだけ出す
+        // コア機能の変更に要する承認者の数(第8章 軸C 高 coreReviewerCount)。構成に値のある体制でだけ出す
         const core = rv.core;
         if (core) {
           const value = !core.applies
@@ -6527,10 +6527,10 @@ if (isMain) {
     }
     R.push(`| G-6 の事後の抜き取り | ${A.independence.g6PostHocSampling} | ${prev((p) => p.independence.g6PostHocSampling)} |`);
     {
-      // 10名以上の規則(第8章 軸A。#288 第6巡 Q)。コア機能は別チームがレビューする / 出荷判定は QA 部門・専任。確かめられる範囲だけを出す
+      // 10名以上の規則(第8章 軸A)。コア機能は別チームがレビューする / 出荷判定は QA 部門・専任。確かめられる範囲だけを出す
       const cr = A.independence.coreReview;
       if (cr) {
-        // 文は org-assurance.mjs の coreReviewText が正(次の一手も同じ文を出す。#288 第7巡 U)
+        // 文は org-assurance.mjs の coreReviewText が正(次の一手も同じ文を出す)
         const value = coreReviewText(cr);
         R.push(`| コア機能の独立レビューに別チームを含むか(構成 review.mode: ${cr.mode}。10名以上の規則。所属は名簿の team) | ${value} | ${prev((p) => (p.independence.coreReview ? (p.independence.coreReview.why ? '判定できない' : `${p.independence.coreReview.withOtherTeam} / ${p.independence.coreReview.coreChanges} 件`) : '値なし'))} |`);
       }
@@ -6545,14 +6545,14 @@ if (isMain) {
     }
     R.push(`| G-7 出荷判定 | ${A.independence.g7} | ${prev((p) => p.independence.g7)} |`);
     {
-      // 安全重要度の判定の確認(標準 第8章 軸E「判定の記録と確認」。#373 / IMPL-0450)。確認者の欠落は未達として出す
+      // 安全重要度の判定の確認(標準 第8章 軸E「判定の記録と確認」。IMPL-0450)。確認者の欠落は未達として出す
       const cj = A.independence.clJudgment;
       if (cj) R.push(`| 安全重要度の判定の確認(D-0 節16。判定者と別の自然人が、判定で外れる区分の段で確かめる) | ${external ? cj.externalText : cj.text} | ${prev((p) => (p.independence.clJudgment ? (p.independence.clJudgment.unmet ? '未達' : `確認あり(段${p.independence.clJudgment.countedStep})`) : null))} |`);
     }
     R.push(`| 責任者が同一人物のため独立が成立しない組 | ${listOr(A.independence.sameAccountable)} | ${prev((p) => listOr(p.independence.sameAccountable))} |`);
     R.push(`| 成立しない兼務禁止の記録(1〜2名の体制。逸脱の閉じた列挙に無い) | ${listOr(A.independence.separationDeviations)} | ${prev((p) => listOr(p.independence.separationDeviations ?? []))} |`);
     {
-      // AI の担い手の名義(第3章 3.5.3。#430 / IMPL-0424)。共有・未申告は列挙に無い離脱。名義を共有するアカウントの承認と、
+      // AI の担い手の名義(第3章 3.5.3。IMPL-0424)。共有・未申告は列挙に無い離脱。名義を共有するアカウントの承認と、
       // 名義の共有に依る効力を持つ記録の帰属の件数を、前回の値と並べて出す
       const pa = A.independence.performerAccounts ?? { seats: [], sharedApprovals: 0, sharedAttribution: { confirmed: 0, selfAttested: 0, records: [] } };
       const stateText = (x) =>
@@ -6610,14 +6610,14 @@ if (isMain) {
     R.push(
       `| 独立した人の確認に数えた変更のうち、承認した者に独立レビュアの席の責任者を含む | 含む ${ch.byReviewerSeat ?? 0} 件 / 含まない ${ch.notByReviewerSeat ?? 0} 件 | ${prev((p) => (p.independence.changes.byReviewerSeat === undefined ? '値なし' : `含む ${p.independence.changes.byReviewerSeat} 件 / 含まない ${p.independence.changes.notByReviewerSeat} 件`))} |`
     );
-    // 確認者の力量(第3章 3.4.1)。数えたうえで件数を出す。出荷は止めない(#357 / ADR-0127 決定4)
+    // 確認者の力量(第3章 3.4.1)。数えたうえで件数を出す。出荷は止めない
     R.push(
       `| 独立した人の確認に数えた承認のうち、力量の確認の記録が無い確認者による確認(名簿の reviewCompetence が無い。第3章 3.4.1) | ${ch.noCompetenceConfirmations ?? 0} 件 | ${prev((p) => p.independence.changes.noCompetenceConfirmations ?? '値なし')} |`
     );
     R.push(
       `| 独立した人の確認に数えた承認のうち、依頼した本人による確認(確認者の力量を確認した者が、その変更の作成を指示した者。ほかの者による確認と区別する) | ${ch.requesterConfirmations ?? 0} 件 | ${prev((p) => p.independence.changes.requesterConfirmations ?? '値なし')} |`
     );
-    // 段と価値責任者の照合を通ったときも、機械が確かめた範囲を出す(通ったことを確かめ済みと読ませない。#357 / ADR-0127 決定6・7)
+    // 段と価値責任者の照合を通ったときも、機械が確かめた範囲を出す(通ったことを確かめ済みと読ませない)
     const sc = A.independence.stepChecked;
     if (sc && (sc.safety || sc.strongest)) {
       R.push(`| 組織上の距離の段の比較(第8章 軸E) | 記録の段が求める段に届いた記録(ほかの理由で受け付けなかった記録を含む。1つの記録を複数の変更が引けば重ねて数える): 安全性の評価者 ${sc.safety} 件・最強の検証の担当者 ${sc.strongest} 件。段2 以上の距離(指揮系統・資源・リリースの権限の事実)は機械では確かめていない。確かめるのは出荷判定者と内部監査 | — |`);
@@ -6644,7 +6644,7 @@ if (isMain) {
       R.push(`| 承認の後に同じ人が変更要求を出した(取り下げた承認は数えていない) | ${ch.withdrawnApprovals} 件 | ${prev((p) => p.independence.changes.withdrawnApprovals ?? '値なし')} |`);
     }
     if (A.controls) {
-      // 判定のコードの読み元(層ごと)と、統制の設定の変更の承認(標準 第4章 G-5。process-compass #371 / ADR-0115 / IMPL-0455〜0461)。
+      // 判定のコードの読み元(層ごと)と、統制の設定の変更の承認(標準 第4章 G-5。IMPL-0455〜0461)。
       // 層の値は、出荷の時点の既定ブランチの gate-g5-base.yml の定義から読む(base-judge.mjs の baseJudgeLayers。突合 C-5)。
       // 必須チェックとして効いているかは env-check の3値。評価を足さない
       const cs = A.controls;
@@ -6672,7 +6672,7 @@ if (isMain) {
       );
     }
     {
-      // 承認レビューの写しと記録用ブランチ(#321 D5・D6 / IMPL-0125・0126・0128・0129)。読めない理由も値として出す
+      // 承認レビューの写しと記録用ブランチ(D5・D6 / IMPL-0125・0126・0128・0129)。読めない理由も値として出す
       const rc = A.records;
       const prevRc = (pick) => prev((p) => (p.records ? pick(p.records) : null));
       const listOf = (xs, n = 5) => (xs.length ? `: ${xs.slice(0, n).join(' / ')}${xs.length > n ? ' ほか' : ''}` : '');
@@ -6686,13 +6686,13 @@ if (isMain) {
       R.push(
         `| 出荷の範囲のマージと写しの一致(第4章 G-7 基準5) | 範囲内のマージ ${rc.range.merged} 件 / 写し ${rc.range.copied} 件 / 欠け ${rc.range.missing.length} 件${rc.range.missing.length ? `(${rc.range.missing.map((n) => `#${n}`).join(', ')})` : ''} | ${prevRc((r) => `マージ ${r.range.merged} 件 / 写し ${r.range.copied} 件 / 欠け ${r.range.missing.length} 件`)} |`
       );
-      // 既定ブランチ以外へ取り込んだマージ(手動のスタックの中間の層のマージ。マージの後の検出。合否に使わない。process-compass #360 H-4 / IMPL-0248)
+      // 既定ブランチ以外へ取り込んだマージ(手動のスタックの中間の層のマージ。マージの後の検出。合否に使わない。H-4 / IMPL-0248)
       R.push(
         `| 既定ブランチ以外へ取り込んだマージ(写しの base.ref。検出あり / 0 件 / 未確認。合否・出荷の失敗に使わない) | ${offDefaultMergesText(rc.offDefaultMerges)} | ${prevRc((r) => (r.offDefaultMerges ? (r.offDefaultMerges.status === 'detected' ? `検出あり ${r.offDefaultMerges.detected.length} 件` : r.offDefaultMerges.status === 'none' ? '0 件' : '未確認') : null))} |`,
         `| 層の合わさり(承認の無い下の層が先頭の祖先である PR は確認ありに数えない。IMPL-0498) | ${stackedLayerText(rc.stackedLayers)} | — |`,
       );
       if (rc.writers) {
-        // 記録用ブランチへ書き込める主体(構成ごとの固定の文)と、履歴の走査の件数。外へ渡す開示にも同じ文を載せる(process-compass #379 / IMPL-0439)
+        // 記録用ブランチへ書き込める主体(構成ごとの固定の文)と、履歴の走査の件数。外へ渡す開示にも同じ文を載せる(IMPL-0439)
         const w = rc.writers;
         R.push(`| 判定記録の置き場へ書き込める主体(構成ごとの定型の文。良否の評価を含めない) | ${w.statement} | — |`);
         R.push(
@@ -6890,7 +6890,7 @@ if (isMain) {
       }
       for (const t of au.types) R.push(`  - ${t.id}: ${reworkText(t)}`);
       for (const n of au.notes ?? []) R.push(`  - 評価の時点: ${n}`);
-      // 欠陥の台帳の登録外の ID(process-compass #348 §1.6)。外へ渡す形は件数だけ
+      // 欠陥の台帳の登録外の ID(§1.6)。外へ渡す形は件数だけ
       for (const t of defectUnregisteredDisclosure(au, { external })) R.push(`  - ${t}`);
       // 事故の警告と、定めていない値(止める規則ではない。期間で消さない)
       for (const t of warningLines(au, { external })) R.push(`  - ${t}`);
@@ -6924,17 +6924,17 @@ if (isMain) {
     R.push(`| 依存関係のライセンス | ${A.machineChecks.licenses}${streakSuffix('licenses')} |`);
     R.push(`| 秘匿情報 | ${A.machineChecks.secretScan}${streakSuffix('secretScan')} |`);
     R.push(`| 依存の追加・更新の識別 | ${A.machineChecks.dependencyDiff} |`);
-    // 集約が合否に使う検査の不備。「実施」の出所は集約の needs であり、構成にコマンドが書かれていることではない(#290)
+    // 集約が合否に使う検査の不備。「実施」の出所は集約の needs であり、構成にコマンドが書かれていることではない
     const aggP = A.machineChecks.aggregateProblems ?? [];
     R.push(`| 集約 gate-g5 が合否に使う検査(G-5 の基準を実装するジョブ) | ${aggP.length ? `**不備 ${aggP.length} 件**: ${aggP.join(' / ')}` : '基準を実装するジョブはすべて集約の needs にある(基準6 は参照切れだけを確かめる。見出しのアンカー・逆引用符の中の .claude/・scripts/ 以外で始まるパスは確かめていない)'}。過去の時点の定義は読みません(現在の gate-g5.yml を見ます)。期間中の gate-g5.yml の変更は項目1(統制の設定の変更)を見てください |`);
     if (A.machineChecks.mutationThresholdNote) R.push(`| 段 mutation の閾値(構成の ci.mutationThreshold) | ${A.machineChecks.mutationThresholdNote} |`);
     // 実環境の統制の確認(附属書I I.11 要件⑦)。gate-g5 の結論は実環境の実行の記録だが、ブランチ保護が効いていなければ失敗した PR もマージできる。
-    // 採用者が実環境の gh で確かめた記録(env-check)を写す。未確認は出し続ける(欠落にはしない。未達のゲートと同じ扱い。#288 第6巡)
+    // 採用者が実環境の gh で確かめた記録(env-check)を写す。未確認は出し続ける(欠落にはしない。未達のゲートと同じ扱い)
     // 1〜2名の既定(ルールセットなし)の checks-only は、必須チェックと PR の規則を置かない。失うものと保つものを、この行の中で開示する。
     // 直接の push の扱いは GitHub の文書の読みで、実機では未確認(無料のプランの私有リポジトリではルールセットを置けない。2026-12-16 に GitHub が HTTP 403 で拒んだ)
     const openPushNote = config.ruleset ? '' : '。1〜2名の既定の checks-only は、強制 push と削除だけを止める。直接の push の変更は取り込みの前の G-5 を通らず、壊れた変更が既定ブランチへ入ってから気づく(push の後に gate-g5-push が走る)。PR のマージの経路の取り込み前の拒否と、gate-g5-base の統制の設定の変更への AI維持管理者の承認の要求も通らない。保つのは、push の後の契約検査・出荷の時点の標識の走査・出荷の集約が求める PR を経ないコミットのトレーラと G-5 の成功。この扱いは GitHub の文書の読みで、実機では未確認';
     R.push(`| 実環境の統制の確認(ルールセット・ブランチ保護・CODEOWNERS・バイパスの主体・PR のレビュー・ship-evidence。確認済み / 不一致 / 未確認 / 対象外。附属書I I.11 要件⑦) | ${A.machineChecks.envControls ?? '未確認'}${openPushNote} |`);
-    // 記録用ブランチの所見(env-check の findings。#54)。確認済みの判定に入れない。一致しない所見は、保護の欠落または強制層の縮小の開示
+    // 記録用ブランチの所見(env-check の findings)。確認済みの判定に入れない。一致しない所見は、保護の欠落または強制層の縮小の開示
     R.push(`| 記録用ブランチの所見(records の保護・record-copy の実行・写しの到着・既定ブランチの bypass actor・機械の承認の数え方。確認済みの判定に入れない) | ${A.machineChecks.envFindings ?? '記録なし'} |`);
     const vf = A.verification;
     R.push(`| 壊してはならない品質条件(受入基準とテストの両方から参照) | ${vf.qc.length ? `${vf.qc.filter((q) => q.state === 'verified').length} / ${vf.qc.length} 件` : '企画書に識別子つきの条件なし'}${vf.qcMissingIds.length ? `。**識別子を持たない条件 ${vf.qcMissingIds.length} 件(記載の欠落)**` : ''} |`);
@@ -6983,7 +6983,7 @@ if (isMain) {
     R.push(`- 未返却の負債(技術負債台帳): ${A.residual.openDebt === NO_RECORD ? NO_RECORD : `${A.residual.openDebt} 件`}`);
     R.push(`- 既知の不具合: ${A.residual.knownDefects}`);
     {
-      // 確定した欠陥の検出工程(「計測: 問いと見方」の「欠陥の検出工程」「重大欠陥の流出」。#413 / ADR-0102)
+      // 確定した欠陥の検出工程(「計測: 問いと見方」の「欠陥の検出工程」「重大欠陥の流出」)
       const ds = A.residual.defectStages;
       if (!ds?.present) R.push('- 確定した欠陥の検出工程: 未測定(欠陥の台帳が無い)');
       else if (!ds.measurable) R.push(`- 確定した欠陥の検出工程: 未測定(${ds.why})`);
@@ -7033,7 +7033,7 @@ if (isMain) {
     } else {
       R.push('### 6. 検出能力の測定値と測定時点');
       R.push('');
-      // 測定値は、率と件数(検出 / 注入)と測定時点で出す。記録の生の JSON は印字しない(#288 第3巡)
+      // 測定値は、率と件数(検出 / 注入)と測定時点で出す。記録の生の JSON は印字しない
       const measureText = (v) => {
         if (typeof v === 'string') return v;
         if (!v || typeof v !== 'object' || Array.isArray(v)) return JSON.stringify(v);
@@ -7065,7 +7065,7 @@ if (isMain) {
       } else if (A.detection.aiPerformers?.current.length && typeof A.detection.ai !== 'string') {
         R.push('- AI の層の測定した担い手の識別: 記録なし(識別の一致で失効を判定できない。日付で比べた。tally をやり直すと記録に識別が入る)');
       }
-      // 人の層の測定した見つける者と、現在の独立レビュアの席の責任者・名簿の対応(#288 第6巡 O)。査察で「この値は誰の値か」に答える行
+      // 人の層の測定した見つける者と、現在の独立レビュアの席の責任者・名簿の対応。査察で「この値は誰の値か」に答える行
       {
         const hf = A.detection.humanFinders;
         if (hf && hf.recorded) {
@@ -7103,7 +7103,7 @@ if (isMain) {
     }
     R.push(`- コミットに記録された共著者: ${listOr(A.generation.observedCoAuthors)}`);
     {
-      // 実行の記録(トレーラ Agent-Run・Agent-Assets。ADR-0222)。AI の印のあるコミットの、指示資産の版の特定の可否。外すのは監査人(機械は一覧を出すだけ)
+      // 実行の記録(トレーラ Agent-Run・Agent-Assets)。AI の印のあるコミットの、指示資産の版の特定の可否。外すのは監査人(機械は一覧を出すだけ)
       const g = A.generation.agentRecord;
       const c = g.counts;
       R.push(`- AI の印のあるコミットの指示資産の版(トレーラ Agent-Assets。AI の印 ${g.total} 件): 版を特定できる ${c.clean + c.dirty} 件(うち指示資産にコミットに無い変更あり ${c.dirty} 件)/ 特定できない ${c.unknown + c['no-trailer']} 件(記録なし・読めない ${c.unknown} 件、トレーラなし ${c['no-trailer']} 件)/ フックの導入前 ${c['pre-hook']} 件${g.hookIntroduced ? '' : '(.githooks/commit-msg の導入の記録なし。全て導入前に数えた)'}`);
@@ -7133,7 +7133,7 @@ if (isMain) {
           : edits.length
             ? `名簿の表記の変更: ${edits.map(rosterEditText).join(' / ')}`
             : null;
-        // 委任の規則の承認(AI維持管理者)が、委任を決定した者と同一人物の変化点(#288 第8巡 Y7)。氏名は出さない(内側の開示でも印だけ)
+        // 委任の規則の承認(AI維持管理者)が、委任を決定した者と同一人物の変化点。氏名は出さない(内側の開示でも印だけ)
         const samePerson = e.samePersonApproval ? '**委任の規則の承認が決定した者と同一人物**(2つの記名が1人に集まる。第5章 5.5.7)' : null;
         const summary = external
           ? ['(概要は組織の内側の開示にある)', editText, samePerson].filter(Boolean).join('。')
@@ -7170,7 +7170,7 @@ if (isMain) {
       else for (const d of A.drift) R.push(`- ${d}`);
       R.push('');
     }
-    // 確定した版の再確認(IMPL-0241 / #355 R1-06)。未確認は欠落に数えないため、機能・記録の所在・理由を人の読む開示に出す
+    // 確定した版の再確認(IMPL-0241 R1-06)。未確認は欠落に数えないため、機能・記録の所在・理由を人の読む開示に出す
     // (出荷判定者が判定記録の版と突合する)。組織の外へ渡す形では件数だけを出す
     if (specRecheckInfo.items.length) {
       R.push(`**確定した版の再確認**(出荷の範囲で spec.md が変わった機能仕様): 一致 ${specRecheckInfo.match} / 不一致 ${specRecheckInfo.mismatch} / 未確認 ${specRecheckInfo.unconfirmed}`);
@@ -7209,7 +7209,7 @@ if (isMain) {
       [
         ...roster.flatMap((p) => [p?.name, ...(Array.isArray(p?.accounts) ? p.accounts : []).map((a) => accountLoginOf(a))]),
         ...seats.map((s) => s.accountable),
-        // 層1 の記名、代理者、継続の状態の受容の記名、停止の申し立ての記名(#288)
+        // 層1 の記名、代理者、継続の状態の受容の記名、停止の申し立ての記名
         policy.signer,
         ...continuity.successors.map((x) => x.deputy),
         ...continuity.acceptances.map((a) => a.by),

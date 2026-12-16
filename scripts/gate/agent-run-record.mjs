@@ -1,10 +1,10 @@
-// 実行の記録(実装の例。標準 第5章 5.8.2 が変更ごとに求めるのは指示資産の版で、実行の識別子は求めない。IMPL-0207・IMPL-1019・IMPL-0743・IMPL-0828。ADR-0222)
+// 実行の記録(実装の例。標準 第5章 5.8.2 が変更ごとに求めるのは指示資産の版で、実行の識別子は求めない。IMPL-0207・IMPL-1019・IMPL-0743・IMPL-0828)
 //
 //   node scripts/gate/agent-run-record.mjs record          SessionStart のフック。標準入力の JSON(session_id・source)を読み、記録を書く
 //   node scripts/gate/agent-run-record.mjs read             PostToolUse(Read)のフック。指示資産の Read だけを .claude/agent-runs/<id>.reads.jsonl へ追記する(標準の要求ではない。この見本の選択)
 //   node scripts/gate/agent-run-record.mjs assets <id>      commit-msg のフックが、トレーラ Agent-Assets の値を得る
 //
-// 観測の記録とフックのトレーラで運ぶ(ADR-0126 決定5)。道具の入力を書き換える形と、履歴からの導出は採らない。
+// 観測の記録とフックのトレーラで運ぶ。道具の入力を書き換える形と、履歴からの導出は採らない。
 //   - record: 実行の識別子ごとに .claude/agent-runs/<id>.json へ、開始の時点の HEAD・指示資産の要約値・コミットに無い変更の有無を書く。
 //     再開(同じ識別子が既にある)は、元の記録を書き換えない。core.hooksPath が未設定なら .githooks にする(別の値があれば変えず、効かない旨を出す)
 //   - .githooks/commit-msg: 環境変数 CLAUDE_CODE_SESSION_ID があるときだけ、Agent-Run と Agent-Assets を足す(git interpret-trailers --if-exists doNothing)

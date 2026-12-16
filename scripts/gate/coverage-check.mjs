@@ -2,11 +2,11 @@
 //
 //   node scripts/gate/coverage-check.mjs [--base <比較の起点>]
 //
-// 測る範囲は構成 ci.coverageScope で決める(標準 第4章 G-5「カバレッジの測る範囲と規模(基準3)」。process-compass #296)。
+// 測る範囲は構成 ci.coverageScope で決める(標準 第4章 G-5「カバレッジの測る範囲と規模(基準3)」)。
 //   changed  変更で加えた・変えた行(git の差分の追加行)だけを分母にする。既定。行単位の被覆(アダプタの coverageDetail)を要する
 //   whole    コードの全体の行の割合(アダプタの coverageSummary)。変更の未被覆が全体の被覆で薄まることを、結果と保証の開示に出す
 // 構成に範囲が無い場合は、従来どおり whole として扱い、範囲が既定から補われたことを結果と保証の開示に出す(既存の採用者を
-// 壊さない。緩める向きの変更ではなく、#296 より前の挙動の維持。突合 X-4)。新しく生成する構成は、アダプタが変更の範囲を
+// 壊さない。緩める向きの変更ではなく、従来の挙動の維持。突合 X-4)。新しく生成する構成は、アダプタが変更の範囲を
 // 測れるなら changed を書く(generate-profile.mjs)。
 //
 // 変更の範囲の分母は、追加行のうち文の開始行に当たる行である(istanbul の行の割合と同じ近似)。複数行にわたる文の
@@ -15,8 +15,8 @@
 // 通過として残さない)。
 //
 // 結果(evidence/coverage-result.json)には、割合・範囲・分母・測っていない製品のファイルの数を書く。割合だけでは、
-// 2 行中 2 行の 100% と、2,000 行中 1,600 行の 80% を区別できないためである(ADR-0078 決定6)。
-// 被覆の記録の形式はアダプタの coverageFormat で決める(process-compass #360。IMPL-0259)。
+// 2 行中 2 行の 100% と、2,000 行中 1,600 行の 80% を区別できないためである。
+// 被覆の記録の形式はアダプタの coverageFormat で決める(IMPL-0259)。
 //   istanbul         node。coverageSummary は coverage-summary.json、coverageDetail は coverage-final.json(文の開始行)
 //   coverage-py      python。coverage.py の coverage json(pytest-cov の --cov-report=json)。files.<path>.executed_lines・missing_lines が
 //                    文の開始行の被覆。1つのファイルで全体と変更の範囲を兼ねる。全体の割合は、テストのファイル(.claude/guard.json の
@@ -24,11 +24,9 @@
 //   go-coverprofile  go。go test -coverprofile の coverage.out(ブロック単位。パスは import のパス)。全体の割合は
 //                    Σ(回数 > 0 のブロックの文の数) / Σ 文の数(go tool cover -func の合計と同じ)。変更の範囲は、ソースの構文木
 //                    (_go-stmt-lines/main.go。go が要る)で得た各文の開始行に、その文を含む最も内側のブロックの回数を当てる(gocov 系の方式)
-// coverageFormat が無いアダプタは istanbul として読む(#360 より前のアダプタの形)。
-// 言語のアダプタ(none・undetermined 以外)で coverageSummary が null なら、基準3 の未実施として失敗に数える(IMPL-0495。ADR-0124 が
-// ADR-0085 決定2 の go の句を置き換える)。none(手書きの要素の無い場合)と undetermined は対象なしの扱いの規定どおり通知して通す。
-// none の手書きの要素(stacks)で宣言したスタックは、要素ごとの coverageSummary を要し、無ければ基準3 の未実施として失敗に数える
-// (process-compass #363 の突合 X3-1)。
+// coverageFormat が無いアダプタは istanbul として読む(従来のアダプタの形)。
+// 言語のアダプタ(none・undetermined 以外)で coverageSummary が null なら、基準3 の未実施として失敗に数える(IMPL-0495)。none(手書きの要素の無い場合)と undetermined は対象なしの扱いの規定どおり通知して通す。
+// none の手書きの要素(stacks)で宣言したスタックは、要素ごとの coverageSummary を要し、無ければ基準3 の未実施として失敗に数える。
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -66,7 +64,7 @@ export const COVERAGE_FORMATS = {
   },
 };
 
-/** アダプタの被覆の記録の形式。coverageFormat が無ければ istanbul(#360 より前の形)。未知の値は null */
+/** アダプタの被覆の記録の形式。coverageFormat が無ければ istanbul(従来の形)。未知の値は null */
 export function coverageFormatOf(adapter) {
   const v = adapter?.coverageFormat;
   if (v === undefined || v === null) return 'istanbul';
@@ -96,7 +94,7 @@ export function coverageScopeOf(config, adapter) {
 export const BRIEF_SCOPE_ROW = 'カバレッジの測る範囲(G-5 基準3)';
 
 /**
- * 企画書に範囲の行が無いことの扱い(突合 X-4)。行は #296 で足した。既に G-1 を通過した企画書を遡って失敗させず、
+ * 企画書に範囲の行が無いことの扱い(突合 X-4)。行は後から足した。既に G-1 を通過した企画書を遡って失敗させず、
  * 欠落として /pit と出荷の証跡の集約に出す。G-1 を通過する前の企画書(新しい G-1 の判定)では必須。
  * records は config.mjs の readGateRecords() の戻り値。戻り値: null(行がある・企画書が無い)、'gap'(欠落として出す)、'required'(失敗させる)
  */
@@ -130,7 +128,7 @@ export function briefCoverageScope(text) {
   return { scope: changed && !whole ? 'changed' : whole && !changed ? 'whole' : null, raw };
 }
 
-/** 企画書の基準値の行の名前(項目1。#337)。範囲の行の隣に置く */
+/** 企画書の基準値の行の名前(項目1)。範囲の行の隣に置く */
 export const BRIEF_BASELINE_ROW = 'カバレッジの基準値(G-5 基準3)';
 
 /**
@@ -439,7 +437,7 @@ export function evaluateCoverage({ root = ROOT, config, adapter, base = null }) 
   const say = (level, text) => messages.push({ level, text });
   const threshold = config.ci?.coverageThreshold;
   if (typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold < 0 || threshold > 100) {
-    // 組織が定める値の記録が無いとき、参考の値は効かない(標準 第1章 1.7.7)。値の無い構成は手で消した場合だけ(#337 項目2)
+    // 組織が定める値の記録が無いとき、参考の値は効かない(標準 第1章 1.7.7)。値の無い構成は手で消した場合だけ
     say('fail', '構成に ci.coverageThreshold(G-5 基準3 の基準値。組織が定める値)がありません。参考の値では判定しません(第1章 1.7.7)。/process-change(種別 settings)で値を書きます');
     return { code: 1, result: { measured: false, reason: 'ci.coverageThreshold が無い', scope: null }, messages };
   }
@@ -459,7 +457,7 @@ export function evaluateCoverage({ root = ROOT, config, adapter, base = null }) 
   const scopeInfo = { scope, scopeLabel: SCOPE_LABEL[scope], scopeDeclared: declared, scopeDefaulted: !declared };
 
   // 手書きの要素(none の stacks)で宣言したスタックは、要素ごとにカバレッジを報告し、要素ごとに同じ基準値と比べる。
-  // 報告の無い要素は基準3 の未実施であり、失敗に数える(標準 第4章 G-5「製品のすべてのスタック」。process-compass #363 の突合 X3-1)
+  // 報告の無い要素は基準3 の未実施であり、失敗に数える(標準 第4章 G-5「製品のすべてのスタック」)
   if (adapter.id === 'none' && Array.isArray(adapter.stacks) && adapter.stacks.length) {
     return evaluateHandwrittenStacks({ root, adapter, threshold, scopeInfo, say, messages });
   }
@@ -468,7 +466,7 @@ export function evaluateCoverage({ root = ROOT, config, adapter, base = null }) 
   const rel = adapter.coverageSummary;
   if (!rel) {
     if (isLanguageAdapter(adapter)) {
-      // 言語のアダプタで集計の記録が無いのは、基準3 の未実施。未実施は失敗に数える(IMPL-0495。ADR-0124)
+      // 言語のアダプタで集計の記録が無いのは、基準3 の未実施。未実施は失敗に数える(IMPL-0495)
       say(
         'fail',
         `アダプタ ${adapter.id} はカバレッジの集計の記録(coverageSummary)を持ちません。言語のアダプタでは基準3 は 未実施 で、未実施は失敗に数えます(標準 第4章 G-5「検査対象が存在しない場合の扱い」)。` +
@@ -485,7 +483,7 @@ export function evaluateCoverage({ root = ROOT, config, adapter, base = null }) 
   }
   const fmt = COVERAGE_FORMATS[format];
   const fmtInfo = { ...scopeInfo, format };
-  // 集計ファイルは、アダプタのコマンドを実行した所在(projectDir)の下に出る(#363)
+  // 集計ファイルは、アダプタのコマンドを実行した所在(projectDir)の下に出る
   const projBase = path.join(root, adapterProjectDir(adapter));
   const p = path.join(projBase, rel);
   if (!fs.existsSync(p)) {
@@ -500,7 +498,7 @@ export function evaluateCoverage({ root = ROOT, config, adapter, base = null }) 
   const isTarget = productFilter(root, adapter);
   const product = productFiles(root, adapter);
   // 測定の対象のコードが0行(製品のコードを置く前の基盤だけの状態)。istanbul は割合を "Unknown" と出す。
-  // 製品のコードが既にあるのに0行なら、測定の対象の設定の不備であり、失敗させる(#286)
+  // 製品のコードが既にあるのに0行なら、測定の対象の設定の不備であり、失敗させる
   if (rec.total === 0) {
     if (product.length) {
       say(
@@ -724,7 +722,7 @@ function readCoverageRecord({ format, root, projBase, adapter, summaryPath }) {
     const detail = detailPath && fs.existsSync(detailPath) ? (path.resolve(detailPath) === path.resolve(summaryPath) ? byFile : null) : null;
     return { total: t.statements, wholePct: t.pct, detail, fileSet: new Set(byFile.keys()), unmapped: [...unmapped] };
   }
-  // istanbul(従来の形。pytest-cov の totals も読む。#360 より前の手書きのアダプタのため)
+  // istanbul(従来の形。pytest-cov の totals も読む。従来の手書きのアダプタのため)
   const raw = readJson(summaryPath);
   if (raw === undefined) return { problem: 'JSON として読めない' };
   const total = raw.total?.lines?.total ?? raw.totals?.num_statements;
@@ -754,7 +752,7 @@ export function summaryTotals(raw, { projBase = null, root = null, isTest = null
 /**
  * 手書きの要素(adapters/none.json の stacks)のカバレッジの判定。要素ごとに coverageSummary(作業の場所からの相対のパス)を読み、
  * 要素ごとに同じ基準値と比べる。合算しない。coverageSummary の無い要素は、そのスタックの基準3 の未実施として失敗に数える
- * (第4章 G-5「検査対象が存在しない場合の扱い」の「未実施は失敗に数える」。#363 の突合 X3-1)。測る範囲は全体(行単位の被覆を読まない)
+ * (第4章 G-5「検査対象が存在しない場合の扱い」の「未実施は失敗に数える」)。測る範囲は全体(行単位の被覆を読まない)
  */
 export function evaluateHandwrittenStacks({ root, adapter, threshold, scopeInfo = {}, say = () => {}, messages = [] }) {
   const perStack = [];

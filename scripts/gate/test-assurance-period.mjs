@@ -1,4 +1,4 @@
-// 委任の期間ごとの保証の開示の通しの試験(標準 第4章 G-7・G-8「期間ごとの保証の開示」/ 第5章 5.5.4。process-compass #355 束4。IMPL-0048)
+// 委任の期間ごとの保証の開示の通しの試験(標準 第4章 G-7・G-8「期間ごとの保証の開示」/ 第5章 5.5.4。束4。IMPL-0048)
 //
 //   TZ=UTC node scripts/gate/test-assurance-period.mjs
 //

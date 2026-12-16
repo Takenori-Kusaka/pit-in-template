@@ -1,4 +1,4 @@
-// 製品のすべてのスタックの突き合わせ(stack-coverage.mjs)を試験する(標準 第4章 G-5「製品のすべてのスタック」。process-compass #363 / ADR-0121)。
+// 製品のすべてのスタックの突き合わせ(stack-coverage.mjs)を試験する(標準 第4章 G-5「製品のすべてのスタック」)。
 //
 //   node scripts/gate/test-stack-coverage.mjs
 //
@@ -63,12 +63,12 @@ const MIXED = ['package.json', 'src/index.ts', 'services/api/pyproject.toml', 's
   const decl = declaredStacks(NODE).declared;
   const r = matchStacks(MIXED, decl, []);
   const msgs = uncoveredProblems(r.uncovered, 'node');
-  // IMPL-0476:ng(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0476:ng(違反と適合の対。標準の実装マーク)
   check('混在: node のアダプタで services/api の python は宣言の外として失敗', Object.keys(r.uncovered).join() === 'python' && r.uncovered.python.length === 3, JSON.stringify(r.uncovered));
   check('混在: 表示はゲートの単位で「基準1 未充足」、検査の単位で「未実施(構成のアダプタの外)」', msgs.length === 1 && /G-5 基準1 未充足/.test(msgs[0]) && /未実施\(構成のアダプタの外\)/.test(msgs[0]) && /services\/api\/pyproject\.toml/.test(msgs[0]), msgs.join('\n'));
   const loose = matchStacks(['package.json', 'src/index.ts', 'scripts/etl/load.py'], decl, []);
   check('混在: 目印の無い .py の寄せ集めも拡張子の集計で見つけて失敗', loose.uncovered.python?.[0]?.via === 'extension', JSON.stringify(loose.uncovered));
-  // IMPL-0476:ok(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0476:ok(違反と適合の対。標準の実装マーク)
   const both = matchStacks(MIXED, declaredStacks(NONE([{ stack: 'node', path: '.' }, { stack: 'python', path: 'services/api' }])).declared, []);
   check('混在: none の手書きの要素で node と python を宣言すれば通る', Object.keys(both.uncovered).length === 0, JSON.stringify(both.uncovered));
   const single = matchStacks(['package.json', 'src/index.ts', 'tests/a.test.ts'], decl, []);
@@ -85,12 +85,12 @@ const MIXED = ['package.json', 'src/index.ts', 'services/api/pyproject.toml', 's
 {
   const decl = declaredStacks(NODE).declared;
   const parse = (x) => parseStackExclusions(EXCL(x), { config: CONFIG, declared: decl });
-  // IMPL-0477:ok(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0477:ok(違反と適合の対。標準の実装マーク)
   const ok = parse(OK_EX);
   check('除外: パス・区分 non-product・理由・人の記名があれば受ける', ok.problems.length === 0 && ok.exclusions.length === 1, ok.problems.join('\n'));
   const r = matchStacks(['package.json', 'src/a.ts', 'tools/gen.py', 'tools/requirements.txt'], decl, ok.exclusions);
   check('除外: 除外したパスの下のスタックは突き合わせから外れ、件数を数える', Object.keys(r.uncovered).length === 0 && r.excludedHits.tools === 2, JSON.stringify(r));
-  // IMPL-0477:ng(違反と適合の対。標準の実装マーク。process-compass #363)
+  // IMPL-0477:ng(違反と適合の対。標準の実装マーク)
   check('除外: 記名の欠けを受けない', parse({ ...OK_EX, decidedBy: '' }).problems.some((p) => /記名\(decidedBy\)が未記入/.test(p)));
   check('除外: AI の名義の記名を受けない', parse({ ...OK_EX, decidedBy: 'Claude' }).problems.some((p) => /AI の名義/.test(p)), parse({ ...OK_EX, decidedBy: 'Claude' }).problems.join('\n'));
   // 記名は nameProblems で確かめる(突合 X3-2): 担い手の識別と同じ文字列、名簿にない名前を受けない
@@ -146,14 +146,14 @@ function repo(files) {
   const PYSUM = (pct, n = 10) => JSON.stringify({ totals: { percent_covered: pct, num_statements: n } });
   const root = repo({ 'coverage/coverage-summary.json': SUM(95), 'services/api/coverage.json': PYSUM(90), 'services/api/low.json': PYSUM(50) });
   const run = (stacks) => evaluateHandwrittenStacks({ root, adapter: NONE(stacks), threshold: 80 });
-  // IMPL-0476:ng(違反と適合の対。標準の実装マーク。process-compass #363 の突合 X3-1)
+  // IMPL-0476:ng(違反と適合の対。標準の実装マーク)
   let r = run([{ stack: 'node', path: '.' }, { stack: 'python', path: 'services/api' }]);
   check('手書きの要素: カバレッジを報告しない要素があれば、基準3 の未実施として失敗', r.code === 1 && r.result.perStack.every((s) => !s.measured) && r.result.ok === false, JSON.stringify(r.result));
   r = run([{ stack: 'node', path: '.', coverageSummary: 'coverage/coverage-summary.json' }, { stack: 'python', path: 'services/api' }]);
   const viaEval = evaluateCoverage({ root, config: { ci: { coverageThreshold: 80, coverageScope: 'whole' } }, adapter: NONE([{ stack: 'node', path: '.' }, { stack: 'python', path: 'services/api' }]) });
   check('手書きの要素: カバレッジの判定(evaluateCoverage)も、none の coverageSummary が null のまま通さない', viaEval.code === 1 && Array.isArray(viaEval.result.perStack), JSON.stringify(viaEval.result));
   check('手書きの要素: 一部の要素だけが報告しても、報告しない要素で失敗', r.code === 1 && r.result.perStack[0].ok === true && r.result.perStack[1].measured === false, JSON.stringify(r.result));
-  // IMPL-0476:ok(違反と適合の対。標準の実装マーク。process-compass #363 の突合 X3-1)
+  // IMPL-0476:ok(違反と適合の対。標準の実装マーク)
   r = run([{ stack: 'node', path: '.', coverageSummary: 'coverage/coverage-summary.json' }, { stack: 'python', path: 'services/api', coverageSummary: 'coverage.json' }]);
   check('手書きの要素: 要素ごとに集計ファイルを報告し、どれも基準値以上なら通る(istanbul・pytest-cov の形)', r.code === 0 && r.result.ok && r.result.pct === 90, JSON.stringify(r.result));
   r = run([{ stack: 'node', path: '.', coverageSummary: 'coverage/coverage-summary.json' }, { stack: 'python', path: 'services/api', coverageSummary: 'low.json' }]);

@@ -1,17 +1,17 @@
-// G-5 の PR 単位の検査(#286)。gate-g5.yml の pr-rules ジョブが呼ぶ。手元ではフィクスチャで試験する
+// G-5 の PR 単位の検査。gate-g5.yml の pr-rules ジョブが呼ぶ。手元ではフィクスチャで試験する
 // (scripts/gate/test-check-pr.mjs)。
 //
 //   node scripts/gate/check-pr.mjs --base origin/<PR の基底> [--policy-base origin/<既定ブランチ>] [--pr <PR の JSON>] [--report <出力先>] [--comment] [--json]
 //                                  [--head <PR の先頭を取得した参照> --require-control-approval]
 //
-// 基底から読む判定(process-compass #371 / ADR-0115): gate-g5-base.yml は、pull_request_target で既定ブランチを取り出し、
+// 基底から読む判定: gate-g5-base.yml は、pull_request_target で既定ブランチを取り出し、
 // この判定のコードと構成を既定ブランチから読む。PR の先頭は取得(fetch)だけを行い、--head で渡した参照を git の内容として読む
 // (取り出さない・実行しない)。--require-control-approval で、統制の設定を変える PR に AI維持管理者本人の承認のレビューを求める(3c)。
 // 結果は、そのジョブの結果(check run)で出す。commit status で出さない(PR の側のワークフローが同じ context で上書きできるため)
 //
 // 差分は PR の基底(--base)から取る。基準値・名簿・区分の下限の規則・除外設定(.gitattributes)・台帳の例外承認・
 // 停止の申し立ての解除の記録は、既定ブランチ(--policy-base)の先端から読む(標準 フェーズ5「スタック型 PR」・CI/CD ゲート構成
-// の pr-rules。process-compass #294 / ADR-0078)。スタックの上の層の PR は基底が下の層のブランチになり、まだ既定ブランチへ
+// の pr-rules)。スタックの上の層の PR は基底が下の層のブランチになり、まだ既定ブランチへ
 // 入っていない下の層で緩めた基準値で判定される経路を開くためである。既定ブランチの構成が未設定で基底が設定済みなら、PR の
 // 側の構成へ戻らず失敗する。--policy-base を省くと --base との分岐点から読む(手元の実行)。
 // 以下の「基底ブランチの構成」「基底ブランチの台帳」は、この既定ブランチの側を指す
@@ -19,15 +19,15 @@
 // PR_NUMBER / PR_TITLE / PR_BODY / PR_AUTHOR から読む。題名と本文をシェルへ展開しないため、ワークフローは
 // 環境変数で渡す。
 //
-// 検査は 1〜8 と 3b・4c。1〜3・3b・5〜7 は失敗させる。4・4c・8 は失敗させない。4c は基底にある機能仕様の受入基準・前提・スコープ外の変更の表示(#334)。
+// 検査は 1〜8 と 3b・4c。1〜3・3b・5〜7 は失敗させる。4・4c・8 は失敗させない。4c は基底にある機能仕様の受入基準・前提・スコープ外の変更の表示。
 //   1. トレーラ Spec: スカッシュのメッセージになる PR の本文の末尾の段落に `Spec: F-NNN / Task-N` があり、
 //      指す仕様(specs/F-NNN/spec.md)と実装計画のタスクが実在すること。製品のコードを変えない PR と、
 //      依存の更新の bot の PR は対象外(出力に出す)
-//   2. 変更規模の基準値(#295 / ADR-0058): 構成の task.maxChangedLines / maxChangedFiles(基底ブランチの構成)を、
+//   2. 変更規模の基準値: 構成の task.maxChangedLines / maxChangedFiles(基底ブランチの構成)を、
 //      製品のコードの差分で数える。算定は、ファイルごとの max(追加, 削除)の合計。テスト・fixture・snapshot
 //      (TEST_PATTERNS と構成 task.nonProductPaths)は別に数え、基準値の判定に入れない。算定から除くのは、文書・記録・
 //      強制層(下の NON_PRODUCT。ただし *.md は、文書の置き場(DOC_ONLY_DIRS)とリポジトリの直下にあるものだけを除き、
-//      置き場の外の *.md は数える。#289 D-10 / ADR-0072)、ロックファイル、生成物(基底ブランチの .gitattributes の linguist-generated、または
+//      置き場の外の *.md は数える。D-10)、ロックファイル、生成物(基底ブランチの .gitattributes の linguist-generated、または
 //      基底で生成の印を持つファイル)、空白だけの変更(一括整形)、内容の変わらない名前の変更。
 //      **基準値の超過は失敗にしない**(遮断として運用しない)。超過した PR は、(a) size:over を結果に出し、(b) 区分の下限を
 //      R2 へ引き上げる(7)。読み切れるかは G-6 のレビュアが確かめ、読み切れない変更は差し戻して分け直す(機械は判定しない)。
@@ -37,13 +37,13 @@
 //   3. 閾値・除外設定と製品のコードの同時変更(第4章 G-5「基準値と除外設定の変更」): 基底に既にある閾値・除外設定のファイルと、製品の
 //      コードが、同じ PR でともに変わった場合だけ失敗させる。閾値だけの PR と、初回の設定(基底に無いファイル、
 //      基底の構成が未設定)は通す
-//   3b. 統制の設定の陰性の確認(標準 第4章 G-5 / ADR-0073・ADR-0074): 閾値・除外設定(3 と同じ)、ルールセット・フック・権限・
+//   3b. 統制の設定の陰性の確認(標準 第4章 G-5): 閾値・除外設定(3 と同じ)、ルールセット・フック・権限・
 //      ワークフロー・コード所有者の設定と検査装置(検査のスクリプト・知識ベースの複製・アダプタ。CONTROL_FILES)を変える PR は、
 //      本文の「## 統制の設定の陰性の確認」に通した違反の場面・結果(止まった / 止まらなかった / 外した)・確かめた者を要する。
 //      欠けている、結果が「止まらなかった」、確かめた者が AI の名義なら失敗させる。結果が「外した」(検査を意図して外す)なら、
 //      外した検査・止めていた場面・外した後に止めるもの・受け入れた者(AI の名義でない。構成に AI維持管理者の席の責任者が
 //      あればその人)を要する。初回の設定と依存の更新の bot の PR は対象外。場面が実際に止まるかは確かめない
-//   3c. 統制の設定の変更の承認(標準 第4章 G-5。process-compass #371 / ADR-0115。--require-control-approval のときだけ): 統制の設定
+//   3c. 統制の設定の変更の承認(標準 第4章 G-5。--require-control-approval のときだけ): 統制の設定
 //      (CONTROL_FILES と閾値・除外設定。追加・削除を含む)を変える PR は、AI維持管理者の席の責任者本人のアカウント(名簿の数値の識別子)
 //      による、PR の先頭のコミットへの承認のレビューを要する。本文の記名は承認に数えない。席の責任者が作成者なら、席の責任者以外の
 //      名簿の人の承認を要し、その人が名簿にいない体制(1名の体制)では、本人のアカウントの PR の先頭へのレビュー(意見のレビューでよい)を
@@ -51,7 +51,7 @@
 //      の controlApprovalBacking(出荷の証跡の集約と同じ)
 //   4. 既存のテストの変更: 基底にあるテスト(.claude/guard.json の testPatterns)の削除・名前の変更・行の削除を
 //      一覧にする。独立レビュー(G-6)の材料であり、合否には使わない。--comment で PR へ出す
-//   4b. 機械の検出の一覧(process-compass #360。G-6 の必須の確認事項。合否には使わない): 検証を弱める変更(基底に無い新しいテストの
+//   4b. 機械の検出の一覧(G-6 の必須の確認事項。合否には使わない): 検証を弱める変更(基底に無い新しいテストの
 //      ファイルを含む。追加行の skip・only・todo・落ちることを期待する印、対の無い削除行のアサーション、同じ塊の中の期待値の改めの旧・新。
 //      IMPL-0204)、PR 本文の `## 期待値の改め` の根拠の解決、印の注釈 `pit-in: known-failure` の欠け・見直しの時期の超過(IMPL-0488)、
 //      製品のコードを変えずに既存のテストを変えた変更(IMPL-0486)、実装計画の対象のパスとの差(既定ブランチの先端の計画。IMPL-0205)。
@@ -66,7 +66,7 @@
 //      riskFloor を変える PR の下限は R2 とする。riskFloor と製品のコードを同じ PR で変えても失敗させず、分ける勧めを注意に出す(標準の要求ではない)。
 //      R1・R2 の区分は、「リスク区分」の節の「確定した者: <氏名>」に、作成を指示した者以外の名簿の人(AI の名義でない)の
 //      記名が要る。指示した者以外の人が名簿にいない体制(1名体制など)では失敗させず、確定していない区分として出す
-//   7b. 判断記録の要否の規則(標準 第2章 2.6「判断記録の要否の規則」。process-compass #422 / ADR-0101): 基底ブランチの
+//   7b. 判断記録の要否の規則(標準 第2章 2.6「判断記録の要否の規則」): 基底ブランチの
 //      構成の decisionRules.rules(パスと変更の種類から、判断記録を要する変更を導く規則)に当たる変更で、本文の末尾の
 //      段落にトレーラ ADR が無い、または指す判断記録が context/decisions/ に無ければ失敗させる(事業ステージ S0 では
 //      失敗させず注意として出す。2.6 のステージ表)。申告で外す経路は置かない。規則が無い・規則のパスが追跡中の
@@ -81,8 +81,8 @@
 //      解除は層1 の項目4 の権限者の記名と理由を要し、AI の名義を受け付けない。見解を退けた解除は上申先と日付を要する。
 //      ラベルは PR_LABELS(JSON の配列)、付け外しの履歴は PR_LABEL_EVENTS(JSON)、または --pr の labels / labelEvents。
 //      層1 は、層1 を最後に変えた PR の作成者・承認者に層1 の記名者のアカウントがあるときだけ、項目4 を権限者の照合に使う。
-//      確かめられない層1 は、層1 が無い場合と同じく事業決裁者の席の責任者と照合し、その旨を出す(#428 / IMPL-0415)
-//   6b. D-0 の決定の記名と、前倒しで要る SG の判定記録の帰属(標準 第4章「判定記録を基底ブランチへ入れる操作」。#428 / IMPL-0415):
+//      確かめられない層1 は、層1 が無い場合と同じく事業決裁者の席の責任者と照合し、その旨を出す(IMPL-0415)
+//   6b. D-0 の決定の記名と、前倒しで要る SG の判定記録の帰属(標準 第4章「判定記録を基底ブランチへ入れる操作」。IMPL-0415):
 //      PR が changeLog に足した記録のうち、決定者の記名を要するもの(緩める向き・任免・名簿の変更)は決定者が、事業ステージを
 //      前へ戻す記録(sgRecord)は指す SG の判定記録の判定者が、記録を入れる PR の作成者か承認者であること(作成者なら記名者以外の
 //      人の承認)を確かめ、満たさなければ失敗させる。承認は後から付くため、承認の後にワークフローを再実行する。
@@ -94,7 +94,7 @@
 //      **合否にはしない**。pr-rules はレビューの前(push・本文の編集)に走り、承認はその後に付くため、失敗にすると
 //      すべての PR が承認まで赤になる。要求を満たさないまま取り込んだ変更は、出荷の証跡の集約が「独立した人の確認を
 //      経ていない」に数えて止める。レビューを読めないときは、その旨を出す(黙って通さない)
-//   9. 変更要求の本文の形(標準 第4章 G-6「承認レビューを判定記録とする条件」の条件1。#321): レビュアごとの最後の状態が
+//   9. 変更要求の本文の形(標準 第4章 G-6「承認レビューを判定記録とする条件」の条件1): レビュアごとの最後の状態が
 //      CHANGES_REQUESTED のレビューの本文に、満たさない基準の項目番号(`基準 3`・`基準 2, 5`・`項目 3`)と再提出の期限
 //      (`期限 YYYY-MM-DD`)の両方があることを確かめる。宣言行 `G-6: 差し戻し / 基準 3 / 期限 2026-11-05` の形は通る。
 //      欠く変更要求を「理由の無い差し戻し」として、レビュアのログイン名と欠けている要素(項目番号 / 期限)を出す。
@@ -111,8 +111,8 @@
 //   - レビュアが超過した変更を読み切れたかは確かめない。333 行の変更を 3 つの PR に分けても、検出しない
 //   - 生成物・機械的な変換のうち、上の印で識別できないものは算定に入る。例外承認か、先に印を基底へ入れる
 //   - package.json のように依存と設定を兼ねるファイルの中の閾値は、閾値のファイルとして扱わない。python のアダプタは、
-//     pyproject.toml・setup.cfg・tox.ini の中の閾値・除外設定の表を「ファイル#表」の形で thresholdFiles に持ち、表の中身だけを比べる
-//     (#363)。表の見出しの外に書いた点つきの鍵と、[tool] の中の表の値は読まない
+//     pyproject.toml・setup.cfg・tox.ini の中の閾値・除外設定の表を「ファイル#表」の形で thresholdFiles に持ち、表の中身だけを比べる。
+// 表の見出しの外に書いた点つきの鍵と、[tool] の中の表の値は読まない
 //   - 例外承認の権限を持つ者か、作成を指示した者の全員と別の人かは確かめない(出荷判定の証跡の集約が確かめる)
 
 import { execFileSync } from 'node:child_process';
@@ -217,12 +217,12 @@ export const NON_PRODUCT = [
   'LICENSE-docs',
   '.gitignore',
   '.gitattributes',
-  // 外部ツール(MCP サーバー)の一覧(標準 第3章 3.11.6。#358)。製品のコードでなく、統制の設定(CONTROL_FILES)として承認を要する
+  // 外部ツール(MCP サーバー)の一覧(標準 第3章 3.11.6)。製品のコードでなく、統制の設定(CONTROL_FILES)として承認を要する
   '.mcp.json',
 ];
 
 /**
- * テスト・fixture・snapshot の置き場の既定(規模の算定では別に数え、基準値の判定に入れない。#295)。
+ * テスト・fixture・snapshot の置き場の既定(規模の算定では別に数え、基準値の判定に入れない)。
  * 構成 task.nonProductPaths で足せる。task は閾値として扱うため、足す変更は製品のコードと同じ PR にできない
  */
 export const TEST_PATTERNS = ['**/test/**', '**/tests/**', '**/__tests__/**', '**/*.test.*', '**/*.spec.*', '**/fixtures/**', '**/__snapshots__/**', '**/*.snap'];
@@ -260,7 +260,7 @@ export const THRESHOLD_FILES = [
   '.semgrepignore',
   '.secretlintrc*',
   '.secretlintignore',
-  // 製品のスタックの除外の一覧(標準 第4章 G-5「製品のすべてのスタック」。process-compass #363 / ADR-0121)。除外は検査の対象を縮める
+  // 製品のスタックの除外の一覧(標準 第4章 G-5「製品のすべてのスタック」)。除外は検査の対象を縮める
   // 変更であり、閾値・除外設定と同じく、製品のコードと同じ PR で変えない。変更は統制の設定の変更の承認を要する。
   // 基底に無い一覧を新しく置く変更も、基底の構成が設定済みなら初回の設定として外さない(下の STACK_EXCLUSIONS)
   '.github/stack-exclusions.json',
@@ -269,7 +269,7 @@ export const THRESHOLD_FILES = [
 export const STACK_EXCLUSIONS = '.github/stack-exclusions.json';
 
 /**
- * 開発の基盤(設定・ツール・雛形)のファイル。変更がこれだけに収まる PR は、トレーラ `Spec: setup` で通す(#286)。
+ * 開発の基盤(設定・ツール・雛形)のファイル。変更がこれだけに収まる PR は、トレーラ `Spec: setup` で通す。
  * 初期化の直後に、テストの実行・カバレッジ・秘匿情報の検査の設定を足す変更は、まだ仕様もタスクも持たないためである。
  * 製品のコード(このほかのファイル)を1つでも含めば、通常どおり `Spec: F-NNN / Task-N` を要する。
  * スラッシュを含まないパターンは、どの階層のファイル名にも当てる。依存と設定を兼ねるファイルは中身を見ない
@@ -300,8 +300,8 @@ const GENERATED_MARK = /@generated\b|Code generated .*DO NOT EDIT/;
 const SPEC_LINE = /^Spec:\s*(F-\d+)\s*\/\s*(Task-\d+)\s*$/;
 const TRAILER_LINE = /^[A-Za-z][\w-]*:\s*\S/;
 const DEPENDENCY_BOTS = ['dependabot[bot]', 'renovate[bot]'];
-// 検証の語。アダプタ(go・node・python 系)の書式と Rust・JUnit の主な書式を含む(#454 R-6): verify(・raises・should_panic・shouldBe・Go の t.Error*/t.Fatal*・Rust の assert!・JUnit の assert*)。
-// 文字列の中身と宣言の名前は数えない(isAssertionLine が先に除く。#454 R-2)
+// 検証の語。アダプタ(go・node・python 系)の書式と Rust・JUnit の主な書式を含む(R-6): verify(・raises・should_panic・shouldBe・Go の t.Error*/t.Fatal*・Rust の assert!・JUnit の assert*)。
+// 文字列の中身と宣言の名前は数えない(isAssertionLine が先に除く。R-2)
 const ASSERTION = /\b(expect|assert\w*|should|should_panic|shouldBe\w*|toBe|toEqual|toMatch\w*|toStrictEqual|toThrow\w*|toHaveBeenCalled\w*|Equal|Equals|raises|verify|require\.\w+|t\.(Error|Fatal)\w*)\b/;
 
 function gitIn(root) {
@@ -319,7 +319,7 @@ const basename = (f) => f.split('/').pop();
 const matchAny = (globs, f) => globs.some((g) => (g.includes('/') ? matchGlob(g, f) : matchGlob(g, basename(f))));
 /**
  * 文書・記録の置き場(NON_PRODUCT のうち、コードを置く場所ではないもの)。ここに置いたファイルは、文書・データの拡張子
- * (DOC_DATA_EXTENSIONS)のものを除き、製品のコードとして数える(process-compass #296)。拡張子の無いファイルは、先頭の行が
+ * (DOC_DATA_EXTENSIONS)のものを除き、製品のコードとして数える。拡張子の無いファイルは、先頭の行が
  * shebang(#!)なら製品のコードとして数える。中身を読めないときは、製品のコードとして数える(数え漏らす側へ倒さない)。
  * 強制層・構成(.claude・.github・scripts/gate・scripts/init・scripts/vendor・adapters)は、設計上スクリプトを置くため含めない
  */
@@ -329,7 +329,7 @@ export const DOC_DATA_EXTENSIONS =
   /\.(md|mdx|markdown|txt|text|rst|adoc|asciidoc|org|tex|json|jsonc|json5|ya?ml|toml|csv|tsv|xml|html?|css|svg|png|jpe?g|gif|webp|bmp|ico|pdf|drawio|puml|plantuml|mmd|dot|ini|cfg|conf|properties|log|lock|diff|patch|bib|odt|docx?|xlsx?|pptx?|key|numbers|pages|eps|ai|psd|mp4|mov|webm|mp3|wav|zip|gz|tgz)$/i;
 /** 文書の置き場に置く、拡張子の無い文書の名前 */
 const DOC_NAMES = /(^|\/)(LICENSE([-.][\w.-]+)?|NOTICE|CODEOWNERS|AUTHORS|CONTRIBUTORS|CHANGELOG|README|COPYING|\.gitkeep|\.keep|\.gitignore|\.gitattributes)$/;
-/** @deprecated 文書の置き場の判定は DOC_DATA_EXTENSIONS の否定へ反転した(#296)。他のスクリプトからの参照のために残す */
+/** @deprecated 文書の置き場の判定は DOC_DATA_EXTENSIONS の否定へ反転した。他のスクリプトからの参照のために残す */
 export const CODE_EXTENSIONS = /\.(m?[jt]sx?|cjs|py|go|rs|java|kt|kts|rb|php|cs|swift|scala|c|cc|cpp|h|hpp|sh|ps1|sql|lua|dart|ex|exs|vue|svelte)$/i;
 /** 規模の別集計(テスト・fixture・snapshot)が基準行数のこの倍を超えたら、別集計の側も size:over とする */
 export const TEST_OVER_FACTOR = 5;
@@ -351,9 +351,9 @@ export const isNonProduct = (f, head = null) => {
   return NON_PRODUCT.some((g) => (g === '*.md' ? /\.md$/i.test(f) : matchGlob(g, f)));
 };
 /**
- * 変更規模の算定から除くか(この見本の算定の選択。ADR-0072)。除くのは、文書の置き場(DOC_ONLY_DIRS)と
+ * 変更規模の算定から除くか(この見本の算定の選択)。除くのは、文書の置き場(DOC_ONLY_DIRS)と
  * リポジトリの直下にある散文(*.md)と、強制層・構成のファイル。置き場の外(src/ など製品のディレクトリ)に置いた *.md は数える。
- * 製品のディレクトリへ *.md を置いて、算定と区分の下限 R2 から外す経路を塞ぐ(#289 D-10)。同時変更の判定(isNonProduct)は変えない
+ * 製品のディレクトリへ *.md を置いて、算定と区分の下限 R2 から外す経路を塞ぐ(D-10)。同時変更の判定(isNonProduct)は変えない
  */
 export const isExcludedFromSize = (f, head = null) => {
   if (!isNonProduct(f, head)) return false;
@@ -375,29 +375,29 @@ export const isProseDocument = (f, head = null) => {
   return /\.md$/i.test(f) && !f.includes('/');
 };
 /**
- * 統制の設定のファイル(標準 第4章 G-5「統制の設定の陰性の確認」。ADR-0073)。閾値・除外設定(thresholdGlobs と構成の ci・task・guard)に加え、
+ * 統制の設定のファイル(標準 第4章 G-5「統制の設定の陰性の確認」)。閾値・除外設定(thresholdGlobs と構成の ci・task・guard)に加え、
  * ルールセット・フック・権限・ワークフロー・コード所有者の設定。これを変える PR は、本文に陰性の確認の記録を要する
  */
 export const CONTROL_FILES = [
   '.claude/settings.json', '.claude/guard.json', '.claude/hooks/**', '.github/workflows/**', '.github/rulesets/**', 'CODEOWNERS', '.github/CODEOWNERS', 'docs/CODEOWNERS',
   // 検査装置(標準 第1章 1.4): 検査のスクリプト、知識ベースの複製、スタック別の検査の定義。検査のスクリプトを `process.exit(0)` に
-  // 替える PR が、誤りも注意も出さずに通っていた(process-compass #290 / ADR-0074)
+  // 替える PR が、誤りも注意も出さずに通っていた
   'scripts/gate/**', 'scripts/vendor/**', 'adapters/**',
   // コミットのフックの本体(トレーラ Agent-Run・Agent-Assets を足す commit-msg など。IMPL-0207・1019。R1-07)。外せば実行の記録が付かなくなる
   '.githooks/**',
   // 判定のコードの読み込み先(標準 第4章 G-5「判定のコードの読み元」)。ワークフローが使う手元の action と、検査の道具を動かす
-  // Node の版。書き換えれば判定のコードを替えられる(process-compass #371 / ADR-0115)
+  // Node の版。書き換えれば判定のコードを替えられる
   '.github/actions/**', '.github/gate-node-version',
   // AI レビューの指示の置き場(標準 第5章 5.8.6 の要求事項7)。ai-review.yml は既定ブランチの版から読むため、その PR 自身のレビューは
-  // 変えられない。それでも、指示を弱める PR を先に取り込み、次の PR をその指示でレビューさせる2段の経路が残る(process-compass #369)
+  // 変えられない。それでも、指示を弱める PR を先に取り込み、次の PR をその指示でレビューさせる2段の経路が残る
   '.github/ai-review/**',
-  // 案件の範囲の外部ツール(MCP サーバー)の一覧(標準 第3章 3.11.6 要求事項1・5。process-compass #358 / IMPL-0228・IMPL-0229)。
+  // 案件の範囲の外部ツール(MCP サーバー)の一覧(標準 第3章 3.11.6 要求事項1・5。IMPL-0228・IMPL-0229)。
   // 一覧に足すサーバーは、エージェントに道具と権限を足す。追加と変更は AI維持管理者の承認を要する
   '.mcp.json',
 ];
 
 /**
- * エージェント指示資産(誘導層・再利用層)。変更に AI維持管理者本人の承認を要する(標準 第3章 3.11.5。process-compass #358 / IMPL-0227)。
+ * エージェント指示資産(誘導層・再利用層)。変更に AI維持管理者本人の承認を要する(標準 第3章 3.11.5。IMPL-0227)。
  * 統制の設定(CONTROL_FILES)と違い、陰性の確認(3b)を課さない。誘導層は止める仕組みではなく、陰性の確認の対象にならないため
  */
 export const INSTRUCTION_ASSET_FILES = [
@@ -408,7 +408,7 @@ export const INSTRUCTION_ASSET_FILES = [
 ];
 /**
  * 承認(3c)の対象に数えるが、陰性の確認(3b)は課さない統制の設定。止める仕組みではなく、書く「通した違反の場面」が定まらないため
- * (.mcp.json はエージェントに道具を足す一覧。process-compass #358 突合 X-3)。CONTROL_FILES から外すと承認なしで外部ツールが足せるので外さない
+ * (.mcp.json はエージェントに道具を足す一覧)。CONTROL_FILES から外すと承認なしで外部ツールが足せるので外さない
  */
 export const CONTROL_APPROVAL_ONLY_FILES = ['.mcp.json'];
 /** 大文字と小文字を区別しない照合。NTFS・APFS では同じファイルを指すため(突合 X-8) */
@@ -416,7 +416,7 @@ const matchAnyCI = (globs, f) => matchAny(globs.map((g) => g.toLowerCase()), Str
 /** 個人の作業環境に固有の指示(版管理から除外する。標準 第3章 3.11.5。IMPL-0504) */
 export const PERSONAL_INSTRUCTION_FILES = ['CLAUDE.local.md', '**/CLAUDE.local.md', '.claude/settings.local.json', '**/.claude/settings.local.json'];
 
-// ---------------------------------------------------------------- 依存と設定を兼ねるファイルの中の閾値(process-compass #363)
+// ---------------------------------------------------------------- 依存と設定を兼ねるファイルの中の閾値
 //
 // アダプタの thresholdFiles の「ファイル#表」の形(例: pyproject.toml#tool.ruff、setup.cfg#coverage)は、そのファイルの中の
 // 表(TOML の [tool.ruff] とその下位の表 [tool.ruff.lint] など、INI の [coverage:run] のような節)だけを閾値・除外設定として比べる。
@@ -444,7 +444,7 @@ function tableHeader(line) {
 
 /**
  * TOML の1行から、文字列の外の行末の注記(# 以降)を除く。複数行の文字列(""" と ''')の中は注記として扱わない。
- * state は { ml: null | '"""' | "'''" }。行をまたいで持ち越す(process-compass #363 の突合 X-6)
+ * state は { ml: null | '"""' | "'''" }。行をまたいで持ち越す
  */
 export function stripTomlComment(line, state) {
   let out = '';
@@ -529,7 +529,7 @@ export function keyedThresholdChanges(entries, keyed, before, after) {
       const sa = tableSection(a, table, { toml });
       if (sb === sa) continue;
       // 「初回の設定」は、ファイルそのものが基底に無い場合に限る。基底に在るファイルへ表を新しく足す変更は、除外の追加に
-      // 近い緩める向きの変更として、閾値の変更に数える(process-compass #363 の突合 X-2)
+      // 近い緩める向きの変更として、閾値の変更に数える
       if (b === null) initial.push(`${f}([${table}]。ファイルが基底に無い)`);
       else changed.push(`${f}([${table}])${sb ? '' : '(表を新しく足した)'}`);
     }
@@ -538,7 +538,7 @@ export function keyedThresholdChanges(entries, keyed, before, after) {
 }
 
 /**
- * 統制の設定を変える変更の承認で数える、変更したファイル(標準 第4章 G-5「統制の設定の変更の承認」。process-compass #371 / ADR-0115)。
+ * 統制の設定を変える変更の承認で数える、変更したファイル(標準 第4章 G-5「統制の設定の変更の承認」)。
  * CONTROL_FILES と閾値・除外設定(thresholdGlobs)に当たる変更したファイル(名前の変更の元を含む)。陰性の確認(3b)と違い、
  * 基底に無いファイルの追加(新しいワークフローの追加を含む)と削除も数える。同じ名前のジョブを足すワークフローの追加が、
  * 統制の設定の変更に当たるためである。files は { path, from } の配列
@@ -546,21 +546,21 @@ export function keyedThresholdChanges(entries, keyed, before, after) {
 export function controlTouchedOf(files, thresholdGlobs = THRESHOLD_FILES) {
   const out = new Set();
   for (const e of files ?? []) {
-    // 指示資産(INSTRUCTION_ASSET_FILES)も承認の範囲に数える(陰性の確認は課さない。#358 / IMPL-0227)
+    // 指示資産(INSTRUCTION_ASSET_FILES)も承認の範囲に数える(陰性の確認は課さない。IMPL-0227)
     for (const f of [e?.path, e?.from].filter(Boolean)) if (matchAny(CONTROL_FILES, f) || matchAny(thresholdGlobs, f) || matchAnyCI(INSTRUCTION_ASSET_FILES, f)) out.add(f);
   }
   return [...out];
 }
 
 /**
- * 2つの版の間で統制の設定を変えたファイル(PR の時点の判定 3c と出荷の証跡の集約が同じ範囲で数える。process-compass #371 突合 C-4)。
+ * 2つの版の間で統制の設定を変えたファイル(PR の時点の判定 3c と出荷の証跡の集約が同じ範囲で数える)。
  * 名前の変更の元(-M)、変更の前の版のアダプタの thresholdFiles、process.config.json の閾値の鍵(ci・task・guard)の変更を含む。
  * git は (args) => 文字列 | null。parent は変更の前の版(PR では基底との分岐点、集約ではマージのコミットの第1親)
  */
 /**
  * 承認を要する統制の設定に数える構成の鍵。閾値・除外設定(ci・task・guard)に加え、AI レビューの有効化とフォークの扱い(aiReview)。
- * aiReview を切る・フォークを許す変更も、指示を弱める変更と同じく、先に取り込んで後の PR のレビューを変える経路になる
- * (process-compass #369 の突合 F-9)。閾値の同時変更の検査(製品のコードと同じ PR で変えない)には aiReview を入れない
+ * aiReview を切る・フォークを許す変更も、指示を弱める変更と同じく、先に取り込んで後の PR のレビューを変える経路になる。
+ * 閾値の同時変更の検査(製品のコードと同じ PR で変えない)には aiReview を入れない
  */
 export const CONTROL_CONFIG_KEYS = ['ci', 'task', 'guard', 'aiReview'];
 export function controlTouchedBetween(git, parent, commit) {
@@ -579,12 +579,12 @@ export function controlTouchedBetween(git, parent, commit) {
   const { plain, keyed } = splitThresholdGlobs(Array.isArray(adapter?.thresholdFiles) ? adapter.thresholdFiles : []);
   const globs = [...THRESHOLD_FILES, ...plain];
   const touched = controlTouchedOf(entries, globs).filter((f) => {
-    // 指示資産の承認(#358 / IMPL-0227)は、変更の前の版の判定のコードがこの規則を持つ変更にだけ数える。規則の前に入った指示資産の
+    // 指示資産の承認(IMPL-0227)は、変更の前の版の判定のコードがこの規則を持つ変更にだけ数える。規則の前に入った指示資産の
     // 変更を、出荷の集約が遡って承認の欠けにしないため(統制の設定の承認の境 beforeRule と同じ考え方)
     if (matchAny(CONTROL_FILES, f) || matchAny(globs, f) || !matchAnyCI(INSTRUCTION_ASSET_FILES, f)) return true;
     return /INSTRUCTION_ASSET_FILES/.test(git(['show', `${parent}:scripts/gate/check-pr.mjs`]) ?? '');
   });
-  // 依存と設定を兼ねるファイルの中の閾値の表(#363)。表の中身が変わったファイルだけを数える
+  // 依存と設定を兼ねるファイルの中の閾値の表。表の中身が変わったファイルだけを数える
   const kc = keyedThresholdChanges(entries, keyed, (f) => git(['show', `${parent}:${f}`]), (f) => git(['show', `${commit}:${f}`]));
   for (const label of [...kc.changed, ...kc.initial]) {
     const f = label.slice(0, label.indexOf('('));
@@ -595,7 +595,7 @@ export function controlTouchedBetween(git, parent, commit) {
 }
 /**
  * 「統制の設定の陰性の確認」の節。通した違反の場面・結果(止まった / 止まらなかった / 外した)・確かめた者。節が無ければ present: false。
- * 結果が「外した」(検査を意図して外す変更。標準 第4章 G-5「検査を外す変更の記録」。#290 / ADR-0074)のときは、外した検査・
+ * 結果が「外した」(検査を意図して外す変更。標準 第4章 G-5「検査を外す変更の記録」)のときは、外した検査・
  * 止めていた場面・外した後に止めるもの(または止めないと決めた理由)・受け入れた者を読む。HTML コメントの中の節・欄は読まない
  */
 export function negativeCheckOf(body) {
@@ -743,13 +743,13 @@ export function specFindings(pr, { exists }) {
  * この PR を対象とする有効な例外承認の行を探す(出荷判定の証跡の集約と同じ条件のうち、PR の時点で確かめられるもの)。
  * 作成を指示した者の全員との照合は、出荷判定の証跡の集約が行う。
  *
- * 行の帰属(標準 第4章「判定記録を基底ブランチへ入れる操作」。process-compass #380 / ADR-0106 / IMPL-0413・IMPL-0414):
+ * 行の帰属(標準 第4章「判定記録を基底ブランチへ入れる操作」。IMPL-0413・IMPL-0414):
  * 名前の一致だけでは数えない。(A) 対象の PR の上の、承認した者本人のレビュー(宣言行 `例外承認: <行の ID>`)か、
  * (B) 基底ブランチの行は、行を入れた PR の作成者・承認者に承認した者本人のアカウントがあること(material-attribution.mjs)。
  * (A) で裏づけた行は、PR の先頭の台帳(headLedgerText)にある行でもよい。ctx を渡さない呼び出しは帰属を確かめられず、行を数えない
  */
 export function exceptionFor(ledgerText, prNumber, config, prAuthor, ctx = {}) {
-  // 台帳の行の印(ADR-0200 決定2): fastTrackMarkOf(exception-expiry.mjs。集約と同じ関数)で読む
+  // 台帳の行の印: fastTrackMarkOf(exception-expiry.mjs。集約と同じ関数)で読む
   const fastTrackForbidden = (ft) => {
     const out = [];
     if (/(^|[^A-Za-z0-9])G-?[45](?!\d)/i.test(ft.scope)) out.push(`ファストトラックの短縮の対象(${ft.scope})が G-4・G-5 を名指す(7.4 の限定列挙の外。G-4・G-5 は短縮できない)`);
@@ -763,7 +763,7 @@ export function exceptionFor(ledgerText, prNumber, config, prAuthor, ctx = {}) {
   if (!ledgerText && !headLedgerText) return { matched, rejected, backing, reason: '基底ブランチに技術負債台帳(docs/debt-ledger.md)がありません' };
   if (!prNumber) return { matched, rejected, backing, reason: 'PR の番号が分からないため、例外承認の行と対応づけられません' };
   const refers = (text) => new RegExp(`PR\\s*#\\s*${prNumber}(?!\\d)`).test(String(text ?? ''));
-  // PR の作成者はホスティングの記録。数値の識別子で名簿の人へ対応づける(process-compass #430)
+  // PR の作成者はホスティングの記録。数値の識別子で名簿の人へ対応づける
   const author = prAuthor ? identifyAccount(config, authorRef(prAuthor)).person : null;
   const baseRows = ledgerText ? parseLedger(ledgerText) : [];
   const baseIds = new Set(baseRows.map((r) => r.id));
@@ -777,7 +777,7 @@ export function exceptionFor(ledgerText, prNumber, config, prAuthor, ctx = {}) {
     }
     if (!refers(r.target)) continue;
     const why = [];
-    // ファストトラック(7.4)の行の限定列挙と乱用の制約1(IMPL-0567・IMPL-0610。ADR-0200)。印の無い行は見分けられない
+    // ファストトラック(7.4)の行の限定列挙と乱用の制約1(IMPL-0567・IMPL-0610)。印の無い行は見分けられない
     const ft = fastTrackMarkOf(r.content);
     if (ft) {
       why.push(...fastTrackForbidden(ft));
@@ -794,7 +794,7 @@ export function exceptionFor(ledgerText, prNumber, config, prAuthor, ctx = {}) {
     }
     if (!isFilledValue(r.content) || (r.reason !== null && !isFilledValue(r.reason))) why.push('理由(内容・受容した理由)が未記入');
     if (!isFilledValue(r.due) || !dueDayOf(r.due)) why.push('期限(返却の目安)が未記入、または日付として解釈できない');
-    // 名簿に対応づかない指示者がいると、承認した者が指示した者と別の人かを確かめられない(出荷の集約と揃える。#429)
+    // 名簿に対応づかない指示者がいると、承認した者が指示した者と別の人かを確かめられない(出荷の集約と揃える)
     if (instructorUnresolved.length) why.push(`作成を指示した者 ${instructorUnresolved.join(' / ')} を名簿と対応づけられない`);
     if (!why.length) {
       // 帰属の裏づけ。(A) 承認した者本人のレビュー → (B) 行を入れた PR(基底ブランチの行だけ)
@@ -838,7 +838,7 @@ export function stopFindings({ git, base, pr = {}, config = {}, hosting = null }
   if (!requested) return { requested: false, historyRead: events !== null };
   const sinceDay = lastLabeled ? lastLabeled.slice(0, 10) : null;
   const policyText = git(['show', `${base}:${POLICY_FILE}`]);
-  // 層1 の帰属(#428 / IMPL-0415)。基底ブランチの層1 を最後に変えた PR の作成者・承認者に、層1 の記名者のアカウントがあるか。
+  // 層1 の帰属(IMPL-0415)。基底ブランチの層1 を最後に変えた PR の作成者・承認者に、層1 の記名者のアカウントがあるか。
   // 確かめられない層1 は、項目4 の権限者の照合に使わない(事業決裁者の席の責任者へ戻す)
   const policyRead = readPolicy(config, { text: policyText ?? null });
   const policyAtt = policyAttribution(config, policyRead, { git, rev: base, hosting });
@@ -846,7 +846,7 @@ export function stopFindings({ git, base, pr = {}, config = {}, hosting = null }
   const policyNote = policyAtt && !policyAtt.backed ? `。${policyUnattributedText(policyAtt)}` : policyAtt?.backed ? `。層1 の帰属: ${policyAtt.note}` : '';
   const files = (git(['ls-tree', '--name-only', base, 'docs/gates/']) ?? '').split('\n').map((f) => f.trim()).filter((f) => f.endsWith('.md'));
   const refers = (text) => Boolean(pr.number) && new RegExp(`PR\\s*#\\s*${pr.number}(?!\\d)`).test(String(text ?? ''));
-  // 解除の記録の帰属(process-compass #380 / ADR-0106 / IMPL-0413・IMPL-0414)。基底ブランチの記録は、記録を入れた PR の作成者・
+  // 解除の記録の帰属(IMPL-0413・IMPL-0414)。基底ブランチの記録は、記録を入れた PR の作成者・
   // 承認者に解除した者本人のアカウントがあるときだけ数える。対象の PR の上の解除した者本人のレビュー(宣言行 `停止の解除: 解除`)も受け付ける
   const releases = files
     .map((f) => parseStopRelease(config, policy, f, git(['show', `${base}:${f}`])))
@@ -894,8 +894,8 @@ export function stopFindings({ git, base, pr = {}, config = {}, hosting = null }
 }
 
 /**
- * D-0 の決定の記名と、前倒しで要る SG の判定記録の帰属(標準 第4章「判定記録を基底ブランチへ入れる操作」。process-compass #428 /
- * ADR-0106 決定5 / IMPL-0415)。PR が構成(process.config.json)の changeLog に足した記録のうち、
+ * D-0 の決定の記名と、前倒しで要る SG の判定記録の帰属(標準 第4章「判定記録を基底ブランチへ入れる操作」。/
+ * IMPL-0415)。PR が構成(process.config.json)の changeLog に足した記録のうち、
  *   - 決定者の記名(decidedBy)を要するもの(緩める向き・任免・名簿の変更。decisionNeedsAttribution)は、決定者のアカウントが
  *     この PR の作成者か承認者であること(作成者なら記名者以外の人の承認、名義の共有なら名義を共有していない人の承認)
  *   - 事業ステージを前へ戻す変化点(sgRecord)は、指す SG の判定記録の判定者のアカウントが、記録を最後に変えた変更(この PR で
@@ -1181,7 +1181,7 @@ export function reductionRejudgeProblems({ atBase, atHead, changedFiles }) {
   return out;
 }
 
-/** 本文の末尾の段落のトレーラ ADR が指す判断記録の番号(4桁)。「ADR: ADR-021, ADR-0034」の形を読む */
+/** 本文の末尾の段落のトレーラ ADR が指す判断記録の番号(4桁)。「ADR: ADR-021」の形を読む */
 export function adrTrailerIds(body) {
   const ids = [];
   for (const line of lastParagraph(body).split('\n')) {
@@ -1217,7 +1217,7 @@ export function instructorsOf(config, body, author, lookup = null) {
 /**
  * 作成を指示した者の欄の記載を、名簿の人へ対応づけたもの(resolved)と、対応づかなかった記載(unresolved)に分ける。
  * 対応づかない記載を黙って落とすと、旧いログイン名や誤記を書いた PR で、指示した者本人の承認が PR の時点で数えられる
- * (出荷の集約は対応づかない指示者を「確かめられない」として数えない。PR の時点でも数えない側に揃える。ただし既定値は、集約が開発者の席の責任者を足すのに対し、PR の時点は作成者だけである。process-compass #429)
+ * (出荷の集約は対応づかない指示者を「確かめられない」として数えない。PR の時点でも数えない側に揃える。ただし既定値は、集約が開発者の席の責任者を足すのに対し、PR の時点は作成者だけである)
  */
 /** 作成を指示した者の節の記載(区切りで分けたもの)。節が無ければ空 */
 export function instructorSectionTokens(body) {
@@ -1232,7 +1232,7 @@ export function instructorTokensOf(config, body, author, lookup = null) {
   const unresolved = [];
   if (!tokens.length) {
     // 既定値は PR の作成者(ホスティングの記録)。数値の識別子で名簿の人へ対応づける。ログイン名だけの一致は対応づけず、
-    // 理由を添えて対応づかない指示者に入れる(process-compass #430 / ADR-0108)
+    // 理由を添えて対応づかない指示者に入れる
     if (ref.login) {
       const res = identifyAccount(config, ref);
       if (res.person) resolved.push(res.person);
@@ -1242,7 +1242,7 @@ export function instructorTokensOf(config, body, author, lookup = null) {
   }
   // 人が書いた記載(氏名・名簿の id)は、名簿の記載の名として解決する。@アカウントは、検査の時点にホスティングで数値の識別子へ
   // 解決できる実行(lookup。GH のトークンがある実行)では識別子で名簿と照合し、解決できなければ名簿に対応づかない指示者とする
-  // (標準 第4章「アカウントと人の対応表」。process-compass #430 / ADR-0108 決定1 / IMPL-0426)。トークンの無い手元の実行は
+  // (標準 第4章「アカウントと人の対応表」。IMPL-0426)。トークンの無い手元の実行は
   // 従来の名の解決(ログイン名)のまま
   for (const t of tokens) {
     const r = resolveInstructorToken(config, t, lookup);
@@ -1254,7 +1254,7 @@ export function instructorTokensOf(config, body, author, lookup = null) {
 
 /**
  * 作成を指示した者の欄の記載1つを名簿の人へ解決する(PR の時点の検査と出荷の集約が同じ関数を使う)。
- * アカウントの記載(@ を付けたもの、または名簿の氏名・id でなく名簿のアカウントのログイン名に当たるもの。#430 突合 L-2)は、
+ * アカウントの記載(@ を付けたもの、または名簿の氏名・id でなく名簿のアカウントのログイン名に当たるもの)は、
  * lookup があれば数値の識別子へ解決して identifyAccount で照合する。lookup が無ければ従来の名の解決(ログイン名)。
  * 戻り値は { person, why, account }(account は、アカウントの記載として扱ったか)
  */
@@ -1270,7 +1270,7 @@ export function resolveInstructorToken(config, t, lookup = null) {
 }
 
 /**
- * 作成を指示した者の欄の @アカウントを、検査の時点に数値の識別子へ解決する道具(ADR-0108 決定1)。resolveRaw(login) は
+ * 作成を指示した者の欄の @アカウントを、検査の時点に数値の識別子へ解決する道具。resolveRaw(login) は
  * { login, id } か null(存在しない・読めない)を返す。解決した値と時点を entries に残す(検査の結果へ出す)。
  * 同じログイン名は1回だけ引く
  */
@@ -1596,7 +1596,7 @@ export function preReadRangeOf(config, facts) {
 export function approverFindings(config, pr, files = null, tracked = null, range = null) {
   const g6Active = ['required', 'simplified'].includes(config.gates?.g6?.state);
   const counts = reviewersRequiredOf(config);
-  // コア機能の変更(構成のコア機能のパス = 保護するパス + 区分の下限の規則のパス)は coreReviewerCount と reviewerCount の大きいほう(#288 第8巡 Z7)。
+  // コア機能の変更(構成のコア機能のパス = 保護するパス + 区分の下限の規則のパス)は coreReviewerCount と reviewerCount の大きいほう。
   // パスが未宣言なら、コア機能かどうかを確かめられない(core.declared が偽)。黙って全変更の数で通さず、呼び出し側がその旨を出す
   const coreOf = counts.coreDeclared && counts.core > counts.all && Array.isArray(files) ? touchesCore(config, files, { tracked }) : null;
   const core = counts.coreDeclared && counts.core > counts.all ? { configured: counts.core, declared: Boolean(coreOf), hit: coreOf?.hit ?? null, files: coreOf?.files ?? [], paths: coreOf?.paths ?? [] } : null;
@@ -1616,21 +1616,21 @@ export function approverFindings(config, pr, files = null, tracked = null, range
   const instructorInfo = instructorTokensOf(config, pr.body, prAuthorRef(pr), pr.accountLookup ?? null);
   const instructors = instructorInfo.resolved;
   // レビュアは数値の識別子で区別する(識別子が読めなければログイン名)。ホスティングの (login, id) と名簿の (login, id) の
-  // 食い違いは accountFindings に出す(process-compass #430 / ADR-0108)
+  // 食い違いは accountFindings に出す
   const last = new Map();
   for (const r of pr.reviews) {
     const ref = accountRefOf(r);
     const login = ref.login || null;
     const lkey = ref.id !== null ? `#${ref.id}` : login;
     let state = String(r?.state ?? '').toUpperCase();
-    // 書き込みの権限を持たない関係のアカウントの承認(名簿のログイン名を他人が取得した疑い)は数えない(#429)
+    // 書き込みの権限を持たない関係のアカウントの承認(名簿のログイン名を他人が取得した疑い)は数えない
     if (state === 'APPROVED' && hasWriteAssociation(r) === false) {
       last.set(lkey, { login, id: ref.id, approved: false, bot: Boolean(r.author?.is_bot), summary: false, untrusted: String(r.author_association ?? r.authorAssociation) });
       continue;
     }
     if (!login || !['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(state)) continue;
     const before = last.get(lkey);
-    // 承認の本文は、挙動要約の最低限の形(承認の語だけでない、8文字以上)を満たすときだけ挙動要約に数える(集約と同じ。#288 第8巡 X8)
+    // 承認の本文は、挙動要約の最低限の形(承認の語だけでない、8文字以上)を満たすときだけ挙動要約に数える(集約と同じ)
     const body = hasBehaviorSummary(r.body);
     // 挙動要約の文(同一の文かを比べる形)。本文の無い再承認は、直前の承認の文を引き継ぐ
     const key = body ? behaviorSummaryKey(r.body) : before?.approved ? before.key ?? null : null;
@@ -1650,7 +1650,7 @@ export function approverFindings(config, pr, files = null, tracked = null, range
     }
     if (!v.approved) continue;
     // 名義を「専用」と申告した AI の担い手のアカウントの承認は、AI を示す語の有無に依らず数えない。照合は数値の識別子で行う
-    // (標準 第4章 G-6。process-compass #430 / ADR-0107 / IMPL-0423)
+    // (標準 第4章 G-6。IMPL-0423)
     const dedicated = dedicatedSeatOf(config, { login, id: v.id });
     if (dedicated) {
       notCounted.push(`@${login}(${dedicated.name}の AI の担い手の専用の名義(数値の識別子 ${v.id})。検出の層)`);
@@ -1678,7 +1678,7 @@ export function approverFindings(config, pr, files = null, tracked = null, range
       continue;
     }
     if (counted.some((c) => c.id === person.id)) continue;
-    // 先に数えた別の承認者と同一の文の挙動要約は、2件目に数えない(標準 第4章 G-6。#305 / ADR-0067 決定3)。
+    // 先に数えた別の承認者と同一の文の挙動要約は、2件目に数えない(標準 第4章 G-6)。
     // 機械が見るのは文の同一だけで、言い換えた写しは検出しない
     const same = v.key ? counted.find((c) => c.key === v.key) : null;
     if (same) {
@@ -1766,12 +1766,12 @@ export function effectiveSizeLimits(cfg) {
   return { maxLines: lim.lines, maxFiles: lim.files, notes };
 }
 
-/** 変更規模の算定の対象を分ける(製品のコード・別集計のテスト・除外)。PR の検査と、出荷の集約の規模の観測が同じ読み方を使う(#295) */
+/** 変更規模の算定の対象を分ける(製品のコード・別集計のテスト・除外)。PR の検査と、出荷の集約の規模の観測が同じ読み方を使う */
 export function classifySize(all, ws, { atBase, atHead = null, genPatterns, isTestPath }) {
   const excluded = [];
   const counted = [];
   const testCounted = [];
-  // 文書の置き場の拡張子の無いファイルは、変更後の版の先頭の行(shebang)で判定する(#296)
+  // 文書の置き場の拡張子の無いファイルは、変更後の版の先頭の行(shebang)で判定する
   const head = atHead ? (f) => { const t = atHead(f); return t === null ? null : t.slice(0, 200); } : null;
   for (const e of all) {
     const f = e.path;
@@ -1838,7 +1838,7 @@ export function measureCommitSize({ git, parent, commit, config = null, risk = n
   const eff = effectiveSizeLimits(config);
   out.changes = changes;
   out.limits = { lines: eff.maxLines, files: eff.maxFiles };
-  // 超過の理由の内訳(行・ファイル・別集計)と、別集計の基準行数に対する倍率(この見本の観測。#296)
+  // 超過の理由の内訳(行・ファイル・別集計)と、別集計の基準行数に対する倍率(この見本の観測)
   out.overReasons = {
     lines: Boolean(eff.maxLines && lines > eff.maxLines),
     files: Boolean(eff.maxFiles && counted.length > eff.maxFiles),
@@ -1859,10 +1859,10 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   const git = gitIn(root);
   const result = { errors: [], warnings: [], notices: [], size: null, thresholds: null, spec: null, riskClass: null, testChanges: [], specChanges: [] };
   // 判定の対象の版。head を渡したとき(基底から読む判定。gate-g5-base.yml)は、PR の先頭を取得した参照をデータとして読み、
-  // 作業ツリー(既定ブランチの判定のコード)を判定の対象にしない。PR のファイルを取り出さず、実行しない(process-compass #371 / ADR-0115)。
+  // 作業ツリー(既定ブランチの判定のコード)を判定の対象にしない。PR のファイルを取り出さず、実行しない。
   // 省いたとき(手元の実行と gate-g5.yml の pr-rules)は、取り出した作業ツリー(HEAD)を読む
   const HEADREF = head ?? 'HEAD';
-  // 作成を指示した者の欄の @アカウントの解決(ADR-0108 決定1 / IMPL-0426)。--pr の JSON の accountIds(試験・書き出した結果)、
+  // 作成を指示した者の欄の @アカウントの解決(IMPL-0426)。--pr の JSON の accountIds(試験・書き出した結果)、
   // または呼び出し側が渡す accountLookup(GH のトークンがある実行の gh api users/<login>)。無ければ名の解決(ログイン名)
   const userLookup = pr.accountLookup ?? (pr.accountIds ? fixedUserLookup(pr.accountIds, { at: pr.accountIdsAt ?? undefined }) : null);
   const mergeBase = (git(['merge-base', base, HEADREF]) ?? '').trim();
@@ -1872,7 +1872,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   }
   const atBase = (file) => git(['show', `${mergeBase}:${file}`]);
   // 基準値・名簿・規則・台帳を読む起点。--policy-base を渡したときは既定ブランチの先端、省いたとき(手元の実行)は PR の基底との分岐点。
-  // スタックの上の層(基底が下の層のブランチ)でも、まだ既定ブランチへ入っていない下の層の構成・台帳を読まない(ADR-0078)
+  // スタックの上の層(基底が下の層のブランチ)でも、まだ既定ブランチへ入っていない下の層の構成・台帳を読まない
   const policyRef = policyBase ?? base;
   const policyPoint = policyBase ? (git(['rev-parse', '--verify', '--quiet', `${policyBase}^{commit}`]) ?? '').trim() : mergeBase;
   if (!policyPoint) {
@@ -1881,7 +1881,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   }
   const atPolicy = policyPoint === mergeBase ? atBase : (file) => git(['show', `${policyPoint}:${file}`]);
   result.policy = { ref: policyRef, sameAsBase: policyPoint === mergeBase };
-  // 効力を持つ記録の帰属を確かめるための、PR の先頭のコミットとホスティングの記録(process-compass #380)。
+  // 効力を持つ記録の帰属を確かめるための、PR の先頭のコミットとホスティングの記録。
   // 先頭はワークフローが PR_HEAD_SHA で渡す(checkout はマージのコミットを取り出すため)。手元の実行は HEAD
   const prHead = pr.head ?? ((git(['rev-parse', HEADREF]) ?? '').trim() || null);
   const prHosting = pr.hosting?.commits || pr.hosting?.pulls ? fixedHosting(pr.hosting.commits, pr.hosting.pulls) : (pr.hostingLookup ?? null);
@@ -1929,7 +1929,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   const ws = wsOut === null ? null : new Map(parseNumstatZ(wsOut).map((e) => [e.path, e]));
   const status = statusMapOf(git(['diff', '--name-status', '-z', '--no-renames', mergeBase, HEADREF]));
 
-  // --- 2. 変更規模(#295 / ADR-0058) ---
+  // --- 2. 変更規模 ---
   // 超過は失敗にしない(標準 第4章「タスクの分割基準」。遮断として運用しない)。超過した PR は、(a) 結果に size:over を出し、
   // (b) 区分の下限を R2 へ引き上げる(下の 7)。読み切れない変更を差し戻すのは G-6 のレビュアで、機械は判定しない。
   // 算定は、製品のコードのファイルごとの max(追加, 削除)の合計。テスト・fixture・snapshot は別に数え、基準値の判定に入れない。
@@ -2003,7 +2003,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   const baseAdapter = stack ? json(atPolicy(`adapters/${stack}.json`)) : null;
   const { plain: adapterThresholds, keyed: keyedThresholds } = splitThresholdGlobs(Array.isArray(baseAdapter?.thresholdFiles) ? baseAdapter.thresholdFiles : []);
   const thresholdGlobs = [...THRESHOLD_FILES, ...adapterThresholds];
-  // 依存と設定を兼ねるファイル(pyproject.toml など)の中の閾値の表(アダプタの「ファイル#表」。#363)。
+  // 依存と設定を兼ねるファイル(pyproject.toml など)の中の閾値の表(アダプタの「ファイル#表」)。
   // 表の中身が変わったときだけ閾値の変更に数え、そのファイルは製品のコードに数えない
   const keyedChange = keyedThresholdChanges(all, keyedThresholds, atBase, atHead);
   thresholdChanges.push(...keyedChange.changed);
@@ -2083,7 +2083,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     }
   }
 
-  // --- 3b. 統制の設定の陰性の確認(標準 第4章 G-5。ADR-0073) ---
+  // --- 3b. 統制の設定の陰性の確認(標準 第4章 G-5) ---
   // 統制の設定(閾値・除外設定・ルールセット・フック・権限・ワークフロー)を変える PR は、違反の場面を1つ通して止まることを人が確かめ、本文に記録する。
   // 初回の設定(基底に無い・基底の構成が未設定)と、依存の更新の bot の PR は対象外。場面が実際に止まるかは、この検査では確かめない
   const controlChanged = [
@@ -2110,7 +2110,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     } else result.notices.push(`統制の設定の陰性の確認: 記録あり(${nc.scene.slice(0, 60)} → 止まった。確かめた者 ${nc.checker})。場面が実際に止まるかは、この検査では確かめていない`);
   }
 
-  // --- 3c. 統制の設定の変更の承認(標準 第4章 G-5「統制の設定の変更の承認」。process-compass #371 / ADR-0115) ---
+  // --- 3c. 統制の設定の変更の承認(標準 第4章 G-5「統制の設定の変更の承認」) ---
   // 基底から読む判定(gate-g5-base.yml の --require-control-approval)でだけ行う。PR の側で動く pr-rules では行わない(同じ PR で外せるため)。
   // 統制の設定を変える変更は、その変更自身が書き換えた検査に合格しただけでは取り込まない。AI維持管理者の席の責任者本人のアカウント
   // (名簿の数値の識別子)による、PR の先頭のコミットへの承認のレビューを要する。本文の記名(「受け入れた者」)は承認に数えない。
@@ -2198,7 +2198,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   // 規則は基底ブランチの構成から読む。同じ PR で規則を書き換えても、その PR の下限は変わらない
   const rulesConfig = policyConfigured ? policyConfig : headConfig;
   const floorResult = riskFloorOf(rulesConfig.riskFloor?.rules, changes);
-  // 規模の基準値の超過(size:over)は、区分の下限を R2 へ引き上げる(#295 / ADR-0058。既存の台帳の例外承認を得た PR を除く)
+  // 規模の基準値の超過(size:over)は、区分の下限を R2 へ引き上げる(既存の台帳の例外承認を得た PR を除く)
   if (size.sizeOver && !size.exceptionApproved) {
     floorResult.hits.push({ id: 'size:over', floor: 'R2', why: '規模の基準値を超えた変更の下限は R2(独立した人の確認と区分の確定者を掛ける)', files: size.overFiles.slice(0, 10) });
     if (RISK_RANK.R2 > RISK_RANK[floorResult.floor]) floorResult.floor = 'R2';
@@ -2336,7 +2336,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     const others = roster.filter((p) => p?.appointer !== true && !instructors.some((i) => i.id === p.id));
     const why = [];
     let person = null;
-    // 名簿に対応づかない指示者がいると、確定した者が指示した者と別の人かを確かめられない(出荷の集約と揃える。#429)
+    // 名簿に対応づかない指示者がいると、確定した者が指示した者と別の人かを確かめられない(出荷の集約と揃える)
     if (instructorInfo.unresolved.length) why.push(`作成を指示した者 ${instructorInfo.unresolved.join(' / ')} を名簿と対応づけられず、確定した者と別の人かを確かめられない`);
     if (!confirmer) why.push('「リスク区分」の節に「確定した者: <氏名>」が無い');
     else if (aiNameBlocked(rulesConfig, confirmer)) why.push(`確定した者 "${confirmer}" が AI の名義である`);
@@ -2365,7 +2365,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     }
   }
 
-  // --- 7b. 判断記録の要否の規則(標準 第2章 2.6。#422 / ADR-0101) ---
+  // --- 7b. 判断記録の要否の規則(標準 第2章 2.6) ---
   // 規則は基底ブランチの構成から読む。同じ PR で規則を書き換えても、その PR の当たりは変わらない。
   // 規則に当たった変更を、申告(「設計上の選択を含まない」の記載など)で外す経路は置かない。偽陽性は規則を狭める変更で直す
   {
@@ -2449,7 +2449,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     }
   }
 
-  // --- 7d. 所有者の無い領域と部署名だけの指名(IMPL-0211。ADR-0200)。基底(既定ブランチ)の CODEOWNERS を読む ---
+  // --- 7d. 所有者の無い領域と部署名だけの指名(IMPL-0211)。基底(既定ブランチ)の CODEOWNERS を読む ---
   if (policyConfigured) {
     // GitHub と同じ順に探し、最初に見つけたもの(効いているもの)を検査する
     const coPlace = CODEOWNERS_PLACES.find((f) => atPolicy(f) !== null) ?? null;
@@ -2471,7 +2471,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     else result.errors.push(result.stop.message);
   }
 
-  // --- 6b. D-0 の決定の記名と、前倒しで要る SG の判定記録の帰属(第4章「判定記録を基底ブランチへ入れる操作」。#428 / IMPL-0415) ---
+  // --- 6b. D-0 の決定の記名と、前倒しで要る SG の判定記録の帰属(第4章「判定記録を基底ブランチへ入れる操作」。IMPL-0415) ---
   if (policyConfigured && baseConfig) {
     result.decisionRecords = decisionRecordFindings({
       git,
@@ -2490,7 +2490,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
   }
 
   // --- 8. G-6 の承認者の数(構成 review.reviewerCount。合否にしない。理由は冒頭) ---
-  // コア機能の変更(構成のコア機能のパス)は coreReviewerCount(第8章 軸C 高)を要する。パスは変更したファイル(改名の元を含む)で判定する(#288 第8巡 Z7)
+  // コア機能の変更(構成のコア機能のパス)は coreReviewerCount(第8章 軸C 高)を要する。パスは変更したファイル(改名の元を含む)で判定する
   result.approvers = approverFindings(policyConfigured ? policyConfig : headConfig, { ...pr, accountLookup: userLookup },all.flatMap((e) => (e.from ? [e.path, e.from] : [e.path])), trackedFiles(root, HEADREF), preReadRange);
   if (result.approvers.applies) {
     const a = result.approvers;
@@ -2568,7 +2568,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
       );
     }
   }
-  // ホスティングの (login, id) と名簿の (login, id) の食い違い(標準 第4章「アカウントと人の対応表」。process-compass #430 / IMPL-0426)。
+  // ホスティングの (login, id) と名簿の (login, id) の食い違い(標準 第4章「アカウントと人の対応表」。IMPL-0426)。
   // 改名(識別子が一致しログイン名が違う)と、ログイン名が一致し識別子が異なるアカウント(他人の取得の疑い)を出す。合否にしない
   {
     const rosterOf = policyConfigured ? policyConfig : headConfig;
@@ -2579,7 +2579,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
       if (ai.how === 'mismatch' || (ai.how === 'id' && ai.problem)) found.push(`PR の作成者 @${aref.login}(${ai.problem})`);
       else if (ai.how === 'login-only') found.push(`PR の作成者 @${aref.login}(${ai.problem}。作成者を名簿の人へ対応づけない)`);
     }
-    // 作成を指示した者の欄の @アカウントの解決の記録(ADR-0108 決定1 / IMPL-0426)。解決した値・時点・名簿との照合の結果を残す
+    // 作成を指示した者の欄の @アカウントの解決の記録(IMPL-0426)。解決した値・時点・名簿との照合の結果を残す
     const atTokens = instructorSectionTokens(pr.body).filter((t) => t.startsWith('@') || (findPersonByAccount(rosterOf, t) && !findPerson(rosterOf, t)));
     if (userLookup) {
       for (const t of atTokens) userLookup.resolve(t);
@@ -2648,8 +2648,8 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     result.testChanges.push({ file: e.path, kind: e.from ? `名前の変更と行の削除(${from} →)` : '行の削除・書き換え', removed: e.removed, assertions });
   }
 
-  // --- 4c. 基底にある機能仕様の受入基準・前提・スコープ外の変更の表示(#334 / IMPL-0520。合否に使わない) ---
-  // 判定を待つ状態と判定を欠いた状態を機械が区別できないため、errors・warnings へ足さない。基底の版が判定を通過した版か、判定記録の有無は読まない(IMPL-0241 / #355)
+  // --- 4c. 基底にある機能仕様の受入基準・前提・スコープ外の変更の表示(IMPL-0520。合否に使わない) ---
+  // 判定を待つ状態と判定を欠いた状態を機械が区別できないため、errors・warnings へ足さない。基底の版が判定を通過した版か、判定記録の有無は読まない(IMPL-0241)
   for (const e of all) {
     const from = e.from ?? e.path;
     if (!SPEC_FILE.test(from)) continue;
@@ -2660,7 +2660,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     if (sections.length) result.specChanges.push({ file: from, to: e.from ? e.path : null, deleted: headText === null, sections, base: String(mergeBase).slice(0, 7) });
   }
 
-  // --- 4b. 検証を弱める変更の検出・期待値の改めの根拠・落ちることを期待する印(process-compass #360。合否に使わない。IMPL-0489 だけは失敗) ---
+  // --- 4b. 検証を弱める変更の検出・期待値の改めの根拠・落ちることを期待する印(合否に使わない。IMPL-0489 だけは失敗) ---
   // IMPL-0204・IMPL-0488・IMPL-0489。対象は基底にあるテストと、基底に無い新しいテストのファイルの両方
   {
     const listDir = head
@@ -2683,7 +2683,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
       specText: (feature) => atHead(`specs/${feature}/spec.md`),
     });
     w.today = checkDay;
-    // 製品のコードの追加行の未完了の語(#454。検証を弱める変更とは別の節。合否に使わない。リスク区分に依らず出す)
+    // 製品のコードの追加行の未完了の語(検証を弱める変更とは別の節。合否に使わない。リスク区分に依らず出す)
     w.incompleteMarks = incompleteMarkFindings({ diffText: git(['-c', 'core.quotePath=false', 'diff', '-U0', '-M', mergeBase, HEADREF]) ?? '', isTest, atHead });
     w.incompleteLimit = INCOMPLETE_LIMIT;
     result.weakening = w;
@@ -2718,7 +2718,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     });
   }
 
-  // --- 4e. 指示資産の変更(標準 第3章 3.11.5。process-compass #358 / IMPL-0504) ---
+  // --- 4e. 指示資産の変更(標準 第3章 3.11.5。IMPL-0504) ---
   {
     const head = (f) => atHead(f);
     const changedAssets = all.filter((e) => matchAnyCI(INSTRUCTION_ASSET_FILES, e.path) && head(e.path) !== null).map((e) => e.path);
@@ -2763,7 +2763,7 @@ export function renderTestChanges(changes) {
   return L.join('\n');
 }
 
-// ---------------------------------------------------------------- G-6 の材料: 検証を弱める変更の検出(process-compass #360)
+// ---------------------------------------------------------------- G-6 の材料: 検証を弱める変更の検出
 //
 // 標準 第5章 5.8.5 の後の段落(検証を弱める変更・期待値の改め・落ちることを期待する印)と 5.8.6 要求事項10(対象のパスの突合)。
 // すべて合否に使わない表示である(本文「検出を G-5 の合否に使ってはならない」)。例外は pytest の strict の無い xfail の付与
@@ -2803,7 +2803,7 @@ export const WEAKENING_LIMIT =
 /** 「製品のコードを変えずに既存のテストを変えた変更」の検出の限界の定型の文(IMPL-0486)。0 件でも出す */
 export const TEST_ONLY_LIMIT = '検出の限界: 同じ PR で製品とテストを変えた場合、ローカルで解消した失敗は拾わない(PR の全体の差分だけを見る静的な近似。失敗が解消したことは確かめない)';
 /**
- * 製品のコードの追加行の未完了の語の検出の限界の定型の文(#454。0 件でも出す)。
+ * 製品のコードの追加行の未完了の語の検出の限界の定型の文(0 件でも出す)。
  * 「印」は skip・xfail の意味で使われているので、ここでは「未完了の語」と呼ぶ(R-5)
  */
 export const INCOMPLETE_LIMIT =
@@ -2812,7 +2812,7 @@ export const INCOMPLETE_LIMIT =
   '行頭が * の行は注釈の中間行として読み、* の無い中間行と、文字列の中は読まない。同じ行で閉じるブロック注釈の後ろはコードとして読む。' +
   '文字列は引用符(\' " `)の対だけで読み、正規表現の中の //・Rust の寿命の注記・lua の長い文字列・sh の ${#…} は読み分けない(偽陽性・見逃しになりうる)。文書・生成物・vendor・ロックファイルは読まない。列挙の外の語、空の本体・pass だけの本体・固定値を返すだけの本体、既存の行にある語、' +
   '同じ PR で削除した行と同じ本文の追加行(移動・整形)は出ない。抽象の基底の未実装の例外や、負債台帳に記録済みの語も出る(偽陽性)。0 件は未完了が無いことを示さない';
-/** 検証の語を1つも持たない追加のテストのファイルの検出の限界の定型の文(#454。0 件でも出す)。第1文は R-3 で定めた文 */
+/** 検証の語を1つも持たない追加のテストのファイルの検出の限界の定型の文(0 件でも出す)。第1文は R-3 で定めた文 */
 export const NO_ASSERTION_LIMIT =
   '検出の限界: ファイル単位の近似である。同じファイルに1つでも検証の語があれば、他の空のテストは出ない。0件は中身があることを示さない。' +
   'テストのパス(.claude/guard.json の testPatterns)の外のファイルは対象外である。検証の語は列挙した語の照合で、題の文字列・宣言の名前・行注釈の中の語は数えない(注釈の書式は拡張子で決める。行頭が * の行は注釈の中間行として数えず、式の継続行の * の後ろの語も数えない。* の無い中間行は読めず、検証に数える。同じ行で閉じるブロック注釈の後ろはコードとして読む。文字列は引用符の対だけで読み、正規表現の中の //・Rust の寿命の注記は読み分けない)。' +
@@ -2832,7 +2832,7 @@ const TEST_DEFINITION = [/\b(?:it|test)(?:\.\w+)*\s*\(/, /^\s*(?:async\s+)?def\s
 const normLine = (t) => String(t).replace(/\s+/g, ' ').trim();
 
 /**
- * 1行を コード部分と行注釈の部分に分ける(#454)。注釈の書式は拡張子で決める:
+ * 1行を コード部分と行注釈の部分に分ける。注釈の書式は拡張子で決める:
  * `//`・`/*` = js/ts 系・go・rs・java・kt・php・cs・swift・scala・c/c++・dart・vue・svelte、`#` = py・rb・sh・ps1・ex・exs・php、
  * `--` = sql・lua、`<!--` = vue・svelte。拡張子が分からないときは // と /* と #。C の #define・JS の this.#x・Rust の #[ は注釈に数えない。
  * 文字列(引用符の中)は読み飛ばす。閉じない引用符は文字として進む(注釈の中の don't が語を隠さない)。
@@ -2874,7 +2874,7 @@ export function splitComment(text, file) {
 }
 
 /**
- * 製品のコードの追加行の未完了の語(#454 R-1・R-4)。合否に使わない。
+ * 製品のコードの追加行の未完了の語(R-1・R-4)。合否に使わない。
  * diffText: `git diff -U0 -M` の全体。isTest: テストのパスの判定。atHead: 生成物の印を見るために本文を読む(任意)
  * 返り値: [{ file, line, word, text }]
  */
@@ -2904,9 +2904,9 @@ export const PLAN_TRACE_LIMIT = '計画は既定ブランチの先端から読�
 const COMMENT_LINE = /^\s*(?:\/\/|#|\/\*|\*|--|<!--)/;
 const ASSERTION_IN_COMMENT = /\b(expect|assert\w*|toBe|toEqual|toMatch\w*|toStrictEqual|toHaveBeenCalled\w*|Equals|require\.\w+|t\.(Error|Fatal)\w*)\b/;
 /** 行がアサーションか。注釈の行では誤検出の多い should・Equal を数えない */
-/** 文字列・テンプレートリテラルの中身を空にする(題の文字列 `it('should x')` の should を検証と数えないため。#454 R-2) */
+/** 文字列・テンプレートリテラルの中身を空にする(題の文字列 `it('should x')` の should を検証と数えないため。R-2) */
 export const maskLiterals = (text) => String(text ?? '').replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, "''");
-/** 宣言の名前(function assertX・def assert_x・func x・fn x・void x)を除く。定義は検証の呼び出しではない(#454 R-2) */
+/** 宣言の名前(function assertX・def assert_x・func x・fn x・void x)を除く。定義は検証の呼び出しではない(R-2) */
 const stripDeclNames = (text) => text.replace(/\b(function|def|func|fn|void)\s+(?:\([^)]*\)\s*)?\w+/g, '$1 ');
 const isAssertionLine = (text) => {
   const t = stripDeclNames(maskLiterals(text));
@@ -3153,10 +3153,10 @@ export function weakeningFindings({ diffText, isTest, atHead, atBase, body = '',
     if (!d.file) continue; // 削除したテストのファイルは、既存のテストの変更の一覧(IMPL-0203)が出す
     if (!isTest(d.file) && !(d.from && isTest(d.from))) continue;
     if (!d.from || atBase(d.from) === null) out.newTestFiles.push(d.file);
-    // 追加のテストのファイル単位の近似(#454 R-3): 追加行にテストの定義の語があり、検証の語が1つも無いファイル
+    // 追加のテストのファイル単位の近似(R-3): 追加行にテストの定義の語があり、検証の語が1つも無いファイル
     {
       const added = d.hunks.flatMap((h) => h.lines.filter((l) => l.type === '+'));
-      // 注釈の中の語は、定義にも検証にも数えない(注釈にしただけの検証で、空のテストを隠さない。#454 X-2)
+      // 注釈の中の語は、定義にも検証にも数えない(注釈にしただけの検証で、空のテストを隠さない。X-2)
       const codeOf = (l) => splitComment(l.text, d.file).code;
       const defs = added.filter((l) => TEST_DEFINITION.some((re) => re.test(maskLiterals(codeOf(l))))).length;
       const checks = added.filter((l) => ASSERTION.test(stripDeclNames(maskLiterals(codeOf(l))))).length;
@@ -3248,7 +3248,7 @@ export function planPathTrace({ specs, atPolicy, atHead, changed, isTest, readTa
 
 const esc = (s) => String(s ?? '').replace(/[|`]/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** 基底にある機能仕様の受入基準・前提・スコープ外の変更の表示(#334)。変更が無ければ節を出さない。合否には使わない */
+/** 基底にある機能仕様の受入基準・前提・スコープ外の変更の表示。変更が無ければ節を出さない。合否には使わない */
 export function renderSpecChanges(changes) {
   if (!changes.length) return [];
   const L = ['### 基底にある機能仕様の受入基準・前提・スコープ外の変更(G-4 の材料。合否には使わない)', ''];
@@ -3401,21 +3401,21 @@ if (isMain) {
         title: process.env.PR_TITLE ?? '',
         body: process.env.PR_BODY ?? '',
         author: process.env.PR_AUTHOR ?? '',
-        // PR の作成者の数値の識別子(github.event.pull_request.user.id)。名簿の照合は識別子で行う(process-compass #430)
+        // PR の作成者の数値の識別子(github.event.pull_request.user.id)。名簿の照合は識別子で行う
         authorId: numericAccountId(process.env.PR_AUTHOR_ID ?? null),
         // 停止の申し立て(第7章 7.11)。ラベルと、ラベルの付け外しの履歴(JSON)
         labels: parseJsonEnv('PR_LABELS') ?? [],
         labelEvents: parseJsonEnv('PR_LABEL_EVENTS'),
         // G-6 の承認者の数(検査8)。レビューの一覧(JSON)。無ければ「読めない」として出す
         reviews: parseJsonEnv('PR_REVIEWS') ?? undefined,
-        // 効力を持つ記録の帰属(#380)。PR の先頭のコミットと、記録を入れた PR の作成者・承認者を引くリポジトリ
+        // 効力を持つ記録の帰属。PR の先頭のコミットと、記録を入れた PR の作成者・承認者を引くリポジトリ
         head: process.env.PR_HEAD_SHA || undefined,
       };
   if (!pr.hosting && process.env.GITHUB_REPOSITORY && (process.env.GH_TOKEN || process.env.GITHUB_TOKEN)) pr.hostingLookup = ghHosting(process.env.GITHUB_REPOSITORY);
-  // 作成を指示した者の @アカウントを検査の時点に数値の識別子へ解決する(GH のトークンがある実行。ADR-0108 決定1)。--pr の JSON の accountIds が先
+  // 作成を指示した者の @アカウントを検査の時点に数値の識別子へ解決する(GH のトークンがある実行)。--pr の JSON の accountIds が先
   if (!pr.accountIds && (process.env.GH_TOKEN || process.env.GITHUB_TOKEN)) pr.accountLookup = ghUserLookup();
   // 基底から読む判定(gate-g5-base.yml): --head は PR の先頭を取得した参照(データとして読む)、--require-control-approval は
-  // 統制の設定の変更の承認(3c)を照らす(process-compass #371 / ADR-0115)
+  // 統制の設定の変更の承認(3c)を照らす
   const head = arg('--head', null);
   if (head && pr.head) {
     const fetched = (() => {

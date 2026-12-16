@@ -1,11 +1,11 @@
 // 外部の確認者を置ける席・(イ)の条件の記録・確認者の力量・組織上の距離の段の反証・受託の価値責任者を試験する
-// (標準 第3章 3.4.1・3.5、第1章 1.4、第8章 軸D・軸E。process-compass #357 / ADR-0127)。
+// (標準 第3章 3.4.1・3.5、第1章 1.4、第8章 軸D・軸E)。
 //
 //   node scripts/gate/test-roster-conditions.mjs
 //
 // 固定すること:
 //   - 外部の確認者を独立レビュア以外の席の責任者に置く構成を拒む(IMPL-0463)。外部の確認者を独立レビュアの席の責任者に置くには、
-//     名簿の reviewCompetence と席の agreement の記録を要する。3名以上の体制でも同じ(IMPL-0116。ADR-0127 決定2・3)
+//     名簿の reviewCompetence と席の agreement の記録を要する。3名以上の体制でも同じ(IMPL-0116)
 //   - 名簿の行の未知の欄、席の agreement を独立レビュア以外へ書く入力、noticeFor の無い制限の発動(種別 notice)を、変化点の入口が拒む(決定5・10)
 //   - 段の反証(リリースの権限を持つ席、同じ所属)で記録した段を引き下げる。満たす向きには使わない(IMPL-0344・0452)
 //   - 受託の価値責任者を様式 08 の行と照らす(IMPL-0462)
@@ -64,7 +64,7 @@ const BASE3 = { 'value-owner': 'a', 'tech-lead': 'c', 'dev-verifier': 'b', 'inde
 
 // ---------------------------------------------------------------- 席の限定(IMPL-0463)
 {
-  // IMPL-0463:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0463:ng(違反と適合の対。標準の実装マーク)
   const ng = cfg(ANS(), [A, B, C, X], { ...BASE3, 'value-owner': 'x' });
   const p = namingProblems(ng);
   check('席の限定: 外部の確認者を価値責任者の席の責任者に置く構成を拒む', p.some((x) => /価値責任者.*外部の確認者.*独立レビュアの席に限る/.test(x)), p.join('\n'));
@@ -72,14 +72,14 @@ const BASE3 = { 'value-owner': 'a', 'tech-lead': 'c', 'dev-verifier': 'b', 'inde
   check('席の限定: 事業決裁者(D-0 表1 の決定者)の席も拒む。外部の確認者が緩める向きの決定者になる経路を塞ぐ', namingProblems(ng2).some((x) => /事業決裁者.*独立レビュアの席に限る/.test(x)), namingProblems(ng2).join('\n'));
   const ng3 = cfg(ANS({ 'q-team-size': 'size-1-2', 'q-dev-form': 'vendor' }), [A, X], { 'value-owner': 'x', 'biz-approver': 'x', 'dev-verifier': 'a', 'independent-reviewer': 'a' });
   check('席の限定: 受託で発注側の席の人を外部の確認者として載せる構成を拒み、体制の内として載せるよう名指す', externalSeatProblems(ng3).some((x) => /発注側に置く席の人も体制の内/.test(x)), externalSeatProblems(ng3).join('\n'));
-  // IMPL-0463:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0463:ok(違反と適合の対。標準の実装マーク)
   const ok = cfg(ANS(), [A, B, C, { ...X, external: false }], { ...BASE3, 'value-owner': 'x' });
   check('席の限定: 同じ人を体制の内(external: false)として載せれば受け付ける', !externalSeatProblems(ok).length, externalSeatProblems(ok).join('\n'));
 }
 
 // ---------------------------------------------------------------- (イ)の条件の記録(IMPL-0116。3名以上を含む)
 {
-  // IMPL-0116:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0116:ng(違反と適合の対。標準の実装マーク)
   const ng = cfg(ANS({ 'q-team-size': 'size-1-2' }), [A, X], { 'value-owner': 'a', 'dev-verifier': 'a', 'independent-reviewer': 'x', 'biz-approver': 'a' });
   const p = externalSeatProblems(ng);
   check('(イ): 力量の確認の記録と書面の合意の所在が無ければ拒む', p.some((x) => /力量の確認の記録.*書面の合意の所在/.test(x)), p.join('\n'));
@@ -87,15 +87,15 @@ const BASE3 = { 'value-owner': 'a', 'tech-lead': 'c', 'dev-verifier': 'b', 'inde
   check('(イ): 力量の記録だけでは足りない(書面の合意の所在を要する)', externalSeatProblems(half).some((x) => /書面の合意の所在/.test(x) && !/力量の確認の記録\(/.test(x)), externalSeatProblems(half).join('\n'));
   const three = cfg(ANS(), [A, B, C, X], { ...BASE3, 'independent-reviewer': 'x' });
   check('(イ): 3名以上の体制でも同じ条件を掛ける(ADR-0127 決定2)', externalSeatProblems(three).some((x) => /3\.5 の\(イ\)/.test(x)), externalSeatProblems(three).join('\n'));
-  // IMPL-0116:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0116:ok(違反と適合の対。標準の実装マーク)
   const ok = cfg(ANS(), [A, B, C, { ...X, reviewCompetence: COMP }], { ...BASE3, 'independent-reviewer': 'x' }, { 'independent-reviewer': { agreement: AGR } });
   check('(イ): 両方の記録があれば受け付ける(中身は確かめない)', !externalSeatProblems(ok).length, externalSeatProblems(ok).join('\n'));
   check('(イ): 席の agreement は構成へ残る(所在だけ)', ok.seats.find((s) => s.role === 'independent-reviewer')?.agreement?.record === AGR.record, JSON.stringify(ok.seats.find((s) => s.role === 'independent-reviewer')));
-  // IMPL-0117:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0117:ng(違反と適合の対。標準の実装マーク)
   const self = { ...X, reviewCompetence: { ...COMP, confirmedBy: '高橋 次郎' } };
   check('確認者の力量: 本人が確認した記録は受け付けない', reviewCompetenceProblems({ people: [A, self] }, self).some((x) => /本人/.test(x)));
   const ai = { ...X, reviewCompetence: { ...COMP, confirmedBy: 'Claude' } };
-  // IMPL-0117:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0117:ok(違反と適合の対。標準の実装マーク)
   check('確認者の力量: 力量の記録を持つ確認者は受け付ける', !reviewCompetenceProblems({ people: [A, { ...X, reviewCompetence: COMP }] }, { ...X, reviewCompetence: COMP }).length);
   check('確認者の力量: AI の名義の確認した者は受け付けない', reviewCompetenceProblems({ people: [A, ai] }, ai).some((x) => /AI の名義/.test(x)));
 }
@@ -103,12 +103,12 @@ const BASE3 = { 'value-owner': 'a', 'tech-lead': 'c', 'dev-verifier': 'b', 'inde
 // ---------------------------------------------------------------- 段の反証(IMPL-0344・0452・0184)
 {
   const c = cfg(ANS(), [{ ...A, team: '開発部' }, { ...B, team: '開発部' }, { ...C, team: '品質保証部' }], BASE3);
-  // IMPL-0344:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0344:ng(違反と適合の対。標準の実装マーク)
   const rel = stepCeiling(c, '山田 太郎', ['鈴木 花子']);
   check('段の反証: 出荷判定者の席の責任者は段2 以上に数えない(リリースの権限)', rel.ceiling === 1 && /リリースの権限/.test(rel.reasons.join()), JSON.stringify(rel));
   const same = stepCeiling({ ...c, seats: c.seats.map((s) => (s.role === 'qa-gatekeeper' || s.role === 'biz-approver' ? { ...s, accountable: 'c' } : s)) }, '山田 太郎', ['鈴木 花子']);
   check('段の反証: 実装の責任者と同じ所属(team)の人は段3 以上に数えない', same.ceiling === 2 && /同じ/.test(same.reasons.join()), JSON.stringify(same));
-  // IMPL-0344:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0344:ok(違反と適合の対。標準の実装マーク)
   const none = stepCeiling({ ...c, seats: c.seats.map((s) => (['qa-gatekeeper', 'biz-approver', 'value-owner'].includes(s.role) ? { ...s, accountable: 'a' } : s)) }, '佐藤 一郎', ['鈴木 花子']);
   check('段の反証: 反証が無ければ引き下げない(所属が別でも満たす向きには使わない。上限を変えないだけ)', none.ceiling === 4 && !none.reasons.length, JSON.stringify(none));
 }
@@ -119,9 +119,9 @@ const BASE3 = { 'value-owner': 'a', 'tech-lead': 'c', 'dev-verifier': 'b', 'inde
   const sla = (cell) => `## 9. 判定の置き先と結果の受け渡し\n\n| 項目 | 合意 |\n| --- | --- |\n| 価値責任者(発注側が選任した者) | ${cell} |\n`;
   check('価値責任者: 受託でない構成には掛けない', !valueOwnerAgreementState(cfg(ANS(), [A, B, C], BASE3), sla('鈴木 花子')).applies);
   check('価値責任者: 行が雛形のままなら空欄', valueOwnerAgreementState(v, sla('<発注側の氏名>')).state === 'blank');
-  // IMPL-0462:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0462:ng(違反と適合の対。標準の実装マーク)
   check('価値責任者: 様式 08 の氏名と席の責任者が食い違えば mismatch', valueOwnerAgreementState(v, sla('鈴木 花子')).state === 'mismatch');
-  // IMPL-0462:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0462:ok(違反と適合の対。標準の実装マーク)
   const m = valueOwnerAgreementState(v, sla('山田 太郎(発注側 事業部)'));
   // IMPL-0755:ng(違反の入力。明示の値「置かない」を通す・全角や空白の揺れを読めない)
   check('IMPL-0755:ng 値「置かない」(全角の揺れ・前後の空白を含む)は not-placed。氏名の照合に回さない', valueOwnerAgreementState(v, sla('置かない')).state === 'not-placed' && valueOwnerAgreementState(v, sla(' 置かない ')).state === 'not-placed' && valueOwnerAgreementState(v, sla('置かない')).applies === true);
@@ -217,12 +217,12 @@ const NOTICE_DAY = localDay();
   const w = workspace(cl2);
   const rows = (who, step) =>
     `| 安全性の評価者 | ${who} |\n| 安全性の評価の記録の所在 | docs/safety/2026-11.md |\n| 安全性の評価者の段 | ${step} |\n| 安全性の評価者の段の根拠 | 直属の上長が異なり、対象のリリースの権限を持たない |\n`;
-  // IMPL-0344:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0344:ng(違反と適合の対。標準の実装マーク)
   const ngC = w.commitWithG6('src/a.js', C.name, rows(A.name, '段2'));
-  // IMPL-0344:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0344:ok(違反と適合の対。標準の実装マーク)
   const okC = w.commitWithG6('src/b.js', C.name, rows(D.name, '段2'));
-  // IMPL-0184:ng(違反と適合の対。標準の実装マーク。process-compass #314)段階「最強」の検証の担当者の段
-  // IMPL-0184:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0184:ng(違反と適合の対。標準の実装マーク)段階「最強」の検証の担当者の段
+  // IMPL-0184:ok(違反と適合の対。標準の実装マーク)
   const sv = (who) => `| 最強の検証の担当者 | ${who} |\n| 最強の検証の担当者の段と根拠 | 段2。直属の上長が異なり、対象のリリースの権限を持たない |\n`;
   const ngS = w.commitWithG6('src/c.js', C.name, rows(D.name, '段2') + sv(A.name));
   const okS = w.commitWithG6('src/d.js', C.name, rows(D.name, '段2') + sv(D.name));

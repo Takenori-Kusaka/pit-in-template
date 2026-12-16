@@ -1,5 +1,5 @@
 // 既定ブランチへの push の契機の形を、ワークフローの定義から読んで確かめる(標準 第3章 3.13.5、第5章 準拠テンプレート
-// 「既存のリポジトリへの持ち込み」。process-compass #362 / ADR-0123)。
+// 「既存のリポジトリへの持ち込み」)。
 //
 // 形の約束:
 //   - gate-g5.yml は push を契機に持たず、workflow_call と pull_request を持つ
@@ -18,7 +18,7 @@
 // だけを読む。読まない書き方: 4 字下げのジョブ・流れ形({ ... })のジョブ・matrix や format で組んだ名・引用符つきの事象のキー。
 // コメント(字下げが 0 の行、行末)は除いてから読み、branches はブロック形の列(- '**')も流れ形と同じに読む。
 // テンプレートのワークフローはすべて読む書き方で書く。採用者が足す別の書き方のワークフローは、統制の設定の変更のレビューで
-// 確かめる(process-compass #362 の独立の突合 X-6、裁定 R-7)。
+// 確かめる(裁定 R-7)。
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,7 +48,7 @@ const stripComment = (line) => {
 };
 /**
  * jobs: の下のジョブ。コメントを先に除いてから jobsOf へ渡す。字下げが 0 のコメント行はジョブの区間を終えず、
- * 行末にコメントのある「jobs: # x」も jobs: として読む(YAML ではコメントは字下げに縛られない。#362 作り直しの確認 Z-1)
+ * 行末にコメントのある「jobs: # x」も jobs: として読む(YAML ではコメントは字下げに縛られない。作り直しの確認 Z-1)
  */
 const jobsOfText = (text) => jobsOf(lf(text).split('\n').map(stripComment).join('\n'));
 const unquote = (v) => String(v ?? '').trim().replace(/^(['"])(.*)\1$/, '$2');
@@ -121,7 +121,7 @@ export function pushTriggerProblems(files) {
       const body = pev.get('push').join('\n');
       const br = body.match(/^ {4}branches:[ \t]*(.*)$/m);
       let vals = br ? br[1].replace(/[[\]]/g, '').split(',').map((s) => unquote(s)).filter(Boolean) : [];
-      // ブロック形の列(branches: の次の行から「- '**'」)は、流れ形の ['**'] と同じものとして読む(#362 作り直しの確認 Z-4)
+      // ブロック形の列(branches: の次の行から「- '**'」)は、流れ形の ['**'] と同じものとして読む(作り直しの確認 Z-4)
       if (br && !br[1].trim()) {
         const rest = body.split('\n');
         const at = rest.findIndex((l) => /^ {4}branches:\s*$/.test(l));

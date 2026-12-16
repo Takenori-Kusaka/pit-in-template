@@ -1,5 +1,5 @@
 // アカウントと人の対応表(名簿の数値の識別子による照合)の試験
-// (標準 第4章「判定の成立」の保全の条件「アカウントと人の対応表」。process-compass #430 / ADR-0108 / IMPL-0426)。
+// (標準 第4章「判定の成立」の保全の条件「アカウントと人の対応表」。IMPL-0426)。
 //   - identifyAccount の各分岐(識別子の一致・改名・識別子の食い違い・ログイン名だけの一致・名簿に当たらない)
 //   - rosterProblems の { login, id } の要素(正の整数、重複なし、同じ login に別の id なし)
 //   - roster-ids.mjs の提案(写しから集め、写しどうし・写しと現在の値が食い違うアカウントを提案しない)
@@ -46,14 +46,14 @@ check('要素: 記録の書き手を読む(REST の user、gh の author、写�
 check('要素: 識別子の無いアカウントを数える(/pit と roster-ids.mjs の入力)', accountsWithoutId(config).length === 1 && accountsWithoutId(config)[0].login === 'sato');
 
 // ---------------------------------------------------------------- identifyAccount の分岐
-// IMPL-0426:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0426:ok(違反と適合の対。標準の実装マーク)
 {
   const r = identifyAccount(config, { login: 'suzuki', id: 1002 });
   check('照合: 識別子とログイン名が名簿と一致 → 対応づける(how=id、所見なし)', r.person?.id === 'p2' && r.how === 'id' && r.problem === null, JSON.stringify(r));
   const renamed = identifyAccount(config, { login: 'suzuki-new', id: 1002 });
   check('照合: 識別子が一致しログイン名が違う(改名) → 同じ人として対応づけ、改名の所見を出す', renamed.person?.id === 'p2' && renamed.how === 'id' && /改名/.test(renamed.problem), JSON.stringify(renamed));
 }
-// IMPL-0426:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0426:ng(違反と適合の対。標準の実装マーク)
 {
   const mm = identifyAccount(config, { login: 'suzuki', id: 9999 });
   check('照合: ログイン名が一致し識別子が異なる → 対応づけず、他人の取得の疑いを出す', mm.person === null && mm.how === 'mismatch' && /数値の識別子が異なる/.test(mm.problem) && mm.candidate?.id === 'p2', JSON.stringify(mm));
@@ -69,9 +69,9 @@ check('要素: 識別子の無いアカウントを数える(/pit と roster-ids
 // ---------------------------------------------------------------- rosterProblems の { login, id }
 {
   const base = (accountsA, accountsB = [{ login: 'b', id: 2 }]) => ({ people: [{ id: 'p1', name: '山田 太郎', accounts: accountsA }, { id: 'p2', name: '鈴木 一郎', accounts: accountsB }] });
-  // IMPL-0426:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0426:ok(違反と適合の対。標準の実装マーク)
   check('名簿: { login, id } と文字列の要素を混ぜた名簿を受け付ける', rosterProblems(base([{ login: 'a', id: 1 }, 'a-old'])).length === 0, JSON.stringify(rosterProblems(base([{ login: 'a', id: 1 }, 'a-old']))));
-  // IMPL-0426:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0426:ng(違反と適合の対。標準の実装マーク)
   check('名簿: id が正の整数でない要素を拒否する', rosterProblems(base([{ login: 'a', id: '1' }])).some((x) => /正の整数/.test(x)) && rosterProblems(base([{ login: 'a', id: -3 }])).some((x) => /正の整数/.test(x)) && rosterProblems(base([{ login: 'a' }])).some((x) => /正の整数/.test(x)));
   check('名簿: login の無い要素を拒否する', rosterProblems(base([{ id: 1 }])).some((x) => /login/.test(x)));
   check('名簿: 名簿の中で識別子が重なる(別のアカウントに同じ id)ことを拒否する', rosterProblems(base([{ login: 'a', id: 7 }], [{ login: 'b', id: 7 }])).some((x) => /両方に書かれている/.test(x)));
@@ -84,10 +84,10 @@ check('要素: 識別子の無いアカウントを数える(/pit と roster-ids
 {
   const body = '## 作成を指示した者\n\n山田 太郎\n';
   const ok = approverFindings(config, { body, author: 'yamada', authorId: 1001, reviews: [{ author: { login: 'suzuki', id: 1002 }, state: 'APPROVED', body: '挙動要約: 招待の期限切れで 410 を返すことを確かめた' }] });
-  // IMPL-0426:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0426:ok(違反と適合の対。標準の実装マーク)
   check('G-6 の承認者(PR の検査): 識別子で対応づいた承認を数える', ok.counted === 1 && !ok.accountFindings.length, JSON.stringify(ok));
   const loginOnly = approverFindings(config, { body, author: 'yamada', authorId: 1001, reviews: [{ author: { login: 'suzuki' }, state: 'APPROVED', body: '挙動要約: 招待の期限切れで 410 を返すことを確かめた' }] });
-  // IMPL-0426:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0426:ng(違反と適合の対。標準の実装マーク)
   check('G-6 の承認者(PR の検査): ログイン名だけの承認は数えず、理由を出す', loginOnly.counted === 0 && loginOnly.notCounted.some((x) => /記録に数値の識別子が無い/.test(x)), JSON.stringify(loginOnly.notCounted));
   const mismatch = approverFindings(config, { body, author: 'yamada', authorId: 1001, reviews: [{ author: { login: 'suzuki', id: 4242 }, state: 'APPROVED', body: '挙動要約: 招待の期限切れで 410 を返すことを確かめた' }] });
   check('G-6 の承認者(PR の検査): ログイン名が一致し識別子が異なる承認は数えず、所見(accountFindings)に出す', mismatch.counted === 0 && mismatch.accountFindings.some((x) => /数値の識別子が異なる/.test(x)), JSON.stringify(mismatch));
@@ -140,22 +140,22 @@ check('要素: 識別子の無いアカウントを数える(/pit と roster-ids
     { where: 'docs/records/reviews/pr-3.json', copy: { pr: 3, reviews: [{ id: 9, user: { login: 'sato', id: 8888 }, state: 'APPROVED' }] } },
   ];
   check('提案: 写しの reviews[].user と author から (login, id) を集める', observationsOfCopy(sources[0].copy, 'x').length === 3);
-  // 写しの値はホスティングで照合した値に限って提案する(process-compass #379)。照合の関数は gh api users/<login> の代わり
+  // 写しの値はホスティングで照合した値に限って提案する。照合の関数は gh api users/<login> の代わり
   const hostNow = (login) => ({ yamada: 1001, suzuki: 1002, sato: 1003, ito: 5005 })[login] ?? null;
   const r = proposeRosterIds(roster, { sources, verify: hostNow });
   const prop = (login) => r.proposals.find((x) => x.login === login);
-  // IMPL-0426:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0426:ok(違反と適合の対。標準の実装マーク)
   check('提案: 写しに1つの識別子で現れるアカウントを提案する', prop('yamada')?.id === 1001 && prop('suzuki')?.id === 1002, JSON.stringify(r.proposals));
-  // IMPL-0426:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0426:ng(違反と適合の対。標準の実装マーク)
   check('提案: 写しどうしで識別子が食い違うアカウントは提案せず、所見に出す', !prop('sato') && r.findings.some((x) => /@sato/.test(x) && /提案しない/.test(x)), JSON.stringify(r));
   check('提案: 写しに現れないアカウントは、--lookup が無ければ提案しない(理由を出す)', !prop('takahashi') && r.unresolved.some((x) => x.login === 'takahashi' && /--lookup/.test(x.why)));
   check('提案: 名簿に識別子を持つアカウントで、写しに同じログイン名の別の識別子が現れたら所見に出す', r.findings.some((x) => /@ito/.test(x) && /7777/.test(x)));
   const unverified = proposeRosterIds(roster, { sources });
   check('提案: ホスティングを読めない実行では、写しの値から提案し、照合していない旨を付ける(ADR-0108 決定2)', unverified.proposals.some((x) => x.login === 'yamada' && x.id === 1001 && x.unverified === true && /照合していない/.test(x.from)), JSON.stringify(unverified));
-  // IMPL-0441:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0441:ng(違反と適合の対。標準の実装マーク)
   const forged = proposeRosterIds(roster, { sources: [copy(4, { login: 'yamada', id: 6666 }, [])], verify: hostNow });
   check('提案: 写しの識別子がホスティングの現在の値と食い違えば提案しない(偽の写し)', !forged.proposals.length && forged.findings.some((x) => /@yamada/.test(x) && /6666/.test(x)), JSON.stringify(forged));
-  // IMPL-0441:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0441:ok(違反と適合の対。標準の実装マーク)
   check('提案: ホスティングで照合した値は提案し、出所に照合した旨を書く', prop('yamada')?.id === 1001 && /ホスティングの現在の値と一致/.test(prop('yamada').from), JSON.stringify(r.proposals));
   const looked = proposeRosterIds(roster, { sources, lookup: (login) => ({ takahashi: 4004, yamada: 1001, suzuki: 2222 })[login] ?? null });
   const lp = (login) => looked.proposals.find((x) => x.login === login);
@@ -174,7 +174,7 @@ check('要素: 識別子の無いアカウントを数える(/pit と roster-ids
   check('名簿の変更: 識別子を足すことはアカウントの表記の変更として差分に出し、別の人への差し替えに数えない', /yamada → yamada\(#1001\)/.test(lines) && !(d.rosterSwaps ?? []).length, lines.slice(0, 600));
 }
 
-// ---------------------------------------------------------------- 突合の後の訂正(process-compass #430 突合 M-3・H-3)
+// ---------------------------------------------------------------- 突合の後の訂正
 {
   const roster = { people: [{ id: 'p1', name: '山田 太郎', accounts: ['yamada'] }] };
   const src = (assoc) => [{ where: 'records:records/reviews/pr-9.json', copy: { pr: 9, reviews: [{ id: 1, user: { login: 'yamada', id: 9999 }, state: 'COMMENTED', ...(assoc ? { author_association: assoc } : {}) }] } }];
@@ -198,7 +198,7 @@ check('要素: 識別子の無いアカウントを数える(/pit と roster-ids
   check('名簿の変更(H-3): 変化点の記録に、本人の記名による識別子の追加を区別して残す', d.rosterEdits?.[0]?.selfIdAddition === true && /本人の記名による数値の識別子の追加/.test(JSON.stringify(d.renameItems)), JSON.stringify(d.rosterEdits));
   const renamed = { ...before, people: [{ id: 'p1', name: '山田 太郎', accounts: [{ login: 'yamada2', id: 1001 }] }] };
   const d2 = diffConfig(before, renamed);
-  // process-compass #432・#433(ADR-0122 決定1): 本人以外に決められる者がいない1名の体制(任命権者を置いていない)では、決定者本人の行の
+  // 本人以外に決められる者がいない1名の体制(任命権者を置いていない)では、決定者本人の行の
   // 表記の変更を、識別子の追加に限らず本人の記名で受け付ける(自己の決定として記録する)。任命権者を置いた1名の体制では、本人の記名を受け付けない
   check('名簿の変更(H-3 を改めた): 任命権者のいない1名の体制では、ログイン名を変える変化点も本人の記名で受け付ける(自己の決定)', deciderProblems(renamed, d2, '山田 太郎', before).length === 0, JSON.stringify(deciderProblems(renamed, d2, '山田 太郎', before)));
   const org = { id: 'org', name: '組織 任命者', external: true, appointer: true };

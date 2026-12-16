@@ -45,10 +45,10 @@ const run = (adoptions) => {
   write(MODEL_ADOPTION_FILE, { adoptions });
   return modelAdoptionState(config, { root: TMP });
 };
-// IMPL-0405:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0405:ok(違反と適合の対。標準の実装マーク)
 let s = run([adoption()]);
 check('導入: 欄のそろった記録は承認ありとする', s.adoptions[0].approved === true, JSON.stringify(s.problems));
-// IMPL-0405:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0405:ng(違反と適合の対。標準の実装マーク)
 s = run([adoption({ approvedBy: '鈴木 一郎', diff: '' })]);
 check('導入: AI運用担当者でない承認と差分の欠けを出す', !s.adoptions[0].approved && s.problems.some((p) => /AI運用担当者の席の責任者でない/.test(p) && /差分の記録/.test(p)), JSON.stringify(s.problems));
 s = run([adoption({ approvedAt: '2026-10-01' })]);
@@ -100,7 +100,7 @@ check('導入: 結果を見た後に変えた正解に、変える前の結果�
 fs.rmSync(path.join(TMP, MODEL_ADOPTION_FILE), { force: true });
 check('導入: 記録の無い構成は present: false', modelAdoptionState(config, { root: os.tmpdir() + '/nonexistent-pit-in' }).present === false);
 
-// ---------------------------------------------------------------- コア機能の是正の行の確認(IMPL-0645。標準 3.4.3 要求事項6。process-compass #348・#441・#450)
+// ---------------------------------------------------------------- コア機能の是正の行の確認(IMPL-0645。標準 3.4.3 要求事項6)
 // 純粋な関数 coreRemediationState({ core, ledgerText })。区分「負債」・対象 `コア理解: <名前>`・状態「未返却」・返却の目安が空でなく「—」でない行だけを是正の行と数える。日付の形は求めない
 {
   const ledger = (...rows) => ['| ID | 区分 | 対象 | 内容 | 受容した理由 | 顕在化の兆候 | 返却の目安 | 状態 | 記録者 | 承認した者 |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...rows].join(String.fromCharCode(10));

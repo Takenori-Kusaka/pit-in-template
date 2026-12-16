@@ -1,4 +1,4 @@
-// 組織として品質を保証する主張と、組織継続の側の状態の材料を、記録から読む(process-compass #288)。
+// 組織として品質を保証する主張と、組織継続の側の状態の材料を、記録から読む。
 //
 // 出荷判定の証跡の集約(aggregate-evidence.mjs)と、G-5 の PR 単位の検査(check-pr.mjs)が使う。
 // 読むものは既存の記録だけであり、人に新しい台帳を書かせない(標準 附属書H H.6、第3章 3.12.11)。
@@ -17,7 +17,7 @@
 // 層1 の段階に収まるか、記載が事実と合うかは判定しない(出荷判定者と内部監査が確かめる)。
 
 //
-// 単体の実行(#288 第5巡): 層1 の有効性・必須行の空欄・成立条件のうち構成と記録だけから出せるもの・組織継続の状態を出す。
+// 単体の実行: 層1 の有効性・必須行の空欄・成立条件のうち構成と記録だけから出せるもの・組織継続の状態を出す。
 // 出荷の集約と同じ読み取り(readPolicy・continuityState)を使う。変更ごとの条件(3〜6)は出荷の集約(aggregate-evidence)が出す。
 //
 //   node scripts/gate/org-assurance.mjs [--json]      層1 が無効、または D-0 表4 の有事の決定者に空欄があれば exit 1
@@ -225,7 +225,7 @@ export function samePerson(config, a, b) {
 export const CONDITION_TAGS = ['R1未確認', '未達ゲート', '逸脱', '列挙に無い離脱', '未回収の例外', '未測定'];
 
 /**
- * 印 [逸脱] と [列挙に無い離脱] を、構成の逸脱と列挙に無い離脱へ当てる(process-compass #316 / ADR-0086。突合 X-1・X-2)。
+ * 印 [逸脱] と [列挙に無い離脱] を、構成の逸脱と列挙に無い離脱へ当てる(突合 X-1・X-2)。
  * 旧版の [逸脱] は列挙に無い離脱を含んでいた。記名済みの層1 を記名者の決定なしに緩めないため、層1 に印 [列挙に無い離脱] が
  * 1つも無いときは、[逸脱] を旧版の意味(逸脱と列挙に無い離脱の両方)で読み、その旨を注記に出す(出荷は止めない)。
  * 印 [列挙に無い離脱] を足して記名し直した層1 だけを、新しい意味([逸脱] は閉じた列挙の逸脱だけ)で読む。
@@ -258,8 +258,8 @@ export function deviationTagHits(conditions, deviations) {
 
 /**
  * [未測定] の条件の文に、量を伴う期間の表現(「出荷 2 回」「90 日」「3 か月を超えて」)があれば返す。印は層1 項目1 の
- * 許容期間を読まず、未測定の最初の出荷から当たる(#288 第7巡 S)。文が機械と同じこと(期間に依らない・即時・猶予を与えない)
- * を述べていれば、期間の語があっても食い違いではないので null(#288 第8巡 W7・Z8)。語「期間」「超えて」だけでは判定しない
+ * 許容期間を読まず、未測定の最初の出荷から当たる。文が機械と同じこと(期間に依らない・即時・猶予を与えない)
+ * を述べていれば、期間の語があっても食い違いではないので null。語「期間」「超えて」だけでは判定しない
  */
 export function periodExpression(text) {
   const s = nfkc(text ?? '');
@@ -267,7 +267,7 @@ export function periodExpression(text) {
   return s.match(/(?:出荷\s*)?\d+\s*(?:回|日|週|か月|ヶ月|カ月|ケ月|箇月|月)(?:\s*を?超えて)?/)?.[0] ?? null;
 }
 
-/** 層1 項目4 の必須行「AI の利用の拡大」の受容できる水準の欄に書く、機械が読む印。委任の登録を構成で拒否する(#288 第8巡 Y7) */
+/** 層1 項目4 の必須行「AI の利用の拡大」の受容できる水準の欄に書く、機械が読む印。委任の登録を構成で拒否する */
 export const DELEGATION_LOCK_WORD = '認めない';
 export function delegationLockOf(authority) {
   const row = (authority ?? []).find((r) => /AI\s*の利用の拡大/.test(nfkc(r.target ?? '')));
@@ -380,14 +380,14 @@ function readCycle(text) {
     competence: parseInterval(compRaw),
     successorMin: parseSuccessorMin(minRaw),
     trainer: isFilledValue(trainerRaw) ? clean(trainerRaw) : null,
-    // 人の層の検出率の再測定の契機(#288 第6巡 O)。組織が定める。空欄は「全員が離れたときだけ失効」
+    // 人の層の検出率の再測定の契機。組織が定める。空欄は「全員が離れたときだけ失効」
     humanRemeasure: parseHumanRemeasure(remeasureRaw),
   };
 }
 const NO_CYCLE = { present: false, drill: null, drillRaw: null, exit: null, degradation: null, aiFree: null, aiFreeRaw: null, competence: null, successorMin: null, trainer: null, humanRemeasure: parseHumanRemeasure(null) };
 
 /**
- * 層1 の「人の層の再測定の契機」を読む(#288 第6巡 O)。本標準は値を定めない。
+ * 層1 の「人の層の再測定の契機」を読む。本標準は値を定めない。
  *   accountable  独立レビュアの席の責任者の交代で、測定値を失効させる
  *   departure    測定した見つける者の1人でも名簿(体制の内)から離れたら、測定値を失効させる
  * 両方を書いてよい。空欄・読めない値は「全員が離れたときだけ失効(それ以外は注記)」として扱う
@@ -446,7 +446,7 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
       const m = nfkc(t).match(/^\[([^\]]+)\]\s*(.*)$/);
       if (!m) return { text: t, tag: null, kind: 'unchecked', word: null };
       const tag = m[1].trim();
-      // [未測定] は層を指定できる(#288 第8巡 X7): [未測定:人] は人の層だけ、[未測定:AI] は AI の層だけ、無印の [未測定] は両層
+      // [未測定] は層を指定できる: [未測定:人] は人の層だけ、[未測定:AI] は AI の層だけ、無印の [未測定] は両層
       const um = tag.match(/^未測定(?:\s*[:：]\s*(人|人の層|AI|ai|AI の層|AIの層))?$/);
       if (um) {
         const layer = !um[1] ? null : /^人/.test(um[1]) ? 'human' : 'ai';
@@ -560,7 +560,7 @@ export function readPolicy(config, { root = ROOT, today = null, text: given } = 
     tolerance: parseTolerance(item1['検出能力の未測定を許容する期間']),
     conditions,
     authority,
-    // 項目4「AI の利用の拡大」の受容できる水準が「認めない」で始まる層1 は、委任の登録を構成で拒否する(#288 第8巡 Y7)
+    // 項目4「AI の利用の拡大」の受容できる水準が「認めない」で始まる層1 は、委任の登録を構成で拒否する
     delegationLock: delegationLockOf(authority),
     requiredBlank,
     escalation,
@@ -578,7 +578,7 @@ export function checkAuthority(config, policy, re, signer, { fallbackSeat = null
   const notes = [];
   if (!isFilledValue(signer)) return { ok: false, problems: ['記名が無い'], notes, role: null };
   problems.push(...nameProblems(config, signer, { requireRoster, checkRoster: requireRoster }));
-  // 帰属を確かめられない層1(policy.attribution.backed が偽。material-attribution.mjs の policyAttribution。#428 / IMPL-0415)は、
+  // 帰属を確かめられない層1(policy.attribution.backed が偽。material-attribution.mjs の policyAttribution。IMPL-0415)は、
   // 項目4 を権限者の照合に使わず、層1 が無い場合と同じく fallbackSeat の席の責任者と照合する。fallbackSeat の無い照合(D-0 節15 の
   // 受容)では、事業決裁者の席の責任者と照合する(層1 が無い場合の「照合しない」へ倒すと、帰属を確かめられない層1 を置くだけで
   // 照合が外れ、層1 が有効なまま受容の記名を誰でも書ける)
@@ -669,7 +669,7 @@ export function readExitRehearsals({ root = ROOT } = {}) {
  * 照合し、期限を過ぎた受容(状態が解消していないもの)を expired に出す。day は判定の日(出荷の終点の日付)
  */
 /**
- * 非推奨の兼務(標準 第3章 3.5。#312 / ADR-0082)。拒否せず、D-0 節2「非推奨の兼務の記録」への記録を求める組。
+ * 非推奨の兼務(標準 第3章 3.5)。拒否せず、D-0 節2「非推奨の兼務の記録」への記録を求める組。
  *   価値責任者 × 技術判断者: 3〜9名で非推奨(10名以上は禁止。規模の規則の mustSplitFrom が兼務禁止の組を足す)
  *   事業決裁者 × 価値責任者: 3名以上で非推奨(どの規模でも禁止しない)
  * 1〜2名は許容。回答の無い構成は対象にしない。返すのは席の責任者が同じ人である組
@@ -701,7 +701,7 @@ const PAIR_WORDS = { 'value-owner': ['価値責任者'], 'tech-lead': ['技術�
  * D-0 節2「非推奨の兼務の記録」の表に、兼務している組の行(責任者と理由が記入された行)が無い組を返す。
  * 記録の無い非推奨の兼務は記載の欠落(第6章 テンプレ0 表5)。理由の中身の妥当性は確かめない(内部監査で確かめる)
  */
-// 理由の欄が節13(表8)の特定の日付の行を指す字面(IMPL-0298 / #351 H-4)。字面は1つに絞る
+// 理由の欄が節13(表8)の特定の日付の行を指す字面(IMPL-0298 H-4)。字面は1つに絞る
 const CHANGELOG_REF = /(?:表\s*8|節\s*13)(?:\s*の\s*改訂履歴)?\s*の\s*(\d{4}-\d{2}-\d{2})\s*の\s*行/;
 /** 指した日付の変化点の記録のうち、決定した者と理由がともに埋まったもの(節13 に理由が出る形)が1件以上あるか */
 function changeLogRowHasReason(config, day) {
@@ -734,7 +734,7 @@ export function discouragedUnrecorded(config, d0) {
 }
 
 /**
- * 保持者が1名以下のコア機能ごとに、技術負債台帳に是正の行があるかを確かめる(標準 3.4.3 要求事項6。process-compass #348・#441・#450、ADR-0200)。
+ * 保持者が1名以下のコア機能ごとに、技術負債台帳に是正の行があるかを確かめる(標準 3.4.3 要求事項6)。
  * ファイルを読まない純粋な関数。`core` は continuityState(...).core、`ledgerText` は技術負債台帳の本文(無ければ null)。
  * 是正の行は、次をすべて満たす行: 区分が「負債」/ 対象が NFKC で `コア理解:` から始まり、コロンの後の名前が運用引き継ぎ文書の節2 の名前と一致 /
  * 状態が「未返却」/ 返却の目安が、空・「—」・「未定」などの未記入でない(isFilledValue の判定。§1.3 の4の範囲内)。日付の形は求めない(区分「負債」の返却の目安は時期またはステージ)。
@@ -811,7 +811,7 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
         const at = iDay >= 0 ? clean(r[iDay]) : '';
         const state = status === '確認済み' ? 'confirmed' : status === '暫定任命' ? 'provisional' : status === 'なし' ? 'none' : 'unrecorded';
         let why = null;
-        // 候補に数えるのは、人の名簿(people[])の人へ対応づく氏名だけ。役割名(「品質保証部 課長」)や名簿に無い名義は数えない(#288 第3巡)
+        // 候補に数えるのは、人の名簿(people[])の人へ対応づく氏名だけ。役割名(「品質保証部 課長」)や名簿に無い名義は数えない
         const np = state === 'none' || !isFilledValue(r[1]) ? [] : nameProblems(config, r[1]);
         if (state !== 'confirmed') why = { provisional: '暫定任命(確認を経ていない)', none: '代理者なし', unrecorded: '確認の状態の記載が無い' }[state];
         else if (np.length) why = `${np[0]}。役割名や名簿に無い名義は候補に数えない(候補は名簿の人の氏名で書く)`;
@@ -920,7 +920,7 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
     const at = rec.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? null;
     for (const h of clean(r[iHolder >= 0 ? iHolder : 1]).split(/[、,，・/／]|\s+と\s+/).map((x) => x.trim()).filter((x) => isFilledValue(x))) {
       // kind: 'missing'(本人以外の確認の記録を欠く。要求事項8 を欠く)・'lapsed'(確認日が周期を過ぎた)・
-      // 'unresolved'(記録は読めるが、書式・層1 の欠けで数えられるか決まらない。集約は離脱に数えず、確かめられない旨を出す。ADR-0147)
+      // 'unresolved'(記録は読めるが、書式・層1 の欠けで数えられるか決まらない。集約は離脱に数えず、確かめられない旨を出す)
       let why = null;
       let kind = null;
       if (iBy < 0) [why, kind] = ['確認した者と確認日の列が無い(旧い様式。名前だけでは数えない)', 'missing'];
@@ -937,7 +937,7 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
     }
   }
   // written = 書いた保持者の異なる名の数。potential = 数えた名と、数えられるか決まらない名(kind unresolved)の和。
-  // 集約は potential が1名以下なら、どう読んでも2名に届かない離脱として数える(ADR-0147 決定2)
+  // 集約は potential が1名以下なら、どう読んでも2名に届かない離脱として数える
   const core = [...coreMap.values()].map((c) => ({
     ...c,
     written: new Set([...c.holders, ...c.uncounted.map((u) => signerKey(u.name))]).size,
@@ -1065,7 +1065,7 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
     why.push(...auth.problems);
     // 育成の担当が空欄の層1 では、後継不在の受容を更新できない(テンプレ11「確認の周期と後継」の空欄の扱い)
     if (nfkc(state) === '後継不在の席' && !cycle.trainer) why.push('層1 の育成の担当(役割)が空欄のため、後継不在の受容を受け付けない');
-    // 受容の記名の帰属(#428 突合 M-1)。期限内の受容は単一障害点の記載の欠落を外す効力を持つため、受容の行を今の形で入れた変更の
+    // 受容の記名の帰属。期限内の受容は単一障害点の記載の欠落を外す効力を持つため、受容の行を今の形で入れた変更の
     // 作成者・承認者に受容した者のアカウントがあるかを、呼び出し側(出荷の集約)が渡す acceptanceBacking で確かめる。期限を過ぎた受容は
     // 効力を持たない(欠落のまま)ため確かめない。渡さない呼び出し(next・単体の実行など手元の道具)は名前で照合する
     const notes = [...auth.notes];
@@ -1100,7 +1100,7 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
     degradation,
     emergencyBlank: d0 ? emergencyBlank : null,
     emergencyMissing,
-    // 記録の無い非推奨の兼務(第3章 3.5。#312)。D-0 が無ければ読まない
+    // 記録の無い非推奨の兼務(第3章 3.5)。D-0 が無ければ読まない
     discouragedUnrecorded: discouragedUnrecorded(config, d0),
     cycle: { drill: cycle.drill?.raw ?? null, exit: cycle.exit?.raw ?? null, degradation: cycle.degradation?.raw ?? null, competence: cycle.competence?.raw ?? null, successorMin: cycle.successorMin, trainer: cycle.trainer },
     cycleNotices,
@@ -1115,7 +1115,7 @@ export function continuityState(config, policy, { root = ROOT, day = null, accep
   };
 }
 
-// ---------------------------------------------------------------- 測定の記録・席の責任者の力量・実環境の統制(#288 第6巡)
+// ---------------------------------------------------------------- 測定の記録・席の責任者の力量・実環境の統制
 //
 // 出荷の集約(aggregate-evidence)と次の一手(next.mjs)と導入前の検証(adoption-trial)が同じ読み取りを使う。
 // 変化点の後の失効・後継不在・未確認が、出荷の直前の集約でしか現れない状態(第5巡の穴N)を無くすため、
@@ -1154,7 +1154,7 @@ export const performerIdentity = (p) => `${p?.model ?? '(モデル未記入)'} /
 
 /**
  * AI の層の測定した担い手の識別(記録の performers[])と、現在の構成の識別の差。記録に識別が無ければ null
- * (日付の比較で補うのは呼び出し側)。差が1つでもあれば、その層の値は失効している(附属書H H.6 項目6。#288 第5巡 I)
+ * (日付の比較で補うのは呼び出し側)。差が1つでもあれば、その層の値は失効している(附属書H H.6 項目6)
  */
 export function aiIdentityMismatch(config, seededAi) {
   const recorded = Array.isArray(seededAi?.performers) ? seededAi.performers : null;
@@ -1179,7 +1179,7 @@ function inRosterInside(config, name) {
 }
 
 /**
- * 人の層の測定した見つける者と、現在の独立レビュアの席の責任者・名簿の対応(#288 第6巡 O)。
+ * 人の層の測定した見つける者と、現在の独立レビュアの席の責任者・名簿の対応。
  *
  * 人の層の検出率は、測定した見つける者(個人の集合)の能力の値である。測定の後に見つける者が席を離れれば、値は
  * 現在の体制の検出能力を示さない。AI の層の失効(担い手の識別の不一致)と同じ理屈が当たる。規則は次のとおり。
@@ -1242,7 +1242,7 @@ export function humanFinderState(config, policy, seededHuman) {
 }
 
 /**
- * 席の責任者本人の、AI を使わずに判断できる力量の確認(第3章 3.4.3 要求事項1。#288 第6巡 R)。
+ * 席の責任者本人の、AI を使わずに判断できる力量の確認(第3章 3.4.3 要求事項1)。
  * 記録は構成の seats[].competence(/process-change の種別 accountable で、任命と同時か後に書く)。
  * 確認日が層1 の「AI を使わない力量の確認の周期」を過ぎた確認は失効。周期が空欄なら有効性を判定できない。
  * 記録の無い任命は「確認を経ない任命」(3.4.3 要求事項3。暫定任命として扱う)
@@ -1281,7 +1281,7 @@ export function competenceState(config, policy, { day = null } = {}) {
         why = `確認日 ${c.confirmedAt} が力量の確認の周期(${cycle.competence.raw})を過ぎている(失効。期限 ${nextDue})`;
       }
     }
-    // 確認した者が人の名簿の外(外部の研修機関・前任の部門長など)の記録は受け付け、注記を付ける(#288 第7巡 T)。
+    // 確認した者が人の名簿の外(外部の研修機関・前任の部門長など)の記録は受け付け、注記を付ける。
     // 名簿の外の名前は機械で突合できないため、確認の記録に所属・役職を書き、内部監査の観点6(名簿の実在)で確かめる
     const judged = ['valid', 'expired', 'cycle-blank'].includes(status);
     const outsideRoster = judged && isFilledValue(c?.confirmedBy) && !resolveSigner(config, c.confirmedBy);
@@ -1358,7 +1358,7 @@ export function appointmentConfirmationState(config) {
 
 /**
  * 第5章 5.4.7「AI を用いない実施」の機会の確保(IMPL-1021・1022)。保証の開示の項目7 に出す状態を、記録から導く。
- * 止めない(記載の欠落・組織継続の側の状態に入れない。ADR-0179 決定2)。実施の中身と事実は確かめない(EV-0322)。
+ * 止めない(記載の欠落・組織継続の側の状態に入れない)。実施の中身と事実は確かめない(EV-0322)。
  *   範囲  scope = L3 の範囲の変更種別の id(autonomy.mjs の l3ScopeIds。D-0 の表と同じ導き方)。無ければ空を返す
  *   層1   層1 そのものが無い案件は、頻度の表示(freqNotice)だけを重ねて出さない(別の欠落として出る)。記録が無いの表示は層1 に依らず出す。層1 があり行が無い・空欄は「空欄」
  *   記録  D-0 節12 の「AI を用いない実施の記録」(実施した日・対象領域・実施者)。数える行 = 実施した日が実在の日で基準日以前、
@@ -1424,7 +1424,7 @@ export function aiFreePracticeTexts(st) {
 /** 名簿の外の確認した者の注記の短い形(D-0 節9・集約・次の一手で同じ語) */
 export const OUTSIDE_ROSTER = '(名簿の外)';
 
-/** 実環境の統制の確認の項目(附属書I I.11 要件⑦。#315 R-4 で旧来のブランチ保護・CODEOWNERS・バイパスの主体を足した) */
+/** 実環境の統制の確認の項目(附属書I I.11 要件⑦。R-4 で旧来のブランチ保護・CODEOWNERS・バイパスの主体を足した) */
 export const ENV_CHECK_ITEMS = [
   ['ruleset', 'ルールセットの適用(必須チェック gate-g5。G-6 が有効なら要求する承認の数・最後の push の後の承認・コードオーナー)'],
   ['classicProtection', '旧来のブランチ保護との重なり(gh api …/branches/<branch>/protection)'],
@@ -1432,7 +1432,7 @@ export const ENV_CHECK_ITEMS = [
   ['bypass', 'ルールセットのバイパスの主体(bypass_actors)'],
   ['prReviews', 'PR のレビューの取得(gate-g5 が PR_REVIEWS に渡す gh api …/pulls/N/reviews)'],
   ['shipEvidence', 'ship-evidence の成果物の取得(gate-g5 の実行の license-scan・test-results)'],
-  // 配備の統制を狭める措置の事実(process-compass #346 / ADR-0090)。標準 第4章 G-8 の適合の判定には使わない。
+  // 配備の統制を狭める措置の事実。標準 第4章 G-8 の適合の判定には使わない。
   // GITHUB_TOKEN の書き込みは、これらの設定では参照に限れない(未達の経路を狭めるだけ)
   ['workflowPermissions', 'Workflow permissions の既定(GITHUB_TOKEN の既定の権限。上限ではなく出発点)'],
   ['actionsApproval', 'Actions による PR の承認の可否(can_approve_pull_request_reviews)'],
@@ -1440,7 +1440,7 @@ export const ENV_CHECK_ITEMS = [
 ];
 
 /**
- * 記録用ブランチ(records)の所見(#321 段階 2 / pit-in-template #54)。env-check が同じ記録の findings へ書き、/pit の注記と
+ * 記録用ブランチ(records)の所見(段階 2)。env-check が同じ記録の findings へ書き、/pit の注記と
  * 出荷の集約(項目4 の表)が表示する。**項目(ENV_CHECK_ITEMS)へは昇格させない**。確認済みの判定(confirmed)に入れない理由は 2 つ。
  * (1) 記録用ブランチは最初のマージで record-copy.yml が作るため、初期化の直後は無いのが正常で、未確認に倒すと採用の前に確かめられない。
  * (2) 既定ブランチの bypass actor と、GITHUB_TOKEN/App の承認が required approving review に数えられるかは、強制層の縮小の有無を
@@ -1481,13 +1481,13 @@ export function envFindingsText(findings) {
 }
 
 /**
- * env-check の結果の4値(#315 R-4)。確認済み / 不一致 / 未確認(理由つき)/ 対象外。
+ * env-check の結果の4値(R-4)。確認済み / 不一致 / 未確認(理由つき)/ 対象外。
  * 対象外は確認済みに数えない(V-1: 2値では「確かめる項目なし」が確認済みに重なっていた)。
  * 読めた空の一覧は「不一致」、読めなかった場合は「未確認」で区別する
  */
 export const ENV_STATUS_TEXT = { confirmed: '確認済み', mismatch: '不一致', unconfirmed: '未確認', notApplicable: '対象外' };
 
-/** 未確認の理由。権限不足で読めない・実行していない を区別する(#315 R-4) */
+/** 未確認の理由。権限不足で読めない・実行していない を区別する(R-4) */
 export const ENV_REASON_TEXT = {
   permission: '権限不足で読めない',
   plan: 'プランの制約で使えない(権限を上げても直らない。公開か有料のプランで使える)',
@@ -1500,7 +1500,7 @@ export const ENV_REASON_TEXT = {
 };
 
 /**
- * 項目を対象外と読んでよい場合(#315 突合 X-1)。書く側(env-check)が対象外を出す2つの場合に限り、読む側でも同じ条件を確かめる。
+ * 項目を対象外と読んでよい場合。書く側(env-check)が対象外を出す2つの場合に限り、読む側でも同じ条件を確かめる。
  * 記録はリポジトリの中のファイルで手で書けるため、対象外を重ねて全体を確認済みに至る経路を読む側で塞ぐ。
  * ルールセット・旧来の保護・PR のレビュー・ship-evidence は対象外にしない。CODEOWNERS は現在の構成がコードオーナーの承認を
  * 要しない場合だけ、バイパスは同じ記録のルールセットが「不一致」で読めた一覧が空の場合だけ。null なら許す、文字列なら許さない理由
@@ -1522,7 +1522,7 @@ export function envNotApplicableRefusal(id, config, record) {
   }
   if (id === 'environments') {
     // Environment が1つも無く(読めた空の一覧)、リポジトリの秘密情報と変数の名前を読めて、委任のトークンが Environment の外に
-    // 無い場合だけ(#346 突合 X-7)。Environment が無いことだけでは、リポジトリの秘密情報に置いた委任のトークンを見逃す
+    // 無い場合だけ。Environment が無いことだけでは、リポジトリの秘密情報に置いた委任のトークンを見逃す
     const e = record?.items?.environments?.evidence;
     const names = e?.environmentNames;
     const scopes = Array.isArray(e?.credentialScopes) ? e.credentialScopes : [];
@@ -1542,15 +1542,15 @@ export function envStatusLabel(item) {
 }
 
 /**
- * 確認済みの項目が伴うべき、実環境の API の応答の識別(#288 第7巡 V)。確認した者の記名だけでは、固定の応答で作った記録と
+ * 確認済みの項目が伴うべき、実環境の API の応答の識別。確認した者の記名だけでは、固定の応答で作った記録と
  * 実環境で作った記録を区別できない。査察で GitHub の画面と突合できる鍵(ルールセットの id、レビューの id、実行の id と URL)を
  * 記録に要し、無い確認済みは「実環境の証拠を欠く」として未確認に倒す
  */
-/** Environment の項目で、委任のトークンの名前を読む範囲(値は読まない。#346 突合 X-7) */
+/** Environment の項目で、委任のトークンの名前を読む範囲(値は読まない) */
 export const ENV_CREDENTIAL_SCOPES = ['repository-secrets', 'repository-variables'];
 
 export const ENV_EVIDENCE_KEYS = {
-  // ルールセットの id。旧来のブランチ保護だけで効かせている構成(#315 突合 X-17)は、ルールセットの id の代わりに旧来の保護の所在
+  // ルールセットの id。旧来のブランチ保護だけで効かせている構成は、ルールセットの id の代わりに旧来の保護の所在
   ruleset: [['rulesetIds', (v, e) => (Array.isArray(v) && v.length > 0) || (Array.isArray(v) && typeof e?.classicProtectionUrl === 'string' && e.classicProtectionUrl.length > 0)]],
   // 旧来の保護: 保護が無い(404 Branch not protected)なら protected: false。有れば応答の url(API の保護の所在)
   classicProtection: [['protected', (v) => typeof v === 'boolean']],
@@ -1568,11 +1568,11 @@ export const ENV_EVIDENCE_KEYS = {
     ['runId', (v) => Number.isFinite(Number(v)) && Number(v) > 0],
     ['runUrl', (v) => typeof v === 'string' && /^https?:\/\//.test(v)],
   ],
-  // Actions の既定の権限の応答は識別(id)を持たない。読めた値そのもの(read / write、真偽)を鍵にする(#346)
+  // Actions の既定の権限の応答は識別(id)を持たない。読めた値そのもの(read / write、真偽)を鍵にする
   workflowPermissions: [['defaultWorkflowPermissions', (v) => v === 'read' || v === 'write']],
   actionsApproval: [['canApprovePullRequestReviews', (v) => typeof v === 'boolean']],
   // Environment の id(設定画面の URL とは別。API の応答の識別)。秘密情報と変数の名前を読んだ範囲と、Environment の外の
-  // 委任のトークンが無いこと(#346 突合 X-7)。判定の構造の値 findings が空であること(説明の文ではなく値で確かめる。X-6)
+  // 委任のトークンが無いこと。判定の構造の値 findings が空であること(説明の文ではなく値で確かめる。X-6)
   environments: [
     ['environmentIds', (v) => Array.isArray(v) && v.length > 0 && v.every((x) => Number.isFinite(Number(x)) && Number(x) > 0)],
     ['credentialScopes', (v) => Array.isArray(v) && ENV_CREDENTIAL_SCOPES.every((x) => v.includes(x))],
@@ -1613,7 +1613,7 @@ export function envEvidenceText(env) {
 }
 
 /**
- * 実環境の統制の確認の記録を読む(#288 第6巡)。記録が無い・項目が確認済みでない・記録の対象のリポジトリや
+ * 実環境の統制の確認の記録を読む。記録が無い・項目が確認済みでない・記録の対象のリポジトリや
  * 構成が現在と違う場合は「未確認」として表示し続ける(未達のゲートと同じ扱い。消さない)
  */
 export function readEnvCheck(config, { root = ROOT } = {}) {
@@ -1647,14 +1647,14 @@ export function readEnvCheck(config, { root = ROOT } = {}) {
     let status = ['confirmed', 'mismatch', 'notApplicable', 'unconfirmed'].includes(it?.status) ? it.status : 'unconfirmed';
     let reason = status === 'unconfirmed' ? (ENV_REASON_TEXT[it?.reason] ? it.reason : it ? 'unreadable' : 'not-run') : null;
     let detail = it?.detail ?? '記録に項目が無い(4値より前の記録、または実行していない)';
-    // 4値より前の記録(#315 R-4)は「確かめる項目なし」を confirmed + notApplicable で書いていた。対象外を確認済みに数えないため、
+    // 4値より前の記録(R-4)は「確かめる項目なし」を confirmed + notApplicable で書いていた。対象外を確認済みに数えないため、
     // 旧い形は確認済みにも対象外にも読み替えず、未確認(旧い形の記録)に倒す。env-check を実行し直す
     if (status === 'confirmed' && it?.notApplicable === true) {
       status = 'unconfirmed';
       reason = 'legacy';
       detail = `旧い形の記録(確かめる項目なしを確認済みとして書いていた。env-check を実行し直す)。元の記載: ${detail}`;
     }
-    // 対象外は、書く側が対象外を出す場合に限って受け入れる。それ以外は未確認(対象外にできない項目)に倒す(#315 突合 X-1)
+    // 対象外は、書く側が対象外を出す場合に限って受け入れる。それ以外は未確認(対象外にできない項目)に倒す
     if (status === 'notApplicable') {
       const refusal = envNotApplicableRefusal(id, config, r);
       if (refusal) {
@@ -1663,7 +1663,7 @@ export function readEnvCheck(config, { root = ROOT } = {}) {
         detail = `${refusal}。env-check を実行し直す。元の記載: ${detail}`;
       }
     }
-    // 確認済みは、実環境の API の応答の識別を伴う。識別の無い確認済みは実環境の証拠を欠くため未確認に倒す(#288 第7巡 V)
+    // 確認済みは、実環境の API の応答の識別を伴う。識別の無い確認済みは実環境の証拠を欠くため未確認に倒す
     if (status === 'confirmed') {
       const missing = envEvidenceMissing(id, it?.evidence);
       if (missing.length) {
@@ -1679,7 +1679,7 @@ export function readEnvCheck(config, { root = ROOT } = {}) {
   const want = Math.max(1, Number(config.review?.reviewerCount ?? config.review?.requiredApprovals ?? 1) || 1);
   if (r.config && Number(r.config.reviewerCount) !== want) out.problems.push(`記録の時点の承認者の数(${r.config.reviewerCount})が現在の構成(${want})と違う。確認し直す`);
   if (r.config && (config.ruleset ?? null) && r.config.ruleset !== config.ruleset) out.problems.push(`記録の時点のルールセット(${r.config.ruleset ?? 'なし'})が現在の構成(${config.ruleset})と違う。確認し直す`);
-  // G-6 の有効・無効でルールセットの項目の中身(承認の規則を確かめるか)が変わる。記録の時点と現在が違えば確認し直す(#315 突合 X-1)
+  // G-6 の有効・無効でルールセットの項目の中身(承認の規則を確かめるか)が変わる。記録の時点と現在が違えば確認し直す
   if (r.config && 'g6' in r.config && (r.config.g6 ?? null) !== (config.gates?.g6?.state ?? null)) out.problems.push(`記録の時点の G-6 の状態(${r.config.g6 ?? 'なし'})が現在の構成(${config.gates?.g6?.state ?? 'なし'})と違う。確認し直す`);
   try {
     const committed = execFileSync('git', ['log', '-1', '--format=%cI', '--', ENV_CHECK_FILE], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -1703,13 +1703,13 @@ export function readEnvCheck(config, { root = ROOT } = {}) {
   return out;
 }
 
-/** 基底から読む判定の3値の表示(process-compass #371 / ADR-0115) */
+/** 基底から読む判定の3値の表示 */
 export const BASE_JUDGE_TEXT = { satisfied: '満たす', unsatisfied: '満たさない', unconfirmed: '確かめていない' };
 
 /**
  * env-check の記録の「基底から読む判定」(gate-g5-base が既定ブランチの定義で動き、必須チェックとして効いているか)。3値の
- * satisfied / unsatisfied / unconfirmed。記録が無い、#371 より前の記録、読めない値は unconfirmed(標準 第4章 G-5「判定のコードの読み元」。
- * process-compass #371 / ADR-0115 / EV-0233)。満たさない・確かめていないは未達として保証の開示に出し、欠落には数えない
+ * satisfied / unsatisfied / unconfirmed。記録が無い、従来の記録、読めない値は unconfirmed(標準 第4章 G-5「判定のコードの読み元」。
+ * EV-0233)。満たさない・確かめていないは未達として保証の開示に出し、欠落には数えない
  */
 export function baseJudgeOf(record) {
   if (!record) return { status: 'unconfirmed', detail: `記録なし(${ENV_CHECK_FILE} が無い)` };
@@ -1723,7 +1723,7 @@ export function baseJudgeOf(record) {
 
 /**
  * コア機能の独立レビューに別チームを含むか(構成 review.mode: internal-plus-core-external)の値の文。
- * 出荷の集約の項目1 と次の一手(/pit)で同じ文を出す(#288 第7巡 U)。cr は集約が出す independence.coreReview
+ * 出荷の集約の項目1 と次の一手(/pit)で同じ文を出す。cr は集約が出す independence.coreReview
  */
 export function coreReviewText(cr) {
   if (!cr) return null;
@@ -1779,7 +1779,7 @@ export function parseStopRelease(config, policy, file, text) {
   return { file, target, judge, at, day, requester, declined, escalation, valid: problems.length === 0, problems, notes: auth.notes, selfReleased };
 }
 
-// ---------------------------------------------------------------- 単体の実行(#288 第5巡)
+// ---------------------------------------------------------------- 単体の実行
 //
 // 層1 の有効性・必須行の空欄・成立条件のうち構成と記録から出せるもの(条件1、条件6 のうち D-0 表4 の空欄)・
 // 組織継続の状態(単一障害点の一覧と受容の状態)を出す。変更ごとの条件(2〜6 の残り)は出荷の集約が出す。

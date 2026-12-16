@@ -1,18 +1,18 @@
 // AI の担い手の名義(seats[].performerAccount)の試験(標準 第3章 3.5.3「人と AI の担い手の名義」、第4章 G-6 の数え方と
-// 「判定記録を基底ブランチへ入れる操作」。process-compass #430 / ADR-0107・ADR-0108)。
+// 「判定記録を基底ブランチへ入れる操作」)。
 //
 //   node scripts/gate/test-performer-account.mjs
 //
 // 固定する決定:
 //   - 名義は dedicated(専用。account の login と正の整数の id)/ shared(共有。person は名簿の id)/ 無記入(未申告)。契約検査が
 //     kind の値・id・名簿の人のアカウントとの重なり・person の実在を確かめる(IMPL-0420)
-//   - 名義は担い手の識別(performerKey)に含めない(ADR-0107 決定4)
+//   - 名義は担い手の識別(performerKey)に含めない
 //   - 共有と未申告(担い手を宣言した席)は列挙に無い離脱。担い手のいない席の未申告は数えない
 //   - G-6: 専用のアカウントの承認は AI を示す語の有無に依らず数値の識別子で数えない。名義を共有する人の承認は数えて印を付ける(IMPL-0423)
 //   - 効力を持つ記録: 名義を共有する記名者の操作だけでは帰属に数えず、名義を共有していない人の帰属の確認を要する。その人が名簿に
 //     いなければ、名義の共有を理由とする自己申告として区別して受け付ける(IMPL-0427)
 //   - env-check の照合: 認証したアカウントが名簿の人に当たり、申告が専用・未申告なら一致しない所見。照合の範囲を出す(IMPL-0421)
-//   - PR 本文の @アカウントを、検査の時点に数値の識別子へ解決して名簿と照合し、解決した値と時点を残す(ADR-0108 決定1 / IMPL-0426)
+//   - PR 本文の @アカウントを、検査の時点に数値の識別子へ解決して名簿と照合し、解決した値と時点を残す(IMPL-0426)
 // GitHub へ問い合わせません。
 
 import nodeFs from 'node:fs';
@@ -67,7 +67,7 @@ const UNDECLARED = cfgOf([
 // ---------------------------------------------------------------- 1. 名義の欄と契約検査(IMPL-0420)
 {
   const probe = (pa, roster = people) => performerAccountProblems({ people: roster, seats: [{ role: 'dev-verifier', name: '開発者', accountable: 'p1', performer: PERFORMER, performerAccount: pa }] });
-  // IMPL-0420:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0420:ng(違反と適合の対。標準の実装マーク)
   check('契約検査: kind が dedicated / shared 以外なら落とす', probe({ kind: 'personal' }).problems.length === 1, JSON.stringify(probe({ kind: 'personal' })));
   check('契約検査: 専用の account の id が正の整数でなければ落とす(文字列・0・小数)', ['5005', 0, 1.5].every((id) => probe({ kind: 'dedicated', account: { login: 'pit-bot-acct', id } }).problems.some((p) => /正の整数/.test(p))));
   check('契約検査: 専用で account が無ければ落とす', probe({ kind: 'dedicated' }).problems.some((p) => /account/.test(p)));
@@ -75,11 +75,11 @@ const UNDECLARED = cfgOf([
   check('契約検査: 専用と申告したアカウントのログイン名が名簿の人のアカウントと同じなら落とす', probe({ kind: 'dedicated', account: { login: 'Suzuki', id: 9999 } }).problems.some((p) => /鈴木 一郎/.test(p)));
   check('契約検査: 共有の person が名簿に無ければ落とす', probe({ kind: 'shared', person: 'p9' }).problems.some((p) => /p9/.test(p)));
   check('契約検査: 知らない欄を落とす', probe({ kind: 'shared', person: 'p1', login: 'x' }).problems.some((p) => /知らない欄/.test(p)));
-  // IMPL-0420:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0420:ok(違反と適合の対。標準の実装マーク)
   check('契約検査: 専用(名簿と重ならない login と id)と共有(名簿の id)は通る', !probe({ kind: 'dedicated', account: acct('pit-bot-acct') }).problems.length && !probe({ kind: 'shared', person: 'p1' }).problems.length);
   check('契約検査: 共有の相手が未記入(初期化の回答)は失敗にせず、注記で person の記入を促す', !probe({ kind: 'shared' }).problems.length && probe({ kind: 'shared' }).notes.some((n) => /person/.test(n)));
   check('契約検査: 無記入(未申告)は契約の問題にしない', !performerAccountProblems(UNDECLARED).problems.length);
-  // 名義は担い手の識別に含めない(ADR-0107 決定4)
+  // 名義は担い手の識別に含めない
   const seatA = { ...SHARED.seats[0] };
   const seatB = { ...seatA, performerAccount: { kind: 'dedicated', account: acct('pit-bot-acct') } };
   check('識別: 名義を変えても担い手の識別(performerKey)は変わらない', performerKey(seatA.performer) === performerKey(seatB.performer) && !performerKey(seatA.performer).includes('performerAccount') && !performerKey({ ...PERFORMER, performerAccount: 'x' }).includes('x'));
@@ -99,11 +99,11 @@ const UNDECLARED = cfgOf([
   const approval = (login, text = '招待の期限切れで 410 を返すことを確かめた') => ({ author: acct(login), state: 'APPROVED', body: text, author_association: 'COLLABORATOR' });
   // 専用のアカウント(AI を示す語を含まない)の承認
   const d = approverFindings(DEDICATED, { body: body('佐藤 花子'), author: 'sato', reviews: [approval('pit-bot-acct')] });
-  // IMPL-0423:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0423:ng(違反と適合の対。標準の実装マーク)
   check('G-6: 専用と申告したアカウントの承認は、AI を示す語を含まなくても数えない(数値の識別子で照合)', d.counted === 0 && d.notCounted.some((x) => /専用の名義/.test(x)), JSON.stringify(d));
   // 名義を共有する人(山田)の承認は数え、印を付ける
   const s = approverFindings(SHARED, { body: body('佐藤 花子'), author: 'sato', reviews: [approval('yamada')] });
-  // IMPL-0423:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0423:ok(違反と適合の対。標準の実装マーク)
   check('G-6: 名義を共有する人の承認は、条件を満たせば数え、印(sharedApprovals)を付ける', s.counted === 1 && s.sharedApprovals.length === 1 && s.sharedApprovals[0].name === '山田 太郎', JSON.stringify(s));
   const u = approverFindings(UNDECLARED, { body: body('山田 太郎'), author: 'yamada', reviews: [approval('suzuki')] });
   check('G-6: 未申告の担い手の席の責任者の承認にも印を付ける', u.counted === 1 && u.sharedApprovals.length === 1);
@@ -117,12 +117,12 @@ const UNDECLARED = cfgOf([
   const pr = (o) => ({ number: 7, author: 'yamada', authorId: 1001, approvers: [], commitAuthors: [acct('yamada')], ...o });
   // 記名者が作成者 + 名義を共有していない人(鈴木)の承認 → 帰属の確認で裏づける
   const a = introducedBacking(SHARED, signer, pr({ approvers: [acct('suzuki')] }));
-  // IMPL-0427:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0427:ok(違反と適合の対。標準の実装マーク)
   check('帰属: 名義を共有する記名者の PR に、名義を共有していない人の承認があれば裏づける(sharedAccount の印)', a.backed && a.sharedAccount === true && !a.selfAttested, JSON.stringify(a));
   // 記名者本人の承認だけ(作成者は別の人で名義を共有する佐藤)→ 数えない
   const both = cfgOf([...SHARED.seats, { role: 'tech-lead', name: '技術判断者', accountable: 'p3', performer: PERFORMER, performerAccount: { kind: 'shared', person: 'p3' } }]);
   const b = introducedBacking(both, signer, pr({ author: 'sato', authorId: 1003, approvers: [acct('yamada')], commitAuthors: [acct('sato')] }));
-  // IMPL-0427:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0427:ng(違反と適合の対。標準の実装マーク)
   check('帰属: 名義を共有する記名者本人の承認だけでは数えない(名義を共有していない人の承認が無い)', !b.backed && /名義を共有/.test(b.why), JSON.stringify(b));
   const c = introducedBacking(both, signer, pr({ approvers: [acct('sato')] }));
   check('帰属: 帰属の確認者も名義を共有する人(佐藤)なら数えない(名義を共有していない鈴木が名簿にいる)', !c.backed, JSON.stringify(c));
@@ -161,12 +161,12 @@ const UNDECLARED = cfgOf([
 // ---------------------------------------------------------------- 6. env-check の照合(IMPL-0421)
 {
   const f1 = performerAccountEnvFinding(DEDICATED, { login: 'yamada', id: 1001 }, { seatRoles: ['dev-verifier'] });
-  // IMPL-0421:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0421:ng(違反と適合の対。標準の実装マーク)
   check('env-check: 認証したアカウントが名簿の人で、申告が専用なら一致しない所見(専用として扱わない)', f1.status === 'mismatch' && f1.seats[0].status === 'mismatch' && /共有/.test(f1.seats[0].detail), JSON.stringify(f1));
   const f2 = performerAccountEnvFinding(UNDECLARED, { login: 'suzuki', id: 1002 }, { seatRoles: ['independent-reviewer'] });
   check('env-check: 申告が未申告で、名簿の人に当たれば一致しない所見(共有として申告する)', f2.status === 'mismatch' && /kind: "shared"/.test(f2.seats[0].detail));
   const f3 = performerAccountEnvFinding(DEDICATED, { login: 'pit-bot-acct', id: 5005 }, { seatRoles: ['dev-verifier'] });
-  // IMPL-0421:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0421:ok(違反と適合の対。標準の実装マーク)
   check('env-check: 認証したアカウントが専用と申告したアカウント(識別子が一致)なら確認済み', f3.status === 'confirmed', JSON.stringify(f3));
   const f4 = performerAccountEnvFinding(SHARED, { login: 'yamada', id: 1001 }, { seatRoles: ['dev-verifier'] });
   check('env-check: 共有の申告と認証したアカウントの人が一致すれば確認済み', f4.status === 'confirmed');
@@ -175,10 +175,10 @@ const UNDECLARED = cfgOf([
   check('env-check: 照合が実行した環境と時点に限ることを結果に書く', [f1, f3, f5].every((f) => f.scope === PERFORMER_ENV_SCOPE) && /環境/.test(PERFORMER_ENV_SCOPE) && /時点/.test(PERFORMER_ENV_SCOPE));
   const f6 = performerAccountEnvFinding(DEDICATED, { login: 'yamada', id: 1001 }, { seatRoles: ['independent-reviewer'] });
   check('env-check: --seat で、この環境で動く担い手の席を限る(名義を申告していない席だけなら対象外)', f6.status === 'notApplicable' && f6.seats.length === 0);
-  // --seat を省いた照合は、席ごとの判定に使わない(#430 突合 L-6)
+  // --seat を省いた照合は、席ごとの判定に使わない
   const f8 = performerAccountEnvFinding(DEDICATED, { login: 'yamada', id: 1001 });
   check('env-check(L-6): --seat を省いた照合は、どの席の環境かを指定していない所見だけを出し、席ごとに判定しない', f8.status === 'notSpecified' && !f8.seats.length, JSON.stringify(f8));
-  // 照合の結果を、述べられる名・G-6 の印・帰属の確認が読む(#430 突合 H-1)
+  // 照合の結果を、述べられる名・G-6 の印・帰属の確認が読む
   const envOf = (role, f) => ({ [role]: { checkedAt: '2026-11-05T10:00:00+09:00', account: f.account, person: f.person, status: f.seats.find((x) => x.role === role)?.status, declared: f.seats.find((x) => x.role === role)?.declared } });
   const hitEnv = { ...DEDICATED, performerEnvCheck: envOf('dev-verifier', f1) };
   check('照合(H-1): 照合で名簿の人に当たった席は、申告が専用でも、その人と名義を共有する席として扱う', sharingOf(hitEnv, people[0])?.length === 1 && claimStatus(hitEnv).unlisted.some((d) => d.derived === 'performer-account'), JSON.stringify(claimStatus(hitEnv).unlisted));
@@ -196,7 +196,7 @@ const UNDECLARED = cfgOf([
   check('env-check: 名簿のログイン名に識別子が無ければ、識別子を入れる提案だけを出す(名簿を書き換えない)', /提案/.test(f7.proposal ?? '') && noId.people[0].accounts[0] === 'yamada');
 }
 
-// ---------------------------------------------------------------- 8. PR 本文の @アカウントの解決(ADR-0108 決定1 / IMPL-0426)
+// ---------------------------------------------------------------- 8. PR 本文の @アカウントの解決(IMPL-0426)
 {
   const body = (instr) => `## 作成を指示した者\n\n${instr}\n`;
   const cfg = cfgOf([]);
@@ -220,21 +220,21 @@ const UNDECLARED = cfgOf([
     throw new Error('HTTP 404');
   });
   check('解決: 引けなかった理由を残す', thrown.resolve('@x') === null && /404/.test([...thrown.entries.values()][0].error));
-  // @ を付けないログイン名も、アカウントの記載として識別子で解決する(#430 突合 L-2)
+  // @ を付けないログイン名も、アカウントの記載として識別子で解決する
   const bare = instructorTokensOf(cfg, body('suzuki'), { login: 'sato', id: 1003 }, lk);
   check('解決(L-2): @ の無いログイン名(名簿の氏名・id に当たらない)も識別子で照合する', bare.unresolved.some((x) => /suzuki/.test(x) && /識別子が異なる/.test(x)) && !bare.resolved.length, JSON.stringify(bare));
   const byName = instructorTokensOf(cfg, body('鈴木 一郎'), { login: 'sato', id: 1003 }, lk);
   check('解決(L-2): 氏名の記載は従来どおり名で解決する', byName.resolved.some((p) => p.id === 'p2'));
 }
 
-// ---------------------------------------------------------------- その他の訂正(#430 突合 C-3・L-3)
+// ---------------------------------------------------------------- その他の訂正
 {
   check('C-3: --paginate の頁ごとの配列の連結を、1つの配列に戻して読む(文字列の中の ][ に惑わされない)', JSON.stringify(parsePagedJson('[{"a":"]["}][{"b":1}]')) === '[{"a":"]["},{"b":1}]' && JSON.stringify(parsePagedJson('{"x":1}')) === '{"x":1}');
   const blank = performerAccountProblems(cfgOf([{ role: 'dev-verifier', name: '開発者', performer: PERFORMER }]));
   check('L-3: 未申告の席で席の責任者が未記入なら、名義を共有する人が分からない旨を注記に出す', blank.notes.some((n) => /名義を共有する人が分からない/.test(n)), JSON.stringify(blank));
 }
 
-// ---------------------------------------------------------------- 兼務を禁止した組の同じ専用のアカウント(process-compass #354 項目2 / ADR-0147)
+// ---------------------------------------------------------------- 兼務を禁止した組の同じ専用のアカウント
 {
   const SEP = [
     { id: 'sep-dev-reviewer', roles: ['dev-verifier', 'independent-reviewer'], scope: 'same-work-product', exception: 'none', gate: null },

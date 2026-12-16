@@ -1,6 +1,6 @@
 // ホスティングへの書き込みの操作の遮断(.claude/hooks/guard-bash.mjs)の試験
-// (標準 第3章 3.5.3「人と AI の担い手の名義」。process-compass #429 / ADR-0107。IMPL-0418)。
-// AI の担い手による PR のマージの拒否(手動のスタックの中間の層のマージを含む。process-compass #360 H-5 / IMPL-0255)も固定する。
+// (標準 第3章 3.5.3「人と AI の担い手の名義」。IMPL-0418)。
+// AI の担い手による PR のマージの拒否(手動のスタックの中間の層のマージを含む。H-5 / IMPL-0255)も固定する。
 //
 //   node scripts/gate/test-guard-bash.mjs
 
@@ -18,7 +18,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'ok  ' : 'NG  '} ${name}${ok || !detail ? '' : `\n       ${String(detail).slice(0, 400)}`}`);
 }
 
-// IMPL-0418:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0418:ng(違反と適合の対。標準の実装マーク)
 const denied = [
   'gh pr review 12 --approve',
   'gh pr review 12 --comment -b "例外承認: D-001"',
@@ -53,7 +53,7 @@ const denied = [
 ];
 for (const c of denied) check(`拒否: ${c}`, Boolean(hostingWriteOf(c)), String(hostingWriteOf(c)));
 
-// IMPL-0418:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0418:ok(違反と適合の対。標準の実装マーク)
 const allowed = [
   'gh pr view 12 --json reviews',
   'gh api repos/o/r/pulls/12/reviews',
@@ -73,12 +73,12 @@ const allowed = [
 ];
 for (const c of allowed) check(`通す: ${c}`, !hostingWriteOf(c), String(hostingWriteOf(c)));
 
-// AI の担い手による PR のマージの拒否(第4章 G-5「取り込み先が既定ブランチになるマージだけを行う」。process-compass #360 H-5)。
+// AI の担い手による PR のマージの拒否(第4章 G-5「取り込み先が既定ブランチになるマージだけを行う」。H-5)。
 // フックは guard.enabled に依らず、gh pr merge と gh api による PR のマージ(REST の pulls/N/merge への書き込み、GraphQL の mutation)を
 // 基底に依らず拒否する。中間の層へのマージもこの経路では行えない。
 // 拾わない形(突合 X-7。フックは抑止の層であり、IMPL-0491 のスクリプトから API を呼ぶ経路と同じ種類の取りこぼし): `gh alias set` で作った別名を経た形
 // (`gh alias set m "pr merge"` の後の `gh m 1`)と、`npx gh pr merge` の形は拒否しない。権限設定の拒否 `Bash(gh pr merge:*)` も別名の形には当たらない。
-// IMPL-0255:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0255:ng(違反と適合の対。標準の実装マーク)
 const mergeDenied = [
   'gh pr merge 12 --squash',
   'gh pr merge --auto 3',
@@ -96,10 +96,10 @@ const mergeDenied = [
 ];
 for (const c of mergeDenied) check(`マージの拒否: ${c}`, Boolean(hostingWriteOf(c)), String(hostingWriteOf(c)));
 
-// IMPL-0255:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+// IMPL-0255:ok(違反と適合の対。標準の実装マーク)
 // 読み取り(マージ済みかの確認)と、手動のスタックの正当な操作(基底の付け替え)は通す。
 // 注: `git merge` と `git push` の組は拒否しない。手元で上の層を下の層へ併合して push する経路は中間の層への取り込みと同じ効果を持つが、
-// 既定ブランチからの同期(正当な操作)とフックの側で区別できないため(#360 H-5。この経路とスクリプトからの API の呼び出しは
+// 既定ブランチからの同期(正当な操作)とフックの側で区別できないため(H-5。この経路とスクリプトからの API の呼び出しは
 // IMPL-0491 で undelivered。出荷の集約のマージの後の検出(IMPL-0248)も、PR を経ない push の取り込みは拾わない)
 const mergeAllowed = [
   'gh api repos/o/r/pulls/5/merge',

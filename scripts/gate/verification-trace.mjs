@@ -1,4 +1,4 @@
-// 検証への降ろし方を記録から数える(process-compass #288 第2巡)。出荷判定の証跡の集約(aggregate-evidence.mjs)、
+// 検証への降ろし方を記録から数える。出荷判定の証跡の集約(aggregate-evidence.mjs)、
 // G-1 の検査(check-g1.mjs)、導入前の検証(adoption-trial.mjs)が使う。
 //
 //   壊してはならない品質条件(企画書の QC-NN)と、受入基準・テストからの参照の突合   標準 第4章 G-7「壊してはならない品質条件の突合」
@@ -181,7 +181,7 @@ export function readAcceptanceCriteria(root = ROOT) {
 const AC_REF = /\b(F-\d+)\s*[/#:]?\s*AC-?(\d+)\b/g;
 
 /**
- * 実装計画の「対応する受入基準」の升から、受入基準の番号を読む(G-4 基準6。process-compass #291 / ADR-0075)。
+ * 実装計画の「対応する受入基準」の升から、受入基準の番号を読む(G-4 基準6)。
  * 升を区切り(`,`・`、`・空白)で語に分け、識別子の形の語だけを読む。識別子の形は 1 / AC-1 / CR-1 / F-001/AC-1 の4つ。
  * 範囲(1〜3、1-3)は読まず、両端も対応に数えない。タスクの ID(Task-2)や文中の数を含む升は、推定を避けるため1つも読まない
  * (対応を1つずつ書く。読めない書き方をした受入基準は一覧に出て、判定者が見る)。
@@ -223,7 +223,7 @@ export function readPlanMappings(feature, { root = ROOT, text: given } = {}) {
 
 /**
  * 実装計画(specs/F-NNN/plan.md)の「タスク」の表の「変更の対象パス」の升(標準 第5章 5.8.6 要求事項10 の突合の材料。
- * process-compass #360 / IMPL-0205)。升のバッククォートの中を glob として読む(`src/invite/**`・`src/api/invite.ts`)。
+ * IMPL-0205)。升のバッククォートの中を glob として読む(`src/invite/**`・`src/api/invite.ts`)。
  * 末尾が / のものはその下のすべて(`dir/` → `dir/**`)として読む。バッククォートを1つも持たない升(文章・空・「—」)は
  * 推定せず、読めない升(unreadable)として出す。表のセルの ** を強調の記号として消さないため、行は生のまま区切る。
  * 返り値: { plan: 計画があるか, column: 列があるか, tasks: [{ id, cell: 升の生の文字列, globs: [glob], unreadable }] }
@@ -380,11 +380,11 @@ export function stageOf(config) {
 }
 
 /**
- * 確定した欠陥の検出工程(「計測: 問いと見方」の「欠陥の検出工程」「重大欠陥の流出」。標準 第4章「確定した欠陥と検出した工程」。process-compass #413 / ADR-0102)。
+ * 確定した欠陥の検出工程(「計測: 問いと見方」の「欠陥の検出工程」「重大欠陥の流出」。標準 第4章「確定した欠陥と検出した工程」)。
  * 欠陥の台帳の、処分が「欠陥」で、確定した者(人。AI の名義は数えない)と確定日のある行のうち、確定日が範囲(since〜until)に入る行を、
  * 列「検出した工程」ごとに数える。未処分の件数は、範囲によらず現時点の行数を出す(滞留の把握。指標にしない)。
  * 起票の経路ごとの件数は出さない(採用しない指標)。G-7 基準2 と委任の停止の読み方は変えない(処分は統制を緩めない)。
- * instructorsOf(ref): 原因の変更(「#123」など)の作成を指示した者の氏名の配列。PR の記録から引けなければ null
+ * instructorsOf(ref): 原因の変更(「」など)の作成を指示した者の氏名の配列。PR の記録から引けなければ null
  */
 export function readDefectStages(config, { root = ROOT, instructorsOf = () => null, since = null, until = null } = {}) {
   const text = readText(DEFECT_FILE, root);

@@ -1,5 +1,5 @@
 // 確定した欠陥の検出工程(「計測: 問いと見方」の「欠陥の検出工程」「重大欠陥の流出」)を、出荷判定の証跡の集約(aggregate-evidence.mjs)が
-// 欠陥の台帳から数えることを、通しで試験する(process-compass #413 / ADR-0102。IMPL-0392)。
+// 欠陥の台帳から数えることを、通しで試験する(IMPL-0392)。
 //
 //   node scripts/gate/test-defect-stages.mjs
 //
@@ -96,10 +96,10 @@ const emptyRow = template.split('\n').find((l) => /^\|(\s*\|)+\s*$/.test(l));
   const line = r.report.split('\n').find((l) => l.includes('確定した欠陥の検出工程')) ?? '';
   const notes = r.report.split('\n').find((l) => l.includes('注記:') && l.includes('検出した工程')) ?? '';
   check('試験の前提: 品質レポートに行が出る', Boolean(line), r.out.slice(-1200));
-  // IMPL-0392:ok(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0392:ok(違反と適合の対。標準の実装マーク)
   check('確定した行(人の確定者・確定日)だけを、検出した工程ごとに数える', /出荷前の検証 1 件 \/ 出荷判定 0 件 \/ 運用 1 件 \/ 特定できない 0 件。合計 2 件/.test(line), line);
   check('検出の時点が運用で確定した Sev1・Sev2 を数える', /検出の時点が運用の Sev1・Sev2 1 件/.test(line), line);
-  // IMPL-0392:ng(違反と適合の対。標準の実装マーク。process-compass #314)
+  // IMPL-0392:ng(違反と適合の対。標準の実装マーク)
   check('確定した者が AI の名義の行は数えず、注記に出す', /確定した者が AI の名義の行 D-2/.test(notes), notes);
   check('確定した者の無い「欠陥」の行は数えず、注記に出す', /確定した者・確定日の無い行 D-6/.test(notes), notes);
   check('検出の時点と検出した工程の食い違いを注記に出す', /食い違う行 D-4/.test(notes), notes);

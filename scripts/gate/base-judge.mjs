@@ -1,5 +1,5 @@
 // 基底から読む判定のワークフロー(gate-g5-base.yml)と、書き込みの権限を持つ record-copy.yml の定義の読み方
-// (標準 第4章 G-5「判定のコードの読み元」、議長の裁定 AR-1・AR-2。process-compass #371 / ADR-0115)。
+// (標準 第4章 G-5「判定のコードの読み元」、議長の裁定 AR-1・AR-2)。
 //
 // 定義の静的な試験(test-base-judge-workflow.mjs)、実環境の統制の確認(adoption-trial.mjs の env-check)、出荷の証跡の集約の
 // 保証の開示(aggregate-evidence.mjs の項目1 の層の行)が、同じ関数で読む。GitHub Security Lab「Preventing pwn requests」の注意に沿う:
@@ -97,7 +97,7 @@ export function baseJudgeWorkflowProblems(text) {
 }
 
 /**
- * 保証の開示の項目1 の層ごとの値(process-compass #371 突合 C-5)。text は出荷の時点の既定ブランチの gate-g5-base.yml(無ければ null)。
+ * 保証の開示の項目1 の層ごとの値。text は出荷の時点の既定ブランチの gate-g5-base.yml(無ければ null)。
  * 各層は { state: 'satisfied' | 'unsatisfied' | 'unconfirmed', detail }。定義の文字列から読んだ値であり、GitHub 上の振る舞いではない
  */
 export function baseJudgeLayers(text) {
@@ -152,12 +152,12 @@ const stepsOf = (job) => {
   return out;
 };
 
-/** AI レビューの指示の置き場(既定ブランチの版から読む。標準 第5章 5.8.6 の要求事項7。process-compass #369) */
+/** AI レビューの指示の置き場(既定ブランチの版から読む。標準 第5章 5.8.6 の要求事項7) */
 export const AI_REVIEW_INSTRUCTIONS_DIR = '.github/ai-review/';
 
 /**
- * ai-review.yml の不備(空なら適合。標準 第5章 5.8.6 の要求事項7、附属書H H.4 条件3。IMPL-0333。process-compass #369)。
- * #371 の「基底から読む」型(baseJudgeLayerProblems)に、プロンプトの注入の条件(#371 の申し送り)を足す:
+ * ai-review.yml の不備(空なら適合。標準 第5章 5.8.6 の要求事項7、附属書H H.4 条件3。IMPL-0333)。
+ * 「基底から読む」型(baseJudgeLayerProblems)に、プロンプトの注入の条件(申し送り)を足す:
  * pull_request_target で動き、checkout は既定ブランチだけ、指示は既定ブランチの作業ツリーの .github/ai-review/ から渡す、
  * AI レビューのジョブは read だけ、書き込みは別のジョブに分けて PR の内容に依らない入力(enabled)だけを渡す、
  * 題名・本文をどのジョブにも渡さない、PR のコードを checkout・実行しない、承認・commit status を出さない、AI の手順は continue-on-error。
@@ -190,7 +190,7 @@ function aiReviewDenylistProblems(text) {
     if (/gh pr review|--approve|event=APPROVE|"event"\s*:\s*"APPROVE"/.test(j)) p.push(`ジョブ ${id} が承認・レビューを出す(AI の確認を承認にしない)`);
     if (/\/statuses\/|gh api[^\n]*statuses/.test(j) || perms.some((x) => x.scope === 'statuses')) p.push(`ジョブ ${id} が commit status を出す(PR の側から上書きできる)`);
     if (/uses:\s*\.\//.test(j)) p.push(`ジョブ ${id} が手元の action(uses: ./)を使う`);
-    // 依存の導入(npm ci など)は拒まない。作業ツリーは既定ブランチであり、PR のコードの実行にならない(#369 の突合 F-2 の誤検出)
+    // 依存の導入(npm ci など)は拒まない。作業ツリーは既定ブランチであり、PR のコードの実行にならない(誤検出)
     for (const l of j.split('\n')) {
       if (/^\s*repository:/.test(l)) p.push(`ジョブ ${id} の checkout が repository: を指定している(フォークの内容を取り出しうる。${l.trim()})`);
       if (/^\s*ref:/.test(l) && /head|refs\/pull|merge_commit_sha|github\.sha/.test(l)) p.push(`ジョブ ${id} の ref に PR の先頭・マージのコミットを指定している(${l.trim()})`);
@@ -236,7 +236,7 @@ function aiReviewDenylistProblems(text) {
   }
   return p;
 }
-// ↑ 否定のリストの検査(禁止の列挙)。#369 の独立の突合 F-2 で、列挙の外の書き方(FETCH_HEAD、変数を経由した参照、checkout の
+// ↑ 否定のリストの検査(禁止の列挙)。審査で、列挙の外の書き方(FETCH_HEAD、変数を経由した参照、checkout の
 // repository:、toJSON、GITHUB_EVENT_PATH、artifact など)を見逃した。下の許す形の一覧の検査(aiReviewAllowlistProblems)を正とし、
 // aiReviewWorkflowProblems はその結果と合わせて返す(否定のリストの文言は、どの禁止に当たったかの説明として残す)
 
@@ -244,7 +244,7 @@ function aiReviewDenylistProblems(text) {
 const normBlock = (s) => String(s).split('\n').map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim()).join('\n');
 
 /**
- * ai-review.yml の決まった部分(process-compass #369 の突合 F-2。#360 で入力の記録・その成果物・欠落の表示の手順を足した)。採用者が書き換えてよいのは、手順「レビューの実行」の run: と、
+ * ai-review.yml の決まった部分(で入力の記録・その成果物・欠落の表示の手順を足した)。採用者が書き換えてよいのは、手順「レビューの実行」の run: と、
  * その env の秘密情報の行(1つの名前ごとに secrets から)だけ。ほかはこの形と一致しなければならない。
  * 値は stripComments の後の本文(コメント行を除き、字下げを残す)
  */
@@ -276,7 +276,7 @@ const AI_REVIEW_FIXED = {
 };
 /**
  * 決まった手順の並び。入力の記録(inputs)と成果物(upload)は差し込み口(review)の前に置き、差し込んだ手順が書き換えられない時点で
- * 要約と成果物へ出す。欠落の表示(findings)は差し込み口の後(process-compass #360 論点C。IMPL-0253・0155)。
+ * 要約と成果物へ出す。欠落の表示(findings)は差し込み口の後(論点C。IMPL-0253・0155)。
  * 各手順は複数回置けない(並びの比較で、同じ手順の重複も拒む)
  */
 const AI_REVIEW_ORDER = ['checkout', 'gate', 'fetch', 'input', 'inputs', 'upload', 'review', 'failure', 'findings'];
@@ -296,11 +296,11 @@ const AI_REVIEW_RUN_FORBIDDEN = [
   [/--approve|gh\s+pr\s+review/, '承認を出す'],
 ];
 const ALLOWED_SETUP = /^ {6}- uses: actions\/setup-(node|python|go)@v\d+$/;
-// node-version-file は既定ブランチの .github/gate-node-version だけを許す(記録の手順を動かす Node の版の固定。#360)
+// node-version-file は既定ブランチの .github/gate-node-version だけを許す(記録の手順を動かす Node の版の固定)
 const ALLOWED_SETUP_WITH = /^ {10}((node|python|go)-version: [\w.'"-]+|node-version-file: \.github\/gate-node-version)$/;
 
 /**
- * ai-review.yml の許す形の一覧の検査(空なら適合。process-compass #369 の突合 F-2)。契機・トップの権限・ジョブの集合と各ジョブの
+ * ai-review.yml の許す形の一覧の検査(空なら適合)。契機・トップの権限・ジョブの集合と各ジョブの
  * 見出し・決まった手順はこのファイルの形と一致すること。採用者が置ける手順は、actions/setup-* と、手順「レビューの実行」の run: と
  * 秘密情報の env の行だけ。式は一覧にあるものだけ。読むのは定義の文字列であり、GitHub 上の実際の振る舞いは確かめない
  */
@@ -372,7 +372,7 @@ export function aiReviewAllowlistProblems(text) {
   return p;
 }
 /**
- * ai-review.yml の検査の対象か(#369 の突合 F-1)。/process-init は AI レビューを無効にした構成で ai-review.yml を消す。
+ * ai-review.yml の検査の対象か。/process-init は AI レビューを無効にした構成で ai-review.yml を消す。
  * 無効の構成でファイルが無ければ対象外(飛ばしたことを出す)、有効の構成でファイルが無ければ不備
  */
 export function aiReviewCheckPlan({ exists, config }) {
@@ -416,7 +416,7 @@ export function recordCopyWorkflowProblems(text) {
   for (const l of body.split('\n')) if (/^\s*ref:/.test(l) && /head|refs\/pull|merge_commit_sha/.test(l)) p.push(`ref に PR の先頭・マージのコミットを指定している(${l.trim()})`);
   if (!/if:\s*github\.event\.pull_request\.merged == true/.test(body)) p.push('マージした PR に限っていない');
   if (/uses:\s*\.\//.test(body)) p.push('手元の action(uses: ./)を使う');
-  // 連続のマージで写しを取りこぼさない(#361 D-2)。構文の存在だけを見る。やり直しが機能するかは、この検査では確かめない
+  // 連続のマージで写しを取りこぼさない(D-2)。構文の存在だけを見る。やり直しが機能するかは、この検査では確かめない
   const grp = /concurrency:\s*\n\s+group:\s*(.+)/.exec(body);
   if (!grp || !/github\.event\.pull_request\.number/.test(grp[1])) p.push('並行のグループが PR ごとでない(連続のマージで古い待ちが取り消され、写しが置かれない)');
   if (!/push_records\(\)\s*\{[\s\S]*?return 1[\s\S]*?git fetch origin[\s\S]*?git rebase/.test(body)) p.push('git push の競合のやり直しが無い、または尽きたときに失敗にしない');

@@ -1,4 +1,4 @@
-// ホスティングから gate-g5 の結果を読めない PR の欠落の文の試験(process-compass #333 / ADR-0135。IMPL-0244)
+// ホスティングから gate-g5 の結果を読めない PR の欠落の文の試験(IMPL-0244)
 //
 //   node scripts/gate/test-g5-missing.mjs
 //
@@ -204,7 +204,7 @@ if (CAN_E2E) {
   check('IMPL-0244:ng 読み先の記録が無いときも、記録が無い旨を両方に出す', /previous-source\.json が無く/.test(q.report) && /previous-source\.json が無く/.test(q.external));
 }
 
-// 起動の事象による通過の判定(IMPL-0987。process-compass #329 / ADR-0165)
+// 起動の事象による通過の判定(IMPL-0987)
 // IMPL-0987:ng(違反の入力: 手動の起動(workflow_dispatch)の成功だけを持つ PR は通過に数えない。起動の事象を読めないものも数えない)
 {
   const dispatchOnly = g5TriggerVerdict([{ id: 1, event: 'workflow_dispatch', status: 'completed', conclusion: 'success' }]);

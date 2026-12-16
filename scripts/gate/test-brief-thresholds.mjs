@@ -1,4 +1,4 @@
-// 企画書の閾値の行の検査(brief-thresholds.mjs)の試験。process-compass #419 / ADR-0097
+// 企画書の閾値の行の検査(brief-thresholds.mjs)の試験。
 import { BRIEF_THRESHOLD_ROWS, briefThresholdProblems, briefThresholdMessage, BRIEF_STOP_ROW, briefStopConditionState, briefStopConditionMessages } from './brief-thresholds.mjs';
 import { isFilledValue } from './config.mjs';
 import { briefCoverageBaseline } from './coverage-check.mjs';
@@ -43,7 +43,7 @@ check('値を書いた行は、問題にしない', p.length === 0, JSON.stringi
 // 企画書が無い
 check('企画書が無いときは、何も出さない', briefThresholdProblems(null, [], isFilledValue).length === 0);
 
-// ---------------------------------------------------------------- 停止条件の値(標準 第3章 3.12.10 の要求事項4。process-compass #359 / IMPL-0280)
+// ---------------------------------------------------------------- 停止条件の値(標準 第3章 3.12.10 の要求事項4。IMPL-0280)
 const stopBrief = (v) => ['## 判定に使う値(G-1 基準4)', '', '| 項目 | 記載 |', '| --- | --- |', v === null ? '' : `| ${BRIEF_STOP_ROW} | ${v} |`].join('\n');
 {
   // IMPL-0280:ng(違反と適合の対。標準の実装マーク)
@@ -103,7 +103,7 @@ function workspace() {
   W.write('docs/gates/g1.md', ['# ゲート判定記録', '', '| 項目 | 値 |', '| --- | --- |', '| ゲート | G-1 企画承認 |', '| 対象 | P-001 |', '| 判定者 | 判定 花子 |', '| 判定日時 | 2026-11-04 10:00 |', '| 結果 | 通過 |', '| 確定の形態 | 人確定 |', '| 参照した D-0 の版 | v1.0 |', ''].join('\n'));
   r = W.g1();
   check('入口: G-1 を通過済みの企画書は、閾値の行を欠落として出し、問題に数えない', r.out.includes('遡って失敗させません') && !r.out.includes('閾値は組織が定める値です'), r.out);
-  // カバレッジの基準値の行(#337 項目1): G-1 の前は行と記入を必須にし、通過済みで行が無いときは warn も失敗も出さずに飛ばす
+  // カバレッジの基準値の行: G-1 の前は行と記入を必須にし、通過済みで行が無いときは warn も失敗も出さずに飛ばす
   const noBase = form.split(/\r?\n/).filter((l) => !l.startsWith('| カバレッジの基準値')).join('\n');
   W.write('docs/project-brief.md', noBase);
   r = W.g1();
@@ -178,7 +178,7 @@ function workspace() {
   fs.rmSync(W.dir, { recursive: true, force: true });
 }
 
-// ---------------------------------------------------------------- G-1 の通過を記録用ブランチからも読む(process-compass #359 の独立の突合 高-1)
+// ---------------------------------------------------------------- G-1 の通過を記録用ブランチからも読む
 // G-1 の様式の正本は記録用ブランチ records の records/gates/。基底ブランチへは出荷の PR が複製する。複製の前の案件を「G-1 の前」と
 // 読み違えて遡って失敗させないこと、記録用ブランチを読めないときは「判定記録を読めない」として出すことを確かめる
 const G1_FORM = ['# ゲート判定記録', '', '| 項目 | 値 |', '| --- | --- |', '| ゲート | G-1 企画承認 |', '| 対象 | P-001 |', '| 判定者 | 判定 花子 |', '| 判定日時 | 2026-11-04 10:00 |', '| 結果 | 通過 |', '| 確定の形態 | 人確定 |', '| 参照した D-0 の版 | v1.0 |', ''].join('\n');
@@ -189,7 +189,7 @@ check('g1PassState: 基底に通過があれば、記録用ブランチを読め
 {
   const W = workspace();
   const form = fs.readFileSync(path.join(ROOT, 'templates/06-project-brief.md'), 'utf8');
-  // 停止条件の値の行を消した企画書(#359 の前に G-1 を通過した企画書の形)
+  // 停止条件の値の行を消した企画書(この行を足す前に G-1 を通過した企画書の形)
   W.write('docs/project-brief.md', form.split(/\r?\n/).filter((l) => !l.startsWith('| 停止条件の値 |')).join('\n'));
   const git = (...a) => execFileSync('git', a, { cwd: W.dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   // 名簿の事業決裁者の席の責任者を「判定 花子」にする(記録用ブランチの通過の記録の記名を照らすため。突合の再確認 新-2)

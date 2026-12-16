@@ -1,4 +1,4 @@
-// 曖昧語の検査(spec-lint.mjs)の、検出語の知識ベースの読み込みの試験(process-compass #314)。
+// 曖昧語の検査(spec-lint.mjs)の、検出語の知識ベースの読み込みの試験。
 //
 //   node scripts/gate/test-spec-lint.mjs
 //
