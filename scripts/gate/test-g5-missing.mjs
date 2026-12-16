@@ -284,6 +284,7 @@ if (CAN_E2E) {
   const jobs = (c, name = 'default-push / gate-g5') => () => [{ name: 'default-push / test', conclusion: 'success' }, { name, conclusion: c }];
   const v = (runs, jobsOf, over = {}) => defaultPushG5Verdict({ runs, target: T, defaultBranch: 'main', jobsOf, ...over });
   // 止まる場面
+  // IMPL-1128:ng(違反側。成功でない・実行なし・読めないは基準5 の欠落)
   check('出荷の対象のコミットの G-5: ジョブ default-push の結論が failure なら、成功でない(欠落)', v([run()], jobs('failure')).verdict === 'failure' && /成功でない/.test(defaultPushG5GapText({ target: T, ...v([run()], jobs('failure')) })));
   check('出荷の対象のコミットの G-5: 実行が無ければ none(欠落)で、再実行で解く旨を文に出す', v([], jobs('success')).verdict === 'none' && /実行し直して成功させます/.test(defaultPushG5GapText({ target: T, ...v([], jobs('success')) })));
   check('出荷の対象のコミットの G-5: 作業ブランチの push の実行だけがある場合は、ワークフローの結論が成功でも読まない(none)', v([run({ head_branch: 'feat', conclusion: 'success' })], jobs('success')).verdict === 'none');
@@ -292,6 +293,7 @@ if (CAN_E2E) {
   check('出荷の対象のコミットの G-5: ジョブ default-push が skipped のままなら成功と読まない', v([run()], jobs('skipped', 'default-push')).verdict === 'failure');
   check('出荷の対象のコミットの G-5: 読めないとき(実行の一覧・ジョブ・既定ブランチ)は unread で、欠落の側へ倒す', v(null, jobs('success')).verdict === 'unread' && v([run()], () => null).verdict === 'unread' && v([run()], jobs('success'), { defaultBranch: null }).verdict === 'unread' && defaultPushG5GapText({ target: T, ...v(null, jobs('success')) }) !== null);
   // 通る場面
+  // IMPL-1128:ok(適合側。既定ブランチの push の成功)
   check('出荷の対象のコミットの G-5: 既定ブランチの push の実行で、ジョブ default-push / gate-g5 が success なら成功(文は出ない)', v([run()], jobs('success')).verdict === 'success' && defaultPushG5GapText({ target: T, ...v([run()], jobs('success')) }) === null);
   check('出荷の対象のコミットの G-5: 作業ブランチの push の実行が混じっても、既定ブランチの push の成功を読む', v([run({ id: 700, head_branch: 'feat' }), run()], jobs('success')).verdict === 'success');
   check('出荷の対象のコミットの G-5: 同じコミットの実行が複数なら、新しい実行の結論で読む(失敗の後の再実行の成功)', v([run({ id: 1, created_at: '2026-08-02T00:00:00Z' }), run({ id: 2, created_at: '2026-08-03T00:00:00Z' })], (id) => [{ name: 'default-push / gate-g5', conclusion: id === 2 ? 'success' : 'failure' }]).verdict === 'success');

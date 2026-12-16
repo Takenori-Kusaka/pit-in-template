@@ -408,16 +408,16 @@ export const INSTRUCTION_ASSET_FILES = [
 ];
 /**
  * 承認(3c)の対象に数えるが、陰性の確認(3b)は課さない統制の設定。止める仕組みではなく、書く「通した違反の場面」が定まらないため
- * (.mcp.json はエージェントに道具を足す一覧)。CONTROL_FILES から外すと承認なしで外部ツールが足せるので外さない
+ * (.mcp.json はエージェントに道具を足す一覧で、権限を決めるので強制層に数える)。CONTROL_FILES から外すと承認なしで外部ツールが足せるので外さない
  */
 export const CONTROL_APPROVAL_ONLY_FILES = ['.mcp.json'];
 /**
  * 承認の対象に数えるが、標準 1.4 の強制層(閾値・除外設定・必須の検査・ルールセット・フック・権限と検査装置)の外にあるもの
- * (AI レビューの指示と外部ツールの一覧)。PR を経ない変更では、強制層の変更として欠落に数えず、件数と一覧に留める
+ * (AI レビューの指示)。PR を経ない変更では、強制層の変更として欠落に数えず、件数と一覧に留める。外部ツールの一覧(.mcp.json)は入れない
  */
-export const OUTSIDE_ENFORCEMENT_FILES = ['.github/ai-review/**', ...CONTROL_APPROVAL_ONLY_FILES];
+export const OUTSIDE_ENFORCEMENT_FILES = ['.github/ai-review/**'];
 /**
- * 統制の設定のファイル f が、強制層の外(誘導層・再利用層の指示資産、AI レビューの指示、外部ツールの一覧)にだけ当たるか。
+ * 統制の設定のファイル f が、強制層の外(誘導層・再利用層の指示資産、AI レビューの指示)にだけ当たるか。
  * 否定の形で書く: 外の一覧に当たり、かつ強制層の一覧(CONTROL_FILES から外の一覧を除いたもの)にも当たらないものだけが真。
  * 閾値のファイル(アダプタが足すもの・process.config.json の鍵)は、どちらの一覧にも当たらないので偽(強制層)になる
  */

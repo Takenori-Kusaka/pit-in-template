@@ -371,7 +371,7 @@ const rowOf = (w, id) => {
   const tg = gapOf(two.r, two.id);
   check('強制層の直接の変更: 2名以上では、承認した者が作成を指示した者と同じ例外は対応づけず、その理由を欠落の文に出す(条件4 を掛ける)', tg.length === 1 && /D-001: .*承認した者が、作成を指示した者である/.test(tg[0]) && /別の人/.test(tg[0]), tg.join('\n') || two.r.out.slice(-600));
   check('強制層の直接の変更: 指示資産(CLAUDE.md)だけを変えたコミットは、どちらの体制でも欠落に数えない', gapOf(solo.r, solo.guide).length === 0 && gapOf(two.r, two.guide).length === 0);
-  check('強制層の直接の変更: 保証の開示の一覧には、強制層の外のコミットも出る(件数と一覧は残す)', /統制の設定へ触れたコミット/.test(solo.r.report) && new RegExp(solo.guide).test(solo.r.report), solo.r.report.split('\n').filter((l) => /統制の設定を変えた変更の AI維持管理者の承認/.test(l)).join('\n').slice(0, 400));
+  check('強制層の直接の変更: 保証の開示の一覧には、強制層の外のコミットも出る(件数と一覧は残す)', /強制層の外だけの直接のコミット/.test(solo.r.report) && new RegExp(solo.guide).test(solo.r.report), solo.r.report.split('\n').filter((l) => /統制の設定を変えた変更の AI維持管理者の承認/.test(l)).join('\n').slice(0, 400));
 }
 
 console.log('');

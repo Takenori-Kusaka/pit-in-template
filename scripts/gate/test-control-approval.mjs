@@ -275,10 +275,10 @@ const hasErr = (r, re) => r.errors.some((e) => re.test(e));
 }
 {
   // 強制層の範囲。否定の形(強制層の外の一覧にだけ当たるものを除く)なので、アダプタが足した閾値のファイルは強制層に残る
-  const out = ['CLAUDE.md', 'docs/CLAUDE.md', '.claude/skills/x/SKILL.md', '.claude/rules/r.md', '.github/ai-review/prompt.md', '.mcp.json'];
-  const inn = ['.github/workflows/ci.yml', 'scripts/gate/check-pr.mjs', '.claude/settings.json', '.claude/hooks/guard-bash.mjs', 'adapters/node.json', '.githooks/commit-msg', 'CODEOWNERS', 'process.config.json', 'eslint.config.js', 'pyproject.toml'];
-  check('強制層の範囲: 指示資産・AI レビューの指示・外部ツールの一覧は強制層の外に数える', out.every((f) => outsideEnforcementLayer(f)), out.filter((f) => !outsideEnforcementLayer(f)).join());
-  check('強制層の範囲: ワークフロー・検査のスクリプト・権限とフック・アダプタ・構成・閾値のファイルは強制層に数える', inn.every((f) => !outsideEnforcementLayer(f)), inn.filter((f) => outsideEnforcementLayer(f)).join());
+  const out = ['CLAUDE.md', 'docs/CLAUDE.md', '.claude/skills/x/SKILL.md', '.claude/rules/r.md', '.github/ai-review/prompt.md'];
+  const inn = ['.github/workflows/ci.yml', '.mcp.json', 'scripts/gate/check-pr.mjs', '.claude/settings.json', '.claude/hooks/guard-bash.mjs', 'adapters/node.json', '.githooks/commit-msg', 'CODEOWNERS', 'process.config.json', 'eslint.config.js', 'pyproject.toml'];
+  check('強制層の範囲: 指示資産・AI レビューの指示は強制層の外に数える', out.every((f) => outsideEnforcementLayer(f)), out.filter((f) => !outsideEnforcementLayer(f)).join());
+  check('強制層の範囲: ワークフロー・外部ツールの一覧(.mcp.json)・検査のスクリプト・権限とフック・アダプタ・構成・閾値のファイルは強制層に数える', inn.every((f) => !outsideEnforcementLayer(f)), inn.filter((f) => outsideEnforcementLayer(f)).join());
 }
 {
   const alone = { configured: true, people: [people[1]], seats: [{ role: 'ai-maintainer', accountable: '鈴木 一郎' }] };
@@ -295,11 +295,17 @@ const hasErr = (r, re) => r.errors.some((e) => re.test(e));
   const onlyRelaxed = (d, opts) => (opts.relaxAuthor ? { matched: ['docs/debt-ledger.md D-001'], rejected: [] } : { matched: [], rejected: ['D-001: 承認した者が、作成を指示した者である'] });
   const always = () => ({ matched: ['docs/debt-ledger.md D-002'], rejected: [] });
 
+  // IMPL-1127:ng(違反側。強制層の設定を PR を経ずに変え、例外承認も無いコミットは欠落)
   const s1 = controlDirectSummary([dc('aaaa1111', [WF])], cfg, { matchException: none });
   check('直接のコミット: 強制層の設定を変え、承認も例外も無ければ欠落に数える', s1.missing.join() === 'aaaa1111' && s1.gaps.length === 1 && /コミット aaaa1111/.test(s1.gaps[0]) && /例外/.test(s1.gaps[0]), JSON.stringify(s1));
   check('直接のコミット: 欠落の文は、PR で入れる道と対応づけなかった例外の行の理由を示す', /PR で入れ/.test(s1.gaps[0]) && /D-001: 承認した者が、作成を指示した者である/.test(s1.gaps[0]), s1.gaps[0]);
-  const s2 = controlDirectSummary([dc('bbbb2222', ['CLAUDE.md', '.claude/skills/x/SKILL.md', '.mcp.json', '.github/ai-review/p.md'])], cfg, { matchException: none });
-  check('直接のコミット: 強制層の外(指示資産・AI レビューの指示・外部ツールの一覧)だけなら欠落に数えず、件数と一覧に残す', s2.gaps.length === 0 && s2.missing.length === 0 && s2.items.length === 1 && s2.items[0].layer === 'guidance', JSON.stringify(s2));
+  // IMPL-1127:ok(適合側。強制層の外だけの変更は欠落にしない)
+  const s2 = controlDirectSummary([dc('bbbb2222', ['CLAUDE.md', '.claude/skills/x/SKILL.md', '.github/ai-review/p.md'])], cfg, { matchException: none });
+  check('直接のコミット: 強制層の外(指示資産・AI レビューの指示)だけなら欠落に数えず、件数と一覧に残す', s2.gaps.length === 0 && s2.missing.length === 0 && s2.items.length === 1 && s2.items[0].layer === 'guidance', JSON.stringify(s2));
+  const s2m = controlDirectSummary([dc('bbbb2223', ['.mcp.json'])], cfg, { matchException: none });
+  check('直接のコミット: 外部ツールの一覧(.mcp.json)の変更は承認の無い変更として欠落に数え、文にそのファイルを挙げる', s2m.missing.join() === 'bbbb2223' && s2m.gaps.length === 1 && /\.mcp\.json/.test(s2m.gaps[0]) && s2m.items[0].layer === 'enforcement', JSON.stringify(s2m));
+  const s2n = controlDirectSummary([dc('bbbb2224', ['.mcp.json'])], cfg, { matchException: always });
+  check('直接のコミット: 外部ツールの一覧の変更も、条件を満たす例外承認が対応づけば欠落に数えない', s2n.gaps.length === 0 && s2n.excepted.length === 1, JSON.stringify(s2n));
   const s3 = controlDirectSummary([dc('cccc3333', ['CLAUDE.md', WF, 'adapters/node.json'])], cfg, { matchException: none });
   check('直接のコミット: 強制層と指示資産を同時に変えたら欠落に数え、文には強制層のファイルだけを挙げる', s3.gaps.length === 1 && /ci\.yml/.test(s3.gaps[0]) && !/CLAUDE\.md/.test(s3.gaps[0]), s3.gaps[0]);
   const s4 = controlDirectSummary([dc('dddd4444', []), dc('eeee5555', undefined)], cfg, { matchException: none });

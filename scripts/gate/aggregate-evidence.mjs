@@ -462,7 +462,7 @@ export function defaultPushG5GapText({ target, verdict, why = null, run = null }
 }
 
 /**
- * PR を経ずに統制の設定へ触れたコミット(出荷の集約)。強制層(標準 1.4。誘導層・再利用層の指示資産と、AI レビューの指示・外部ツールの一覧を除く)を
+ * PR を経ずに統制の設定へ触れたコミット(出荷の集約)。強制層(標準 1.4。誘導層・再利用層の指示資産と、AI レビューの指示を除く)を
  * 変えたもので AI維持管理者の承認の無いものを、基準9 の承認の無い変更として gaps に数える。PR を経ないコミットには承認のレビューを付けられないため、
  * 解くのは第7章 7.3 の例外承認(技術負債台帳の区分「例外」の行。対象がそのコミット)だけ。規定を取り込む前の変更(beforeRuleOf)は欠落に数えない。
  * 強制層の外だけに当たるコミットは、一覧に出して欠落に数えない。
@@ -1169,7 +1169,7 @@ export function controlApprovalSummary(prs, config, { beforeRuleOf = () => false
   return out;
 }
 
-/** PR を経ずに統制の設定へ触れたコミット(承認の照合の対象外。件数と一覧だけを出し、欠落には数えない) */
+/** PR を経ずに統制の設定へ触れたコミット(一覧用。強制層のものの扱いは controlDirectSummary) */
 export function controlDirectChanges(directChanges) {
   return (directChanges ?? []).filter((d) => d.controlFiles?.length).map((d) => ({ commit: d.commit, files: d.controlFiles.slice(0, 5) }));
 }
@@ -3064,7 +3064,7 @@ if (isMain) {
       const exempt = !files.length ? 'empty' : notRecord.length ? null : 'record-only';
       const ins = commitInstructors(c);
       const independent = exempt ? null : independentConfirmation(ins, [], commitRefers(c.hash), { direct: true, files, at: `${c.hash}^` });
-      // PR を経ずに統制の設定へ触れたコミット。承認の照合の対象外で、件数と一覧だけを項目1 に出す(失敗にしない)
+      // PR を経ずに統制の設定へ触れたコミット。強制層のものは controlDirectSummary が欠落・例外・規定の前へ分け、強制層の外だけのものは件数と一覧に出す
       let controlFiles = [];
       if (!exempt) {
         try {
@@ -5710,7 +5710,7 @@ if (isMain) {
       boundary: controlBoundary.boundary ? controlBoundary.boundary.slice(0, 12) : null,
       boundaryReason: controlBoundary.reason,
       items: controlApproval.changes,
-      // PR を経ずに統制の設定へ触れたコミット(承認の照合の対象外。欠落には数えない)
+      // PR を経ずに統制の設定へ触れたコミット(強制層のものは欠落・例外・規定の前へ分ける。外だけのものは一覧)
       direct: controlDirect.items,
       directMissing: controlDirect.missing,
       directBeforeRule: controlDirect.beforeRule,
@@ -6806,7 +6806,7 @@ if (isMain) {
       );
       R.push(
         `| 統制の設定を変えた変更の AI維持管理者の承認(本人の承認のレビュー / 作成者が本人で別の者が確認 / 1名の体制の自己申告(本人のアカウントのレビューを照らした) / 承認なし(欠落) / 規定を取り込む前で承認なし(境 ${ap.boundary ?? `なし: ${ap.boundaryReason ?? '—'}`})) | ` +
-          `${ap.changes} 件のうち ${ap.review} 件 / ${ap.author} 件 / ${ap.selfAttested} 件 / ${ap.missing.length ? `**${ap.missing.length} 件**(${ap.missing.map((n) => `#${n}`).join(', ')})` : '0 件'} / ${ap.beforeRule.length} 件${ap.beforeRule.length ? `(${ap.beforeRule.map((n) => `#${n}`).join(', ')})` : ''}。PR を経ずに統制の設定へ触れたコミット(承認の照合の対象外): ${(ap.direct ?? []).length} 件${(ap.direct ?? []).length ? `(${ap.direct.slice(0, 5).map((x) => `${x.commit}: ${x.files.slice(0, 3).join(', ')}`).join(' / ')}${ap.direct.length > 5 ? ' ほか' : ''})` : ''} | ` +
+          `${ap.changes} 件のうち ${ap.review} 件 / ${ap.author} 件 / ${ap.selfAttested} 件 / ${ap.missing.length ? `**${ap.missing.length} 件**(${ap.missing.map((n) => `#${n}`).join(', ')})` : '0 件'} / ${ap.beforeRule.length} 件${ap.beforeRule.length ? `(${ap.beforeRule.map((n) => `#${n}`).join(', ')})` : ''}。PR を経ない強制層の変更: 欠落 ${(ap.directMissing ?? []).length} 件 / 例外承認で解いた ${(ap.directExceptions ?? []).length} 件(うち 1 名の体制の本人の承認 ${ap.selfAttestedDirectException ?? 0} 件) / 規定を取り込む前 ${(ap.directBeforeRule ?? []).length} 件。強制層の外だけの直接のコミット(件数と一覧のみ): ${(ap.direct ?? []).filter((x) => x.layer !== 'enforcement').length} 件${(ap.direct ?? []).some((x) => x.layer !== 'enforcement') ? `(${ap.direct.filter((x) => x.layer !== 'enforcement').slice(0, 5).map((x) => `${x.commit}: ${x.files.slice(0, 3).join(', ')}`).join(' / ')})` : ''} | ` +
           `${prevCs((c) => (c.approval ? `${c.approval.changes} 件 / 自己申告 ${c.approval.selfAttested} 件 / 欠落 ${(c.approval.missing ?? []).length} 件` : null))} |`
       );
     }
@@ -7071,7 +7071,7 @@ if (isMain) {
     // 採用者が実環境の gh で確かめた記録(env-check)を写す。未確認は出し続ける(欠落にはしない。未達のゲートと同じ扱い)
     // 1〜2名の既定(ルールセットなし)の checks-only は、必須チェックと PR の規則を置かない。失うものと保つものを、この行の中で開示する。
     // 直接の push の扱いは GitHub の文書の読みで、実機では未確認(無料のプランの私有リポジトリではルールセットを置けない。2026-12-16 に GitHub が HTTP 403 で拒んだ)
-    const openPushNote = config.ruleset ? '' : '。1〜2名の既定の checks-only は、強制 push と削除だけを止める。直接の push の変更は取り込みの前の G-5 を通らず、壊れた変更が既定ブランチへ入ってから気づく(push の後に gate-g5-push が走る)。PR のマージの経路の取り込み前の拒否と、gate-g5-base の統制の設定の変更への AI維持管理者の承認の要求も通らない。保つのは、push の後の契約検査・出荷の時点の標識の走査・出荷の集約が求める PR を経ないコミットのトレーラ(Risk・Verification)と独立の確認。直接の push のコミットの G-5 の結果(push の後に走る)は、出荷の集約は求めない。統制の設定へ触れた直接のコミットは、承認の照合の対象外で、件数と一覧だけが出る。この扱いは GitHub の文書の読みで、実機では未確認';
+    const openPushNote = config.ruleset ? '' : '。1〜2名の既定の checks-only は、強制 push と削除だけを止める。直接の push の変更は取り込みの前の G-5 を通らず、壊れた変更が既定ブランチへ入ってから気づく(push の後に gate-g5-push が走る)。PR のマージの経路の取り込み前の拒否と、gate-g5-base の統制の設定の変更への AI維持管理者の承認の要求も通らない。保つのは、push の後の契約検査・出荷の時点の標識の走査・出荷の集約が求める PR を経ないコミットのトレーラ(Risk・Verification)と独立の確認。出荷の対象のコミットの push の後の G-5 の成功は、出荷の集約が求める(途中のコミットの結果は求めない)。強制層の設定を PR を経ずに変えると、出荷で承認の無い変更として止まる(入れたときは例外承認で解く)。この扱いは GitHub の文書の読みで、実機では未確認';
     R.push(`| 実環境の統制の確認(ルールセット・ブランチ保護・CODEOWNERS・バイパスの主体・PR のレビュー・ship-evidence。確認済み / 不一致 / 未確認 / 対象外。附属書I I.11 要件⑦) | ${A.machineChecks.envControls ?? '未確認'}${openPushNote} |`);
     // 記録用ブランチの所見(env-check の findings)。確認済みの判定に入れない。一致しない所見は、保護の欠落または強制層の縮小の開示
     R.push(`| 記録用ブランチの所見(records の保護・record-copy の実行・写しの到着・既定ブランチの bypass actor・機械の承認の数え方。確認済みの判定に入れない) | ${A.machineChecks.envFindings ?? '記録なし'} |`);
