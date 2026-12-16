@@ -46,6 +46,7 @@ import { overdueExceptionNote, validDay } from './exception-expiry.mjs';
 import { ROOT, resolveSigner, isGateActive, readGateRecords, readGateReferences, personName, structureDeciderSeat, MODE_LABEL, localDay, reviewersRequiredOf, corePathsOf, hasBehaviorSummary, behaviorSummaryShortfall, aiNameReason, identifyAccount, accountsWithoutId, numericAccountId, trackedFiles, unmatchedCoreText, nameConfirmationNotices } from './config.mjs';
 import { readRecordsBranch, judgementsFromCopy, headMatches, parseDeclaration, recordFromForm, RECORDS_REF, REVIEWS_DIR, GATES_DIR } from './records.mjs';
 import { readLock } from './self-heal.mjs';
+import { missingShipRecordsNote } from './ship-records.mjs';
 import { doneConditionOf, isDefaultDoneCondition, unitPeriodDaysOf } from './brief-estimates.mjs';
 import { briefScopeRowState, BRIEF_SCOPE_GAP_TEXT } from './coverage-check.mjs';
 import { readTrialChecklist } from './trial-checklist.mjs';
@@ -1281,6 +1282,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
   if (outsideNote) result.notes.push(outsideNote);
   const branches = localBranches();
   let complete = 0;
+  let g4Passed = false; // G-4 の通過の後の段(実装中から出荷の前)に入った機能があるか
 
   if (!fids.length && !projectBlocked) {
     result.features.push({ feature: null, stage: '機能仕様なし', ...cmd('/spec-write', '受入基準を確定せずに実装を始めない。最初の機能の受入基準を書く'), read: ['.claude/skills/spec-write/SKILL.md', READ.artifact('01-feature-spec')] });
@@ -1337,6 +1339,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
       F({ stage: '機能仕様承認(G-4)待ち', ...withG4Material(withIssues(gateWait(config, 'g4', f, {}, records), recordIssues(records, 'g4', f)), f) });
       continue;
     }
+    g4Passed = true;
     if (done === null || branches === null) {
       F({ stage: '実装', kind: 'undetermined', reason: 'git の履歴を読めないため、どのタスクが取り込まれたかを判定できない' });
       continue;
@@ -1423,6 +1426,11 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
         });
       }
     }
+  }
+  // 出荷の前に要る記録のうち未作成のもの(出荷の集約と同じ定義 ship-records.mjs から読む。止めない。G-4 の前の段では出さない)
+  if (g4Passed) {
+    const sn = missingShipRecordsNote({ g7Active: isGateActive(config, 'g7'), exists: (p) => fs.existsSync(path.join(ROOT, p)) });
+    if (sn) result.notes.push(sn);
   }
   // フローの集計と --pickup が止めた件数(表示のみ。合否に使わない。0377・0614・0500)
   try {

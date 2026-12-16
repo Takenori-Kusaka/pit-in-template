@@ -197,6 +197,7 @@ import {
 import { loadDecisions, checkDecisions, countsLine, fieldProblems, replacesOf, DECISIONS_DIR, ARCHIVE_DIR } from './check-decisions.mjs';
 import { decisionRecheck, decisionRecheckGapText, decisionRecheckSummary, replacementWithoutG3, replacementWithoutG3GapText, decisionG3Passes } from './decision-recheck.mjs';
 import { handoverItems, handoverGapText, handoverResultText } from './handover-items.mjs';
+import { HANDOVER_FILE, DEBT_FILE, LICENSE_SCAN_FILE, SEEDED_SCAN_FILE } from './ship-records.mjs';
 import { readAggregate, machineCheckStatus } from './g5-aggregate.mjs';
 import { mutationThresholdNote } from './mutation-stage.mjs';
 import { unrunStreak, streakText, computeUnrunStreaks } from './unrun-streak.mjs';
@@ -1150,7 +1151,7 @@ export function declarationDrift({ sizeAnswer, sizeLabel, approvers, declaredMod
  */
 export function readSeededScan({ exists, root, git, to, from, period }) {
   if (period) return { problems: [], line: '期間の集約のため対象外(出荷の範囲の走査ではない)', summary: null };
-  const file = 'evidence/seeded-error-scan.json';
+  const file = SEEDED_SCAN_FILE;
   const why = [];
   let rec = null;
   if (!exists(file)) why.push(`走査の記録 ${file} がありません`);
@@ -1458,8 +1459,8 @@ if (isMain) {
     const tplText = fs.existsSync(tpl) ? fs.readFileSync(tpl, 'utf8') : null;
     decisionCheck.fieldProblems = decisionList.flatMap((d) => fieldProblems(d, tplText));
   }
-  const debtFile = 'docs/debt-ledger.md';
-  const handoverFile = 'docs/handover.md';
+  const debtFile = DEBT_FILE;
+  const handoverFile = HANDOVER_FILE;
   // 運用引き継ぎ文書の3項目の未記入(標準 第4章 G-7 基準4 の記録。process-compass #355)。同梱の様式(templates/05-handover.md)の初期の文と比べる。様式が無ければ空欄だけを見る
   const handoverInfo = exists(handoverFile)
     ? handoverItems(
@@ -1476,8 +1477,8 @@ if (isMain) {
     ? JSON.parse(fs.readFileSync(path.join(ROOT, 'evidence/dependency-diff.json'), 'utf8'))
     : null;
 
-  const licenseScan = exists('evidence/license-scan.json')
-    ? JSON.parse(fs.readFileSync(path.join(ROOT, 'evidence/license-scan.json'), 'utf8'))
+  const licenseScan = exists(LICENSE_SCAN_FILE)
+    ? JSON.parse(fs.readFileSync(path.join(ROOT, LICENSE_SCAN_FILE), 'utf8'))
     : { scanRun: false };
 
   // 欠陥注入の標識の走査の記録(seeded-error-scan.mjs が出荷の経路で毎回作る。標準 5.6.2 第3層・第4層。#356 / IMPL-0192)。
@@ -4109,7 +4110,7 @@ if (isMain) {
     );
   }
   // 欠落にするのは記録が無いときだけ。構成で選んだ未実施(コマンドが空・検査対象なし)は欠落にしない(議長の裁定 2026-11-17。ADR-0151 決定1・3)
-  if (!period && !exists('evidence/license-scan.json')) {
+  if (!period && !exists(LICENSE_SCAN_FILE)) {
     gaps.push('知財潔白性の検査記録がありません。判定するのは検査を実施し記録したことです');
   }
 

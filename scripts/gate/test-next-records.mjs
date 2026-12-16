@@ -18,6 +18,7 @@ import { collectRecords, recordsFromCopy, gateRecordFromText, featureOfPr, passe
 import { undefinedValueNotes } from './next.mjs';
 import { doneConditionSource, flowSection, doneTasksOf, specOutsideLastParagraph, doneTasks, outsideSpecNote, coreRemediationNotes } from './next.mjs';
 import { specTrailersOf } from './autonomy.mjs';
+import { missingShipRecordsNote } from './ship-records.mjs';
 import { DEFAULT_DONE_CONDITION } from './brief-estimates.mjs';
 import { fetchScMItems, completionThroughput, reachForecast, scMChanges, scMVariationRate, flowReportText, adjustmentRecordCount, pickupUndecidedLine, countPickupUndecided, pickupUndecidedNote, pickupIssueNumber, recordPickupUndecided, countUnwrittenPickup } from './next.mjs';
 
@@ -529,6 +530,17 @@ console.log('');
 // 定めていない値の注記は、委任の変更種別を持たない構成(安全重要度 CL1 以上・規制業を含む)でも出す
 check('定めていない値: 委任を使わない構成でも、/pit の注記に、働いていない検知の名を出す', (() => { const l = undefinedValueNotes({ answers: { 'q-criticality': 'cl1' }, delegation: { changeTypes: [] } }); return l.length === 1 && /同時保有の上限/.test(l[0]) && /観測の窓/.test(l[0]); })());
 check('定めていない値: 値を定めていれば出さない', undefinedValueNotes({ observationWindow: { history: [{ months: 2, recordedAt: '2026-01-01', decidedBy: '山田 太郎', reason: 'x' }] }, detection: { minSample: 10 }, reviewQueue: { loadLimit: 3 } }).length === 0);
+
+// 出荷の前に要る記録の注記(ship-records.mjs。出荷の集約と同じ置き場の定義から読む。止めない)
+{
+  const none = () => false;
+  const all = () => true;
+  const n1 = missingShipRecordsNote({ g7Active: true, exists: none });
+  check('出荷の前の記録: 5 件が未作成なら 1 行で件数と所在・作る手引きを出す', n1 && !n1.includes('\n') && n1.includes('5 件のうち 5 件が未作成') && n1.includes('docs/handover.md') && n1.includes('cp templates/05-handover.md'), String(n1));
+  check('出荷の前の記録: G-7 を省く構成は引き継ぎ・負債・欠陥の台帳を求めない', (missingShipRecordsNote({ g7Active: false, exists: none }) ?? '').includes('2 件のうち 2 件が未作成'));
+  check('出荷の前の記録: 揃っていれば出さない', missingShipRecordsNote({ g7Active: true, exists: all }) === null);
+  check('出荷の前の記録: 一部だけ未作成なら未作成だけを挙げる', (() => { const t = missingShipRecordsNote({ g7Active: true, exists: (p) => p !== 'docs/debt-ledger.md' }); return t.includes('5 件のうち 1 件が未作成') && t.includes('docs/debt-ledger.md') && !t.includes('docs/handover.md'); })());
+}
 
 if (failures) {
   console.log(`next.mjs の判定記録の読み取りの試験: ${failures} 件が期待と一致しません`);
