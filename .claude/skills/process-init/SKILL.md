@@ -207,7 +207,7 @@ CL0 で規制業でない案件(`delegation.allowed` を構成に書けるもの
 | `gates.g7.state === 'omitted'` | `.github/workflows/ship-evidence.yml` を削除してよいか確認する |
 | `aiReview.enabled === false` | `.github/workflows/ai-review.yml` を削除する。指示の置き場 `.github/ai-review/` は残す(有効へ戻したときに既定ブランチの指示として使う。定義の試験は、ファイルの無い無効の構成を対象外として飛ばす) |
 | `ruleset` が `null` でない | ブランチ保護(`.github/rulesets/<ruleset>.json`)の適用コマンドを提示する(実行はしない) |
-| `ruleset` が `null` | 必須チェック(gate-g5)だけのルールセット(`.github/rulesets/checks-only.json`)の適用コマンドを提示する(実行はしない)。私有リポジトリでルールセットを使えないプランでは、事後の検出(出荷判定の証跡の集約)だけになることを伝える |
+| `ruleset` が `null` | 強制 push と削除の禁止だけのルールセット(`.github/rulesets/checks-only.json`。直接の push を許す)の適用コマンドを提示する(実行はしない)。PR を必須にするなら `checks-only-pr.json`(適用の開始の前に選ぶ)。私有リポジトリでルールセットを使えないプランでは、事後の検出(出荷判定の証跡の集約)だけになることを伝える |
 | 常に | スカッシュのコミットのメッセージを「PR の題名と本文」にする設定のコマンドを提示する(実行はしない)。PR の様式の末尾の段落が、コミットのトレーラとして残る |
 | 常に | `context/projects/<案件ID>.md` を、`context/projects/README.md` の「書くこと」の見出し(案件の目的・いま作っているもの・暗黙の前提・決まっていないこと・直近の判断)で作る。**企画書ではない**。企画書の様式(`templates/06-project-brief.md`)をここへ写さない。企画書の置き場は `docs/project-brief.md` の1か所だけで、作るのは `next.mjs` が案内したとき(D-0 の承認の後)。「案件の目的」の欄は、企画書ができた後に `docs/project-brief.md` へのリンクと1〜3段落の要約を書く |
 
@@ -216,17 +216,17 @@ CL0 で規制業でない案件(`delegation.allowed` を構成に書けるもの
 ```bash
 gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/team.json          # ruleset が team の場合
 gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/team-core.json     # ruleset が team-core の場合(S1。承認はコア機能に触れる PR にだけ gate-g5-base が求める)
-gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/checks-only.json   # ruleset が null の場合
+gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/checks-only.json   # ruleset が null の場合(PR を必須にするなら checks-only-pr.json)
 gh api -X PATCH repos/{owner}/{repo} -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
 ```
 
 初期化の出力の `[ブランチ保護]` の行が、どちらを適用するかを示します。理由と、ルールセットを使えない場合の扱いは README の「ブランチ保護を適用する」にあります。
 
-### 8. 最初のコミット(PR を経る)
+### 8. 最初のコミット
 
-生成物と開発の基盤を、**ブランチを切って PR で main へ入れます**。main へ直接コミットしません。プロセス構成は成果物であり、強制層(`.claude/guard.json`・`.claude/settings.json`)の既定値と席の構成を含むためです。
+生成物と開発の基盤は、独立レビュー(G-6)を適用する体制では**ブランチを切って PR で main へ入れます**。1〜2名で G-6 を適用しない体制(`ruleset` が `null`)は、PR でも直接のコミットでもかまいません(既定の `checks-only.json` は直接の push を許す)。プロセス構成は成果物であり、強制層(`.claude/guard.json`・`.claude/settings.json`)の既定値と席の構成を含むため、PR にすると本人以外が確かめる機会が残ります。
 
-PR にする理由: このスクリプトは強制層と `templates/06-project-brief.md` も書き換えるため、このコミットは「記録だけのコミット」に当たりません。独立レビュー(G-6)を適用する体制(3名以上、または作成を指示した本人以外の確認者がいる体制)では、PR を経ないコミットは、G-6 の判定記録か例外承認が対応づかない限り、出荷判定の証跡で欠落になります。初期化のコミットを集約の対象から外す方式は採りません。初期化が書くファイルの中身(強制層の既定値)を、作成を指示した本人以外が確かめる機会を残すためです。G-6 を適用しない体制でも同じ経路にします(G-5 が初期化の構成と基盤を CI で検査します)。
+PR にする理由: このスクリプトは強制層と `templates/06-project-brief.md` も書き換えるため、このコミットは「記録だけのコミット」に当たりません。独立レビュー(G-6)を適用する体制(3名以上、または作成を指示した本人以外の確認者がいる体制)では、PR を経ないコミットは、G-6 の判定記録か例外承認が対応づかない限り、出荷判定の証跡で欠落になります。初期化のコミットを集約の対象から外す方式は採りません。初期化が書くファイルの中身(強制層の既定値)を、作成を指示した本人以外が確かめる機会を残すためです。G-6 を適用しない体制では、PR を経ない初期化のコミットは欠落になりません(トレーラ `Risk`・`Verification` を書きます)。PR にすれば、G-5 が初期化の構成と基盤を CI で検査します。
 
 ```bash
 git switch -c chore/process-init
@@ -250,7 +250,7 @@ Co-Authored-By: <AI が関わったことの印。AI の名称(モデルの名�
 
 PR の「リスク区分」は利用者が決めます(強制層の初期化であり、AI が区分を低く書いてはなりません)。区分を1つだけ残さない本文は、G-5 の `pr-rules` が失敗させます(`Spec: setup` の PR も対象)。構成の初期化より前のコミット(テンプレート由来の初期コミットなど)は、証跡の集約で対象外(pre-init)として件数だけが表示されます。 <!-- 根拠: 標準 第3章 3.8.1 -->
 
-GitHub を使わず PR を作れない場合に限り、PR を経ずにコミットします。このときはトレーラ `Risk` と `Verification`(`verify-gate-contract` と `check-process-rules` の結果)を書きます。G-6 を適用する体制では、それでも出荷判定の証跡で欠落になるため、G-6 の判定記録(対象にコミットの識別子)を残します。
+PR を経ずにコミットするとき(G-6 を適用しない体制、または GitHub を使わず PR を作れない場合)は、トレーラ `Risk` と `Verification`(`verify-gate-contract` と `check-process-rules` の結果)を書きます。G-6 を適用する体制では、それでも出荷判定の証跡で欠落になるため、G-6 の判定記録(対象にコミットの識別子)を残します。
 
 ### 9. 次の一手を示す
 
