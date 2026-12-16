@@ -8,8 +8,8 @@
 //   2. 自己修正ループ中のテストへの書き込み
 //      → 渡された失敗をテスト側の変更で解消する経路を塞ぐため(附属書E E.7)
 //      ロックは scripts/gate/self-heal.mjs が始めて終える。ロックのファイルそのものへの書き込みも拒否する。
-//      この遮断は guard.enabled に依らず有効である(構成の guard の上書きで一時緩和しても外さない。#286)。
-//      強制層そのものの遮断(1)も事業ステージに依らず有効である(PoC でも外さない。標準 第8章 軸B、ADR-0050。process-compass #290)。
+//      この遮断は guard.enabled に依らず有効である(構成の guard の上書きで一時緩和しても外さない)。
+//      強制層そのものの遮断(1)も事業ステージに依らず有効である(PoC でも外さない。標準 第8章 軸B)。
 //      ロックの外(テストを先に書く作業)は遮断しない
 //
 // 拒否した操作は .claude/denied.log へ残します。拒否の発生そのものが、
@@ -26,7 +26,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 /**
  * glob をごく小さな部分集合で照合する(`**` `*` `?` のみ)。大文字と小文字を区別しない。Windows(NTFS)と macOS(APFS の既定)は
- * 区別しないファイルシステムで、`.CLAUDE/Settings.json` も `.claude/settings.json` と同じファイルを指すため(process-compass #358。
+ * 区別しないファイルシステムで、`.CLAUDE/Settings.json` も `.claude/settings.json` と同じファイルを指すため(
  * 区別すると強制層の遮断を通る)。区別するファイルシステムでは、大文字と小文字だけが違う別のファイルも遮断する
  */
 export function globToRegExp(glob) {
@@ -64,7 +64,7 @@ export function match(pattern, target) {
 }
 
 /**
- * 照合の前にパスを正規化する(process-compass #358 突合 X-1・Y-5・Y-6)。NTFS では別の綴りが同じファイルを指す。
+ * 照合の前にパスを正規化する。NTFS では別の綴りが同じファイルを指す。
  *  - 代替データストリームの記法(`settings.json::$DATA`・`settings.json:x`)は、ストリーム名を除いて本体のパスにする(Windows のときだけ。
  *    POSIX では `:` は名前に使える文字である)
  *  - Windows は末尾のドットと空白を落とす(`settings.json.`)。この環境の Node の fs は `settings.json.` を別のファイルとして作る
@@ -200,7 +200,7 @@ ${reason}`);
     }
   }
 
-  // 1. 強制層そのもの。構成の guard の上書き(期限と理由つき)で一時緩和されている場合だけ適用しない(事業ステージでは外さない。#290)
+  // 1. 強制層そのもの。構成の guard の上書き(期限と理由つき)で一時緩和されている場合だけ適用しない(事業ステージでは外さない)
   if (guard.enabled !== false) {
     for (const item of guard.protectedPatterns ?? []) {
       const isObj = typeof item === 'object' && item !== null && 'pattern' in item;
@@ -211,7 +211,7 @@ ${reason}`);
   }
 
   // 1b. 追記だけの置き場(判定記録と写しの置き場)。既にあるファイルへの書き込み(編集)を拒否する。新しいファイルは拒否しない。
-  // 成立した記録の変更は、出荷の集約が書き換えとして欠落に数える(process-compass #379 / ADR-0109)。強制層そのものの遮断と同じく
+  // 成立した記録の変更は、出荷の集約が書き換えとして欠落に数える。強制層そのものの遮断と同じく
   // guard.enabled の一時緩和で外す
   if (guard.enabled !== false) {
     for (const item of guard.appendOnlyPatterns ?? []) {

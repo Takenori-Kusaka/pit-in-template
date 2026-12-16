@@ -1,7 +1,7 @@
 // 強制層: ホスティングへの書き込みの操作の遮断(抑止の層)
 //
 // PreToolUse(Bash)で起動します。AI の担い手が、ホスティング(GitHub)の上で人の名義の操作になりうる次のものを
-// 実行するのを拒否します(標準 第3章 3.5.3「人と AI の担い手の名義」の要求事項4、ADR-0107。process-compass #429):
+// 実行するのを拒否します(標準 第3章 3.5.3「人と AI の担い手の名義」の要求事項4):
 //   - 変更の承認・レビュー・マージ(gh pr review / gh pr merge)
 //   - 書き込みの形の gh api(-X・--method が GET 以外、-f・-F・--field・--raw-field・--input による POST、GraphQL の mutation と、
 //     中身を確かめられないファイルから渡す GraphQL の問い合わせ)

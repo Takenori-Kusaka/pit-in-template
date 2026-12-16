@@ -76,7 +76,7 @@ jobs:
           persist-credentials: false
           # 差し戻し率の窓(第5章 5.4.6)を既定ブランチの履歴から数える。浅い取得では判定できないものとして止まる
           fetch-depth: 0
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
@@ -116,7 +116,7 @@ jobs:
           persist-credentials: false
           # 差し戻し率の窓(第5章 5.4.6)を既定ブランチの履歴から数える。浅い取得では判定できないものとして止まる
           fetch-depth: 0
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:

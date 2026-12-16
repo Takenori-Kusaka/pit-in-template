@@ -1,11 +1,11 @@
-# マージを契機に、その PR の承認レビューの写しを記録用ブランチ(records)へ置く(process-compass #321 D5〜D7 / ADR-0070)
+# マージを契機に、その PR の承認レビューの写しを記録用ブランチ(records)へ置く(D5〜D7)
 #
 # 写しは、人の判断を含まない機械の複製です。要約と評価を足しません。
 # 承認レビューの本文は編集でき、監査ログは 180 日で消え、承認者が退会すると user が ghost になります。
 # 写しをマージと同じ時期に取り出し、成立した記録を記録を残さずには書き換えられない場所(履歴の書き換えと削除を規則で止めた
 # 記録用ブランチ)へ置くことで、出荷判定(G-7)の時点で、ホスティングから引き直した承認レビューと突き合わせられるようにします。
 # 置き場は書き換えを防ぎません。書き込みの権限を持つ者とジョブのトークンは新しいコミットで記録を変えられ、変えた事実は履歴に残ります。
-# 出荷の集約が、履歴の走査とホスティングとの突合で書き換えを検出して欠落に数えます(process-compass #379 / ADR-0109)。
+# 出荷の集約が、履歴の走査とホスティングとの突合で書き換えを検出して欠落に数えます。
 #
 # 置き場は、既定ブランチではなく、同じリポジトリの記録用ブランチ `records` です(`.github/rulesets/README.md`「記録用ブランチ」)。
 # 既定ブランチのルールセットは一切緩めません。bypass actor を足さず、`exempt` を使いません。
@@ -14,14 +14,14 @@
 #
 # 書き込みは追記だけです。既存のファイルを書き換えません。同じ PR の写しが既にあれば、比べる欄(マージの時刻までのレビューの識別子・
 # 状態・commit_id・submitted_at・user.id・本文と、マージのコミット・head)を今取り出した写しと比べ、一致すれば何もせずに成功で終えます(再実行)。
-# 状態と本文も比べるのは、マージの後に先回りで置いた写しの状態・本文の差し替えを、再実行と見なさないためです(process-compass #379 突合 H-2)。
+# 状態と本文も比べるのは、マージの後に先回りで置いた写しの状態・本文の差し替えを、再実行と見なさないためです。
 # 食い違えば、取り出した写しを records/conflicts/ へ衝突の記録として追記し、失敗します(既にある写しを、警告だけで正しい写しとして残さない)。
 #
 # 署名を必須にする構成(records-signed.json。`required_signatures`)では、git push のコミットは署名を持たないため止まります。
 # その構成では GraphQL `createCommitOnBranch` で書きます(GitHub が署名する。`gh api graphql`)。経路の判定:
 #   構成の回答が規制業(q-quality が quality-regulated)または安全重要度 CL2 以上(q-criticality が cl2・cl3)なら GraphQL 経路、
 #   それ以外は git push(scripts/gate/records.mjs の recordsSignatureRequired。集約・開示・ship-evidence.yml と同じ判定。
-#   リポジトリの変数には頼らない。process-compass #379 突合 M-7)
+#   リポジトリの変数には頼らない)
 # `createCommitOnBranch` は `expectedHeadOid`(ブランチの現在の先頭)を要するため、ブランチが無いときは先に作ります。
 # 初期化は git 経路(空の README を持つ orphan コミットの push)で行います。署名が要る構成では、この初期化の push が止まるため、
 # 理由を出して失敗します。その場合は人が署名コミットで `records` ブランチを作ります(`.github/rulesets/README.md`「記録用ブランチの初期化」)。
@@ -31,14 +31,14 @@
 # G-6 の独立の判定に要る)、reviews[] の id・state・commit_id・submitted_at・user{id,login,type}(User / Bot は API の値。`[bot]` の接尾で推定しない)・body、
 # および任意の欄として merged_at・merged_by.login・base.ref・default_branch(マージの時点の既定ブランチ)・title・body・head_ref(next.mjs が機能 ID を Spec: トレーラから引く)・
 # checks.gate_g5(マージの時点の head の gate-g5 の check run。{found, id, status, conclusion, completed_at, head_sha, runs}。runs は同じ head の gate-g5 のワークフローの実行 {id, event, status, conclusion}、読めなければ null(IMPL-0987)。読めなければ found: null)。
-# **この欄はホスティングと照合できなくなる(基盤の保持期間の後)。充足の根拠に数えない**。出荷の集約が、ホスティングから G-5 を読めない PR の文を書き分けるのに使う(process-compass #333)。
+# **この欄はホスティングと照合できなくなる(基盤の保持期間の後)。充足の根拠に数えない**。出荷の集約が、ホスティングから G-5 を読めない PR の文を書き分けるのに使う。
 # 同じ期間の bypass・保護の変更の記録(監査ログ)は、無料のプランでは API で取れません。取れないことを写しに書きます。
 #
 # 出荷の証跡の集約(aggregate-evidence.mjs)と next.mjs は、この写しを scripts/gate/records.mjs で読みます(段階 2)。
 # 基底ブランチへは、出荷判定(G-7)の PR(ship-evidence.yml)が docs/records/reviews/ へ複製して運びます。
 
-# **書き込みの権限(contents: write)を持つため、定義とスクリプトは既定ブランチから読みます**(pull_request_target。process-compass #371 /
-# ADR-0115 / 議長の裁定 AR-2)。pull_request の closed では、マージせずに閉じた PR が PR の側の定義(refs/pull/N/merge)で動き、
+# **書き込みの権限(contents: write)を持つため、定義とスクリプトは既定ブランチから読みます**(pull_request_target。/
+# 議長の裁定 AR-2)。pull_request の closed では、マージせずに閉じた PR が PR の側の定義(refs/pull/N/merge)で動き、
 # `if: merged` の条件を消した定義が contents: write の権限で動きました(2026-11-05 の実機の確認 E-5)。
 # pull_request_target は PR の基底に依らず既定ブランチの定義で動きます(E-15)。PR のコードを checkout しません。
 # マージした PR では、既定ブランチの先端はその PR の変更を含みます。このファイルを変える PR は統制の設定の変更であり、
@@ -53,7 +53,7 @@ on:
 permissions:
   contents: write
   pull-requests: read
-  # マージの時点の head の gate-g5 の check run を読む(写しの欄 checks.gate_g5。読み取りだけ。process-compass #333 / ADR-0135)
+  # マージの時点の head の gate-g5 の check run を読む(写しの欄 checks.gate_g5。読み取りだけ)
   checks: read
   # gate-g5 のワークフローの実行の起動の事象を読む(写しの欄 checks.gate_g5.runs。読み取りだけ。IMPL-0987)
   actions: read
@@ -82,7 +82,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           submodules: false
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
@@ -99,7 +99,7 @@ jobs:
           MERGED_AT: ${{ github.event.pull_request.merged_at }}
           MERGED_BY: ${{ github.event.pull_request.merged_by.login }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          # マージの時点の既定ブランチの名前。出荷の集約が base.ref と比べ、既定ブランチ以外へ取り込んだマージを検出する(process-compass #360 H-4 / IMPL-0248。合否に使わない)
+          # マージの時点の既定ブランチの名前。出荷の集約が base.ref と比べ、既定ブランチ以外へ取り込んだマージを検出する(H-4 / IMPL-0248。合否に使わない)
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           # 題名・本文・head のブランチ名は任意の欄。next.mjs が機能 ID(Spec: トレーラ・F-NNN)を写しから引く。
           # 本文は API の値をそのまま(推定・要約しない)。環境変数で渡し、シェルへ展開しない
@@ -115,7 +115,7 @@ jobs:
             --jq '[.[] | {id, state, commit_id, submitted_at, author_association, user: {id: .user.id, login: .user.login, type: .user.type}, body}]' \
             | jq -s 'add // []' > /tmp/record-copy/reviews.json
           # レビューの本文を書き手以外が編集したか(editor)。効力を持つ記録のレビュー(宣言行 例外承認・停止の解除)は、
-          # 書き手以外が編集したものを数えない(process-compass #380 / ADR-0106 / EV-0220)。GraphQL で引けたレビューにだけ edited_by を足す
+          # 書き手以外が編集したものを数えない(EV-0220)。GraphQL で引けたレビューにだけ edited_by を足す
           # (引けないレビューは edited_by が無く、検査は「編集の記録を読めない」として宣言行のレビューを数えない)
           ed=$(gh api graphql -F owner="${REPO%%/*}" -F name="${REPO#*/}" -F number="$PR" \
             -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviews(first:100){nodes{databaseId editor{login}}}}}}' \
@@ -126,7 +126,7 @@ jobs:
           fi
           # マージの時点の head の gate-g5 の check run(集約の g5FromCheckRuns と同じ API)。保持の期間の後にホスティングから消えても、
           # 出荷の集約が「読めない理由」を書き分けられるようにする。読めなくても写しの手順を失敗させない(found: null と理由を写す)。
-          # この欄はホスティングと照合できなくなる(基盤の保持期間の後)。充足の根拠に数えない(ADR-0109 決定2 と同じ向き。ADR-0135)
+          # この欄はホスティングと照合できなくなる(基盤の保持期間の後)。充足の根拠に数えない
           if g5raw=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?check_name=gate-g5&per_page=20" 2>/tmp/record-copy/g5.err) \
             && g5=$(printf '%s' "$g5raw" | jq -c '(.check_runs // []) | (map(select(.status == "completed")) as $done | if ($done | length) > 0 then $done else . end) | if length == 0 then {found: false} else (sort_by(.completed_at // .started_at // "") | last | {found: true, id, status, conclusion, completed_at, head_sha}) end' 2>/dev/null); then
             :
@@ -188,7 +188,7 @@ jobs:
           echo "::notice::PR #$PR のレビュー $(jq '.reviews | length' /tmp/record-copy/pr.json) 件を写しました"
 
       # 署名の要否は、構成の回答(規制業・安全重要度 CL2 以上)から1つの関数で導く。集約の欠落・保証の開示と同じ判定
-      # (scripts/gate/records.mjs の recordsSignatureRequired。リポジトリの変数に頼らない。process-compass #379)
+      # (scripts/gate/records.mjs の recordsSignatureRequired。リポジトリの変数に頼らない)
       - name: 署名の要否を決める
         id: signed
         run: |
@@ -203,7 +203,7 @@ jobs:
         run: |
           set -euo pipefail
           # 競合した push(別の PR の写しが先に records の先端を進めた)は、先端を取り込んでやり直す。写しは PR ごとの新しいファイルで
-          # 追記だけのため、やり直しで衝突しない。尽きたら実行を失敗にする(成功と見えて写しが無い状態を作らない。#361 D-2)
+          # 追記だけのため、やり直しで衝突しない。尽きたら実行を失敗にする(成功と見えて写しが無い状態を作らない。D-2)
           push_records() {
             local n=0
             until git push origin "$RECORDS_BRANCH"; do
@@ -226,7 +226,7 @@ jobs:
             git checkout --orphan "$RECORDS_BRANCH"
             git rm -rf --quiet . || true
             printf '# 記録用ブランチ\n\n承認レビューの写し(records/reviews/)と判定記録の様式(records/gates/)を置きます。追記だけを行い、既存のファイルを書き換えません。\n' > README.md
-            # 置き場を改行の変換の対象から外す(変換が記録を書き換え、書き換えとして誤検出されるのを避ける。process-compass #379)
+            # 置き場を改行の変換の対象から外す(変換が記録を書き換え、書き換えとして誤検出されるのを避ける)
             printf '* -text\n' > .gitattributes
             git add README.md .gitattributes
             git commit -m "chore: 記録用ブランチを初期化する"
@@ -235,7 +235,7 @@ jobs:
           if [ -e "$dest" ]; then
             # 追記だけを行う。既存の写しは書き換えない(書き換えは、成立した記録の書き換えとして集約が欠落に出す対象)。
             # 既にある写しと今取り出した写しの比べる欄を比べ、一致すれば再実行として成功で終える。食い違えば、取り出した写しを
-            # 衝突の記録として records/conflicts/ へ追記して失敗する(マージより前に置かれた写しの疑い。process-compass #379 / ADR-0109 決定4)。
+            # 衝突の記録として records/conflicts/ へ追記して失敗する(マージより前に置かれた写しの疑い)。
             # 比べるレビューはマージの時刻までに提出されたものに限る(マージの後のレビューで、正当な再実行を失敗させない)
             shape='(.merged_at // "") as $m | {pr, merge_commit_sha, head_sha, reviews: [(.reviews // [])[] | select($m == "" or .submitted_at == null or .submitted_at <= $m) | {id, state, commit_id, submitted_at, user: {id: .user.id}, body}] | sort_by(.id)}'
             if jq -S "$shape" "$dest" > /tmp/record-copy/have.json 2>/dev/null && jq -S "$shape" /tmp/record-copy/pr.json > /tmp/record-copy/now.json && cmp -s /tmp/record-copy/have.json /tmp/record-copy/now.json; then
@@ -287,7 +287,7 @@ jobs:
             fi
           fi
           # 既にあれば書き換えない(追記だけ)。比べる欄が一致すれば再実行として成功、食い違えば衝突を records/conflicts/ へ追記して失敗する
-          # (git push の経路と同じ。process-compass #379 / ADR-0109 決定4)
+          # (git push の経路と同じ)
           headline="records: PR #$PR の承認レビューの写しを置く"
           if gh api "repos/$REPO/contents/$dest?ref=$RECORDS_BRANCH" --jq '.content' > /tmp/record-copy/have.b64 2>/dev/null; then
             shape='(.merged_at // "") as $m | {pr, merge_commit_sha, head_sha, reviews: [(.reviews // [])[] | select($m == "" or .submitted_at == null or .submitted_at <= $m) | {id, state, commit_id, submitted_at, user: {id: .user.id}, body}] | sort_by(.id)}'
@@ -301,7 +301,7 @@ jobs:
             dest="records/conflicts/pr-$PR-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}.json"
             headline="records: PR #$PR の写しの取り出しの衝突を記録する(既にある写しと比べる欄が食い違う)"
           fi
-          # 別の PR の写しが先に先端を進めると expectedHeadOid が古くなり失敗する。先端を読み直してやり直し、尽きたら実行を失敗にする(#361 D-2)
+          # 別の PR の写しが先に先端を進めると expectedHeadOid が古くなり失敗する。先端を読み直してやり直し、尽きたら実行を失敗にする(D-2)
           n=0
           while :; do
             jq -n --arg repo "$REPO" --arg branch "$RECORDS_BRANCH" --arg head "$head" --arg path "$dest" \

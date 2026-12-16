@@ -10,7 +10,7 @@
 # 書き換えれば、その PR の gate-g5 は通ります(2026-11-05 の実機の確認)。PR 単位の検査(pr-rules)のうち、PR のコードを実行しない
 # 判定は、gate-g5-base.yml が既定ブランチの判定のコードで行い、統制の設定を変える PR に AI維持管理者本人の承認のレビューを求めます。
 # テスト・静的解析ほか PR のコードを実行する検査の結果は、統制の設定を変える PR では信頼しないデータとして扱います
-# (標準 第4章 G-5「判定のコードの読み元」。process-compass #371 / ADR-0115)
+# (標準 第4章 G-5「判定のコードの読み元」)
 
 name: gate-g5
 
@@ -21,7 +21,7 @@ on:
     # 外したときにも解除の記録があるかを確かめ直す
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
   # 例外承認・停止の解除は、対象の PR の上の記名者本人のレビュー(宣言行つき)でも受け付ける(標準 第4章「判定記録を基底ブランチへ
-  # 入れる操作」。process-compass #380 / ADR-0106)。pull_request_review では起動しない(github.base_ref が空になり、
+  # 入れる操作」)。pull_request_review では起動しない(github.base_ref が空になり、
   # 基底との比較を前提とするジョブが飛ばされたまま gate-g5 が通過しうるため)。レビューを出した後は、このワークフローの
   # 最後の実行を再実行する(段 mutation の閾値割れの行は「失敗したジョブの再実行」で足りる)。PR のレビューの手順は実行のたびに API から読み直す
   # PR を経ない体制でも、構成の書き換え(変化点を経ない書き換え、記録の切り詰め)を出荷までに検出する。
@@ -30,7 +30,7 @@ on:
   # 呼ばれた側の github コンテキストは呼び出し側の push の事象を指すため、下の push の分岐(github.event.before との比較)はそのまま働く。
   # このファイルに push を書かない理由: on.push.branches は式を評価しない(既定ブランチの名を実行時に読めない)。絞りを外して
   # ジョブの if: で既定ブランチに絞ると、既定ブランチでないブランチへの push のたびに、名が gate-g5 の skipped の check run が
-  # PR の先頭のコミットに付き、必須チェックを満たしてしまう(2026-11-11 の実機の確認。process-compass #362 / ADR-0123)。
+  # PR の先頭のコミットに付き、必須チェックを満たしてしまう(2026-11-11 の実機の確認)。
   # push のワークフローには名が gate-g5 のジョブを置かない。契約検査と事前点検が形を確かめる(scripts/gate/push-trigger.mjs)
   workflow_call:
   workflow_dispatch:
@@ -50,7 +50,7 @@ jobs:
       configured: ${{ steps.read.outputs.configured }}
     steps:
       - uses: actions/checkout@v4
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
@@ -69,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
@@ -110,7 +110,7 @@ jobs:
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-check-pr.mjs
       # 統制の設定の変更の承認(AI維持管理者本人の承認のレビューを名簿の数値の識別子で照らす)と、基底から読む判定の読み方(--head)、
-      # 出荷の証跡の集約の照合(標準 第4章 G-5「統制の設定の変更の承認」。process-compass #371 / ADR-0115)
+      # 出荷の証跡の集約の照合(標準 第4章 G-5「統制の設定の変更の承認」)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-control-approval.mjs
       # 取り込む前に人が読む範囲の外の変更を、承認を待たずに取り込み、出荷判定までに読む形(事業ステージ S2。標準 第8章 軸B・第4章 G-6)。
@@ -118,17 +118,17 @@ jobs:
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-deferred-review.mjs
       # 基底から読む判定のワークフロー(gate-g5-base.yml)と record-copy.yml の定義の静的な試験(PR のコードを checkout しない、
-      # 権限が最小、check run で結果を出す、既定ブランチの定義で動く。process-compass #371 / ADR-0115)
+      # 権限が最小、check run で結果を出す、既定ブランチの定義で動く)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-base-judge-workflow.mjs
-      # 記録用ブランチの写しと様式の読み取り(records.mjs)、/pit と出荷の証跡の集約がそれを読む経路(process-compass #321 段階2)
+      # 記録用ブランチの写しと様式の読み取り(records.mjs)、/pit と出荷の証跡の集約がそれを読む経路(段階2)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-records.mjs
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-next-records.mjs
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-aggregate-records.mjs
-      # 確定した版の再確認(3節の文字列の一致による合否。IMPL-0241)と、宣言と実態のずれの検出(IMPL-0023)。process-compass #355
+      # 確定した版の再確認(3節の文字列の一致による合否。IMPL-0241)と、宣言と実態のずれの検出(IMPL-0023)。
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-spec-recheck.mjs
       # 検査スクリプトの --help と知らない引数の扱い
@@ -136,33 +136,33 @@ jobs:
         run: node scripts/gate/test-usage.mjs
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-aggregate-drift.mjs
-      # 出荷の証跡の一式の写しと digest の一覧(process-compass #333 / ADR-0135。IMPL-0522)
+      # 出荷の証跡の一式の写しと digest の一覧(IMPL-0522)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-evidence-manifest.mjs
       # ship-evidence.yml の手順の本文(前回の証跡・取り込み・verify の一式の検査)を、偽の gh で動かす(IMPL-0522・IMPL-0246)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-ship-evidence-steps.mjs
-      # ホスティングから gate-g5 の結果を読めない PR の欠落の文の書き分け(process-compass #333 / ADR-0135。IMPL-0244)
+      # ホスティングから gate-g5 の結果を読めない PR の欠落の文の書き分け(IMPL-0244)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-g5-missing.mjs
-      # 記録用ブランチの履歴の走査・先頭の固定・署名の要否・置き場の規則・書き込める主体の開示(process-compass #379 / ADR-0109)
+      # 記録用ブランチの履歴の走査・先頭の固定・署名の要否・置き場の規則・書き込める主体の開示
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-records-history.mjs
-      # 検査の道具を動かす Node の版の固定(process-compass #377)
+      # 検査の道具を動かす Node の版の固定
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-gate-node.mjs
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-env-findings.mjs
-      # 独立と席の規則(確認者の有無を名簿と席から導く、出荷判定者が兼ねない席、強制する承認の数。process-compass #302・#304・#305・#307)
+      # 独立と席の規則(確認者の有無を名簿と席から導く、出荷判定者が兼ねない席、強制する承認の数)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-roster-rules.mjs
-      # 外部の確認者を置ける席・(イ)の条件の記録・段の反証・受託の価値責任者(process-compass #357 / ADR-0127)
+      # 外部の確認者を置ける席・(イ)の条件の記録・段の反証・受託の価値責任者
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-roster-conditions.mjs
-      # 企画書の閾値の行(7.6 のエスカレーション閾値)の記入の検査(process-compass #419 / ADR-0097)
+      # 企画書の閾値の行(7.6 のエスカレーション閾値)の記入の検査
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-brief-thresholds.mjs
-      # 当初の見積りの保存(G-1 の時点の見積りの空欄と書き換え)と、見積りと実績の差の記録(process-compass #416 / ADR-0093)
+      # 当初の見積りの保存(G-1 の時点の見積りの空欄と書き換え)と、見積りと実績の差の記録
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-brief-estimates.mjs
       # D-0 の承認の欄(承認の記録の所在・決定者の席の責任者から読む承認する役割・旧い様式の読み)
@@ -172,139 +172,139 @@ jobs:
         run: node scripts/gate/test-approval-roles.mjs
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-qa-signer.mjs
-      # 記録の無い非推奨の兼務を、出荷判定の証跡の集約が記載の欠落にすることを、一時の置き場で通しで試験する(process-compass #312)
+      # 記録の無い非推奨の兼務を、出荷判定の証跡の集約が記載の欠落にすることを、一時の置き場で通しで試験する
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-discouraged-evidence.mjs
-      # AI を用いない実施の頻度の読み・記録なし・頻度切れの表示(保証の開示の項目7)を、範囲との一致とあわせて試験する(process-compass #447 / IMPL-1021・1022)
+      # AI を用いない実施の頻度の読み・記録なし・頻度切れの表示(保証の開示の項目7)を、範囲との一致とあわせて試験する(IMPL-1021・1022)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-ai-free-practice.mjs
-      # PR を経ないコミットに区分の下限の規則と判断記録の要否の規則を当てることを、一時の置き場で通しで試験する(process-compass #423)
+      # PR を経ないコミットに区分の下限の規則と判断記録の要否の規則を当てることを、一時の置き場で通しで試験する
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-direct-commit-rules.mjs
       # 取り込んだ後に作った G-6 の判定記録が、出荷判定(G-7)の後に足された場合と、判定者と違うアカウントが足した場合に数えられないことを、一時の置き場で通しで試験する
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-record-independence.mjs
-      # 委任の期間ごとの保証の開示(期間の G-8 の記録の対応づけ・period-needed・assurance-period.yml の結線)を、一時の置き場で通しで試験する(process-compass #355 束4 / IMPL-0048)
+      # 委任の期間ごとの保証の開示(期間の G-8 の記録の対応づけ・period-needed・assurance-period.yml の結線)を、一時の置き場で通しで試験する(束4 / IMPL-0048)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-assurance-period.mjs
-      # 確定した欠陥の検出工程を、出荷の証跡の集約が欠陥の台帳から数えることを、一時の置き場で通しで試験する(process-compass #413)
+      # 確定した欠陥の検出工程を、出荷の証跡の集約が欠陥の台帳から数えることを、一時の置き場で通しで試験する
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-defect-stages.mjs
-      # 上積みとして示した行を、技術負債台帳と履歴に突き合わせることを、一時の置き場で通しで試験する(process-compass #412)
-      # 投資・予算・中止の欄が判定記録に無くても、出荷判定の証跡の集約が記載の欠落にしないことを、一時の置き場で通しで試験する(process-compass #359)
+      # 上積みとして示した行を、技術負債台帳と履歴に突き合わせることを、一時の置き場で通しで試験する
+      # 投資・予算・中止の欄が判定記録に無くても、出荷判定の証跡の集約が記載の欠落にしないことを、一時の置き場で通しで試験する
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-reach-forecast-record.mjs
-      # 試行前チェックリスト(T-1 開始条件)の形の検査と、/pit の注記(process-compass #359)
+      # 試行前チェックリスト(T-1 開始条件)の形の検査と、/pit の注記
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-trial-checklist.mjs
-      # 判定記録の記述の内容の四半期の抽出(process-compass #359)
+      # 判定記録の記述の内容の四半期の抽出
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-content-sampling.mjs
-      # D-0 表1 の検証の行・決定と同意の列と、企画書の観点3 の出所の区分の検査(process-compass #411)
+      # D-0 表1 の検証の行・決定と同意の列と、企画書の観点3 の出所の区分の検査
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-customer-voice.mjs
       # モデルの導入の記録の検査(第3章 3.12.3)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-model-adoption.mjs
-      # 効力を持つ記録(例外承認の台帳の行・停止の解除の記録)の帰属(process-compass #380 / IMPL-0413・IMPL-0414)
+      # 効力を持つ記録(例外承認の台帳の行・停止の解除の記録)の帰属(IMPL-0413・IMPL-0414)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-material-attribution.mjs
-      # 効力を持つ記録のうち、層1・D-0 の決定の記名・前倒しで要る SG の判定記録の帰属(process-compass #428 / IMPL-0415)
+      # 効力を持つ記録のうち、層1・D-0 の決定の記名・前倒しで要る SG の判定記録の帰属(IMPL-0415)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-material-records-more.mjs
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-roster-ids.mjs
-      # AI の担い手の名義(seats[].performerAccount)の契約検査・G-6 の数え方・効力を持つ記録の帰属・env-check の照合(process-compass #430 / ADR-0107)
+      # AI の担い手の名義(seats[].performerAccount)の契約検査・G-6 の数え方・効力を持つ記録の帰属・env-check の照合
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-performer-account.mjs
-      # 例外承認の回収の期限(期限を過ぎた行と失効の行を記録の欠落に数える)と、範囲の件数(process-compass #353 / ADR-0134。IMPL-0573・IMPL-0574)
+      # 例外承認の回収の期限(期限を過ぎた行と失効の行を記録の欠落に数える)と、範囲の件数(IMPL-0573・IMPL-0574)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-exception-expiry.mjs
-      # ホスティングへの書き込みの操作の遮断(.claude/hooks/guard-bash.mjs。process-compass #429 / IMPL-0418)
+      # ホスティングへの書き込みの操作の遮断(.claude/hooks/guard-bash.mjs。IMPL-0418)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-guard-bash.mjs
       # 書き込みの遮断(.claude/hooks/guard-write.mjs)。強制層への書き込みと、自己修正のロック中のテストへの書き込みの遮断と、
-      # 遮断の記録(.claude/denied.log)を、一時の置き場で試験する(process-compass #358 / IMPL-0187・IMPL-0198)
+      # 遮断の記録(.claude/denied.log)を、一時の置き場で試験する(IMPL-0187・IMPL-0198)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-guard-write.mjs
-      # 従う本標準の版・適用の終了・適用の開始の境・述べられる主張の名を、一時の置き場で通しで試験する(process-compass #313)
+      # 従う本標準の版・適用の終了・適用の開始の境・述べられる主張の名を、一時の置き場で通しで試験する
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-edition-end.mjs
-      # 自己試験の複製の補助(採用者の製品のコードと構成を複製へ持ち込まない。process-compass #361 D-1)
+      # 自己試験の複製の補助(採用者の製品のコードと構成を複製へ持ち込まない。D-1)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-template-copy.mjs
-      # 初期化の開発の基盤の「作るもの」の出し方(go.mod の有無と検査の道具の置き場。process-compass #361 D-7)
+      # 初期化の開発の基盤の「作るもの」の出し方(go.mod の有無と検査の道具の置き場。D-7)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-scaffold-todo.mjs
-      # 判断記録の状態と置き換えの両側の参照、状態に応じた置き場(標準 第6章 テンプレ2「置き換えと廃止」、第4章 G-3「記載の検査」。process-compass #289)
+      # 判断記録の状態と置き換えの両側の参照、状態に応じた置き場(標準 第6章 テンプレ2「置き換えと廃止」、第4章 G-3「記載の検査」)
       - run: node scripts/gate/check-decisions.mjs
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-decisions.mjs
-      # 運用引き継ぎ文書の3項目の未記入の検出(標準 第4章 G-7 基準4 の記録。process-compass #355)
+      # 運用引き継ぎ文書の3項目の未記入の検出(標準 第4章 G-7 基準4 の記録)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-handover-items.mjs
       # G-5 の判定基準を実装する検査が集約(gate-g5)の合否に使われていることの読み方を、ワークフローの写しで試験する。
-      # 契約検査と保証の開示 項目4 が同じ読み方を使う(標準 第4章 G-5「判定基準を実装する検査と集約」。process-compass #290)
+      # 契約検査と保証の開示 項目4 が同じ読み方を使う(標準 第4章 G-5「判定基準を実装する検査と集約」)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-g5-aggregate.mjs
       # 受入基準 → タスクの対応の一覧(G-4 基準6)と、未確定事項の印の件数(G-2・G-4 の前提条件1)を、一時の置き場で試験する。
-      # 一覧は判定の材料で合否に使わない。未確定事項が残れば spec-lint --gate が失敗する(process-compass #291)
+      # 一覧は判定の材料で合否に使わない。未確定事項が残れば spec-lint --gate が失敗する
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-plan-trace.mjs
-      # 初期化した直後に G-5 の手元で確かめられる検査が通ることを、テンプレートの全ファイルで試験する(#286)。
+      # 初期化した直後に G-5 の手元で確かめられる検査が通ることを、テンプレートの全ファイルで試験する。
       # 構成が設定済みのリポジトリでは省く(テンプレートの初期の状態が無いため)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-init-g5.mjs
-      # カバレッジの測る範囲(変更で加えた・変えたコード / 全体)の判定と、範囲・分母・未計測の製品ファイルの件数(標準 第4章 G-5 基準3。process-compass #296)
+      # カバレッジの測る範囲(変更で加えた・変えたコード / 全体)の判定と、範囲・分母・未計測の製品ファイルの件数(標準 第4章 G-5 基準3)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-coverage-scope.mjs
       # アダプタの対象の扱い: 秘匿情報の検査(基準7)を製品のコードの有無に依らず実行すること、下の階層の製品のコードを
       # 「対象なし」にしないこと、製品のコードの所在(projectDir)、python の依存の取得の入れ方(標準 第4章 G-5「検査対象が
-      # 存在しない場合の扱い」。process-compass #363)
+      # 存在しない場合の扱い」)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-adapter.mjs
-      # 依存の一覧(基準8)の解析・照会・印・表示。ネットワークを使わない(照会は差し替えた応答。process-compass #455 / IMPL-1053)
+      # 依存の一覧(基準8)の解析・照会・印・表示。ネットワークを使わない(照会は差し替えた応答。IMPL-1053)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-dependency-diff.mjs
-      # 未登録の名前が依存の取得で失敗し G-5 が落ちる結線(標準 ADR-0044 決定5 の前提。process-compass #455 / IMPL-1057)
+      # 未登録の名前が依存の取得で失敗し G-5 が落ちる結線(標準 の前提。IMPL-1057)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-unregistered-name.mjs
-      # ライセンス検査の実施記録と項目4 の表示: 空のコマンド・対象なしの通過を実施と記録・表示しない(標準 第4章 G-5。process-compass #330 T-8 / IMPL-0995)
+      # ライセンス検査の実施記録と項目4 の表示: 空のコマンド・対象なしの通過を実施と記録・表示しない(標準 第4章 G-5。T-8 / IMPL-0995)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-license-scan.mjs
-      # python の依存ライセンス検査: pip-licenses の自由文の名前(許可済みの MPL-2.0・PSF)を許可し、許可に無い式は違反にする(process-compass #361 N-5)
+      # python の依存ライセンス検査: pip-licenses の自由文の名前(許可済みの MPL-2.0・PSF)を許可し、許可に無い式は違反にする(N-5)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-ip-clearance-python.mjs
-      # 項目4 の未実施・未測定の継続期間(検査ごとの起点と回数。表示だけで合否に使わない。標準 第4章 G-5。process-compass #330 T-1・T-2 / IMPL-0993)
+      # 項目4 の未実施・未測定の継続期間(検査ごとの起点と回数。表示だけで合否に使わない。標準 第4章 G-5。T-1・T-2 / IMPL-0993)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-unrun-streak.mjs
       # 製品のすべてのスタック: 製品のコードのスタック(目印と拡張子の集計)と、宣言したスタック + 除外の突き合わせ。除外の記名・区分・
-      # パスの単位(標準 第4章 G-5「製品のすべてのスタック」。process-compass #363 / ADR-0121)
+      # パスの単位(標準 第4章 G-5「製品のすべてのスタック」)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-stack-coverage.mjs
-      # 自己修正ループの停止条件(無進捗・連続失敗)と保留の解除の名義(標準 第3章 3.12.10。process-compass #296)
+      # 自己修正ループの停止条件(無進捗・連続失敗)と保留の解除の名義(標準 第3章 3.12.10)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-self-heal.mjs
-      # 規模の観測の決定性と、超過の理由の内訳・別集計の倍率の分布(標準 第4章「基準値を超えた変更の扱い」。process-compass #296)
+      # 規模の観測の決定性と、超過の理由の内訳・別集計の倍率の分布(標準 第4章「基準値を超えた変更の扱い」)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-size-observation.mjs
-      # 承認までの時間と規模の比・文書だけの変更の承認までの時間を、偽の gh の通しで試験する(Linux だけ。process-compass #355 束4 / この見本の観測)
+      # 承認までの時間と規模の比・文書だけの変更の承認までの時間を、偽の gh の通しで試験する(Linux だけ。束4 / この見本の観測)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-approval-pace.mjs
-      # 文脈ファイルの参照切れの検査(G-5 基準6。相対リンク・取り込み @path・逆引用符の中の .claude/ と scripts/ のパス。process-compass #314 / ADR-0084)
+      # 文脈ファイルの参照切れの検査(G-5 基準6。相対リンク・取り込み @path・逆引用符の中の .claude/ と scripts/ のパス)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-context-refs.mjs
       # 常駐の規則の照合: 規則ごとの核の文言の照合と、試験の中の固定の写しへの変異(行の削除・節の置き換え・否定の除去・
-      # 複数行のコメントで囲む)で落ちること。案件の CLAUDE.md は読まない(process-compass #314 / ADR-0084)
+      # 複数行のコメントで囲む)で落ちること。案件の CLAUDE.md は読まない
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-claude-md-resident.mjs
-      # 曖昧語の検査の検出語の知識ベース: 無い・空なら失敗すること(標準 第4章 G-2。process-compass #314)
+      # 曖昧語の検査の検出語の知識ベース: 無い・空なら失敗すること(標準 第4章 G-2)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-spec-lint.mjs
-      # 外部の確認者の記名による緩める向きの決定を、変化点の入口が拒否すること(標準 第3章 3.13.3。process-compass #314 / ADR-0084)
+      # 外部の確認者の記名による緩める向きの決定を、変化点の入口が拒否すること(標準 第3章 3.13.3)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-loosening-decider.mjs
-      # 氏名の確認と、確認した氏名の使用(任命・委任の席)を同じ変化点に含むときの評価の時点(標準 第4章 G-6。process-compass #375 / ADR-0111)
+      # 氏名の確認と、確認した氏名の使用(任命・委任の席)を同じ変化点に含むときの評価の時点(標準 第4章 G-6)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-name-confirmation-timing.mjs
       # 結線の試験(束 B20)。集約・入口・生成を使い捨てのリポジトリで実際に動かし、単体の試験が守れない結線を固定する
@@ -312,37 +312,37 @@ jobs:
         run: node scripts/gate/test-aggregate-wiring.mjs
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-delegation-wiring.mjs
-      # 保証の開示の項目2(テーラリングの宣言): S1 の G-6 の範囲の限定と、旧い構成の G-7 の簡略の未適用の厳格化(標準 第4章 G-7。process-compass #374 / ADR-0112)
+      # 保証の開示の項目2(テーラリングの宣言): S1 の G-6 の範囲の限定と、旧い構成の G-7 の簡略の未適用の厳格化(標準 第4章 G-7)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-tailoring-declaration.mjs
       # 安全重要度の判定の記録と確認(D-0 節16): 判定の記録の欄と、記録の時点の決定者の席から判定者を導けることで G-1 を止めること、確認者の記名と段、
-      # 区分を下げる変化点の引き下げの根拠、出荷の証跡の集約の未達と欠落(標準 第8章 軸E。process-compass #373 / ADR-0113)
+      # 区分を下げる変化点の引き下げの根拠、出荷の証跡の集約の未達と欠落(標準 第8章 軸E)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-cl-judgment.mjs
-      # 安全関連部の検証の記録(附属書F F.7)の記載の欠落の検査: 6項目・環境と結果の形・手法の表(G-7 基準7。ADR-0221)
+      # 安全関連部の検証の記録(附属書F F.7)の記載の欠落の検査: 6項目・環境と結果の形・手法の表(G-7 基準7)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-safety-record.mjs
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-project-id.mjs
-      # 実行の記録(SessionStart の記録・commit-msg のトレーラ。IMPL-0207・IMPL-1019。ADR-0222)
+      # 実行の記録(SessionStart の記録・commit-msg のトレーラ。IMPL-0207・IMPL-1019)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-agent-run-record.mjs
       # 既存のリポジトリへの持ち込み: 適用の開始の境(第1親の連鎖)、開始より前の履歴の扱い、事前点検、フックの登録・@OWNER、
-      # 構成の形式の版と移行、取り込んだテンプレートの記録(標準 第1章 1.10.1・1.10.3。process-compass #315 / ADR-0085)
+      # 構成の形式の版と移行、取り込んだテンプレートの記録(標準 第1章 1.10.1・1.10.3)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-adoption.mjs
-      # 実環境の統制の確認(env-check)の4値と確認の項目を、模擬の gh で試験する(附属書I I.11 要件⑦。process-compass #315)
+      # 実環境の統制の確認(env-check)の4値と確認の項目を、模擬の gh で試験する(附属書I I.11 要件⑦)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-env-check.mjs
       # 欠陥注入の標識の走査(第3層)と、集約の走査の記録の検査(第4層)を、取り込みの4通り・台帳・欠落の4つの ng と、照合を外した版で試験する
-      # (標準 第5章 5.6.2。process-compass #356 / IMPL-0047・IMPL-0192)
+      # (標準 第5章 5.6.2。IMPL-0047・IMPL-0192)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-seeded-error-scan.mjs
       # 既定ブランチへの push の契機の形(gate-g5-push.yml が既定ブランチに限って gate-g5.yml を呼ぶ。名が gate-g5 のジョブを
-      # ほかの契機に置かない)と、/pit の既定ブランチの読み方(既定ブランチの名は main に限らない。process-compass #362 / ADR-0123)
+      # ほかの契機に置かない)と、/pit の既定ブランチの読み方(既定ブランチの名は main に限らない)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-push-trigger.mjs
-      # レビュー待ち・流れの観測・事前レビュー・指名の並び・強制の棚卸しの試験(process-compass #445・#325・#443・#326)。
+      # レビュー待ち・流れの観測・事前レビュー・指名の並び・強制の棚卸しの試験。
       # 実物の GitHub での動作(権限・API の応答)は、この試験では確かめない
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-review-queue.mjs
@@ -362,11 +362,11 @@ jobs:
     if: needs.config.outputs.configured == 'true'
     runs-on: ubuntu-latest
     steps:
-      # 変更の範囲のカバレッジは、比較の起点との差分を読む(全履歴を取得する。#296)
+      # 変更の範囲のカバレッジは、比較の起点との差分を読む(全履歴を取得する)
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
@@ -375,7 +375,7 @@ jobs:
       - name: テスト
         id: test
         run: node scripts/gate/adapter.mjs run test
-      # G-7 基準1(計画したテストの消化)の入力。テストの実行の結果と、テストのファイルの一覧を記録する(#288)。
+      # G-7 基準1(計画したテストの消化)の入力。テストの実行の結果と、テストのファイルの一覧を記録する。
       # ship-evidence が license-scan と同じ経路で取り込み、出荷判定の証跡の集約が「実行して通過した数」を数える
       - name: テストの実行の記録
         if: always()
@@ -388,7 +388,7 @@ jobs:
           if-no-files-found: ignore
       - name: カバレッジの取得
         run: node scripts/gate/adapter.mjs run coverage
-      # 測る範囲が変更の範囲(構成 ci.coverageScope: changed。既定)のとき、比較の起点が要る(process-compass #296)。
+      # 測る範囲が変更の範囲(構成 ci.coverageScope: changed。既定)のとき、比較の起点が要る。
       # PR では基底ブランチ、既定ブランチへの push では push の直前のコミット、それ以外(手動の実行・ブランチの作成)では直前のコミット
       - name: カバレッジの判定
         env:
@@ -417,7 +417,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
@@ -429,13 +429,13 @@ jobs:
         run: node scripts/gate/adapter.mjs run audit
 
   # 基準4 曖昧語チェック。構成に依存しないため常に走らせる。引数なし = 機能仕様の置き場(specs/F-NNN/)だけを見る。
-  # 手元でも引数なしで実行すれば同じ範囲になる(#286)
+  # 手元でも引数なしで実行すれば同じ範囲になる
   spec-lint:
     name: spec-lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
@@ -449,7 +449,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
@@ -468,7 +468,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
@@ -479,7 +479,7 @@ jobs:
         run: node scripts/gate/adapter.mjs run licenses
       - name: 検査の実施記録
         if: always()
-        # コマンドが空・検査対象なしのときは scanRun false で記録する(通過と取り違えさせない。process-compass #330 T-8)
+        # コマンドが空・検査対象なしのときは scanRun false で記録する(通過と取り違えさせない。T-8)
         run: node scripts/gate/license-scan-record.mjs --outcome "${{ steps.lic.outcome }}"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -497,7 +497,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
@@ -508,7 +508,7 @@ jobs:
       - name: 秘匿情報の混入検査
         run: node scripts/gate/adapter.mjs run secretScan
 
-  # 段 mutation(変異試験。標準 附属書F F.6・附属書H H.1。ADR-0224・ADR-0244)。構成済みなら常に走る(ジョブの if: に条件を書かない)。
+  # 段 mutation(変異試験。標準 附属書F F.6・附属書H H.1)。構成済みなら常に走る(ジョブの if: に条件を書かない)。
   # 必須かどうか(案件の条件、または R1 の変更)は段の中で判定する。必須でなければ、段の中で注意を出して成功で終わる。
   # R1 の判定に、PR の本文(イベントのペイロード。fork の PR でも読める)と、比較の起点・基底ブランチの構成を渡す。
   # 浅い取得だと差分を取れず、判定できないものとして必須の側に倒れるため、全履歴を取得する
@@ -524,7 +524,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .github/gate-node-version
-      # 閾値割れを台帳の行(対象 G-5 PR-<番号>、第7章 7.3。ADR-0243)で受けるための、PR の記録(作成者・先頭・本文・レビュー)の取得。
+      # 閾値割れを台帳の行(対象 G-5 PR-<番号>、第7章 7.3)で受けるための、PR の記録(作成者・先頭・本文・レビュー)の取得。
       # 環境変数の GH_TOKEN を付けるのはこのステップだけで、段のコマンド(PR 側のテスト)のステップへは環境変数として渡さない。段へ渡すのは出力の所在だけ。
       # checkout が残す資格情報は、段のコマンドからも読める(persist-credentials は変えていない)。
       # 取得に失敗しても終了コード 0 で、problem を書いた記録を出す(段は閾値割れを受けない側に倒れる)。権限は上の permissions で足りる。
@@ -579,7 +579,7 @@ jobs:
           PIT_IN_PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/gate/adapter.mjs run mutation
 
-  # 段 regulatory(規制要件の検査。構成の回答 q-quality が quality-regulated のとき必須。ADR-0224)
+  # 段 regulatory(規制要件の検査。構成の回答 q-quality が quality-regulated のとき必須)
   regulatory:
     name: regulatory
     needs: config
@@ -606,13 +606,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
           node-version-file: .github/gate-node-version
       - run: git fetch origin "${{ github.base_ref }}" --depth=50 || true
-      # 依存の来歴の照会と検証(一覧の欄の値。process-compass #455 / ADR-0261)。ネットワークを使うのはこの段だけ。
+      # 依存の来歴の照会と検証(一覧の欄の値)。ネットワークを使うのはこの段だけ。
       # 合否は判定しない: 依存の取得・照会・検証の失敗は、どれもこのジョブを落とさず、一覧の「未実施・照会せず(理由)」に出る。
       # 依存の取得の失敗そのものは、基準1・2・5 のジョブ(setup-stack)が G-5 を落とす
       - uses: ./.github/actions/setup-stack
@@ -629,12 +629,12 @@ jobs:
             evidence/dependency-provenance.json
           if-no-files-found: ignore
 
-  # PR 単位の検査(#286): トレーラ Spec、変更規模の基準値との比較、閾値・除外設定と製品のコードの同時変更(禁止事項6)。
+  # PR 単位の検査: トレーラ Spec、変更規模の基準値との比較、閾値・除外設定と製品のコードの同時変更(禁止事項6)。
   # 既存のテストの変更(削除・期待値の変更)は、G-6 の材料として PR へ一覧を出す(失敗にはしない)。
   # 規模の基準値と、台帳の既存の例外承認の行は、基底ブランチの構成と台帳から読む。同じ PR で足した例外承認の行は、承認した者本人の
-  # レビュー(宣言行 例外承認: 行の ID)で帰属を裏づけたものだけを数える(#380)。超過は失敗にせず、区分の下限を R2 へ上げる(#295)。
+  # レビュー(宣言行 例外承認: 行の ID)で帰属を裏づけたものだけを数える。超過は失敗にせず、区分の下限を R2 へ上げる。
   # 停止の申し立て(ラベル state:stop-requested)が付いた PR は、権限者本人の解除のレビューか、基底ブランチの解除の記録(権限者本人の
-  # 操作で帰属を裏づけたもの)があるまで失敗させる(#288・#380)。
+  # 操作で帰属を裏づけたもの)があるまで失敗させる。
   # PR の題名と本文は環境変数で渡す(シェルへ展開しない)
   pr-rules:
     name: pr-rules
@@ -645,14 +645,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version。process-compass #377)。
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@v4
         with:
           node-version-file: .github/gate-node-version
       # 差分は PR の基底から取り、基準値・名簿・規則・台帳・停止の申し立ての解除は既定ブランチから読む(--policy-base)。
       # スタックの上の層では基底が下の層のブランチになり、既定ブランチへ入っていない下の層の基準値で判定しないためである
-      # (標準 フェーズ5「スタック型 PR」・CI/CD ゲート構成の pr-rules。process-compass #294 / ADR-0078)
+      # (標準 フェーズ5「スタック型 PR」・CI/CD ゲート構成の pr-rules)
       - env:
           BASE_REF: ${{ github.base_ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -675,7 +675,7 @@ jobs:
       # G-6 の承認者の数(構成 review.reviewerCount。規制業・CL3 は 2 名)。レビューの一覧を渡し、check-pr が
       # 「G-6 の承認者 N 名 / 要求 M 名」を出す(合否にはしない。理由は check-pr.mjs の冒頭)。取得に失敗した場合は
       # 空にする(check-pr は「読めない」とその旨を出す)。同じ一覧から、項目番号と期限を欠く変更要求(CHANGES_REQUESTED)を
-      # 「理由の無い差し戻し」として出す(標準 第4章 G-6「承認レビューを判定記録とする条件」の条件1。合否にはしない。#321)
+      # 「理由の無い差し戻し」として出す(標準 第4章 G-6「承認レビューを判定記録とする条件」の条件1。合否にはしない)
       - name: PR のレビュー
         id: reviews
         env:
@@ -687,7 +687,7 @@ jobs:
             --jq '.[] | {id, state, body, submitted_at, commit_id, author_association, author: {login: .user.login, id: .user.id, is_bot: (.user.type == "Bot")}}' \
             | jq -s -c . 2>/dev/null) || rv=''
           # レビューの本文を書き手以外が編集したか(editor)。効力を持つ記録のレビュー(宣言行 例外承認・停止の解除)は、
-          # 書き手以外が編集したものを数えない(process-compass #380 / ADR-0106 / EV-0220)。GraphQL で引けたレビューにだけ edited_by を足す
+          # 書き手以外が編集したものを数えない(EV-0220)。GraphQL で引けたレビューにだけ edited_by を足す
           # (引けないレビューは edited_by が無く、検査は「編集の記録を読めない」として宣言行のレビューを数えない)
           ed=$(gh api graphql -F owner="${REPO%%/*}" -F name="${REPO#*/}" -F number="${PR_NUMBER}" \
             -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviews(first:100){nodes{databaseId editor{login}}}}}}' \
@@ -704,12 +704,12 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          # PR の作成者の数値の識別子。名簿の照合は識別子で行う(process-compass #430 / ADR-0108)
+          # PR の作成者の数値の識別子。名簿の照合は識別子で行う
           PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
           PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
           PR_LABEL_EVENTS: ${{ steps.label-events.outputs.events }}
           PR_REVIEWS: ${{ steps.reviews.outputs.reviews }}
-          # レビューの対象のコミットと照合する PR の先頭(checkout はマージのコミットを取り出すため、別に渡す。#380)
+          # レビューの対象のコミットと照合する PR の先頭(checkout はマージのコミットを取り出すため、別に渡す)
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/gate/check-pr.mjs --base "origin/${BASE_REF}" --policy-base "origin/${DEFAULT_BRANCH}" --report evidence/pr-checks.md --comment
@@ -722,9 +722,9 @@ jobs:
 
   # 集約。ブランチ保護の必須ステータスチェックはこのジョブ名を指す。
   # 構成が設定済みのときは、基準を実装するジョブと規則を実装するジョブ(scripts/gate/g5-aggregate.mjs の G5_CRITERION_JOBS・G5_RULE_JOBS)の
-  # 結果が success であることを求める。skipped を通さない(ジョブの if: で飛ばして集約を通す形を塞ぐ。process-compass #326 項目9 b・c)。
+  # 結果が success であることを求める。skipped を通さない(ジョブの if: で飛ばして集約を通す形を塞ぐ。b・c)。
   # 例外は、pr-rules が PR 以外の契機で skipped になる場合だけ。ジョブの一覧とここの一覧の一致は aggregateFindings が確かめる。
-  # 守る範囲: 式の誤り(うっかり)。同じ PR がこの定義ごと書き換える悪意は、.github/workflows/** の変更の承認(ADR-0115)が受ける
+  # 守る範囲: 式の誤り(うっかり)。同じ PR がこの定義ごと書き換える悪意は、.github/workflows/** の変更の承認が受ける
   gate-g5:
     name: gate-g5
     runs-on: ubuntu-latest
