@@ -106,7 +106,9 @@ export function decide({ event, changed = [], base = null, head = null, paths = 
   if (event !== 'pull_request') return { run: true, reason: `PR でない契機(${event || '不明'})は、常に自己試験を走らせます` };
   if (head?.selfTest?.run === 'always') return { run: true, reason: '構成の selfTest.run が always のため、毎回走らせます' };
   if (intakeChanged(base, head)) return { run: true, reason: 'テンプレートの更新の取り込み(構成の template の記録の変更)です' };
-  const hit = touchedReadSet(changed, paths);
+  // 判定の集合と判定のコードに触れる変更は、集合の中身に依らず常に走らせる(集合を空にして自己試験を外す経路を塞ぐ)
+  const judge = changed.map(posix).filter((f) => f === PATHS_FILE || f === 'scripts/gate/self-test-scope.mjs');
+  const hit = [...judge, ...touchedReadSet(changed, paths)];
   if (hit.length) return { run: true, reason: `自己試験が読むファイルに触れています(${hit.slice(0, 5).join(', ')}${hit.length > 5 ? ` ほか ${hit.length - 5} 件` : ''})` };
   return { run: false, reason: '製品だけの変更のため、自己試験を飛ばします(更新の取り込みと、自己試験が読むファイルの変更では走ります。構成の selfTest.run を always にすると毎回走ります)' };
 }

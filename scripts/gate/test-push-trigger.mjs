@@ -103,6 +103,7 @@ for (const [name, patch, re] of mutants) {
   check('集合は、統制のファイル(ワークフロー・ルールセット・フック・検査・アダプタ・構成)を覆う', ['.github/workflows/gate-g5.yml', '.github/rulesets/team.json', '.claude/hooks/guard-bash.mjs', 'scripts/gate/config.mjs', 'adapters/node.json', 'process.config.json', 'CLAUDE.md'].every((f) => touchedReadSet([f], saved.paths).length === 1));
   check('製品のコードだけの変更は、集合に当たらない', touchedReadSet(['src/app.js', 'tests/app.test.js', 'specs/F-001-x.md'], saved.paths).length === 0);
   const d = (o) => decide({ paths: saved.paths, event: 'pull_request', changed: [], ...o }).run;
+  check('判定の集合と判定のコードに触れる変更は、集合が空でも走らせる', decide({ paths: [], event: 'pull_request', changed: ['scripts/gate/self-test-paths.json'] }).run === true && decide({ paths: [], event: 'pull_request', changed: ['scripts/gate/self-test-scope.mjs'] }).run === true && decide({ paths: [], event: 'pull_request', changed: ['src/app.js'] }).run === false);
   check('絞り: 製品だけの PR は飛ばし、集合に触れる PR・取り込みの PR・push・構成の always は走らせる', d({ changed: ['src/a.js'] }) === false && d({ changed: ['scripts/gate/x.mjs'] }) === true && d({ base: { template: { commit: 'a' } }, head: { template: { commit: 'b' } } }) === true && d({ event: 'push' }) === true && d({ head: { selfTest: { run: 'always' } } }) === true);
 }
 
