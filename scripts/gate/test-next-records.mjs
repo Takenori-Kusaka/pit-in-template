@@ -535,11 +535,13 @@ check('定めていない値: 値を定めていれば出さない', undefinedVa
 {
   const none = () => false;
   const all = () => true;
-  const n1 = missingShipRecordsNote({ g7Active: true, exists: none });
-  check('出荷の前の記録: 5 件が未作成なら 1 行で件数と所在・作る手引きを出す', n1 && !n1.includes('\n') && n1.includes('5 件のうち 5 件が未作成') && n1.includes('docs/handover.md') && n1.includes('cp templates/05-handover.md'), String(n1));
-  check('出荷の前の記録: G-7 を省く構成は引き継ぎ・負債・欠陥の台帳を求めない', (missingShipRecordsNote({ g7Active: false, exists: none }) ?? '').includes('2 件のうち 2 件が未作成'));
-  check('出荷の前の記録: 揃っていれば出さない', missingShipRecordsNote({ g7Active: true, exists: all }) === null);
-  check('出荷の前の記録: 一部だけ未作成なら未作成だけを挙げる', (() => { const t = missingShipRecordsNote({ g7Active: true, exists: (p) => p !== 'docs/debt-ledger.md' }); return t.includes('5 件のうち 1 件が未作成') && t.includes('docs/debt-ledger.md') && !t.includes('docs/handover.md'); })());
+  const n1 = missingShipRecordsNote({ g7State: 'required', exists: none });
+  check('出荷の前の記録: 手元で作る 3 件が未作成なら 1 行で件数と所在・作る手引きを出す', n1 && !n1.includes('\n') && n1.includes('3 件のうち 3 件が未作成') && n1.includes('docs/handover.md') && n1.includes('cp templates/05-handover.md'), String(n1));
+  check('出荷の前の記録: 出荷の経路(CI)で作られる知財・標識の走査記録は未作成に数えない', !n1.includes('evidence/'));
+  check('出荷の前の記録: G-7 を省く構成は何も求めない', missingShipRecordsNote({ g7State: 'omitted', exists: none }) === null);
+  check('出荷の前の記録: G-7 が未達の構成は集約と同じに引き継ぎ・負債を求め、欠陥の台帳は求めない', (() => { const t = missingShipRecordsNote({ g7State: 'unmet', exists: none }) ?? ''; return t.includes('2 件のうち 2 件が未作成') && t.includes('docs/debt-ledger.md') && !t.includes('defect-ledger'); })());
+  check('出荷の前の記録: 揃っていれば出さない', missingShipRecordsNote({ g7State: 'required', exists: all }) === null);
+  check('出荷の前の記録: 一部だけ未作成なら未作成だけを挙げる', (() => { const t = missingShipRecordsNote({ g7State: 'required', exists: (p) => p !== 'docs/debt-ledger.md' }); return t.includes('3 件のうち 1 件が未作成') && t.includes('docs/debt-ledger.md') && !t.includes('docs/handover.md'); })());
 }
 
 if (failures) {

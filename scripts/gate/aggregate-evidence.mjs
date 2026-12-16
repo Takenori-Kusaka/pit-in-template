@@ -197,7 +197,7 @@ import {
 import { loadDecisions, checkDecisions, countsLine, fieldProblems, replacesOf, DECISIONS_DIR, ARCHIVE_DIR } from './check-decisions.mjs';
 import { decisionRecheck, decisionRecheckGapText, decisionRecheckSummary, replacementWithoutG3, replacementWithoutG3GapText, decisionG3Passes } from './decision-recheck.mjs';
 import { handoverItems, handoverGapText, handoverResultText } from './handover-items.mjs';
-import { HANDOVER_FILE, DEBT_FILE, LICENSE_SCAN_FILE, SEEDED_SCAN_FILE } from './ship-records.mjs';
+import { HANDOVER_FILE, DEBT_FILE, LICENSE_SCAN_FILE, SEEDED_SCAN_FILE, g7NotOmitted, g7Active } from './ship-records.mjs';
 import { readAggregate, machineCheckStatus } from './g5-aggregate.mjs';
 import { mutationThresholdNote } from './mutation-stage.mjs';
 import { unrunStreak, streakText, computeUnrunStreaks } from './unrun-streak.mjs';
@@ -4003,7 +4003,7 @@ if (isMain) {
   // 理解の空白の棚卸しで挙げた行の判断の欠け。G-7 の状態に依らない(G-7 を省く構成でも G-8 の前に欠落として出す。IMPL-1116)
   gaps.push(...comprehensionGapGaps(exceptionRows));
 
-  if (!period && config.gates.g7?.state !== 'omitted') {
+  if (!period && g7NotOmitted(config.gates.g7?.state)) {
     if (!exists(handoverFile)) gaps.push('運用引き継ぎ文書(docs/handover.md)がありません');
     else for (const it of handoverInfo.items) if (handoverGapText(it)) gaps.push(handoverGapText(it));
     gaps.push(...inputRecordGaps({ d0Present: exists('docs/D-0-governance.md'), changeLogCount: Array.isArray(config.changeLog) ? config.changeLog.length : 0 }));
@@ -5065,7 +5065,7 @@ if (isMain) {
   // 企画書のカバレッジの測る範囲の行(#296 で足した行)。G-1 を通過済みの企画書に無ければ記載の欠落(突合 X-4)
   if (briefScopeRowState(exists('docs/project-brief.md') ? fs.readFileSync(path.join(ROOT, 'docs/project-brief.md'), 'utf8') : null, gateRecordList) === 'gap') gaps.push(BRIEF_SCOPE_GAP_TEXT);
   // G-7 基準2: 欠陥の台帳。台帳が無い出荷は、基準2 を確かめられないため記載の欠落
-  if (!period && isActive('g7')) {
+  if (!period && g7Active(config.gates.g7?.state)) {
     if (!defects.present) {
       gaps.push(`欠陥の台帳(${DEFECT_FILE})がありません。基準2(未解決の欠陥)を確かめられないため、記載の欠落です。既知の欠陥が無い場合も「既知の欠陥なし」と書いた台帳を置きます(templates/defect-ledger.md)`);
     } else if (defects.problems.length) {
