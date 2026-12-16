@@ -34,16 +34,18 @@ const noInstall = argv.includes('--no-install');
 const node = (script, ...args) => [process.execPath, [path.join(ROOT, 'scripts/gate', script), ...args]];
 const results = [];
 
+// 検査ごとに 1 行の結果を出す。失敗した検査だけ、出力の全文を出す
 function run(job, label, [cmd, args], { skip = null } = {}) {
   if (skip) {
     results.push({ job, label, status: 'skip', why: skip });
-    console.log(`\n--- ${job} / ${label}: 実施しない(${skip})`);
+    console.log(`- 実施しない ${job} / ${label}(${skip})`);
     return false;
   }
-  console.log(`\n--- ${job} / ${label}`);
-  const r = spawnSync(cmd, args, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GITHUB_BASE_REF: '' } });
+  const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, GITHUB_BASE_REF: '' } });
   const ok = r.status === 0;
   results.push({ job, label, status: ok ? 'pass' : 'fail' });
+  console.log(`- ${ok ? '通過' : '失敗'} ${job} / ${label}`);
+  if (!ok) console.log(`${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? `\n${r.error.message}` : ''}`.replace(/^/gm, '    '));
   return ok;
 }
 
@@ -80,7 +82,7 @@ if (!notConfigured && !noInstall) {
   const stack = config.adapters?.stack;
   if (stack === 'node' && fs.existsSync(path.join(ROOT, 'package.json')) && !['package-lock.json', 'npm-shrinkwrap.json'].some((f) => fs.existsSync(path.join(ROOT, f)))) {
     results.push({ job: 'test', label: 'install', status: 'fail', why: 'package-lock.json が無い' });
-    console.log('\n--- test / install: package-lock.json がありません。CI の `npm ci` はロックファイルを要します。`npm install` で作り、基盤のファイルと同じ PR に含めてください');
+    console.log('- 失敗 test / install: package-lock.json がありません。CI の `npm ci` はロックファイルを要します。`npm install` で作り、基盤のファイルと同じ PR に含めてください');
     installFailed = '依存の取得が失敗した。CI でも各ジョブの準備で失敗する';
   } else if (!run('test', 'install', adapter('install'))) {
     installFailed = '依存の取得が失敗した。CI でも各ジョブの準備で失敗する';
@@ -105,11 +107,7 @@ run('pr-rules', 'check-pr', node('check-pr.mjs', '--base', base ?? '', ...(prFil
 
 // --- 突合 ---
 console.log('\n## G-5 の手元の検査(CI と同じ範囲。マージを止めるのは CI の gate-g5)\n');
-console.log('この結果は G-5 の判定の証跡になりません。判定は CI の必須の検査の集約(gate-g5)の結果で行います(標準 第4章 G-5)。\n');
-console.log('| ジョブ | 検査 | 結果 |');
-console.log('| --- | --- | --- |');
-const LABEL = { pass: '通過', fail: '失敗', skip: '実施しない' };
-for (const r of results) console.log(`| ${r.job} | ${r.label} | ${LABEL[r.status]}${r.why ? `(${r.why})` : ''} |`);
+console.log('この結果は G-5 の判定の証跡になりません。判定は CI の必須の検査の集約(gate-g5)の結果で行います(標準 第4章 G-5)。');
 const failed = results.filter((r) => r.status === 'fail');
 // 依存の取得の失敗で実施しなかった検査は、CI では失敗になる
 const blocked = results.filter((r) => r.status === 'skip' && r.why === installFailed && installFailed);
@@ -118,4 +116,4 @@ if (failed.length || blocked.length) {
   console.log(`G-5 は通過しません: 失敗 ${failed.length} 件${blocked.length ? `、依存の取得の失敗で実施できない検査 ${blocked.length} 件` : ''}`);
   process.exit(1);
 }
-console.log(`G-5 の手元の検査を通過しました(実施しない ${results.filter((r) => r.status === 'skip').length} 件。理由は表のとおり)`);
+console.log(`G-5 の手元の検査を通過しました(実施しない ${results.filter((r) => r.status === 'skip').length} 件。理由は上の行のとおり)`);
