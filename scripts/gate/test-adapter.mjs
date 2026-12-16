@@ -180,6 +180,15 @@ for (const stack of ['undetermined', 'none', 'node']) {
   check('python-uv: uv に UV_PYTHON=runtimeVersion(3.12)を渡す', /UV_PYTHON=3\.12/.test(text), text);
 }
 
+// python-uv の licenses は、シェルのコマンド置換(\$(...))に頼らない(Windows の cmd.exe は展開しない)。仮想環境の python は呼ぶスクリプトの側で解く
+{
+  const a = JSON.parse(fs.readFileSync(path.join(ROOT, 'adapters', 'python-uv.json'), 'utf8'));
+  check('python-uv: licenses にシェルのコマンド置換($(...)・バッククォート)を使わない', !/\$\(|`/.test(a.commands.licenses), a.commands.licenses);
+  const W = workspace('python-uv', { 'pyproject.toml': '[project]\nname = "a"\n' });
+  const r = W.adapter('licenses', '1');
+  check('python-uv: licenses は uv の python を解けなければ、シェルの構文の誤りでなく分かる理由で失敗する', r.code === 1 && /::error::/.test(r.out) && !/syntax error|unexpected|not recognized|認識されません/i.test(r.out), r.out);
+}
+
 // ---------------------------------------------------------------- 3. python の依存の取得の入れ方(python アダプタ)
 {
   const withBuild = planInstall({ project: { name: 'a', 'optional-dependencies': { dev: ['pytest'] } }, 'build-system': { requires: ['setuptools'] } });
