@@ -6391,9 +6391,11 @@ if (isMain) {
     }
     console.log(`## 兼務禁止と独立性の再判定\n\n- ${separationSummary(config)}`);
     for (const v of sep.violations) console.log(`- 抵触: ${v}`);
-    for (const v of sep.deviated) console.log(`- 列挙に無い離脱として記録(1〜2名の体制): ${v.pair}`);
-    for (const v of sep.notIndependent) console.log(`- 独立が成立しない: ${v}`);
-    for (const n of seatPairingNotes(config)) console.log(`- 注記(兼務禁止ではない組。規定を構造的に満たせない組と、非推奨の兼務): ${n}`);
+    // 直し方は最後の 1 行へ添える(行を増やさない)。1〜2名の間は開示として残り、止まらない
+    const sepLines = [...sep.deviated.map((v) => `- 列挙に無い離脱として記録(1〜2名の体制): ${v.pair}`), ...sep.notIndependent.map((v) => `- 独立が成立しない: ${v}`)];
+    if (sepLines.length) sepLines[sepLines.length - 1] += '。直すには、名簿へ別の人を足し、組の一方の席の責任者をその人へ替える(種別 accountable)';
+    for (const l of sepLines) console.log(l);
+    for (const n of seatPairingNotes(config)) console.log(`- 注記(兼務禁止ではない組): ${n}`);
     console.log('');
 
     const refused = [];
