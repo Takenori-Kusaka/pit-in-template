@@ -577,6 +577,15 @@ for (const stack of ['python', 'python-poetry', 'python-uv', 'go', 'none', 'unde
   check('常駐の指示の照合: all を選ぶと構成に残る', okCm.ok && cm()?.residentCheck === 'all', okCm.out);
   const regenCm = W.node('scripts/init/generate-profile.mjs', '--answers', 'process.config.json');
   check('常駐の指示の照合: 構成からの再生成でも消えない', regenCm.ok && cm()?.residentCheck === 'all', regenCm.out);
+  // 自己試験を走らせる変更の範囲(selfTest.run)。既定では書かない。always を選ぶと残り、再生成でも消えない。範囲の外の値は拒否する
+  const st = () => JSON.parse(W.read('process.config.json')).selfTest;
+  check('自己試験の範囲: 既定では構成に selfTest を書かない', st() === undefined, JSON.stringify(st()));
+  const badSt = settings({ selfTest: { run: 'some' } });
+  check('自己試験の範囲: 範囲の外の値は拒否する', !badSt.ok && /selfTest\.run/.test(badSt.out) && st() === undefined, badSt.out);
+  const okSt = settings({ selfTest: { run: 'always' } });
+  check('自己試験の範囲: always を選ぶと構成に残る', okSt.ok && st()?.run === 'always', okSt.out);
+  const regenSt = W.node('scripts/init/generate-profile.mjs', '--answers', 'process.config.json');
+  check('自己試験の範囲: 構成からの再生成でも消えない', regenSt.ok && st()?.run === 'always', regenSt.out);
 }
 
 // 段 mutation の閾値を変える変更の向き(束 B28。カバレッジの下限と同じ扱い)。下げる変更は緩める向きで決定者の記名を要し、

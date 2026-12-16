@@ -107,6 +107,8 @@ export function pushTriggerProblems(files) {
   if (ev.has('push')) problems.push('gate-g5.yml が push を契機に持つ(旧版の書き方。既定ブランチへの push は gate-g5-push.yml から呼ぶ。名を固定した push の契機は、既定ブランチの名が違うと黙って走らない)');
   if (!ev.has('workflow_call')) problems.push('gate-g5.yml が workflow_call を持たない(gate-g5-push.yml から呼べない)');
   if (!ev.has('pull_request')) problems.push('gate-g5.yml が pull_request を契機に持たない');
+  // 絞りはステップの if で行う。契機の paths で絞ると、絞られた PR では必須チェック gate-g5 が走らず、待ちが残る
+  else if (ev.get('pull_request').some((l) => /^\s+(paths|paths-ignore):/.test(l))) problems.push('gate-g5.yml の pull_request が paths・paths-ignore で絞っている(絞られた PR で必須チェック gate-g5 が走らず待ちが残る。絞りはステップの if で行う)');
 
   const push = files[PUSH_WORKFLOW_FILE];
   if (push === undefined) problems.push('.github/workflows/gate-g5-push.yml が無い(既定ブランチへの push で契約検査が走らない)');
