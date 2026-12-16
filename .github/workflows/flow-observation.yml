@@ -12,12 +12,15 @@
 #
 # 2026-11-18 時点で、このワークフローは実際の GitHub 上で実行して確かめていません。
 # 有効化の前に、試験用のリポジトリで `workflow_dispatch` を dry-run(下の入力)で流して確かめてください。
+#
+# 既定では無効です(定期の起動を置いていません。手動の起動だけ)。選んで入れるときは、下の `on:` へ次の 2 行を足します。
+# 定期の起動(schedule)では dry-run の入力が空なので、書き込む側で走ります。dry-run が効くのは手動の起動だけです。
+#   schedule:
+#     - cron: '43 0 * * *'
 
 name: flow-observation
 
 on:
-  schedule:
-    - cron: '43 0 * * *'
   workflow_dispatch:
     inputs:
       dry-run:
