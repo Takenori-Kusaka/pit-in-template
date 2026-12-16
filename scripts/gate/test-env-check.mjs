@@ -380,16 +380,18 @@ if (process.platform === 'win32') {
 }
 
 {
-  // G-6 が無効の構成(ルールセットの指定なし)でも、必須チェック gate-g5 の適用を確かめる(checks-only の穴)
+  // G-6 が無効の構成(ルールセットの指定なし)。1〜2名の既定の checks-only は必須チェックを置かず、直接の push を許す。
+  // PR を必須にする checks-only-pr を置いたときは、必須チェック gate-g5 を確かめる。どちらを置いたかを表示する
   const w = workspace(SOLO);
-  const ok = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: RULES_CHECKS } }));
-  // IMPL-0314:ok(適合の入力: G-6 が無効でも、gate-g5 が必須チェックとして効いている)
-  check('G-6 が無効の構成でも、ルールセットの項目は対象外でなく、必須チェック gate-g5 を確かめて確認済み', ok.items.ruleset?.status === 'confirmed' && /gate-g5/.test(ok.items.ruleset?.detail ?? ''), JSON.stringify(ok.items.ruleset));
-  const none = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: [{ type: 'deletion', ruleset_id: 12 }] } }));
-  // IMPL-0314:ng(違反の入力: G-6 が無効の構成で、gate-g5 が必須チェックに無い)
-  check('G-6 が無効の構成で gate-g5 が必須チェックに無ければ「不一致」', none.items.ruleset?.status === 'mismatch' && /gate-g5/.test(none.items.ruleset?.detail ?? '') && /直接の push/.test(none.items.ruleset?.detail ?? ''), JSON.stringify(none.items.ruleset));
-  // process-compass #356 /  pull_request の規則が無い構成は、状態を変えずに直接の push の欠けを詳細に出す
-  check('G-6 無効・必須チェックだけの構成は、確認済みのまま、詳細に直接の push の欠けを出す(状態は変えない)', ok.items.ruleset?.status === 'confirmed' && /直接の push/.test(ok.items.ruleset?.detail ?? '') && /5.6.2/.test(ok.items.ruleset?.detail ?? ''), JSON.stringify(ok.items.ruleset));
+  const OPEN = [{ type: 'non_fast_forward', ruleset_id: 12 }, { type: 'deletion', ruleset_id: 12 }];
+  const open = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: OPEN } }));
+  check('1〜2名の既定(必須チェックなし)は確認済みで、直接の push を許す構成を置いたと出し、取り込みの前の G-5 を通らないことを示す', open.items.ruleset?.status === 'confirmed' && /直接の push を許す構成\(checks-only\)/.test(open.items.ruleset?.detail ?? '') && /5.6.2/.test(open.items.ruleset?.detail ?? ''), JSON.stringify(open.items.ruleset));
+  const prOk = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: [...RULES_CHECKS, { type: 'pull_request', ruleset_id: 12, parameters: { required_approving_review_count: 0 } }] } }));
+  // IMPL-0314:ok(適合の入力: PR を必須にする構成で、gate-g5 が必須チェックとして効いている)
+  check('PR を必須にする構成を置き、gate-g5 が必須チェックとして効いていれば確認済みで、その旨を出す', prOk.items.ruleset?.status === 'confirmed' && /gate-g5/.test(prOk.items.ruleset?.detail ?? '') && /PR を必須にする構成\(checks-only-pr\)/.test(prOk.items.ruleset?.detail ?? ''), JSON.stringify(prOk.items.ruleset));
+  const none = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: [{ type: 'pull_request', ruleset_id: 12, parameters: { required_approving_review_count: 0 } }] } }));
+  // IMPL-0314:ng(違反の入力: PR の規則を置きながら、gate-g5 が必須チェックに無い)
+  check('PR の規則を置いて gate-g5 が必須チェックに無ければ「不一致」', none.items.ruleset?.status === 'mismatch' && /gate-g5/.test(none.items.ruleset?.detail ?? ''), JSON.stringify(none.items.ruleset));
   const withPr = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: RULES_TEAM } }));
   check('pull_request の規則を含む応答では、直接の push の欠けを出さない', !/直接の push/.test(withPr.items.ruleset?.detail ?? ''), JSON.stringify(withPr.items.ruleset));
   w.done();

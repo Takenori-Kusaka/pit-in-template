@@ -1906,7 +1906,7 @@ export function diffConfig(before, after, opts = {}) {
     remaining.push(
       after.ruleset
         ? `ブランチ保護を適用する(人が実行する。エージェントは実行しない): gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/${after.ruleset}.json`
-        : 'ブランチ保護を、承認を強制するルールセットから必須チェックだけのルールセットへ替える場合は、人が実行する(gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/checks-only.json と、旧いルールセットの解除)。外す理由を判断記録へ残す'
+        : 'ブランチ保護を、承認を強制するルールセットから承認を強制しないルールセットへ替える場合は、人が実行する(gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/checks-only.json。PR を必須にするなら checks-only-pr.json)と、旧いルールセットの解除。外す理由を判断記録へ残す'
     );
   }
 
@@ -7160,12 +7160,12 @@ if (isMain) {
       for (const d of config.deviations) console.log(`  - ${d.label}(${deviationTerm(d)}): ${d.rule}`);
     }
     // ブランチ保護(#286)。初期化の直後に、適用のコマンドを出す。適用は人が行う。独立レビューを強制しない構成でも、
-    // 必須チェック(gate-g5)だけのルールセットを置く。プランによって私有リポジトリでは使えない(README「ブランチ保護」)
+    // 承認を強制しないルールセットを置く。プランによって私有リポジトリでは使えない(README「ブランチ保護」)
     if (!prior) {
       console.log('');
       console.log(
         `[ブランチ保護] 人が適用する(エージェントは実行しない): gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/${config.ruleset ?? 'checks-only'}.json` +
-          (config.ruleset ? '' : '。独立レビュー(G-6)の承認は強制せず、必須チェック gate-g5 だけを強制する')
+          (config.ruleset ? '' : '。独立レビュー(G-6)の承認は強制せず、強制 push と削除だけを止める(直接の push を許す。PR を必須にするなら、適用の前に checks-only-pr.json を選ぶ)')
       );
       // 担い手の名義の問い(標準 第3章 3.5.3 要求事項1。#430 / IMPL-0428)。回答をそのまま写す。推測で埋めない
       console.log('');

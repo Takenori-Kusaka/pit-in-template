@@ -1659,7 +1659,7 @@ function envCheck() {
     if (!Array.isArray(r.value)) items.ruleset = fromFailure(r, 'ルールセットの一覧を読めない');
     // 読めた空の一覧は「不一致」(読めなかった場合と区別する。#315 R-4)
     else if (!r.value.length) {
-      items.ruleset = { status: 'mismatch', detail: `既定ブランチ ${branch} に効いているルールセットが無い(読めた一覧が空。.github/rulesets/${ruleset ?? 'checks-only'}.json を人が適用する)。pull_request の規則が無い: 既定ブランチへの直接の push を禁じていない。標識を含むコミットの取り込み前の拒否(第5章 5.6.2)は PR の経路だけで働き、直接の push の経路では欠ける。出荷の時点は走査が止める(IMPL-0047)`, evidence: { rulesetIds: [], api, fetchedAt } };
+      items.ruleset = { status: 'mismatch', detail: `既定ブランチ ${branch} に効いているルールセットが無い(読めた一覧が空。.github/rulesets/${ruleset ?? 'checks-only'}.json を人が適用する)。${ruleset === null ? '強制 push と削除を禁じていない' : 'pull_request の規則が無い: 既定ブランチへの直接の push を禁じていない。標識を含むコミットの取り込み前の拒否(第5章 5.6.2)は PR の経路だけで働き、直接の push の経路では欠ける。出荷の時点は走査が止める(IMPL-0047)'}`, evidence: { rulesetIds: [], api, fetchedAt } };
       rsRead = { pr: null, checks: [], rulesetIds: [], api, fetchedAt };
     } else {
       // pull_request の規則が複数のルールセットから重なって返るとき、実効は厳しい方(承認の数は最大、各設定はどれかが有効なら有効)。
@@ -1668,8 +1668,15 @@ function envCheck() {
       const checks = r.value.filter((x) => x?.type === 'required_status_checks').flatMap((x) => x?.parameters?.required_status_checks ?? []).map((c) => c?.context).filter(Boolean);
       // 直接の push の欠けは、状態を変えずに詳細へ出す(G-6 の有効・無効に依らない。process-compass #356)
       const prGap = !pr ? '既定ブランチへの直接の push を禁じていない。標識を含むコミットの取り込み前の拒否(第5章 5.6.2)は PR の経路だけで働き、直接の push の経路では欠ける。出荷の時点は走査が止める(IMPL-0047)' : null;
+      // 1〜2名の既定(ruleset が null)は、PR の規則を置かない checks-only(直接の push を許す。必須チェックなし)と、
+      // PR を必須にする checks-only-pr のどちらかを置く。どちらを置いたかを表示する。PR の規則を置いたなら必須チェック 2 つも求める
+      const openPush = ruleset === null && !pr;
+      const needChecks = ruleset !== null || Boolean(pr);
+      const placed = ruleset === null
+        ? (pr ? 'PR を必須にする構成(checks-only-pr)を置いている' : '直接の push を許す構成(checks-only)を置いている。直接の push の変更は取り込みの前の G-5 を通らず、標識の拒否(第5章 5.6.2)は PR の経路だけで働く。出荷の時点は走査が止める(IMPL-0047)')
+        : null;
       const bad = [];
-      if (g6Active) {
+      if (g6Active && ruleset !== null) {
         if (!pr) bad.push('pull_request の規則が無い');
         else {
           if (!(Number(pr.required_approving_review_count) >= want)) bad.push(`要求する承認の数 ${pr.required_approving_review_count ?? '未設定'} < 構成 ${want}`);
@@ -1680,18 +1687,18 @@ function envCheck() {
           if (ownerReview && pr.require_code_owner_review !== true) bad.push('コードオーナーの承認(require_code_owner_review)が無効');
         }
       }
-      if (!checks.includes('gate-g5')) bad.push('必須チェックに gate-g5 が無い');
+      if (needChecks && !checks.includes('gate-g5')) bad.push('必須チェックに gate-g5 が無い');
       // 実環境の識別: 応答の各規則が属するルールセットの id(GitHub の設定画面の Rulesets の URL の末尾と一致する)
       const rulesetIds = [...new Set(r.value.map((x) => x?.ruleset_id).filter((v) => Number.isFinite(Number(v)) && Number(v) > 0).map(Number))];
       effectiveRulesetIds = rulesetIds;
       rsRead = { pr, checks, rulesetIds, api, fetchedAt };
       const evidence = { rulesetIds, api, fetchedAt };
-      const what = g6Active
+      const what = g6Active && ruleset !== null
         ? `承認 ${pr?.required_approving_review_count} 名・push での古い承認の失効・最後の push の後の承認${ownerReview ? '・コードオーナー' : ''}・必須チェック ${checks.join('/')}`
-        : `必須チェック ${checks.join('/')}(G-6 が無効の構成のため、承認の規則は確かめない)`;
+        : openPush ? '強制 push と削除の禁止だけ(G-6 が無効の構成のため、承認の規則は確かめない)' : `必須チェック ${checks.join('/')}(G-6 が無効の構成のため、承認の規則は確かめない)`;
       items.ruleset = bad.length
         ? { status: 'mismatch', detail: `効いている規則が構成(${ruleset ?? 'ルールセットなし'}。G-6 ${g6Active ? `有効・承認 ${want} 名` : '無効'})と一致しない: ${bad.join('。')}${prGap ? `。${bad.includes('pull_request の規則が無い') ? '' : 'pull_request の規則が無い: '}${prGap}` : ''}`, evidence }
-        : confirmedWith('ruleset', `ブランチ ${branch} に${what}が効いている(コア機能に別の承認者の数があれば、ルールセットでは強制されず、G-5 の警告と出荷の集約で確かめる)${prGap ? `。pull_request の規則が無い: ${prGap}` : ''}`, evidence);
+        : confirmedWith('ruleset', `ブランチ ${branch} に${what}が効いている(コア機能に別の承認者の数があれば、ルールセットでは強制されず、G-5 の警告と出荷の集約で確かめる)${placed ? `。${placed}` : prGap ? `。pull_request の規則が無い: ${prGap}` : ''}`, evidence);
     }
   }
 
@@ -1735,7 +1742,7 @@ function envCheck() {
     };
     const bad = [];
     if (!classicRead.enforceAdmins) bad.push('旧来のブランチ保護が管理者に適用されない(enforce_admins が無効。管理者が規則を通らずにマージできるため、旧来の保護を数えない)');
-    if (!both.checks.includes('gate-g5')) bad.push('ルールセットにも旧来の保護にも、必須チェック gate-g5 が無い');
+    if ((ruleset !== null || rsRead.pr) && !both.checks.includes('gate-g5')) bad.push('ルールセットにも旧来の保護にも、必須チェック gate-g5 が無い');
     if (g6Active) {
       if (!(both.approvals >= want)) bad.push(`要求する承認の数 ${both.approvals} < 構成 ${want}`);
       if (!both.dismissStale) bad.push('push で古い承認を無効にする設定が無効');
@@ -1779,7 +1786,7 @@ function envCheck() {
       if (!workflow.present) bad.push(`既定ブランチ ${branch} に .github/workflows/gate-g5-base.yml が無い`);
       else if (!workflow.prTarget) bad.push('gate-g5-base.yml が pull_request_target で起動しない(既定ブランチの定義で動かない)');
       else if (workflow.problems.length) bad.push(`gate-g5-base.yml の定義に不備がある(${workflow.problems.slice(0, 3).join('。')})`);
-      if (!required) bad.push('必須チェックに gate-g5-base が無い(ルールセットの雛形を適用し直す)');
+      if (!required) bad.push(ruleset === null ? '必須チェックに gate-g5-base が無い(1〜2名の既定の checks-only は必須チェックを置かない。置くなら checks-only-pr.json)' : '必須チェックに gate-g5-base が無い(ルールセットの雛形を適用し直す)');
       baseJudge = { status: 'unsatisfied', detail: `基底から読む判定が効いていない: ${bad.join('。')}。統制の設定を変える変更の承認を、PR の側から外せない形で求めていない(未達)`, evidence };
     } else baseJudge = { status: 'satisfied', detail: `既定ブランチ ${branch} の gate-g5-base.yml(pull_request_target)の結果 gate-g5-base が必須チェックとして効いている。定義の中身は静的な試験と同じ観点で読んだ(実際の振る舞いは確かめていない)。設定の値であり、止まるべきものが止まることは陰性の確認で確かめる`, evidence };
   }
