@@ -12,6 +12,7 @@
 #
 # 2026-11-18 時点で、このワークフローは実際の GitHub 上で実行して確かめていません。
 # 有効化の前に、試験用のリポジトリで `workflow_dispatch` を dry-run(下の入力)で流して確かめてください。
+# dry-run が効くのは手動の起動(workflow_dispatch)だけです。schedule と pull_request_target の起動は、書く側(コメント・ラベル)で走ります。
 
 name: review-queue-control
 
