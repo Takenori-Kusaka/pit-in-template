@@ -8,13 +8,10 @@
 
 name: gate-entry
 
+# PR の契機に paths を置きません。d0-check は safety・regulated のルールセットで必須チェックなので、
+# paths で起動しない PR では「待ち」のまま残ります。対象のファイルに触れたかは、各ジョブの scope のステップで判定します。
 on:
   pull_request:
-    paths:
-      - 'docs/D-0-governance.md'
-      - 'docs/project-brief.md'
-      - 'process.config.json'
-      - 'CLAUDE.md'
   schedule:
     - cron: '0 0 * * 1'
   workflow_dispatch:
@@ -38,11 +35,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .github/gate-node-version
+      # 対象のファイル(D-0・企画書・構成・CLAUDE.md)に触れない PR では、検査を飛ばして成功で終える(待ちを残さない)
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          run=true
+          if [ -n "$BASE" ] && ! git diff --name-only "$BASE" HEAD | grep -qxE 'docs/D-0-governance.md|docs/project-brief.md|process.config.json|CLAUDE.md'; then run=false; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - id: check
+        if: steps.scope.outputs.run == 'true'
         run: node scripts/gate/check-d0.mjs
 
       # エージェントが起動時に読む文書が構成から乖離していないか(ADR-0035)
       - name: check-process-rules
+        if: steps.scope.outputs.run == 'true'
         run: node scripts/gate/check-process-rules.mjs
 
       - name: 期限切れを Issue で通知する
@@ -72,5 +79,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .github/gate-node-version
+      # 対象のファイル(D-0・企画書・構成・CLAUDE.md)に触れない PR では、検査を飛ばして成功で終える(待ちを残さない)
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          run=true
+          if [ -n "$BASE" ] && ! git diff --name-only "$BASE" HEAD | grep -qxE 'docs/D-0-governance.md|docs/project-brief.md|process.config.json|CLAUDE.md'; then run=false; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - id: check
+        if: steps.scope.outputs.run == 'true'
         run: node scripts/gate/check-g1.mjs
