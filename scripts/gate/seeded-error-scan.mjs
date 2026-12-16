@@ -20,6 +20,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url, { known: ['--from', '--to', '--ledger', '--out'] });
 
 /** 標識の文字列(1か所の定数) */
 export const MARKER = 'Seeded-Error:';

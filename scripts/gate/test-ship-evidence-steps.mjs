@@ -94,6 +94,7 @@ function mkRepo() {
   git(d, 'config', 'core.autocrlf', 'false');
   fs.mkdirSync(path.join(d, 'scripts', 'gate'), { recursive: true });
   fs.copyFileSync(MANIFEST_SCRIPT, path.join(d, 'scripts', 'gate', 'evidence-manifest.mjs'));
+  fs.copyFileSync(path.join(path.dirname(MANIFEST_SCRIPT), 'usage.mjs'), path.join(d, 'scripts', 'gate', 'usage.mjs'));
   fs.writeFileSync(path.join(d, 'a.txt'), 'a\n');
   git(d, 'add', '-A');
   git(d, 'commit', '-q', '-m', 'init');

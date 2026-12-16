@@ -15,6 +15,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 export const MANIFEST_NAME = 'manifest.json';
 export const MANIFEST_NOTE = 'リポジトリへの写し。組織が定める保管期間の充足は示さない';

@@ -20,6 +20,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 /** レビューの整形(pr-rules の「PR のレビュー」ステップと同じもの。gate-g5.yml)。試験が、2か所の式が一致することを確かめる */
 export const REVIEWS_JQ = '.[] | {id, state, body, submitted_at, commit_id, author_association, author: {login: .user.login, id: .user.id, is_bot: (.user.type == "Bot")}}';

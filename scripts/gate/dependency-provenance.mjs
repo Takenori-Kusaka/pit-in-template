@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, loadConfig, loadAdapter, adapterProjectDir } from './config.mjs';
 import { collectEntries } from './dependency-collect.mjs';
 import { parseAuditSignatures } from './dependency-parse.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 export const REGISTRY = 'https://registry.npmjs.org';
 

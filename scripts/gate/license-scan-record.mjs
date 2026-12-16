@@ -11,6 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, loadConfig, loadAdapter, hasTarget, ALWAYS_PHASES } from './config.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 export const REASON_NO_COMMAND = 'コマンドが未設定';
 export const REASON_NO_TARGET = '検査対象が存在しない';

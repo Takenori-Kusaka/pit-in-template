@@ -36,6 +36,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, loadAdapter, ROOT, fail, notice, warn, targetState, nestedTargetProblem, adapterProjectDir, matchGlob, isFilledValue, unquoteGitPath } from './config.mjs';
 import { isProductCode, THRESHOLD_FILES } from './check-pr.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 export const COVERAGE_SCOPES = ['changed', 'whole'];
 export const SCOPE_LABEL = { changed: '変更で加えた・変えたコード', whole: 'コードの全体' };

@@ -15,6 +15,8 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, notice, loadConfig, loadAdapter } from './config.mjs';
 import { git, changedManifests, collectEntries } from './dependency-collect.mjs';
 import { MARK, marksOf, skipReasons } from './dependency-parse.mjs';
+import { usageGuard } from './usage.mjs';
+usageGuard(import.meta.url);
 
 /** 表示で切る上限。印の付いた行と直接の依存は切らない(読ませない行を作らない)。切るのは印の無い推移的な依存と生の差分の行で、省略の件数を出す */
 export const UNMARKED_ROW_LIMIT = 40;

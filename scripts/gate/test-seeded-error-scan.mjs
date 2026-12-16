@@ -308,6 +308,7 @@ function aggCheck(d, rec, mod = readSeededScan) {
   git(d, 'tag', 'v2');
   fs.mkdirSync(path.join(d, 'scripts', 'gate'), { recursive: true });
   fs.copyFileSync(SCAN, path.join(d, 'scripts', 'gate', 'seeded-error-scan.mjs'));
+  fs.copyFileSync(path.join(here, 'usage.mjs'), path.join(d, 'scripts', 'gate', 'usage.mjs'));
   const probe = spawnSync('bash', ['-c', 'echo ok'], { encoding: 'utf8' });
   if (probe.status === 0) {
     const r = spawnSync('bash', ['-e', '-c', body.join(NL)], { cwd: d, encoding: 'utf8', env: { ...process.env, FROM: 'v1', TO: 'v2' } });
