@@ -7093,7 +7093,7 @@ if (isMain) {
       } else {
         console.log(
           `[プロセス構成] 案件タイプ(q-product-type)${productType ? ` "${productType}" に対応する様式が profiles/ にありません` : 'が回答にありません'}。06-project-brief.md の様式は替えていません(今の templates/06-project-brief.md のままです)。` +
-            '案件タイプ(revenue・internal・oss)で様式を替える場合は、回答に q-product-type を書いて、もう一度 `node scripts/init/generate-profile.mjs --answers process.config.json` を実行してください'
+            '案件タイプ(revenue・internal・oss)の様式は初回の回答で決まります。構成(process.config.json)は手で編集しません。後から使うときは、`profiles/<型>/templates/06-project-brief.md` を `templates/06-project-brief.md` へ写します'
         );
       }
     } catch (e) {
