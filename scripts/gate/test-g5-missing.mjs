@@ -286,7 +286,7 @@ if (CAN_E2E) {
   // 止まる場面
   // IMPL-1128:ng(違反側。成功でない・実行なし・読めないは基準5 の欠落)
   check('出荷の対象のコミットの G-5: ジョブ default-push の結論が failure なら、成功でない(欠落)', v([run()], jobs('failure')).verdict === 'failure' && /成功でない/.test(defaultPushG5GapText({ target: T, ...v([run()], jobs('failure')) })));
-  check('出荷の対象のコミットの G-5: 実行が無ければ none(欠落)で、再実行で解く旨を文に出す', v([], jobs('success')).verdict === 'none' && /実行し直して成功させます/.test(defaultPushG5GapText({ target: T, ...v([], jobs('success')) })));
+  check('出荷の対象のコミットの G-5: 実行が無ければ none(欠落)で、再実行か新しいコミットで解く旨を文に出す', v([], jobs('success')).verdict === 'none' && /再実行/.test(defaultPushG5GapText({ target: T, ...v([], jobs('success')) })) && /新しいコミット/.test(defaultPushG5GapText({ target: T, ...v([], jobs('success')) })) && !/手動の起動・再実行を含む/.test(defaultPushG5GapText({ target: T, ...v([], jobs('success')) })));
   check('出荷の対象のコミットの G-5: 作業ブランチの push の実行だけがある場合は、ワークフローの結論が成功でも読まない(none)', v([run({ head_branch: 'feat', conclusion: 'success' })], jobs('success')).verdict === 'none');
   check('出荷の対象のコミットの G-5: 別のコミットの実行(途中のコミット)は読まない(none)', v([run({ head_sha: 'b'.repeat(40) })], jobs('success')).verdict === 'none');
   check('出荷の対象のコミットの G-5: push 以外の起動(手動・pull_request)の実行は読まない(none)', v([run({ event: 'workflow_dispatch' }), run({ id: 602, event: 'pull_request' })], jobs('success')).verdict === 'none');

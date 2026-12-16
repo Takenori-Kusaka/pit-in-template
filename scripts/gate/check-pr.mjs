@@ -427,7 +427,7 @@ export function outsideEnforcementLayer(f) {
   return outside && !matchAny(enforcement, f);
 }
 /** 大文字と小文字を区別しない照合。NTFS・APFS では同じファイルを指すため(突合 X-8) */
-const matchAnyCI =(globs, f) => matchAny(globs.map((g) => g.toLowerCase()), String(f).toLowerCase());
+const matchAnyCI = (globs, f) => matchAny(globs.map((g) => g.toLowerCase()), String(f).toLowerCase());
 /** 個人の作業環境に固有の指示(版管理から除外する。標準 第3章 3.11.5。IMPL-0504) */
 export const PERSONAL_INSTRUCTION_FILES = ['CLAUDE.local.md', '**/CLAUDE.local.md', '.claude/settings.local.json', '**/.claude/settings.local.json'];
 

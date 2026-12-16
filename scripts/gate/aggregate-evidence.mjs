@@ -457,7 +457,7 @@ export function defaultPushG5GapText({ target, verdict, why = null, run = null }
   const state = { failure: '成功でない', none: '実行が無い', unread: '確かめていない' }[verdict] ?? verdict;
   return (
     `PR を経ないコミットを含む出荷の対象のコミット ${String(target).slice(0, 7)} の G-5 の通過記録がありません(既定ブランチへの push を契機にした G-5 の結果: ${state}${why ? `。${why}` : ''}${run ? `。実行 ${run}` : ''})。` +
-    '出荷の対象のコミットに対して G-5 を実行し直して成功させます(手動の起動・再実行を含む)。途中のコミットの結果は求めません。例外承認(第7章 7.3)では解きません'
+    '同じコミットの、既定ブランチへの push を契機にした実行を再実行して成功させます。その実行が無いときは、push を契機にした実行が走る新しいコミットを出荷の対象にします(手動の起動の実行は数えません)。途中のコミットの結果は求めません。例外承認(第7章 7.3)では解きません'
   );
 }
 
@@ -499,7 +499,7 @@ export function controlDirectSummary(directChanges, config, { beforeRuleOf = () 
     out.gaps.push(
       'コミット ' + d.commit + ': PR を経ずに統制の設定(' + strong.slice(0, 3).join(', ') + (strong.length > 3 ? ' ほか' : '') + ')を変えた変更に、AI維持管理者本人の承認がありません(PR を経ないコミットには承認のレビューを付けられません)。' +
         rejected +
-        '技術負債台帳の区分「例外」の行の「対象」へコミットの識別子 ' + String(d.hash ?? d.commit).slice(0, 7) + ' を書き、状態(未返却)・承認した者・理由・期限を記入してください(第7章 7.3。' + (solo ? '1名の体制では本人の承認でよい' : '承認した者は作成を指示した者と別の人') + ')。統制の設定を変えるときは PR で入れ、AI維持管理者本人の承認のレビューを受けると、例外にしなくて済みます'
+        '技術負債台帳の区分「例外」の行を PR で入れ(本人のアカウントのレビューを付ける。直接の push で入れた行は帰属を確かめられず対応づきません)、「対象」へコミットの識別子 ' + String(d.hash ?? d.commit).slice(0, 7) + ' を書き、状態(未返却)・承認した者・理由・期限を記入してください(第7章 7.3。' + (solo ? '1名の体制では本人の承認でよい' : '承認した者は作成を指示した者と別の人') + ')。統制の設定を変えるときは PR で入れ、AI維持管理者本人の承認のレビューを受けると、例外にしなくて済みます'
     );
   }
   return out;
@@ -6806,7 +6806,7 @@ if (isMain) {
       );
       R.push(
         `| 統制の設定を変えた変更の AI維持管理者の承認(本人の承認のレビュー / 作成者が本人で別の者が確認 / 1名の体制の自己申告(本人のアカウントのレビューを照らした) / 承認なし(欠落) / 規定を取り込む前で承認なし(境 ${ap.boundary ?? `なし: ${ap.boundaryReason ?? '—'}`})) | ` +
-          `${ap.changes} 件のうち ${ap.review} 件 / ${ap.author} 件 / ${ap.selfAttested} 件 / ${ap.missing.length ? `**${ap.missing.length} 件**(${ap.missing.map((n) => `#${n}`).join(', ')})` : '0 件'} / ${ap.beforeRule.length} 件${ap.beforeRule.length ? `(${ap.beforeRule.map((n) => `#${n}`).join(', ')})` : ''}。PR を経ない強制層の変更: 欠落 ${(ap.directMissing ?? []).length} 件 / 例外承認で解いた ${(ap.directExceptions ?? []).length} 件(うち 1 名の体制の本人の承認 ${ap.selfAttestedDirectException ?? 0} 件) / 規定を取り込む前 ${(ap.directBeforeRule ?? []).length} 件。強制層の外だけの直接のコミット(件数と一覧のみ): ${(ap.direct ?? []).filter((x) => x.layer !== 'enforcement').length} 件${(ap.direct ?? []).some((x) => x.layer !== 'enforcement') ? `(${ap.direct.filter((x) => x.layer !== 'enforcement').slice(0, 5).map((x) => `${x.commit}: ${x.files.slice(0, 3).join(', ')}`).join(' / ')})` : ''} | ` +
+          `${ap.changes} 件のうち ${ap.review} 件 / ${ap.author} 件 / ${ap.selfAttested} 件 / ${ap.missing.length ? `**${ap.missing.length} 件**(${ap.missing.map((n) => `#${n}`).join(', ')})` : '0 件'} / ${ap.beforeRule.length} 件${ap.beforeRule.length ? `(${ap.beforeRule.map((n) => `#${n}`).join(', ')})` : ''}。PR を経ない強制層の変更: 欠落 ${(ap.directMissing ?? []).length} 件 / 例外承認で解いた ${(ap.direct ?? []).filter((x) => x.disposition === 'exception').length} 件(うち 1 名の体制の本人の承認 ${ap.selfAttestedDirectException ?? 0} 件) / 規定を取り込む前 ${(ap.directBeforeRule ?? []).length} 件。強制層の外だけの直接のコミット(件数と一覧のみ): ${(ap.direct ?? []).filter((x) => x.layer !== 'enforcement').length} 件${(ap.direct ?? []).some((x) => x.layer !== 'enforcement') ? `(${ap.direct.filter((x) => x.layer !== 'enforcement').slice(0, 5).map((x) => `${x.commit}: ${x.files.slice(0, 3).join(', ')}`).join(' / ')})` : ''} | ` +
           `${prevCs((c) => (c.approval ? `${c.approval.changes} 件 / 自己申告 ${c.approval.selfAttested} 件 / 欠落 ${(c.approval.missing ?? []).length} 件` : null))} |`
       );
     }
