@@ -73,11 +73,18 @@ const STD = '# 引き継ぎ\n\n## 監視項目\n\n- ダッシュボードで失�
     ['コロンの無い欄名だけ', '- 出荷の後に公表された脆弱性を確かめる者と、確かめるきっかけ', 'unfilled'],
     ['表の行', '| 項目 | 値 |\n| --- | --- |\n| 出荷の後に公表された脆弱性 | 技術判断者 |', 'filled'],
     ['欄名の括弧の中にコロン', '- 出荷の後に公表された脆弱性(例: 部品)を確かめる者: ', 'unfilled'],
-    ['空行の後の地の文は値に数えない', VUL_BLANK + '\n\n' , 'unfilled'],
+    ['チェック欄', '- [ ] 出荷の後に公表された脆弱性を確かめる者: 技術判断者', 'filled'],
+    ['引用', '> 出荷の後に公表された脆弱性を確かめる者: 技術判断者', 'filled'],
+    ['欄名だけ(確かめ方)', '- 出荷の後に公表された脆弱性の確かめ方', 'unfilled'],
+    ['欄名だけ(確認)', '- 出荷の後に公表された脆弱性の確認', 'unfilled'],
+    ['説明の文の下の空の欄', '出荷の後に公表された脆弱性の備えを次に書く。\n' + VUL_BLANK, 'unfilled'],
+    ['番号つきの空の子', VUL_BLANK + '\n   1. 確かめる者: \n   2. きっかけ: ', 'unfilled'],
   ]) {
     const x = resultsOf(BLANK.replace(VUL_BLANK, text));
     check(`書き方の揺れ(${name}): 脆弱性は ${want}、監視は unfilled`, x.vulnerability === want && x.monitoring === 'unfilled', JSON.stringify(x));
   }
+  const after = resultsOf(BLANK.replace(VUL_BLANK, VUL_BLANK + '\n\n技術判断者が月の初めに見る'));
+  check('限界: 空行を挟んだ後の文は、脆弱性の値に数えず、監視の記入に数える', after.vulnerability === 'unfilled' && after.monitoring === 'filled', JSON.stringify(after));
   const deep = resultsOf(BLANK.replace(VUL_BLANK, '  ' + VUL_BLANK + '\n  - 失敗率はダッシュボードで見る'));
   check('字下げした空の欄の後の、同じ深さの箇条書きは値に数えず、監視に数える', deep.vulnerability === 'unfilled' && deep.monitoring === 'filled', JSON.stringify(deep));
   const table = resultsOf(BLANK.replace(MON_BLANK, VUL_BLANK + '\n' + MON_FILLED.replace(/^/gm, '  ')).replace(VUL_BLANK + '\n\n<!--', '\n<!--'));

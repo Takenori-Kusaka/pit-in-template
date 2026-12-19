@@ -16,6 +16,7 @@
 //   復旧手順       「復旧手順」を含む見出しの節、または先頭のセルが「切り戻し」の表の行
 //   出荷の後の脆弱性の確認 「出荷の後に公表された脆弱性」で始まる行(どの節でもよい。箇条書き・表の行も可)。値は、コロンの後と、
 //                  より深く字下げした行、空行を挟まずに続く文から読む。これらの行は、監視項目などほかの項目の記入に数えない
+//                  限界: 欄の後に空行を挟んで書いた文は、値に数えず、その節の記入に数える。空の欄のすぐ下に空行なしで書いた文は、値に数える
 // 見出しを改めた文書(例: 「監視」を含まない見出し)は、置き場が無いものとして扱う。
 
 export const HANDOVER_ITEMS = [
@@ -30,16 +31,16 @@ const VULNERABILITY = /^出荷の?後に公表された脆弱性/;
 const indentOf = (l) => l.match(/^\s*/)[0].replace(/\t/g, '    ').length;
 /**
  * 出荷の後の脆弱性の確認の行なら、その値(欄名の後)を返す。行でなければ null。
- * 箇条書き・番号・強調の記号の有無によらない。欄名の括弧の中のコロンは、値の始まりに数えない。
+ * 箇条書き・番号・チェック欄・引用・強調の記号の有無によらない。欄名の括弧の中のコロンは、値の始まりに数えない。
  */
 const vulnerabilityValue = (l) => {
-  const t = l.normalize('NFKC').trim().replace(/^(?:[-*+]|\d+[.)])\s+/, '').replace(/[*_`]/g, '');
+  const t = l.normalize('NFKC').trim().replace(/^(?:>\s*)*(?:(?:[-*+]|\d+[.)])\s+)?(?:\[[ xX]\]\s+)?/, '').replace(/[*_`]/g, '');
   if (!VULNERABILITY.test(t)) return null;
   const rest = t.replace(VULNERABILITY, '');
   const m = rest.match(/^(?:\([^()]*\)|[^:(])*:(.*)$/);
   if (m) return m[1].trim();
-  // コロンの無い文(例: 「…は、確かめない」)。欄名だけの行は空とする
-  return /^(?:\([^()]*\)|を確かめる者と?、?|(?:確かめる)?きっかけ|\s)*$/.test(rest) ? '' : rest.trim();
+  // コロンの無い行は欄名とみなす。確かめる・確かめない・使われないを言い切る文だけを値に数える(例: 「…は、確かめない」)
+  return /^[はを].*(?:確かめない|使われない|[がはで].*確かめる)。?$/.test(rest) ? rest.trim() : '';
 };
 
 const stripComments = (text) => String(text ?? '').replace(/<!--[\s\S]*?-->/g, '');
@@ -65,7 +66,7 @@ const cellsOf = (l) => {
   return t.split(/(?<!\\)\|/).map((c) => c.trim());
 };
 /** 「- 欄名:」だけで値が空の箇条書き */
-const isLabelOnly = (l) => /^\s*[-*+]\s+[^::]*[::]\s*$/.test(l.normalize('NFKC'));
+const isLabelOnly = (l) => /^\s*(?:[-*+]|\d+[.)])\s+[^::]*[::]\s*$/.test(l.normalize('NFKC'));
 
 /**
  * 本文を節と行へ分ける。戻りの sections は { heading, rows } の配列。rows は { cells, table } の配列。
