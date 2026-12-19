@@ -251,6 +251,13 @@ for (const id of ['python-poetry', 'python-uv']) {
     const h = has.adapter('lint', '1');
     check('node: lint の定義があれば実行し、失敗を段へ伝える', h.code === 1 && /> lint/.test(h.out) && !/実施しません/.test(h.out), h.out);
   }
+  // 先頭に BOM があっても定義を読む。壊れた package.json は、未実施として通さず失敗させる
+  {
+    const bom = workspace('node', { 'package.json': '\uFEFF{ "name": "x", "scripts": { "lint": "node -e \\"process.exit(1)\\"" } }\n' }).adapter('lint', '1');
+    check('node: 先頭に BOM のある package.json でも lint の定義を読む', bom.code === 1 && !/実施しません/.test(bom.out), bom.out);
+    const broken = workspace('node', { 'package.json': '{ "name": "x", \n' }).adapter('lint', '1');
+    check('node: 壊れた package.json では、lint を未実施として通さない', broken.code === 1 && !/実施しません/.test(broken.out), broken.out);
+  }
   // 取り込み済みの旧いアダプタ(sast の欄が無い)は、空と同じに扱う
   {
     const { sast, ...old } = base;

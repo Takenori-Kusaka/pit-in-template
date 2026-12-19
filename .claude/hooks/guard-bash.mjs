@@ -97,7 +97,7 @@ const API_HOST = /(^|[/.@])api\.github\.com\b|\/graphql\b|\/api\/v3\b/i;
 // 前置きの語(実行するプログラムの前に置かれ、それ自体は命令でないもの)
 const PREFIX_WORDS = new Set(['command', 'exec', 'env', 'sudo', 'nohup', 'time', 'then', 'do', 'else', 'elif', 'if', 'while', 'until', '!', 'nice', 'stdbuf', 'ionice']);
 const TOKEN_NAMES = /^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)$/;
-const TOKEN_VARS = /(?:\$\{?(?:env:)?|\benv:[\\/]?)(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)\b/i;
+const TOKEN_VARS = /(?:\$\{?(?:env:)?|\b(?:Get-Item|gi|Get-Content|gc|cat|type|Get-ChildItem|gci|ls|dir)\s+(?:-\S+\s+)*["']?env:[\\/]?)(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)\b/i;
 
 /** 区画の先頭の前置き・環境変数の代入を読み飛ばし、[命令の名, 残りの語] を返す */
 function commandOf(w) {
@@ -106,6 +106,11 @@ function commandOf(w) {
     const x = w[i];
     if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(x) || PREFIX_WORDS.has(x)) {
       i++;
+      continue;
+    }
+    // PowerShell の変数への代入($x = gh …)
+    if (/^\$[\w:]+$/.test(x) && w[i + 1] === '=') {
+      i += 2;
       continue;
     }
     if (x === 'timeout') {

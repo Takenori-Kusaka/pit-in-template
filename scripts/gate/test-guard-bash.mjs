@@ -55,6 +55,8 @@ const denied = [
   'GH.exe pr merge 1',
   'C:\\tools\\gh.exe pr review 1 --approve',
   'Write-Output $env:GH_TOKEN',
+  'Get-Content Env:GH_TOKEN',
+  '$x = gh pr merge 7 --squash',
   'Get-Content Env:GITHUB_TOKEN',
   '(Get-Item Env:\\GH_TOKEN).Value',
   'Invoke-RestMethod -Method Post -Uri https://api.github.com/repos/o/r/pulls/1/reviews',
@@ -80,6 +82,7 @@ const allowed = [
   'gh pr list -R o/r',
   'Get-ChildItem | Select-String gh',
   'Write-Output $env:PATH',
+  'git commit -m "env:GITHUB_TOKEN の説明を直す"',
 ];
 for (const c of allowed) check(`通す: ${c}`, !hostingWriteOf(c), String(hostingWriteOf(c)));
 

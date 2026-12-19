@@ -3160,10 +3160,10 @@ export function emptyPhaseReason(adapter, phase, root = ROOT) {
   const m = /^npm run (\S+) --if-present$/.exec(cmd);
   if (!m) return null;
   try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(root, adapterProjectDir(adapter), 'package.json'), 'utf8'));
+    const pkg = JSON.parse(fs.readFileSync(path.join(root, adapterProjectDir(adapter), 'package.json'), 'utf8').replace(/^\uFEFF/, ''));
     return String(pkg.scripts?.[m[1]] ?? '').trim() ? null : `package.json の scripts に ${m[1]} が無い`;
   } catch {
-    return 'package.json を読めない';
+    return null; // 読めないときは npm に実行させ、失敗を段へ伝える(定義が無いと決めつけて通さない)
   }
 }
 
