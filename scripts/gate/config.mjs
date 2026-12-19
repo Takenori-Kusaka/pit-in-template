@@ -222,7 +222,7 @@ export function sharedCredentialForbiddenPairs(config, states = performerAccount
  * 0 件と「無し」も省かない。記録の欠落などの件数(gapCount)は、集約が名を下げる式と同じ欠落の一覧の件数を渡す(別の数え方を作らない)。
  * 例外承認の件数は別の行(IMPL-0573)
  */
-export const STATEMENT_FACTS_NOTE = '配備の資格情報を参照に結び付けていない構成は、この一覧に数えていません(表明する者が確かめる)';
+export const STATEMENT_FACTS_NOTE = '配備の資格情報を参照に結び付けていない構成と、取り消せない操作を止めていない構成(標準 第5章 5.8.6)は、この一覧に数えていません(表明する者が確かめる)';
 export function statementFactsLine({ editionLabel: label, edition = null, kbCommit = null, unmet = [], gapCount = 0, listed = [], unlisted = [] } = {}) {
   const hasCommit = typeof kbCommit === 'string' && /^[0-9a-f]{7,40}$/.test(kbCommit);
   const ed = `従う版: ${label}` + (edition === null && !hasCommit ? '(コミットの識別なし。作業中の版の適用の表明に要る併記を欠く)' : '');

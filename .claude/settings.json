@@ -46,6 +46,8 @@
       "Bash(gh api --method PATCH:*)",
       "Bash(gh api -X DELETE:*)",
       "Bash(gh api --method DELETE:*)",
+      "Bash(npm publish:*)",
+      "PowerShell(npm publish:*)",
       "PowerShell(gh pr review:*)",
       "PowerShell(gh pr merge:*)",
       "PowerShell(gh auth token:*)",
@@ -59,7 +61,6 @@
       "PowerShell(gh api --method DELETE:*)"
     ],
     "ask": [
-      "Bash(npm publish:*)",
       "Bash(wget:*)",
       "Edit(./.claude/settings.json)",
       "Edit(./.claude/guard.json)",
