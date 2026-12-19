@@ -239,7 +239,7 @@ export function buildManifest(text, previous = null) {
       'CLAUDE.md の常駐の規則の一覧(節と、規則ごとの核の文言)。正本はテンプレートの CLAUDE.md。' +
       '追加: node scripts/gate/check-process-rules.mjs --write-resident(追加だけ)。' +
       '規則を除くのは強制層の縮小であり、state:needs-platform を経て omit へ移す。' +
-      'omit の各項目には reason(理由)を書く。既定で核の文言を照らすのは tier が floor の規則だけ(構成の claudeMd.residentCheck が all なら全規則)',
+      'omit の各項目には reason(理由)を書く。既定で核の文言を照らすのは tier が floor の規則と floorBy を持つ規則(構成の claudeMd.residentCheck が all なら全規則)',
     sections,
     rules,
     omit,
