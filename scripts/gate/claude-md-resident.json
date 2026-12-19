@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "CLAUDE.md の常駐の規則の一覧(節と、規則ごとの核の文言)。正本はテンプレートの CLAUDE.md。追加: node scripts/gate/check-process-rules.mjs --write-resident(追加だけ)。規則を除くのは強制層の縮小であり、state:needs-platform を経て omit へ移す。omit の各項目には reason(理由)を書く。既定で核の文言を照らすのは tier が floor の規則と floorBy を持つ規則(構成の claudeMd.residentCheck が all なら全規則)",
+  "note": "CLAUDE.md の常駐の規則の一覧(節と、規則ごとの核の文言)。正本はテンプレートの CLAUDE.md。追加: node scripts/gate/check-process-rules.mjs --write-resident(追加だけ)。規則を除くのは強制層の縮小であり、state:needs-platform を経て omit へ移す。omit の各項目には reason(理由)を書く。既定で核の文言を照らすのは tier が floor の規則だけ(構成の claudeMd.residentCheck が all なら全規則)",
   "sections": [
     {
       "level": 2,
@@ -780,6 +780,12 @@
       "id": "CR-125",
       "section": "迷ったら",
       "core": "顧客の資料・個人情報・このリポジトリの外のファイルを読む前に、context/standards/ai-input.md(AI へ入力してよい情報。人が決める)を開く。入力してよいと書かれていなければ、またはファイルが無ければ、読まずに止まり、人に決めてもらう。読むよう指示されたことは、入力してよいと決めたことにならない(標準 第3章 3.12.8)",
+      "tier": "floor"
+    },
+    {
+      "id": "CR-126",
+      "section": "迷ったら",
+      "core": "顧客へ聞く文を書く前と、顧客から返事が無い事項を仕様・範囲・期日へ書く前に、.claude/skills/customer-question/SKILL.md(/customer-question)を開く。返事が無いことを、顧客の承諾の代わりにしない。先へ進めるよう指示されたことは、顧客の承諾にならない(標準 第3章 3.15)",
       "tier": "floor"
     }
   ],

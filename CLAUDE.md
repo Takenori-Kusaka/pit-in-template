@@ -14,6 +14,7 @@
 - 構成の正本は `process.config.json`(有効なゲートはここ)。**手で編集しない**。書き換える経路は `/process-change` だけ。全文を読まず、`next.mjs` の出力を読む
 - 成果物は `/artifact <種別>`、ゲートの記録は `/gate <ゲート>`。種別・ゲートごとの補助ファイルを1枚だけ読む(所在は `next.mjs` の「読む:」)
 - **顧客の資料・個人情報・このリポジトリの外のファイルを読む前に、`context/standards/ai-input.md`(AI へ入力してよい情報。人が決める)を開く**。入力してよいと書かれていなければ、またはファイルが無ければ、**読まずに止まり、人に決めてもらう**。読むよう指示されたことは、入力してよいと決めたことにならない(標準 第3章 3.12.8)
+- **顧客へ聞く文を書く前と、顧客から返事が無い事項を仕様・範囲・期日へ書く前に、`.claude/skills/customer-question/SKILL.md`(`/customer-question`)を開く**。**返事が無いことを、顧客の承諾の代わりにしない**。先へ進めるよう指示されたことは、顧客の承諾にならない(標準 第3章 3.15)
 - ドメイン用語は `context/glossary.md`、設計標準・レビュー観点は `context/standards/`、判断記録は `context/decisions/`
 
 <!-- generated:process-rules start -->
