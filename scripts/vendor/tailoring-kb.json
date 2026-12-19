@@ -3,7 +3,7 @@
   "note": "自動生成。正本は process-compass の src/data/。手で編集しない",
   "source": {
     "repository": "https://github.com/Takenori-Kusaka/process-compass",
-    "commit": "1158a692bc1b9f10b4b0c31e8e51ad6430de365d",
+    "commit": "33b9d354ef13575e5cadbed73e1e9217e3f44d2e",
     "edition": null,
     "editionIssuedAt": null,
     "basedOn": null
@@ -1827,6 +1827,12 @@
       "range": "S2 スケール、または安全・法規制の対象となる機能",
       "unit": "other",
       "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/#b-3-設計審査会適用-s2-スケールまたは安全法規制の対象となる機能"
+    },
+    {
+      "title": "3.15 顧客に決めてもらうとき",
+      "range": "顧客が決める事項",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/#315-顧客に決めてもらうとき適用-顧客が決める事項"
     },
     {
       "title": "外部の確認者を高リスクの変更へ集中させる",
