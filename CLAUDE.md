@@ -13,6 +13,7 @@
 - 構成が未設定なら `/process-init` を人へ促す。**構成が決まる前に実装を始めない**
 - 構成の正本は `process.config.json`(有効なゲートはここ)。**手で編集しない**。書き換える経路は `/process-change` だけ。全文を読まず、`next.mjs` の出力を読む
 - 成果物は `/artifact <種別>`、ゲートの記録は `/gate <ゲート>`。種別・ゲートごとの補助ファイルを1枚だけ読む(所在は `next.mjs` の「読む:」)
+- **AI へ入力してよい情報は、人が決めて `context/standards/ai-input.md` に置いたものだけ**。決めていない情報は、読まず、入力せず、人に決めてもらう。ファイルが無いうちは、顧客の資料・個人情報・このリポジトリの外のファイルを決めていない情報として扱う(標準 第3章 3.12.8)
 - ドメイン用語は `context/glossary.md`、設計標準・レビュー観点は `context/standards/`、判断記録は `context/decisions/`
 
 <!-- generated:process-rules start -->

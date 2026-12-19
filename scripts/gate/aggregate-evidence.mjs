@@ -1554,7 +1554,7 @@ if (isMain) {
   }
   const debtFile = DEBT_FILE;
   const handoverFile = HANDOVER_FILE;
-  // 運用引き継ぎ文書の3項目の未記入(標準 第4章 G-7 基準4 の記録)。同梱の様式(templates/05-handover.md)の初期の文と比べる。様式が無ければ空欄だけを見る
+  // 運用引き継ぎ文書の4項目の未記入(標準 第4章 G-7 基準4 の記録)。同梱の様式(templates/05-handover.md)の初期の文と比べる。様式が無ければ空欄だけを見る
   const handoverInfo = exists(handoverFile)
     ? handoverItems(
         fs.readFileSync(path.join(ROOT, handoverFile), 'utf8'),
@@ -6166,7 +6166,7 @@ if (isMain) {
       label: '運用引き継ぎ文書',
       machine: 'partial',
       result: handoverInfo ? handoverResultText(handoverInfo) : 'docs/handover.md なし',
-      humanReconcile: '記入が在ることは完備を意味しない。閾値の妥当性、連絡先へ届くか、復旧手順の実行の実績は機械で確かめていない。docs/handover.md の中身を読んで判定する' + (handoverInfo && !handoverInfo.compared ? '。様式の初期の文と比べていない(同梱の様式が無いため、空欄だけを見た)' : ''),
+      humanReconcile: '記入が在ることは完備を意味しない。閾値の妥当性、連絡先へ届くか、復旧手順の実行の実績、出荷の後の脆弱性を確かめる者ときっかけが書かれているかは機械で確かめていない。docs/handover.md の中身を読んで判定する' + (handoverInfo && !handoverInfo.compared ? '。様式の初期の文と比べていない(同梱の様式が無いため、空欄だけを見た)' : ''),
     },
     {
       id: 5,
@@ -7547,7 +7547,7 @@ if (isMain) {
   }
   R.push(`- 技術負債台帳: ${exists(debtFile) ? 'あり' : '**なし**'}`);
   R.push(`- 運用引き継ぎ文書: ${exists(handoverFile) ? 'あり' : '**なし**'}`);
-  if (handoverInfo) R.push(`- 運用引き継ぎ文書の3項目の記入の有無(完備は判定しない): ${handoverInfo.items.map((i) => `${i.label}=${{ filled: '記入あり', unfilled: '**未記入**', missing: '**置き場なし**' }[i.result]}`).join(' / ')}${handoverInfo.compared ? '' : '(様式の初期の文と比べていない)'}`);
+  if (handoverInfo) R.push(`- 運用引き継ぎ文書の4項目の記入の有無(完備は判定しない): ${handoverInfo.items.map((i) => `${i.label}=${{ filled: '記入あり', unfilled: '**未記入**', missing: '**置き場なし**' }[i.result]}`).join(' / ')}${handoverInfo.compared ? '' : '(様式の初期の文と比べていない)'}`);
   R.push(`- 知財潔白性の検査: ${licenseStatus.run ? '実施' : `**未実施**${licenseStatus.text.startsWith('未実施(') ? licenseStatus.text.slice(3) : ''}`}`);
   R.push(`- 欠陥注入の標識の走査(項目6 の検出率とは別): ${seededScan.line}`);
   R.push('');

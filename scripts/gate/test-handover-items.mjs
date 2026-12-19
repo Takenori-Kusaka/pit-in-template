@@ -1,4 +1,4 @@
-// 運用引き継ぎ文書の3項目の未記入の検出(handover-items.mjs と、出荷の証跡の集約の基準4)を試験する
+// 運用引き継ぎ文書の4項目の未記入の検出(handover-items.mjs と、出荷の証跡の集約の基準4)を試験する
 // (標準 第4章 G-7 基準4 の記録 / IMPL-0043・出荷の証跡の集約)。
 //
 //   node scripts/gate/test-handover-items.mjs
@@ -45,20 +45,32 @@ const REC_FILLED = '| 切り戻し | 前の版のタグへ戻す(2026-11-10 に�
 const fillMon = (t) => t.replace(MON_BLANK, MON_FILLED);
 const fillCon = (t) => t.replace(CON_BLANK, CON_FILLED);
 const fillRec = (t) => t.replace(REC_RE, REC_FILLED);
-const fillAll = (t) => fillRec(fillCon(fillMon(t)));
+const VUL_BLANK = '- 出荷の後に公表された脆弱性を確かめる者と、確かめるきっかけ: ';
+const VUL_FILLED = VUL_BLANK + '技術判断者。依存の更新の通知が届いたとき';
+const fillVul = (t) => t.replace(VUL_BLANK, VUL_FILLED);
+const fillAll = (t) => fillVul(fillRec(fillCon(fillMon(t))));
 const resultsOf = (text, initial = BLANK) => Object.fromEntries(handoverItems(text, initial).items.map((i) => [i.id, i.result]));
-const STD = '# 引き継ぎ\n\n## 監視項目\n\n- ダッシュボードで失敗率を見る\n\n## 障害時の連絡先・体制\n\n- 当番へ電話する\n\n## 復旧手順\n\n- 前の版へ戻す\n';
+const STD = '# 引き継ぎ\n\n## 監視項目\n\n- ダッシュボードで失敗率を見る\n- 出荷の後に公表された脆弱性を確かめる者と、確かめるきっかけ: 会社の脆弱性管理規程による\n\n## 障害時の連絡先・体制\n\n- 当番へ電話する\n\n## 復旧手順\n\n- 前の版へ戻す\n';
 
 // ---------------------------------------------------------------- 純関数
 {
   const r = resultsOf(BLANK);
-  // 静的確認: 様式を白紙のまま通すと3項目が unfilled(missing でない。様式と置き場の語の対応を固定)
-  check('静的確認: 白紙の様式(templates/05-handover.md)は3項目とも unfilled で、missing ではない', r.monitoring === 'unfilled' && r.contacts === 'unfilled' && r.recovery === 'unfilled', JSON.stringify(r));
+  // 静的確認: 様式を白紙のまま通すと4項目が unfilled(missing でない。様式と置き場の語の対応を固定)
+  check('静的確認: 白紙の様式(templates/05-handover.md)は4項目とも unfilled で、missing ではない', r.monitoring === 'unfilled' && r.contacts === 'unfilled' && r.recovery === 'unfilled' && r.vulnerability === 'unfilled', JSON.stringify(r));
   const g = handoverItems(BLANK, BLANK).items.map(handoverGapText).join('\n');
   check('欠落の文に「完備」「合格」の語を使わない', !/完備|合格/.test(g), g);
-  check('監視だけ記入: 監視は filled、残りは unfilled', JSON.stringify(resultsOf(fillMon(BLANK))) === JSON.stringify({ monitoring: 'filled', contacts: 'unfilled', recovery: 'unfilled' }), JSON.stringify(resultsOf(fillMon(BLANK))));
-  check('3項目を記入: すべて filled', Object.values(resultsOf(fillAll(BLANK))).every((v) => v === 'filled'), JSON.stringify(resultsOf(fillAll(BLANK))));
-  check('標準の様式の見出しと箇条書きで書いた文書は、3項目とも filled', Object.values(resultsOf(STD)).every((v) => v === 'filled'), JSON.stringify(resultsOf(STD)));
+  check('監視だけ記入: 監視は filled、残りは unfilled', JSON.stringify(resultsOf(fillMon(BLANK))) === JSON.stringify({ monitoring: 'filled', contacts: 'unfilled', recovery: 'unfilled', vulnerability: 'unfilled' }), JSON.stringify(resultsOf(fillMon(BLANK))));
+  // 出荷の後の脆弱性の確認は、監視の節に置くが、監視項目の記入に数えない(偽の合格を防ぐ)
+  const onlyVul = resultsOf(fillVul(BLANK));
+  check('脆弱性の行だけ記入: 脆弱性は filled、同じ節の監視は unfilled のまま', onlyVul.vulnerability === 'filled' && onlyVul.monitoring === 'unfilled', JSON.stringify(onlyVul));
+  const nested = resultsOf(BLANK.replace(VUL_BLANK, VUL_BLANK.trimEnd() + '\n  - 確かめる者: 技術判断者\n  - きっかけ: 依存の更新の通知'));
+  check('値を下の字下げした行へ書いても filled。監視には数えない', nested.vulnerability === 'filled' && nested.monitoring === 'unfilled', JSON.stringify(nested));
+  check('「確かめない」と書いた行は filled', resultsOf(BLANK.replace(VUL_BLANK, VUL_BLANK + '確かめない。渡した相手が確かめる')).vulnerability === 'filled');
+  check('標準の様式の <…> のままは unfilled', resultsOf(BLANK.replace(VUL_BLANK, VUL_BLANK + '<席か組織と、きっかけ>')).vulnerability === 'unfilled');
+  check('行の無い文書(この更新の前の様式)は、脆弱性だけが missing', JSON.stringify(resultsOf(fillAll(BLANK).replace(VUL_FILLED, ''))) === JSON.stringify({ monitoring: 'filled', contacts: 'filled', recovery: 'filled', vulnerability: 'missing' }));
+  check('行を別の節へ置いても読み、次の箇条書きは巻き込まない', (() => { const x = resultsOf(BLANK.replace(VUL_BLANK, '') .replace(CON_BLANK, VUL_BLANK + '\n' + CON_FILLED)); return x.vulnerability === 'unfilled' && x.contacts === 'filled'; })());
+  check('4項目を記入: すべて filled', Object.values(resultsOf(fillAll(BLANK))).every((v) => v === 'filled'), JSON.stringify(resultsOf(fillAll(BLANK))));
+  check('標準の様式の見出しと箇条書きで書いた文書は、4項目とも filled', Object.values(resultsOf(STD)).every((v) => v === 'filled'), JSON.stringify(resultsOf(STD)));
   check('見出しを「4. モニタリング」へ改めた文書は、監視が missing', resultsOf(fillAll(BLANK).replace('## 4. 監視', '## 4. モニタリング')).monitoring === 'missing');
   check('initialText が null なら compared:false で、空欄だけを見る(白紙の監視と連絡先は unfilled)', (() => {
     const h = handoverItems(BLANK, null);
@@ -131,26 +143,28 @@ const criterion4 = (ev) => {
   };
   return walk(ev);
 };
-const ITEMS = ['監視項目', '障害時の連絡先', '復旧手順'];
+const ITEMS = ['監視項目', '障害時の連絡先', '復旧手順', '出荷の後の脆弱性の確認'];
 {
   const w = workspace();
   const first = w.run(BLANK);
   check('試験の前提: 集約が最後まで走る', /を出力しました/.test(first.out), first.out);
   // IMPL-0989:ng(通し。違反の入力。標準の実装マーク)
-  check('白紙の様式のまま → 3項目の未記入の文が出る', ITEMS.every((l) => gapOf(first.out, l)), first.out);
+  check('白紙の様式のまま → 4項目の未記入の文が出る', ITEMS.every((l) => gapOf(first.out, l)), first.out);
   const c4 = criterion4(first.ev);
   check('白紙の様式のまま → 基準4 の行に「未記入」が出て、完備とは書かない', !!c4 && /監視項目=未記入/.test(c4.result) && /記入が在ることは完備を意味しない/.test(c4.humanReconcile), JSON.stringify(c4));
-  check('evidence.json の handover に items が出る', Array.isArray(first.ev?.handover?.items) && first.ev.handover.items.length === 3, JSON.stringify(first.ev?.handover));
+  check('evidence.json の handover に items が出る', Array.isArray(first.ev?.handover?.items) && first.ev.handover.items.length === 4, JSON.stringify(first.ev?.handover));
   const mon = w.run(fillMon(BLANK));
-  check('監視だけ記入 → 残り2項目の文が出る', gapOf(mon.out, '障害時の連絡先') && gapOf(mon.out, '復旧手順'), mon.out);
+  check('監視だけ記入 → 残り3項目の文が出る', gapOf(mon.out, '出荷の後の脆弱性の確認') && gapOf(mon.out, '障害時の連絡先') && gapOf(mon.out, '復旧手順'), mon.out);
   // IMPL-0989:ok(通し。適合の入力。標準の実装マーク)
   check('監視だけ記入 → 監視の文は出ない', !gapOf(mon.out, '監視項目') && !missingOf(mon.out, '監視項目'));
   const renamed = w.run(fillAll(BLANK).replace('## 4. 監視', '## 4. モニタリング'));
   check('見出しを「4. モニタリング」へ改めた文書 → 「置き場がありません」が出る', missingOf(renamed.out, '監視項目'), renamed.out);
   const all = w.run(fillAll(BLANK));
-  check('3項目を記入 → 3つの未記入・置き場なしの文のどれも出ない', ITEMS.every((l) => !gapOf(all.out, l) && !missingOf(all.out, l)), all.out);
+  check('4項目を記入 → 4つの未記入・置き場なしの文のどれも出ない', ITEMS.every((l) => !gapOf(all.out, l) && !missingOf(all.out, l)), all.out);
   const std = w.run(STD);
   check('標準の様式の見出しと箇条書きで記入 → 文が出ない', ITEMS.every((l) => !gapOf(std.out, l) && !missingOf(std.out, l)), std.out);
+  const old = w.run(fillAll(BLANK).replace(VUL_FILLED, ''));
+  check('脆弱性の行が無い文書 → その置き場なしの文だけが出る', missingOf(old.out, '出荷の後の脆弱性の確認') && ITEMS.slice(0, 3).every((l) => !gapOf(old.out, l) && !missingOf(old.out, l)), old.out);
   const alias = w.run(STD.replace('## 障害時の連絡先・体制', '## 障害時連絡先'));
   check('見出し「障害時連絡先」(基準の表の語)で記入 → 文が出ない', ITEMS.every((l) => !gapOf(alias.out, l) && !missingOf(alias.out, l)), alias.out);
   // 限界の固定(目印なし)
@@ -169,7 +183,7 @@ check('静的確認: gate-g5.yml が test-handover-items.mjs を手順に持つ'
 
 console.log('');
 if (failures) {
-  console.log(`運用引き継ぎ文書の3項目の検出の試験: ${failures} 件が期待と一致しません`);
+  console.log(`運用引き継ぎ文書の4項目の検出の試験: ${failures} 件が期待と一致しません`);
   process.exit(1);
 }
-console.log(`運用引き継ぎ文書の3項目の検出の試験: ${checks} 件が期待と一致しました`);
+console.log(`運用引き継ぎ文書の4項目の検出の試験: ${checks} 件が期待と一致しました`);

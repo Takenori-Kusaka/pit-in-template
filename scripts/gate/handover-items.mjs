@@ -1,4 +1,4 @@
-// 運用引き継ぎ文書(docs/handover.md)の3項目(監視項目・障害時の連絡先・復旧手順)の未記入を検出する
+// 運用引き継ぎ文書(docs/handover.md)の4項目(監視項目・障害時の連絡先・復旧手順・出荷の後の脆弱性の確認)の未記入を検出する
 // (標準 第4章 G-7 基準4 の記録 / IMPL-0043・出荷の証跡の集約)。
 //
 // 純関数である。fs も git も呼ばない(文書と様式の本文は呼び出し側が渡す)。
@@ -14,13 +14,22 @@
 //   監視項目       「監視」を含む見出しの節
 //   障害時の連絡先 「障害時の連絡先」「障害時連絡先」「緊急連絡先」「障害発生時の連絡先」「障害時の連絡体制」のいずれかを含む見出しの節
 //   復旧手順       「復旧手順」を含む見出しの節、または先頭のセルが「切り戻し」の表の行
+//   出荷の後の脆弱性の確認 「- 出荷の後に公表された脆弱性…: <値>」の箇条書きの行(どの節でもよい)。値は、行の右と、その下の字下げした行から読む。
+//                  この行と下の字下げした行は、監視項目などほかの項目の記入に数えない
 // 見出しを改めた文書(例: 「監視」を含まない見出し)は、置き場が無いものとして扱う。
 
 export const HANDOVER_ITEMS = [
   { id: 'monitoring', label: '監視項目', heading: '「監視」を含む見出し', test: (h) => h.includes('監視') },
   { id: 'contacts', label: '障害時の連絡先', heading: '「障害時の連絡先」(「障害時連絡先」「緊急連絡先」「障害発生時の連絡先」「障害時の連絡体制」も読む)を含む見出し', test: (h) => /障害時の?連絡先|緊急連絡先|障害発生時の連絡先|障害時の連絡体制/.test(h) },
   { id: 'recovery', label: '復旧手順', heading: '「復旧手順」を含む見出し、または先頭のセルが「切り戻し」の表の行', test: (h) => h.includes('復旧手順') },
+  { id: 'vulnerability', label: '出荷の後の脆弱性の確認', heading: '「- 出荷の後に公表された脆弱性」で始まり、コロンの後に書く箇条書きの行', test: () => false },
 ];
+
+/** 出荷の後の脆弱性の確認の行。戻りはコロンの後の値(行でなければ null) */
+const vulnerabilityValue = (l) => {
+  const m = l.normalize('NFKC').match(/^\s*[-*+]\s+[*_]*出荷の?後に公表された脆弱性[^:]*:(.*)$/);
+  return m ? m[1].trim() : null;
+};
 
 const stripComments = (text) => String(text ?? '').replace(/<!--[\s\S]*?-->/g, '');
 
@@ -54,9 +63,18 @@ const isLabelOnly = (l) => /^\s*[-*+]\s+[^::]*[::]\s*$/.test(l.normalize('NFKC')
 function parse(text) {
   const sections = [{ heading: '', rows: [] }];
   const lines = stripComments(text).replace(/\r\n/g, '\n').split('\n');
+  let inVulnerability = false;
   let inTable = 0; // 0: 表の外、1: 見出し行の後、2: 本体
   for (const line of lines) {
     const h = line.match(/^#{1,6}[ \t]+(.*?)[ \t]*$/);
+    const value = vulnerabilityValue(line);
+    if (value !== null) inVulnerability = true;
+    else if (line.trim() && !/^\s/.test(line)) inVulnerability = false;
+    if (inVulnerability) {
+      if (line.trim()) sections[sections.length - 1].rows.push({ cells: [value ?? line.trim()], table: false, vulnerability: true });
+      inTable = 0;
+      continue;
+    }
     if (h) {
       sections.push({ heading: h[1].normalize('NFKC'), rows: [] });
       inTable = 0;
@@ -92,7 +110,7 @@ function initialSet(initialText) {
 }
 
 /**
- * 3項目ごとの結果を返す。result: 'filled'(様式の初期の文でない記入が1つ以上ある)/ 'unfilled'(置き場は在るが、空欄または初期の文のまま)/
+ * 4項目ごとの結果を返す。result: 'filled'(様式の初期の文でない記入が1つ以上ある)/ 'unfilled'(置き場は在るが、空欄または初期の文のまま)/
  * 'missing'(置き場が無い)。initialText が null なら様式と比べず、空欄だけを見る(compared: false)
  */
 export function handoverItems(text, initialText = null) {
@@ -101,7 +119,8 @@ export function handoverItems(text, initialText = null) {
   const sections = parse(text);
   const items = HANDOVER_ITEMS.map((it) => {
     const places = []; // 行の集合
-    for (const s of sections) if (s.heading && it.test(s.heading)) places.push(...s.rows);
+    for (const s of sections) if (s.heading && it.test(s.heading)) places.push(...s.rows.filter((r) => !r.vulnerability));
+    if (it.id === 'vulnerability') for (const s of sections) places.push(...s.rows.filter((r) => r.vulnerability));
     if (it.id === 'recovery') {
       for (const s of sections) for (const r of s.rows) if (r.table && norm(r.cells[0]) === '切り戻し') places.push(r);
     }
@@ -130,5 +149,5 @@ const RESULT_LABEL = { filled: '記入あり', unfilled: '未記入', missing: '
 /** 集約の基準4 の行の結果の文 */
 export function handoverResultText(info) {
   const parts = info.items.map((i) => `${i.label}=${RESULT_LABEL[i.result]}`).join(' / ');
-  return `docs/handover.md あり。3項目の記入の有無: ${parts}${info.compared ? '' : '(様式の初期の文と比べていない。空欄だけを見た)'}`;
+  return `docs/handover.md あり。4項目の記入の有無: ${parts}${info.compared ? '' : '(様式の初期の文と比べていない。空欄だけを見た)'}`;
 }

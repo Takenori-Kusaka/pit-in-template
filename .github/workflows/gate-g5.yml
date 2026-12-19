@@ -243,7 +243,7 @@ jobs:
       - run: node scripts/gate/check-decisions.mjs
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-decisions.mjs
-      # 運用引き継ぎ文書の3項目の未記入の検出(標準 第4章 G-7 基準4 の記録)
+      # 運用引き継ぎ文書の4項目の未記入の検出(標準 第4章 G-7 基準4 の記録)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-handover-items.mjs
       # G-5 の判定基準を実装する検査が集約(gate-g5)の合否に使われていることの読み方を、ワークフローの写しで試験する。
