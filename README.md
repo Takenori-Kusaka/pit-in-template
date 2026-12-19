@@ -87,6 +87,7 @@ node scripts/gate/g5-local.mjs                       # PR の検査(pr-rules)も
 /artifact <種別>  成果物を作る・見直す      → テンプレ00〜11(例: /artifact 05)
 /gate <ゲート>    ゲート判定を記録する      → G-1〜G-8・SG(例: /gate G-4)。/gate-record も同じ
 /adr-write        設計判断を記録する        → G-3
+/customer-question 顧客に決めてもらう事項を聞く → 全段階(調べた案を示し、変える所を聞く文の下書き)
 /process-change   体制の変化点を反映する    → 人の増減・交代、運用形態、AI の担い手、ステージ移行
 ```
 
@@ -351,7 +352,7 @@ node scripts/gate/adoption-trial.mjs verify <記録>   # 記録の末尾の要�
 ├── .claude/
 │   ├── settings.json       強制層。コマンドの許可・確認・拒否の一覧と、フックの登録
 │   ├── hooks/              書き込みの遮断(強制層は初期化の後。自己修正のロック中のテストは常に)
-│   └── skills/             入口の /pit + 作業スキル8種
+│   └── skills/             入口の /pit + 作業スキル
 ├── .github/
 │   ├── workflows/          gate-g5 / gate-entry / ship-evidence / ai-review ほか
 │   ├── ai-review/          AI レビューの指示(既定ブランチの版から読む)
@@ -411,7 +412,7 @@ scope: '**'
 ```
 
 - だれが決めるか: 道具ごとの上限(提供者の条件で決まる)は AI運用担当者、案件の情報の振り分けは AI維持管理者です。委託先が使う AI も同じです
-- 顧客の情報がある案件では、白紙で「何を入れてよいか」と聞かず、案を示して、どこを変えるかを聞きます。案の例と聞き方は、[会社の決まりと AI の道具の当て方](https://takenori-kusaka.github.io/process-compass/phase5-implementation/company-rules-and-tools/)にあります
+- 顧客の情報がある案件では、白紙で「何を入れてよいか」と聞かず、案を示して、どこを変えるかを聞きます(`/customer-question`)。案の例と聞き方は、[会社の決まりと AI の道具の当て方](https://takenori-kusaka.github.io/process-compass/phase5-implementation/company-rules-and-tools/)にあります
 - AI の道具は、読める所にあるファイルを入力に使います。**一覧を置いただけでは、入力は止まりません**。入れない情報は、作業フォルダの外の、AI が読めない所に置くか、`.claude/settings.json` の `permissions.deny` に読み取りの拒否(例: `Read(./customer/**)`)を足します
 - **リポジトリの中のものは、AI が顧客の資料か個人情報だと見分けられなければ、止まりません**(例: 顧客の未公開のコード、本番のデータの写し)。そうしたものがあるなら、AI を使い始める前に人が決めます
 - 1人の体制では、上の2つを同じ人が決めます
