@@ -247,9 +247,9 @@ for (const id of ['python-poetry', 'python-uv']) {
     const none = workspace('node', product);
     const r = none.adapter('lint', '0');
     check('node: package.json に lint の定義が無ければ、実施しないと出して通す(npm を呼ばない)', r.code === 0 && /"lint" は実施しません\(package\.json の scripts に lint が無い\)/.test(r.out) && !none.ran('.', 'npm'), r.out);
-    const has = workspace('node', { 'package.json': '{ "name": "x", "scripts": { "lint": "node -e \\"process.exit(1)\\"" } }\n' });
+    const has = workspace('node', { 'package.json': '{ "name": "x", "scripts": { "lint": "node -e \\"console.log(7*6);process.exit(1)\\"" } }\n' });
     const h = has.adapter('lint', '1');
-    check('node: lint の定義があれば実行し、失敗を段へ伝える', h.code === 1 && /> lint/.test(h.out) && !/実施しません/.test(h.out), h.out);
+    check('node: lint の定義があれば実行し、失敗を段へ伝える', h.code === 1 && /^42$/m.test(h.out) && !/実施しません/.test(h.out), h.out);
   }
   // 先頭に BOM があっても定義を読む。壊れた package.json は、未実施として通さず失敗させる
   {
