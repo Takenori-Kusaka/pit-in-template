@@ -65,6 +65,23 @@ const STD = '# 引き継ぎ\n\n## 監視項目\n\n- ダッシュボードで失�
   check('脆弱性の行だけ記入: 脆弱性は filled、同じ節の監視は unfilled のまま', onlyVul.vulnerability === 'filled' && onlyVul.monitoring === 'unfilled', JSON.stringify(onlyVul));
   const nested = resultsOf(BLANK.replace(VUL_BLANK, VUL_BLANK.trimEnd() + '\n  - 確かめる者: 技術判断者\n  - きっかけ: 依存の更新の通知'));
   check('値を下の字下げした行へ書いても filled。監視には数えない', nested.vulnerability === 'filled' && nested.monitoring === 'unfilled', JSON.stringify(nested));
+  // 書き方の揺れ。白紙の監視を「記入あり」にしない(偽の合格)・空の行を「記入あり」にしない
+  for (const [name, text, want] of [
+    ['字下げせず次の行へ書く', VUL_BLANK + '\n技術判断者。月の初め', 'filled'],
+    ['番号つき', '1. 出荷の後に公表された脆弱性を確かめる者と、確かめるきっかけ: 技術判断者', 'filled'],
+    ['コロンの無い文', '- 出荷の後に公表された脆弱性は、確かめない', 'filled'],
+    ['コロンの無い欄名だけ', '- 出荷の後に公表された脆弱性を確かめる者と、確かめるきっかけ', 'unfilled'],
+    ['表の行', '| 項目 | 値 |\n| --- | --- |\n| 出荷の後に公表された脆弱性 | 技術判断者 |', 'filled'],
+    ['欄名の括弧の中にコロン', '- 出荷の後に公表された脆弱性(例: 部品)を確かめる者: ', 'unfilled'],
+    ['空行の後の地の文は値に数えない', VUL_BLANK + '\n\n' , 'unfilled'],
+  ]) {
+    const x = resultsOf(BLANK.replace(VUL_BLANK, text));
+    check(`書き方の揺れ(${name}): 脆弱性は ${want}、監視は unfilled`, x.vulnerability === want && x.monitoring === 'unfilled', JSON.stringify(x));
+  }
+  const deep = resultsOf(BLANK.replace(VUL_BLANK, '  ' + VUL_BLANK + '\n  - 失敗率はダッシュボードで見る'));
+  check('字下げした空の欄の後の、同じ深さの箇条書きは値に数えず、監視に数える', deep.vulnerability === 'unfilled' && deep.monitoring === 'filled', JSON.stringify(deep));
+  const table = resultsOf(BLANK.replace(MON_BLANK, VUL_BLANK + '\n' + MON_FILLED.replace(/^/gm, '  ')).replace(VUL_BLANK + '\n\n<!--', '\n<!--'));
+  check('空の欄の後の、字下げした監視の表は、監視に数える', table.vulnerability === 'unfilled' && table.monitoring === 'filled', JSON.stringify(table));
   check('「確かめない」と書いた行は filled', resultsOf(BLANK.replace(VUL_BLANK, VUL_BLANK + '確かめない。渡した相手が確かめる')).vulnerability === 'filled');
   check('標準の様式の <…> のままは unfilled', resultsOf(BLANK.replace(VUL_BLANK, VUL_BLANK + '<席か組織と、きっかけ>')).vulnerability === 'unfilled');
   check('行の無い文書(この更新の前の様式)は、脆弱性だけが missing', JSON.stringify(resultsOf(fillAll(BLANK).replace(VUL_FILLED, ''))) === JSON.stringify({ monitoring: 'filled', contacts: 'filled', recovery: 'filled', vulnerability: 'missing' }));

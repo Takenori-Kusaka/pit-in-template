@@ -14,21 +14,32 @@
 //   監視項目       「監視」を含む見出しの節
 //   障害時の連絡先 「障害時の連絡先」「障害時連絡先」「緊急連絡先」「障害発生時の連絡先」「障害時の連絡体制」のいずれかを含む見出しの節
 //   復旧手順       「復旧手順」を含む見出しの節、または先頭のセルが「切り戻し」の表の行
-//   出荷の後の脆弱性の確認 「- 出荷の後に公表された脆弱性…: <値>」の箇条書きの行(どの節でもよい)。値は、行の右と、その下の字下げした行から読む。
-//                  この行と下の字下げした行は、監視項目などほかの項目の記入に数えない
+//   出荷の後の脆弱性の確認 「出荷の後に公表された脆弱性」で始まる行(どの節でもよい。箇条書き・表の行も可)。値は、コロンの後と、
+//                  より深く字下げした行、空行を挟まずに続く文から読む。これらの行は、監視項目などほかの項目の記入に数えない
 // 見出しを改めた文書(例: 「監視」を含まない見出し)は、置き場が無いものとして扱う。
 
 export const HANDOVER_ITEMS = [
   { id: 'monitoring', label: '監視項目', heading: '「監視」を含む見出し', test: (h) => h.includes('監視') },
   { id: 'contacts', label: '障害時の連絡先', heading: '「障害時の連絡先」(「障害時連絡先」「緊急連絡先」「障害発生時の連絡先」「障害時の連絡体制」も読む)を含む見出し', test: (h) => /障害時の?連絡先|緊急連絡先|障害発生時の連絡先|障害時の連絡体制/.test(h) },
   { id: 'recovery', label: '復旧手順', heading: '「復旧手順」を含む見出し、または先頭のセルが「切り戻し」の表の行', test: (h) => h.includes('復旧手順') },
-  { id: 'vulnerability', label: '出荷の後の脆弱性の確認', heading: '「- 出荷の後に公表された脆弱性」で始まり、コロンの後に書く箇条書きの行', test: () => false },
+  { id: 'vulnerability', label: '出荷の後の脆弱性の確認', heading: '「- 出荷の後に公表された脆弱性」で始まる行', test: () => false },
 ];
 
-/** 出荷の後の脆弱性の確認の行。戻りはコロンの後の値(行でなければ null) */
+const VULNERABILITY = /^出荷の?後に公表された脆弱性/;
+/** 字下げの深さ(タブは 4) */
+const indentOf = (l) => l.match(/^\s*/)[0].replace(/\t/g, '    ').length;
+/**
+ * 出荷の後の脆弱性の確認の行なら、その値(欄名の後)を返す。行でなければ null。
+ * 箇条書き・番号・強調の記号の有無によらない。欄名の括弧の中のコロンは、値の始まりに数えない。
+ */
 const vulnerabilityValue = (l) => {
-  const m = l.normalize('NFKC').match(/^\s*[-*+]\s+[*_]*出荷の?後に公表された脆弱性[^:]*:(.*)$/);
-  return m ? m[1].trim() : null;
+  const t = l.normalize('NFKC').trim().replace(/^(?:[-*+]|\d+[.)])\s+/, '').replace(/[*_`]/g, '');
+  if (!VULNERABILITY.test(t)) return null;
+  const rest = t.replace(VULNERABILITY, '');
+  const m = rest.match(/^(?:\([^()]*\)|[^:(])*:(.*)$/);
+  if (m) return m[1].trim();
+  // コロンの無い文(例: 「…は、確かめない」)。欄名だけの行は空とする
+  return /^(?:\([^()]*\)|を確かめる者と?、?|(?:確かめる)?きっかけ|\s)*$/.test(rest) ? '' : rest.trim();
 };
 
 const stripComments = (text) => String(text ?? '').replace(/<!--[\s\S]*?-->/g, '');
@@ -63,14 +74,19 @@ const isLabelOnly = (l) => /^\s*[-*+]\s+[^::]*[::]\s*$/.test(l.normalize('NFKC')
 function parse(text) {
   const sections = [{ heading: '', rows: [] }];
   const lines = stripComments(text).replace(/\r\n/g, '\n').split('\n');
-  let inVulnerability = false;
+  let vulnerability = null; // 出荷の後の脆弱性の確認の欄の中にいる間、欄の字下げの深さを持つ
   let inTable = 0; // 0: 表の外、1: 見出し行の後、2: 本体
   for (const line of lines) {
     const h = line.match(/^#{1,6}[ \t]+(.*?)[ \t]*$/);
-    const value = vulnerabilityValue(line);
-    if (value !== null) inVulnerability = true;
-    else if (line.trim() && !/^\s/.test(line)) inVulnerability = false;
-    if (inVulnerability) {
+    const value = h || isTableLine(line) ? null : vulnerabilityValue(line);
+    if (value !== null) vulnerability = { indent: indentOf(line), next: true };
+    else if (vulnerability && line.trim()) {
+      // 値の続き: 欄より深く字下げした行と、空行を挟まずに続く地の文。表・見出し・同じ深さの箇条書きで終わる
+      const deeper = indentOf(line) > vulnerability.indent;
+      const plain = vulnerability.next && !/^\s*(?:[-*+]|\d+[.)])\s/.test(line);
+      if (h || isTableLine(line) || !(deeper || plain)) vulnerability = null;
+    } else if (vulnerability) vulnerability.next = false;
+    if (vulnerability) {
       if (line.trim()) sections[sections.length - 1].rows.push({ cells: [value ?? line.trim()], table: false, vulnerability: true });
       inTable = 0;
       continue;
@@ -90,7 +106,9 @@ function parse(text) {
         inTable = 2;
         if (isSeparator(line)) continue;
       }
-      cur.rows.push({ cells: cellsOf(line), table: true });
+      const cells = cellsOf(line);
+      if (vulnerabilityValue(cells[0]) !== null) cur.rows.push({ cells: cells.slice(1), table: true, vulnerability: true });
+      else cur.rows.push({ cells, table: true });
       continue;
     }
     inTable = 0;
