@@ -139,6 +139,7 @@ import {
   approvalByPreRead,
   unmetShipGaps,
   derivedUnmet,
+  emptyPhaseReason,
 } from './config.mjs';
 import { validDay, exceptionStanding, lapsedExceptions, lapsedGapText, countRangeExceptions, unjudgedGateExceptions, mutationBreachPrOf, mutationBreachMarkOf, extendedDueRows, extendedDueGapText, lapsedSimilarRows, lapsedSimilarGapText, extensionVerdict, fastTrackMetrics, fastTrackMetricsText } from './exception-expiry.mjs';
 import { provisionalGaps, provisionalUnmetText, cosignShipEntries } from './judgement-records.mjs';
@@ -5001,7 +5002,7 @@ if (isMain) {
   // アダプタにコマンドが書かれていること(設計の有効性)だけで「実施」と出さない。集約の定義は出荷の時点のワークフローから読む
   const g5Aggregate = readAggregate(ROOT);
   const phase = (name, job) =>
-    machineCheckStatus({ adapter, hasTarget: adapter ? hasTarget(adapter) : false, aggregate: g5Aggregate, name, job, noRecord: NO_RECORD });
+    machineCheckStatus({ adapter, hasTarget: adapter ? hasTarget(adapter) : false, aggregate: g5Aggregate, name, job, noRecord: NO_RECORD, empty: adapter ? emptyPhaseReason(adapter, name) : null });
   const licenseStatus = licenseScanStatus({ licenseScan, phaseStatus: phase('licenses', 'ip-clearance'), aggregate: g5Aggregate });
   const envCheck = readEnvCheck(config);
   const machineChecks = {
@@ -5022,6 +5023,8 @@ if (isMain) {
         ? `実施(${coverage.pct ?? '—'}% / 下限 ${coverage.threshold}%${coverageScopeText(coverage)})`
         : `未実施(測定 ${coverage.pct}% はあるが、ジョブ test を集約 gate-g5 が合否に使っていない${coverageScopeText(coverage)})`,
     staticAnalysis: phase('lint', 'static-analysis'),
+    // 脆弱性の型を見る静的解析。整形・型・一般の規則の検査(lint)と分けて出す
+    securityAnalysis: phase('sast', 'static-analysis'),
     dependencyAudit: phase('audit', 'static-analysis'),
     licenses: licenseStatus.text,
     secretScan: phase('secretScan', 'secret-scan'),
@@ -7058,7 +7061,8 @@ if (isMain) {
     R.push(`| gate-g5(PR ごと) | ${g5 === NO_RECORD ? NO_RECORD : `成功 ${g5.success} / 成功以外 ${g5.notSuccess} / 記録なし ${g5.notRecorded}`} |`);
     R.push(`| テスト | ${A.machineChecks.test}${streakSuffix('test')} |`);
     R.push(`| カバレッジ | ${A.machineChecks.coverage}${streakSuffix('coverage')} |`);
-    R.push(`| 静的解析 | ${A.machineChecks.staticAnalysis}${streakSuffix('staticAnalysis')} |`);
+    R.push(`| 静的解析(整形・型・一般の規則) | ${A.machineChecks.staticAnalysis}${streakSuffix('staticAnalysis')} |`);
+    R.push(`| 静的解析(脆弱性の型) | ${A.machineChecks.securityAnalysis}${streakSuffix('securityAnalysis')} |`);
     R.push(`| 依存の監査 | ${A.machineChecks.dependencyAudit}${streakSuffix('dependencyAudit')} |`);
     R.push(`| 依存関係のライセンス | ${A.machineChecks.licenses}${streakSuffix('licenses')} |`);
     R.push(`| 秘匿情報 | ${A.machineChecks.secretScan}${streakSuffix('secretScan')} |`);

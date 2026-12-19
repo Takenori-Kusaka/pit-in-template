@@ -77,14 +77,14 @@ jobs:
       # pull_request の closed では、マージせずに閉じた PR は PR の側の定義で動く(実機の確認 E-5)ため、使わない。
       # 既定ブランチを checkout する。ref へ PR の先頭(head)を指定してはならない。
       # 記録用ブランチへ push するため、checkout の資格情報を残す(このジョブは PR のコードを取り出さず、実行しない)
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           submodules: false
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
 

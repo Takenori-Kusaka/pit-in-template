@@ -49,10 +49,10 @@ jobs:
     outputs:
       configured: ${{ steps.read.outputs.configured }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       - id: read
@@ -68,10 +68,10 @@ jobs:
     name: gate-contract
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       # 契約検査は、PR では基底ブランチの構成(process.config.json)と比べる。
@@ -223,6 +223,9 @@ jobs:
       # ホスティングへの書き込みの操作の遮断(.claude/hooks/guard-bash.mjs。IMPL-0418)
       - if: steps.scope.outputs.selftest == 'true'
         run: node scripts/gate/test-guard-bash.mjs
+      # 隔離が効いていない端末で、セッションの始まりに出す表示(scripts/gate/isolation-notice.mjs)
+      - if: steps.scope.outputs.selftest == 'true'
+        run: node scripts/gate/test-isolation-notice.mjs
       # 書き込みの遮断(.claude/hooks/guard-write.mjs)。強制層への書き込みと、自己修正のロック中のテストへの書き込みの遮断と、
       # 遮断の記録(.claude/denied.log)を、一時の置き場で試験する(IMPL-0187・IMPL-0198)
       - if: steps.scope.outputs.selftest == 'true'
@@ -363,12 +366,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # 変更の範囲のカバレッジは、比較の起点との差分を読む(全履歴を取得する)
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       - uses: ./.github/actions/setup-stack
@@ -380,7 +383,7 @@ jobs:
       - name: テストの実行の記録
         if: always()
         run: node scripts/gate/test-results.mjs --outcome "${{ steps.test.outcome }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: test-results
@@ -402,7 +405,7 @@ jobs:
           else
             node scripts/gate/coverage-check.mjs --base HEAD^
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: coverage-result
@@ -416,15 +419,19 @@ jobs:
     if: needs.config.outputs.configured == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       - uses: ./.github/actions/setup-stack
       - name: 静的解析
         run: node scripts/gate/adapter.mjs run lint
+      # 脆弱性の型(注入・弱い暗号など)を見る静的解析。整形・型・一般の規則の検査とは別に数える。
+      # アダプタの commands.sast が空なら実施せず、出荷の証跡に「未実施」と出る(失敗にはしない)
+      - name: 静的解析(脆弱性の型)
+        run: node scripts/gate/adapter.mjs run sast
       - name: 依存の脆弱性
         run: node scripts/gate/adapter.mjs run audit
 
@@ -434,10 +441,10 @@ jobs:
     name: spec-lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       - run: node scripts/gate/spec-lint.mjs
@@ -448,10 +455,10 @@ jobs:
     name: context-format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       - run: node scripts/gate/check-context-refs.mjs
@@ -467,10 +474,10 @@ jobs:
     if: needs.config.outputs.configured == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       - uses: ./.github/actions/setup-stack
@@ -481,7 +488,7 @@ jobs:
         if: always()
         # コマンドが空・検査対象なしのときは scanRun false で記録する(通過と取り違えさせない。T-8)
         run: node scripts/gate/license-scan-record.mjs --outcome "${{ steps.lic.outcome }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: license-scan
@@ -494,12 +501,12 @@ jobs:
     if: needs.config.outputs.configured == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       - uses: ./.github/actions/setup-stack
@@ -518,10 +525,10 @@ jobs:
     if: needs.config.outputs.configured == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       # 閾値割れを台帳の行(対象 G-5 PR-<番号>、第7章 7.3)で受けるための、PR の記録(作成者・先頭・本文・レビュー)の取得。
@@ -586,10 +593,10 @@ jobs:
     if: needs.config.outputs.configured == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       - uses: ./.github/actions/setup-stack
@@ -603,12 +610,12 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       - run: git fetch origin "${{ github.base_ref }}" --depth=50 || true
@@ -620,7 +627,7 @@ jobs:
       - run: node scripts/gate/dependency-provenance.mjs --base "origin/${{ github.base_ref }}" --verify
         continue-on-error: true
       - run: node scripts/gate/dependency-diff.mjs --base "origin/${{ github.base_ref }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: dependency-diff
@@ -642,12 +649,12 @@ jobs:
     if: github.event_name == 'pull_request' && needs.config.outputs.configured == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       # 差分は PR の基底から取り、基準値・名簿・規則・台帳・停止の申し立ての解除は既定ブランチから読む(--policy-base)。
@@ -713,7 +720,7 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/gate/check-pr.mjs --base "origin/${BASE_REF}" --policy-base "origin/${DEFAULT_BRANCH}" --report evidence/pr-checks.md --comment
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: pr-checks

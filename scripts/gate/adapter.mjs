@@ -4,10 +4,10 @@
 //   node scripts/gate/adapter.mjs print <phase>   コマンドを表示するだけ
 //   node scripts/gate/adapter.mjs runtime         セットアップに要る実行環境を JSON で出す
 //
-// phase: install / test / coverage / lint / audit / licenses / secretScan
+// phase: install / test / coverage / lint / sast / audit / licenses / secretScan
 //
 // コマンドが空の場合の扱いは、段で分ける(標準 第4章 G-5「構成で選んだ未実施」 T-3)。
-//   - 任意の段(lint・audit・licenses・install)が空: 実施せず終了コード 0 で通す。この事実は証跡へ残る(保証の開示 項目4 が
+//   - 任意の段(lint・sast・audit・licenses・install)が空: 実施せず終了コード 0 で通す。この事実は証跡へ残る(保証の開示 項目4 が
 //     「未実施(コマンドが未設定)」と継続期間を出す)。通過と取り違えさせないのは、項目4 の表示と、ライセンス検査の記録(license-scan-record.mjs)の役目
 //   - 必須の段(test・secretScan)が空: 失敗させる。「検査したことにする」経路を作らないため
 //   - coverage は任意の検査ではないが、このアダプタは空を通す。失敗にするのは coverage-check.mjs(基準3)で、test-coverage-scope.mjs が固定している
@@ -22,7 +22,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { loadConfig, loadAdapter, ROOT, fail, notice, targetState, nestedTargetProblem, ALWAYS_PHASES, localDay } from './config.mjs';
+import { loadConfig, loadAdapter, ROOT, fail, notice, targetState, nestedTargetProblem, ALWAYS_PHASES, emptyPhaseReason, localDay } from './config.mjs';
 import { effectiveAllowedLicenses } from './license-allowlist.mjs';
 import { breachExceptionOf, decideStage, evaluateMutation, evaluateWeeklyMutation, weeklyModeOf } from './mutation-stage.mjs';
 
@@ -49,7 +49,7 @@ if (!phase) {
 // 段 mutation・regulatory は、キーが無いことを空と同じに扱う(既存の採用者のアダプタは持たない。必須かは下で判定する)
 const STAGE_PHASES = new Set(['mutation', 'regulatory']);
 const rawCmd = (adapter.commands ?? {})[phase];
-const cmd = STAGE_PHASES.has(phase) && rawCmd === undefined ? '' : rawCmd;
+const cmd = (STAGE_PHASES.has(phase) || phase === 'sast') && rawCmd === undefined ? '' : rawCmd;
 
 if (cmd === undefined) {
   fail(`アダプタ ${adapter.id} に phase "${phase}" の定義がありません`);
@@ -76,7 +76,7 @@ if (!always && !state.present) {
 }
 
 // 任意の検査は空でも通す。必須の検査は空を許さない
-const OPTIONAL = new Set(['lint', 'audit', 'licenses', 'coverage', 'install']);
+const OPTIONAL = new Set(['lint', 'sast', 'audit', 'licenses', 'coverage', 'install']);
 
 const stage = STAGE_PHASES.has(phase) ? decideStage({ phase, config }) : null;
 
@@ -130,6 +130,15 @@ if (!cmd.trim()) {
       '空のまま通すと、検査を実施していない状態を通過した記録として残ります'
   );
   process.exit(1);
+}
+
+// コマンドの文字はあるが、呼ぶ先の定義が無く何も実行しない段。実施したと読ませない(coverage は coverage-check.mjs が未測定として落とす)
+if (OPTIONAL.has(phase) && phase !== 'coverage' && mode === 'run') {
+  const empty = emptyPhaseReason(adapter, phase);
+  if (empty) {
+    notice(`アダプタ ${adapter.id}: "${phase}" は実施しません(${empty})。この事実は証跡へ残ります`);
+    process.exit(0);
+  }
 }
 
 // secretlint の設定が無いと、secretlint は英語の「config is not found」だけを出して落ちる。何をすればよいかを先に出す。

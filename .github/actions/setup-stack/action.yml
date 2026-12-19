@@ -17,20 +17,20 @@ runs:
 
     - name: Node.js
       if: fromJSON(steps.rt.outputs.json).runtime == 'node'
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with:
         node-version: ${{ fromJSON(steps.rt.outputs.json).runtimeVersion }}
         cache: ${{ (inputs.install == 'true' && hashFiles('**/package-lock.json', '**/npm-shrinkwrap.json', '**/yarn.lock') != '') && 'npm' || '' }}
 
     - name: Python
       if: fromJSON(steps.rt.outputs.json).runtime == 'python'
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
       with:
         python-version: ${{ fromJSON(steps.rt.outputs.json).runtimeVersion }}
 
     - name: Go
       if: fromJSON(steps.rt.outputs.json).runtime == 'go'
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
       with:
         go-version: ${{ fromJSON(steps.rt.outputs.json).runtimeVersion }}
 

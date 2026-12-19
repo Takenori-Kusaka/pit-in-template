@@ -7,7 +7,7 @@
 //   spec-lint       spec-lint(引数なし。CI と同じ範囲 = 機能仕様の置き場)
 //   構成が設定済みの場合だけ:
 //   test            アダプタの install → test → coverage → coverage-check
-//   static-analysis アダプタの lint → audit
+//   static-analysis アダプタの lint → sast → audit
 //   ip-clearance    アダプタの licenses
 //   secret-scan     アダプタの secretScan(CI と同じく、依存の取得を前提にしない)
 //   pr-rules        --base を渡した場合だけ check-pr(PR の題名・本文は --pr の JSON か、環境変数 PR_*)
@@ -21,7 +21,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from './config.mjs';
+import { ROOT, emptyPhaseReason, loadAdapter } from './config.mjs';
 import { usageGuard } from './usage.mjs';
 usageGuard(import.meta.url, { known: ['--base', '--pr', '--no-install'] });
 
@@ -89,13 +89,15 @@ if (!notConfigured && !noInstall) {
   }
 }
 const needsDeps = notConfigured ?? installFailed;
+const stackAdapter = notConfigured ? null : loadAdapter(config);
 const testOk = run('test', 'test', adapter('test'), { skip: needsDeps });
 // G-7 基準1 の入力(テストの実行の記録。CI の test ジョブと同じ)。失敗した実行も、失敗として記録する
 run('test', 'test-results', node('test-results.mjs', '--outcome', testOk ? 'success' : 'failure'), { skip: needsDeps });
 run('test', 'coverage', adapter('coverage'), { skip: needsDeps });
 // CI(gate-g5.yml の「カバレッジの判定」)と同じ起点を渡す。--base が無ければ直前のコミット(CI の手動の実行と同じ)
 run('test', 'coverage-check', node('coverage-check.mjs', '--base', base ?? 'HEAD^'), { skip: needsDeps });
-run('static-analysis', 'lint', adapter('lint'), { skip: needsDeps });
+run('static-analysis', 'lint', adapter('lint'), { skip: needsDeps ?? (emptyPhaseReason(stackAdapter, 'lint') ? `${emptyPhaseReason(stackAdapter, 'lint')}。出荷の証跡に「未実施」と出る` : null) });
+run('static-analysis', 'sast', adapter('sast'), { skip: needsDeps ?? (emptyPhaseReason(stackAdapter, 'sast') ? `${emptyPhaseReason(stackAdapter, 'sast')}。出荷の証跡に「未実施」と出る` : null) });
 run('static-analysis', 'audit', adapter('audit'), { skip: needsDeps });
 run('ip-clearance', 'licenses', adapter('licenses'), { skip: needsDeps });
 run('secret-scan', 'secretScan', adapter('secretScan'), { skip: notConfigured });

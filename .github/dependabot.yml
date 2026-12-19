@@ -51,8 +51,13 @@ updates:
         patterns: ["*"]
     ignore: []
 
+  # CI の部品(uses:)は、コミットの識別子で固定している。更新はこの提案で受け、行末の版の注記も一緒に変わる。
+  # `/` は .github/workflows/ だけを見るため、手元の action の置き場を別に挙げる。
+  # アダプタが npx で取る道具(secretlint など)は版で固定しており、この提案の対象にならない。上げるのは人
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: monthly
     ignore: []

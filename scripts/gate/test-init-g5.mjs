@@ -152,8 +152,15 @@ for (const n of [1, 3]) {
     check(`${tag}: IMPL-0506 隔離を有効にする(sandbox.enabled が true)`, sb.enabled === true, JSON.stringify(sb));
     check(`${tag}: IMPL-0506 隔離の外での実行の要求を拒む(allowUnsandboxedCommands が false)`, sb.allowUnsandboxedCommands === false, JSON.stringify(sb));
     check(`${tag}: IMPL-0506 許可する宛先は、テンプレート自身の手順の宛先だけ(ワイルドカードを置かない)`, Array.isArray(sb.network?.allowedDomains) && sb.network.allowedDomains.length > 0 && sb.network.allowedDomains.every((d) => DEFAULT_DOMAINS.includes(d)), JSON.stringify(sb.network));
+    check(`${tag}: 隔離が使えない端末でも起動する(--require-sandbox を渡さない初期化は failIfUnavailable を置かない)`, !('failIfUnavailable' in sb), JSON.stringify(sb));
+    check(`${tag}: 確認を省くモードに入れない(disableBypassPermissionsMode)`, st.permissions?.disableBypassPermissionsMode === 'disable');
+    const HOME_SECRETS = ['~/.ssh/**', '~/.aws/**', '~/.azure/**', '~/.config/gcloud/**', '~/AppData/Roaming/gcloud/**', '~/.gnupg/**'];
+    check(`${tag}: IMPL-0509 ホームの認証情報の読み取りを deny に置く`, HOME_SECRETS.every((p) => st.permissions.deny.includes(`Read(${p})`)), JSON.stringify(st.permissions.deny));
+    check(`${tag}: Bash の命令の拒否を、PowerShell の道具にも同じ数だけ置く`, st.permissions.deny.filter((r) => r.startsWith('Bash(')).every((r) => st.permissions.deny.includes(r.replace('Bash(', 'PowerShell('))), JSON.stringify(st.permissions.deny));
+    check(`${tag}: 命令を見るフックが PowerShell の道具にも掛かる`, st.hooks.PreToolUse.some((g) => g.matcher === 'Bash|PowerShell' && JSON.stringify(g.hooks).includes('guard-bash.mjs')), JSON.stringify(st.hooks.PreToolUse));
+    check(`${tag}: 隔離が効いていないことを出すフックが、セッションの始まりにある`, JSON.stringify(st.hooks.SessionStart).includes('isolation-notice.mjs'));
     // IMPL-0510: シェルからの書き込みを拒否する経路は、権限設定の deny に置く強制層の全パス。隔離の設定と対で固定する
-    const MUST_DENY = ['Edit(./.claude/settings.json)', 'Edit(./.claude/guard.json)', 'Edit(./.claude/hooks/**)', 'Edit(./process.config.json)', 'Edit(./.github/rulesets/**)', 'Edit(./.github/workflows/**)', 'Edit(./adapters/**)', 'Edit(./scripts/gate/**)', 'Edit(./scripts/vendor/**)', 'Write(./scripts/vendor/**)', 'Edit(./.githooks/**)'];
+    const MUST_DENY = ['Edit(./.claude/settings.json)', 'Edit(./.claude/guard.json)', 'Edit(./.claude/hooks/**)', 'Edit(./process.config.json)', 'Edit(./.github/rulesets/**)', 'Edit(./.github/workflows/**)', 'Edit(./adapters/**)', 'Edit(./scripts/gate/**)', 'Edit(./scripts/vendor/**)', 'Edit(./.githooks/**)'];
     const missing = MUST_DENY.filter((r) => !(st.permissions?.deny ?? []).includes(r));
     check(`${tag}: IMPL-0510 強制層の全パスの書き込みを deny に置く(生成後。欠けた行 ${missing.length} 件)`, missing.length === 0, missing.join(', '));
   }

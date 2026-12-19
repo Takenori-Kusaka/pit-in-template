@@ -27,12 +27,12 @@ jobs:
     steps:
       # 安全重要度の判定の記録の判定者を、記録を入れたコミットの時点の決定者と照らすため、履歴をすべて取得する。
       # 浅い取得では照らせず、check-d0 が欠落として失敗させる
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       # 対象のファイル(D-0・企画書・構成・CLAUDE.md)に触れない PR では、検査を飛ばして成功で終える(待ちを残さない)
@@ -71,12 +71,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # 履歴をすべて取得する
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
       # 対象のファイル(D-0・企画書・構成・CLAUDE.md)に触れない PR では、検査を飛ばして成功で終える(待ちを残さない)

@@ -5138,6 +5138,7 @@ if (isMain) {
     for (const k of ['--stack', '--project-id', '--profile-name']) {
       if (argv.includes(k)) reject(`${k} は、変化点の入力と同時に指定できません。種別 settings の settings で指定してください`);
     }
+    if (argv.includes('--require-sandbox')) reject('--require-sandbox は初期化でだけ使えます。設定済みの構成では、人が .claude/settings.json の sandbox.failIfUnavailable を変えます(強制層の変更。AI維持管理者の承認)');
     const bad = [];
     if (change.date !== undefined && !isDay(change.date)) bad.push(`date "${change.date}" は、暦に実在する日付を YYYY-MM-DD で書きます`);
     else if (change.date !== undefined && change.date > today) bad.push(`date "${change.date}" は未来の日付です。発効日は、変化が起きた日(今日 ${today} 以前)を書きます`);
@@ -6994,7 +6995,7 @@ if (isMain) {
     const settingsPath = path.join(ROOT, '.claude/settings.json');
     if (!fs.existsSync(guardPath) || !fs.existsSync(settingsPath)) return { result: null };
     try {
-      return { result: tailorGuardAndSettings(config, fs.readFileSync(guardPath, 'utf8'), fs.readFileSync(settingsPath, 'utf8')) };
+      return { result: tailorGuardAndSettings(config, fs.readFileSync(guardPath, 'utf8'), fs.readFileSync(settingsPath, 'utf8'), { requireSandbox: argv.includes('--require-sandbox') }) };
     } catch (error) {
       return { error };
     }
@@ -7198,7 +7199,7 @@ if (isMain) {
  * 初期化が強制層の要約値を、書く前の内容から記録するために分けた。
  * 戻り値: { guardText, settingsText, messages }
  */
-export function tailorGuardAndSettings(config, guardSource, settingsSource) {
+export function tailorGuardAndSettings(config, guardSource, settingsSource, { requireSandbox = false } = {}) {
   const messages = [];
   const guardObj = JSON.parse(guardSource);
   const settingsObj = JSON.parse(settingsSource);
@@ -7208,6 +7209,9 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
   // 採用者が値を変えた場合は残す(送ると決めるのは組織の判断であり、/process-change ではなく AI維持管理者の承認による強制層の変更)
   if (!settingsObj.env || typeof settingsObj.env !== 'object') settingsObj.env = {};
   if (settingsObj.env.DO_NOT_TRACK === undefined) settingsObj.env.DO_NOT_TRACK = '1';
+  // 確認を省くモード(bypassPermissions)に入れないようにする。このモードでは、確認つきの操作と、許可の一覧に無い宛先への通信が、
+  // 確認なしに通る(標準 第5章 5.8.6)。版管理下の設定は、各自の端末の設定で外せる。外せなくするのは組織の管理用の設定
+  settingsObj.permissions.disableBypassPermissionsMode = 'disable';
 
   // 1. 最小限の保護パターン（Category A & B）
   const baseProtectedPatterns = [
@@ -7235,7 +7239,15 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
     "Read(./**/*.key)",
     "Read(./**/id_rsa*)",
     "Read(./**/.aws/**)",
-    "Read(./**/.ssh/**)"
+    "Read(./**/.ssh/**)",
+    // ホームの認証情報。リポジトリの中の型(./)は、ホームに掛からない。gh・npm・git・docker・kubectl の認証情報は含めない
+    // (拒否は隔離の中のシェルにも効き、このテンプレートの手順が使う gh などの命令が動かなくなるため。読めることは README に開示する)
+    "Read(~/.ssh/**)",
+    "Read(~/.aws/**)",
+    "Read(~/.azure/**)",
+    "Read(~/.config/gcloud/**)",
+    "Read(~/AppData/Roaming/gcloud/**)",
+    "Read(~/.gnupg/**)"
   ];
 
   // 保管領域の読み込みの拒否(標準 第3章 3.11.4 要求事項7)。ステージと guard.enabled に依らず残す。
@@ -7278,15 +7290,22 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
     "Edit(./.githooks/**)",
     "Edit(./adapters/**)",
     "Edit(./scripts/gate/**)",
-    "Edit(./scripts/vendor/**)",
-    "Write(./scripts/vendor/**)"
+    "Edit(./scripts/vendor/**)"
   ];
 
   const standardBash = [
     "Bash(git push --force:*)",
-    "Bash(git push -f:*)",
-    "Bash(gh api repos/*/rulesets:*)"
+    "Bash(git push -f:*)"
   ];
+
+  // 以前の版が書いた、道具が照合しない行。再生成で外す(残すと採用者が足した規則と読まれ、起動のたびに警告が出る)。
+  // ファイルの書き込みは Edit の行がすべての書き込みの道具に効く。ルールセットへの書き込みは gh api の書き込みの形の拒否とフックが受ける
+  const retired = ["Write(./scripts/vendor/**)", "Bash(gh api repos/*/rulesets:*)"];
+
+  // PowerShell の道具にも、Bash と同じ命令の拒否を掛ける(Bash の規則は PowerShell の道具に掛からない)
+  const asPowerShell = (rules) => rules.filter((r) => r.startsWith('Bash(')).map((r) => r.replace(/^Bash\(/, 'PowerShell('));
+  standardReview.push(...asPowerShell(standardReview));
+  standardBash.push(...asPowerShell(standardBash));
 
   // テンプレート標準プロセスが管理する全遮断パターンの集合
   const allStandardRules = [
@@ -7295,7 +7314,8 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
     ...standardReview,
     ...standardCategoryAB,
     ...standardCategoryC,
-    ...standardBash
+    ...standardBash,
+    ...retired
   ];
 
   // 既存の deny リストを取得し、カスタム（手動追加）されたルールを抽出（Issue 解決）
@@ -7373,6 +7393,9 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource) {
     ...sandbox,
     enabled: true,
     allowUnsandboxedCommands: false,
+    // 隔離が使えないときに起動しない設定。全員の端末で隔離が使えるチームだけが、初期化の --require-sandbox で選ぶ。
+    // 一律の既定にしない(使えない端末の人が設定ごと外し、ほかの拒否も失うため。見込みで、測っていない)。一度置いた値は再生成で変えない
+    ...(requireSandbox ? { failIfUnavailable: true } : {}),
     network: { ...(sandbox.network ?? {}), allowedDomains: [...new Set([...SANDBOX_DEFAULT_DOMAINS, ...keptDomains])] },
   };
 

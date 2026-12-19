@@ -174,14 +174,16 @@ export function readAggregate(root) {
 /**
  * 保証の開示 項目4 の、機械検査ごとの表示(標準 附属書H H.6 項目4)。「実施」は、集約が合否に使ったジョブの検査に限る。
  * 構成にコマンドが書かれていること(設計の有効性)で「実施」と出さない
- *   name: アダプタのコマンド名(test / lint / audit / secretScan)。null ならコマンドの有無を見ない
+ *   name: アダプタのコマンド名(test / lint / sast / audit / secretScan)。null ならコマンドの有無を見ない
  *   job: その検査を実行するジョブ
+ *   empty: コマンドの文字はあるが何も実行しない理由(config.mjs の emptyPhaseReason)。無ければ null
  */
-export function machineCheckStatus({ adapter, hasTarget, aggregate, name, job, noRecord }) {
+export function machineCheckStatus({ adapter, hasTarget, aggregate, name, job, noRecord, empty = null }) {
   if (!adapter) return noRecord;
   // 秘匿情報の検査(基準7)は対象なしを認めない。製品のコードが無くても実行する(標準 第4章 G-5)
   if (!hasTarget && name !== 'secretScan') return '未実施(検査対象が存在しない)';
   if (name && !(adapter.commands?.[name] ?? '').trim()) return '未実施(コマンドが未設定)';
+  if (name && empty) return `未実施(${empty})`;
   if (!aggregate) return `未実施(集約 ${G5_AGGREGATE_JOB} の定義 ${G5_WORKFLOW} が無い)`;
   if (!aggregate.effective.has(job)) return `未実施(ジョブ ${job} を集約 ${G5_AGGREGATE_JOB} が合否に使っていない)`;
   return `実施(結果は ${G5_AGGREGATE_JOB} に含む)`;

@@ -42,6 +42,8 @@ const check = (name, ok, detail = '') => {
 // 読み込みの側で改行を LF へ揃える(Windows の作業ツリーは CRLF で取り出される。照合の正規表現・置換の文字列は LF のまま緩めない。H-8)
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const wf = read('.github/workflows/gate-g5-base.yml');
+// 部品はコミットの識別子で固定している(行末に版の注記)
+const SETUP_NODE = /^ {6}- uses: actions\/setup-node@[0-9a-f]{40} # v[\d.]+$/m;
 // IMPL-0455:ok
 check('gate-g5-base.yml: 既定ブランチの定義で動き、PR のコードを checkout せず、最小の権限で、check run で結果を出す', baseJudgeWorkflowProblems(wf).length === 0, baseJudgeWorkflowProblems(wf).join(' / '));
 {
@@ -51,7 +53,7 @@ check('gate-g5-base.yml: 既定ブランチの定義で動き、PR のコード�
     ['write の権限を持つ', wf.replace('  pull-requests: read', '  pull-requests: write'), /read を超える/],
     ['statuses の権限で commit status を出す', wf.replace('  issues: read', '  issues: read\n  statuses: write'), /statuses/],
     ['資格情報を残す', wf.replace('persist-credentials: false', 'persist-credentials: true'), /資格情報を残す/],
-    ['PR の側の action を使う', wf.replace('      - uses: actions/setup-node@v4', '      - uses: ./.github/actions/setup-stack\n      - uses: actions/setup-node@v4'), /手元の action/],
+    ['PR の側の action を使う', wf.replace(SETUP_NODE, '      - uses: ./.github/actions/setup-stack\n      - uses: actions/setup-node@v4'), /手元の action/],
     ['題名を run へ式展開する', wf.replace('run: node scripts/gate/check-pr.mjs', 'run: echo "${{ github.event.pull_request.title }}" && node scripts/gate/check-pr.mjs'), /式展開/],
     ['ジョブの名前を変える', wf.replace('    name: gate-g5-base', '    name: base'), /ジョブの名前/],
     ['承認の照合を外す', wf.replace(' --require-control-approval', ''), /--require-control-approval/],
@@ -73,7 +75,7 @@ check('gate-g5-base.yml: 既定ブランチの定義で動き、PR のコード�
   check('層の値: pull_request で動く定義は、定義の層を満たさない', pr.definition.state === 'unsatisfied' && pr.script.state === 'satisfied', JSON.stringify(pr));
   const head = baseJudgeLayers(wf.replace('ref: ${{ github.event.repository.default_branch }}', 'ref: ${{ github.event.pull_request.head.sha }}'));
   check('層の値: PR の先頭を checkout する定義は、判定のスクリプトの層を満たさない', head.script.state === 'unsatisfied');
-  const exec = baseJudgeLayers(wf.replace('      - uses: actions/setup-node@v4', '      - uses: ./.github/actions/setup-stack\n      - uses: actions/setup-node@v4'));
+  const exec = baseJudgeLayers(wf.replace(SETUP_NODE, '      - uses: ./.github/actions/setup-stack\n      - uses: actions/setup-node@v4'));
   check('層の値: 手元の action を使う定義は、PR のコードの実行の層を満たさない', exec.execution.state === 'unsatisfied');
   const st = baseJudgeLayers(wf.replace('  issues: read', '  issues: read\n  statuses: write'));
   check('層の値: statuses の権限を持つ定義は、結果の層を満たさない', st.result.state === 'unsatisfied');
@@ -226,7 +228,7 @@ check('ai-review.yml: 指示の置き場(.github/ai-review/instructions.md)が�
   // 論点C: 入力の記録(IMPL-0253)・その成果物・欠落の表示(IMPL-0155)の決まった手順。実物の定義にあり、許す形の外の書き換えと
   // 許す形の外の手順の追加は従来どおり拒む(違反と適合の対)
   const INPUTS = /( {6}- name: 入力を記録する\n[\s\S]*?ai-review-record\.mjs inputs --dir "\$RUNNER_TEMP\/ai-review"\n)/;
-  const UPLOAD = /( {6}- uses: actions\/upload-artifact@v4\n[\s\S]*?if-no-files-found: warn\n)/;
+  const UPLOAD = /( {6}- uses: actions\/upload-artifact@\S+ # v[\d.]+\n[\s\S]*?if-no-files-found: warn\n)/;
   const FINDINGS = /( {6}- name: 道具の側の入力と指摘の欠落を表示する\n[\s\S]*?ai-review-record\.mjs findings --dir "\$RUNNER_TEMP\/ai-review"\n)/;
   const REVIEW_NAME = '      - name: レビューの実行(未設定)';
   const inputsStep = ar.match(INPUTS)?.[1] ?? '';

@@ -72,7 +72,7 @@ jobs:
       enabled: ${{ steps.gate.outputs.enabled }}
     steps:
       # 既定ブランチを checkout する。ref へ PR の先頭(head)を指定してはならない。repository: を足してはならない(フォークの内容を取り出す)
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
@@ -80,7 +80,7 @@ jobs:
           submodules: false
 
       # 記録の手順(ai-review-record.mjs)を動かす Node の版(既定ブランチの .github/gate-node-version)
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .github/gate-node-version
 
@@ -156,7 +156,7 @@ jobs:
       # 入力の記録(inputs.json)を、差し込み口の前に成果物へ上げる。保持は 90 日(retention-days。リポジトリ・組織の設定の上限が短ければ
       # そちらが効く)。四半期の抜き取りまで残ることは、この手順では保証しない(記録の保持は IMPL-0492)。上げるのは
       # このスクリプトが書いた入力の記録だけで、AI の出力を含まない。どのジョブもこの成果物を取り込まない(書き込みのジョブへ渡さない)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.inputs.outcome == 'success'
         with:
           name: ai-review-inputs

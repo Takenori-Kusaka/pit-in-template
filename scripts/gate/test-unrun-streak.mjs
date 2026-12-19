@@ -3,7 +3,7 @@
 //   node scripts/gate/test-unrun-streak.mjs
 //
 // 固定する決定:
-//   - 値が「未実施」または「未測定」で始まる検査(test・coverage・staticAnalysis・dependencyAudit・licenses・secretScan)に、
+//   - 値が「未実施」または「未測定」で始まる検査(test・coverage・staticAnalysis・securityAnalysis・dependencyAudit・licenses・secretScan)に、
 //     起点と連続した出荷の回数を machineChecks.unrunStreaks として出す。カバレッジの「未測定(…)」も数える。値の文字列は変えない
 //   - 理由が変わっても未実施・未測定が続く限り途切れない。実施に戻れば消え、再び未実施なら起点は新しくなる。検査ごとに独立して数える
 //   - 同じ出荷の再集計では回数を進めない。前回が旧い形式(unrunStreaks なし)で値が未実施なら、前回の出荷を起点にする
@@ -47,7 +47,7 @@ const OK = '実施(結果は gate-g5 に含む)';
 // ---------------------------------------------------------------- 1. 純関数
 {
   check('値の前置き: 未実施・未測定は数え、実施・記録なしは数えない', isUnrunValue('未実施(理由)') && isUnrunValue('未測定(集計ファイルがありません)') && !isUnrunValue(OK) && !isUnrunValue('記録なし') && !isUnrunValue(undefined), '');
-  check('対象は6つの検査(gate-g5 の集計は含めない)', UNRUN_CHECKS.join() === 'test,coverage,staticAnalysis,dependencyAudit,licenses,secretScan', UNRUN_CHECKS.join());
+  check('対象は7つの検査(gate-g5 の集計は含めない)', UNRUN_CHECKS.join() === 'test,coverage,staticAnalysis,securityAnalysis,dependencyAudit,licenses,secretScan', UNRUN_CHECKS.join());
 
   const first = computeUnrunStreaks({ machineChecks: { licenses: UNRUN, test: OK }, prevMachineChecks: null, previous: null, sameRelease: false, releaseDay: DAY.r1, dayOfRef });
   // IMPL-0993:ok(出す形。未実施の検査に起点と回数を出す)

@@ -100,6 +100,7 @@ check('テンプレートのワークフローに、集約の needs の行があ
   // IMPL-0147:ng(違反と適合の対。標準の実装マーク)
   check('項目4: コマンドがあっても集約が使わなければ「未実施」', /^未実施\(ジョブ secret-scan を集約 gate-g5 が合否に使っていない\)/.test(st({ aggregate: cut, name: 'secretScan', job: 'secret-scan' })));
   check('項目4: コマンドが無ければ「未実施(コマンドが未設定)」', st({ aggregate: full, name: 'lint', job: 'static-analysis' }) === '未実施(コマンドが未設定)');
+  check('項目4: コマンドの文字があっても何も実行しないなら「未実施」と理由', st({ aggregate: full, name: 'test', job: 'test', empty: 'package.json の scripts に test が無い' }) === '未実施(package.json の scripts に test が無い)');
   check('項目4: 集約の定義が無ければ「未実施」', /^未実施\(集約 gate-g5 の定義/.test(st({ aggregate: null, name: 'test', job: 'test' })));
   check('項目4: 検査対象が無ければ従来どおり', st({ aggregate: full, hasTarget: false, name: 'test', job: 'test' }) === '未実施(検査対象が存在しない)');
   check('項目4: アダプタが読めなければ記録なし', machineCheckStatus({ adapter: null, hasTarget: false, aggregate: full, name: 'test', job: 'test', noRecord: '記録なし' }) === '記録なし');
@@ -203,7 +204,7 @@ const aggBody = jobsOf(wf).get('gate-g5');
     if (b === null) return [`ジョブ ${job} がありません`];
     const out = [];
     if (!/^ {8}run: node scripts\/gate\/adapter\.mjs run ([a-z]+)$/m.test(b) || /run: node scripts\/gate\/adapter\.mjs run ([a-z]+)/.exec(b)[1] !== job) out.push(`手順が adapter.mjs run ${job} を呼びません`);
-    if (!/uses: actions\/checkout@v4\n {8}with:\n {10}fetch-depth: 0\n/.test(b)) out.push('checkout が fetch-depth: 0 ではありません');
+    if (!/uses: actions\/checkout@[0-9a-f]{40} # v[\d.]+\n {8}with:\n {10}fetch-depth: 0\n/.test(b)) out.push('checkout が fetch-depth: 0 ではありません');
     if (job === 'mutation') {
       if (!/^ {10}PIT_IN_PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}$/m.test(b)) out.push('PIT_IN_PR_BODY が PR の本文のペイロードを渡していません');
       if (!b.includes('echo "PIT_IN_EVENT=${EVENT_NAME}" >> "$GITHUB_ENV"')) out.push('PIT_IN_EVENT を渡していません');

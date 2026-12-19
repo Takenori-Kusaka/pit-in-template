@@ -230,7 +230,7 @@ for (const id of ['python-poetry', 'python-uv']) {
   const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'adapters', 'node.json'), 'utf8')).commands;
   const withCommands = (patch) => ({ commands: { ...base, ...patch } });
   const product = { 'package.json': '{ "name": "x" }\n' };
-  for (const phase of ['lint', 'audit', 'licenses', 'install']) {
+  for (const phase of ['lint', 'sast', 'audit', 'licenses', 'install']) {
     const W = workspace('node', product, withCommands({ [phase]: '' }));
     // IMPL-0992:ok(適合側。構成で選んだ未実施は失敗にしない)
     const r = W.adapter(phase, '1');
@@ -241,6 +241,22 @@ for (const id of ['python-poetry', 'python-uv']) {
     // IMPL-0992:ng(違反側。必須の段が空のまま通ることを許さない)
     const r = W.adapter(phase, '0');
     check(`IMPL-0992:ng node: ${phase} が空なら失敗させる`, r.code === 1 && /が空です/.test(r.out), r.out);
+  }
+  // コマンドの文字はあるが、package.json に定義が無くて何も実行しない lint。npm は成功で終えるため、実施と読ませない
+  {
+    const none = workspace('node', product);
+    const r = none.adapter('lint', '0');
+    check('node: package.json に lint の定義が無ければ、実施しないと出して通す(npm を呼ばない)', r.code === 0 && /"lint" は実施しません\(package\.json の scripts に lint が無い\)/.test(r.out) && !none.ran('.', 'npm'), r.out);
+    const has = workspace('node', { 'package.json': '{ "name": "x", "scripts": { "lint": "eslint ." } }\n' });
+    const h = has.adapter('lint', '1');
+    check('node: lint の定義があれば実行し、失敗を段へ伝える', h.code === 1 && has.ran('.', 'npm'), h.out);
+  }
+  // 取り込み済みの旧いアダプタ(sast の欄が無い)は、空と同じに扱う
+  {
+    const { sast, ...old } = base;
+    const W = workspace('node', product, { commands: old });
+    const r = W.adapter('sast', '1');
+    check('node: アダプタに sast の欄が無くても落とさず、実施しないと出す', r.code === 0 && /実施しません/.test(r.out), r.out);
   }
   // audit の重大度は、シェルの変数の展開(${VAR:-既定})に頼らず値を置く。Windows の cmd.exe は展開しない
   {

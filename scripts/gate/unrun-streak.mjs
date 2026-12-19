@@ -8,7 +8,7 @@
 //   - streakText: 継続期間の文
 
 /** 項目4 の機械検査のうち、継続期間を数えるもの。記録なし(アダプタが無い)と gate-g5 の集計は対象外 */
-export const UNRUN_CHECKS = ['test', 'coverage', 'staticAnalysis', 'dependencyAudit', 'licenses', 'secretScan'];
+export const UNRUN_CHECKS = ['test', 'coverage', 'staticAnalysis', 'securityAnalysis', 'dependencyAudit', 'licenses', 'secretScan'];
 
 /** 値が未実施または未測定か(前置きの一致で決める。理由は問わない) */
 export function isUnrunValue(v) {

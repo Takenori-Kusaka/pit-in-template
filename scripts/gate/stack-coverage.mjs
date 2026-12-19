@@ -59,7 +59,7 @@ export const KNOWN_STACKS = Object.keys(STACK_MARKER_FILES);
 const SKIP_DIRS = /(^|\/)(node_modules|\.git|vendor|\.venv|venv|dist|build|target|coverage|evidence)\//;
 
 /** G-5 の基準のうち、製品のすべてのスタックを対象にするもの(基準1・2・3・5)と、その検査 */
-export const STACK_CRITERIA = '基準1(test)・基準2(lint・audit)・基準3(coverage)・基準5(licenses)';
+export const STACK_CRITERIA = '基準1(test)・基準2(lint・sast・audit)・基準3(coverage)・基準5(licenses)';
 
 /** ファイルのスタック。{ stack, via: 'marker' | 'extension' } か null */
 export function stackOfFile(f) {

@@ -1,6 +1,6 @@
 // 強制層: ホスティングへの書き込みの操作の遮断(抑止の層)
 //
-// PreToolUse(Bash)で起動します。AI の担い手が、ホスティング(GitHub)の上で人の名義の操作になりうる次のものを
+// PreToolUse(Bash と PowerShell の道具)で起動します。AI の担い手が、ホスティング(GitHub)の上で人の名義の操作になりうる次のものを
 // 実行するのを拒否します(標準 第3章 3.5.3「人と AI の担い手の名義」の要求事項4):
 //   - 変更の承認・レビュー・マージ(gh pr review / gh pr merge)
 //   - 書き込みの形の gh api(-X・--method が GET 以外、-f・-F・--field・--raw-field・--input による POST、GraphQL の mutation と、
@@ -97,7 +97,7 @@ const API_HOST = /(^|[/.@])api\.github\.com\b|\/graphql\b|\/api\/v3\b/i;
 // 前置きの語(実行するプログラムの前に置かれ、それ自体は命令でないもの)
 const PREFIX_WORDS = new Set(['command', 'exec', 'env', 'sudo', 'nohup', 'time', 'then', 'do', 'else', 'elif', 'if', 'while', 'until', '!', 'nice', 'stdbuf', 'ionice']);
 const TOKEN_NAMES = /^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)$/;
-const TOKEN_VARS = /\$\{?(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)\b/;
+const TOKEN_VARS = /(?:\$\{?(?:env:)?|\benv:[\\/]?)(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)\b/i;
 
 /** 区画の先頭の前置き・環境変数の代入を読み飛ばし、[命令の名, 残りの語] を返す */
 function commandOf(w) {
@@ -121,7 +121,9 @@ function commandOf(w) {
     }
     break;
   }
-  return [path.basename(String(w[i] ?? '')).replace(/\.exe$/i, ''), w.slice(i + 1)];
+  // Windows の路の区切り(\)と大文字小文字の違いも同じ命令と読む(GH.exe・C:\\bin\\gh.exe)
+  const name = path.basename(String(w[i] ?? '').replace(/\\/g, '/')).replace(/\.exe$/i, '');
+  return [/^(gh|git|curl|wget|bash|sh)$/i.test(name) ? name.toLowerCase() : name, w.slice(i + 1)];
 }
 
 /** gh の引数から、フラグ(-R x / --repo x など)を除いた語の並びを返す */

@@ -3148,6 +3148,25 @@ export function adapterFamily(adapter) {
   return r && Object.hasOwn(TARGET_MARKERS, r) ? r : null;
 }
 
+/**
+ * アダプタの段が、コマンドの文字はあっても何も実行しない理由。実行するなら null。
+ *   - コマンドが空
+ *   - `npm run <名> --if-present` だけのコマンドで、package.json の scripts に <名> が無い(npm は何もせずに成功する)
+ * 実行した検査が中身のある検査かは見ない(例: 何もしないスクリプトを書いた場合)
+ */
+export function emptyPhaseReason(adapter, phase, root = ROOT) {
+  const cmd = String(adapter?.commands?.[phase] ?? '').trim();
+  if (!cmd) return 'コマンドが未設定';
+  const m = /^npm run (\S+) --if-present$/.exec(cmd);
+  if (!m) return null;
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(root, adapterProjectDir(adapter), 'package.json'), 'utf8'));
+    return String(pkg.scripts?.[m[1]] ?? '').trim() ? null : `package.json の scripts に ${m[1]} が無い`;
+  } catch {
+    return 'package.json を読めない';
+  }
+}
+
 /** アダプタの projectDir を正規化する(直下は '.')。絶対パスと、直下の外を指すパスは例外にする */
 export function adapterProjectDir(adapter) {
   const raw = adapter?.projectDir;
@@ -3524,8 +3543,11 @@ export function templateImplements(root = ROOT) {
 export const TEMPLATE_HOOKS = [
   { event: 'PreToolUse', matcher: 'Edit|Write|MultiEdit|NotebookEdit', command: 'node .claude/hooks/guard-write.mjs', timeout: 15, required: true },
   // ホスティングへの書き込みの操作の遮断(抑止の層。標準 第3章 3.5.3)。分離ではないため、登録の欠けを契約の不備にしない
-  { event: 'PreToolUse', matcher: 'Bash', command: 'node .claude/hooks/guard-bash.mjs', timeout: 15, required: false },
+  // PowerShell の道具も同じフックで見る(命令の文は同じ欄で届く。Bash だけの照合子は PowerShell の道具に掛からない)
+  { event: 'PreToolUse', matcher: 'Bash|PowerShell', command: 'node .claude/hooks/guard-bash.mjs', timeout: 15, required: false },
   { event: 'SessionStart', matcher: null, command: 'node scripts/gate/next.mjs --brief', timeout: 15, required: false },
+  // 隔離が効かない端末で、セッションの始まりに毎回その旨を出す(止めない。標準 第5章 5.8.6)
+  { event: 'SessionStart', matcher: null, command: 'node scripts/gate/isolation-notice.mjs', timeout: 15, required: false },
 ];
 
 /** settings に、フックの登録 h があるか(同じ事象で、コマンドが一致する登録。PreToolUse は書き込みの道具をすべて覆う照合子) */
@@ -3559,6 +3581,12 @@ export function mergeHookRegistration(settings) {
   if (!out.hooks || typeof out.hooks !== 'object' || Array.isArray(out.hooks)) out.hooks = {};
   for (const h of TEMPLATE_HOOKS) {
     if (hookRegistered(out, h)) continue;
+    // 同じコマンドだけを持つ登録が、テンプレートの照合子の一部の道具にだけ掛かっていれば、その照合子を広げる(二重に走らせない)
+    const narrow = h.matcher && Array.isArray(out.hooks[h.event]) ? out.hooks[h.event].find((g) => g?.hooks?.length === 1 && String(g.hooks[0]?.command ?? '').trim() === h.command && String(g.matcher ?? '').split('|').every((t) => h.matcher.split('|').includes(t.trim()))) : null;
+    if (narrow) {
+      narrow.matcher = h.matcher;
+      continue;
+    }
     if (!Array.isArray(out.hooks[h.event])) out.hooks[h.event] = [];
     out.hooks[h.event].push({ ...(h.matcher ? { matcher: h.matcher } : {}), hooks: [{ type: 'command', command: h.command, timeout: h.timeout }] });
   }

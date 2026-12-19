@@ -295,7 +295,9 @@ const AI_REVIEW_RUN_FORBIDDEN = [
   [/GITHUB_ENV|GITHUB_PATH/, '後の手順の環境を替える'],
   [/--approve|gh\s+pr\s+review/, '承認を出す'],
 ];
-const ALLOWED_SETUP = /^ {6}- uses: actions\/setup-(node|python|go)@v\d+$/;
+const ALLOWED_SETUP = /^ {6}- uses: actions\/setup-(node|python|go)@(v\d+|[0-9a-f]{40})$/;
+/** 決まった手順の部品の版。コミットの識別子で固定した形は、どの版でも同じ形と読む(版の更新を、形の違いとして落とさない。版の妥当性は統制の設定の変更の承認で人が見る) */
+const unpin = (body) => body.replace(/^( {6}- uses: actions\/(?:checkout|upload-artifact))@[0-9a-f]{40}$/gm, '$1@v4');
 // node-version-file は既定ブランチの .github/gate-node-version だけを許す(記録の手順を動かす Node の版の固定)
 const ALLOWED_SETUP_WITH = /^ {10}((node|python|go)-version: [\w.'"-]+|node-version-file: \.github\/gate-node-version)$/;
 
@@ -305,7 +307,7 @@ const ALLOWED_SETUP_WITH = /^ {10}((node|python|go)-version: [\w.'"-]+|node-vers
  * 秘密情報の env の行だけ。式は一覧にあるものだけ。読むのは定義の文字列であり、GitHub 上の実際の振る舞いは確かめない
  */
 export function aiReviewAllowlistProblems(text) {
-  const body = stripComments(text);
+  const body = unpin(stripComments(text));
   const p = [];
   const [topPart, ...rest] = body.split(/^jobs:[ \t]*$/m);
   if (!rest.length) return ['jobs: が無い'];

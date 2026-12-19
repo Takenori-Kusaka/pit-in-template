@@ -8,6 +8,7 @@
     "test": "",
     "coverage": "",
     "lint": "",
+    "sast": "",
     "audit": "",
     "licenses": "",
     "secretScan": "npx --yes -p secretlint@13.0.6 -p @secretlint/secretlint-rule-preset-recommend@13.0.6 secretlint \"**/*\"",
@@ -15,5 +16,5 @@
     "regulatory": ""
   },
   "coverageSummary": null,
-  "note": "開発技術スタックが未確定の状態です。S0 探索を終え、SG-0 を通過するまでに、採用技術に合わせて node / python / go / none のいずれかへ切り替えてください。未確定のあいだは、テストや静的解析などの検査は「対象なし」として扱われます。秘匿情報の検査(secretScan。G-5 基準7)は対象なしを認めないため、未確定のあいだも実行する。リポジトリの直下に .secretlintrc.json を要する(/process-init が作る)"
+  "note": "開発技術スタックが未確定の状態です。S0 探索を終え、SG-0 を通過するまでに、採用技術に合わせて node / python / go / none のいずれかへ切り替えてください。未確定のあいだは、テストや静的解析などの検査は「対象なし」として扱われます。秘匿情報の検査(secretScan。G-5 基準7)は対象なしを認めないため、未確定のあいだも実行する。リポジトリの直下に .secretlintrc.json を要する(/process-init が作る)。sast は、脆弱性の型(注入・弱い暗号など)を見る静的解析のコマンドで、既定は空(空なら出荷の証跡に「未実施」と出る。失敗にはしない)。lint の通過を、この検査の代わりに数えない。道具の例は `semgrep scan --error --severity ERROR --config <規則の所在>`(重大度の高い指摘だけで失敗する)。道具を CI に入れる手順も要る。試作でも、この段と秘匿情報の検査は外さないことを推奨する"
 }

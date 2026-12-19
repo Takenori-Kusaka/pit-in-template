@@ -50,6 +50,14 @@ const denied = [
   'git push origin records',
   'git push origin HEAD:records',
   'eval "gh pr merge 1"',
+  // PowerShell の道具の書き方
+  '& gh pr merge 1',
+  'GH.exe pr merge 1',
+  'C:\\tools\\gh.exe pr review 1 --approve',
+  'Write-Output $env:GH_TOKEN',
+  'Get-Content Env:GITHUB_TOKEN',
+  '(Get-Item Env:\\GH_TOKEN).Value',
+  'Invoke-RestMethod -Method Post -Uri https://api.github.com/repos/o/r/pulls/1/reviews',
 ];
 for (const c of denied) check(`拒否: ${c}`, Boolean(hostingWriteOf(c)), String(hostingWriteOf(c)));
 
@@ -70,6 +78,8 @@ const allowed = [
   'git push origin feature/x',
   "echo '$GH_TOKEN を使わない'",
   'gh pr list -R o/r',
+  'Get-ChildItem | Select-String gh',
+  'Write-Output $env:PATH',
 ];
 for (const c of allowed) check(`通す: ${c}`, !hostingWriteOf(c), String(hostingWriteOf(c)));
 
