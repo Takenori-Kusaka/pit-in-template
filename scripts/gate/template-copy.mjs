@@ -19,7 +19,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { ROOT } from './config.mjs';
 import { scaffoldStack } from '../init/generate-profile.mjs';
-import { isProductCandidate, stackOfFile } from './stack-coverage.mjs';
+import { isProductCandidate, stackOfFile, STACK_EXCLUSIONS_FILE } from './stack-coverage.mjs';
 import { TEMPLATE_TOP } from './preflight.mjs';
 
 /** 複製しない置き場(従来の各試験の SKIP と同じ) */
@@ -81,9 +81,13 @@ function isInRecordRoot(rel) {
   return RECORD_ROOTS.includes(p.split('/')[0]) && p.includes('/') && !TEMPLATE_RECORD_FILES.has(p);
 }
 
-/** 最上位が、テンプレートの配置に無いもの */
+/**
+ * 最上位が、テンプレートの配置に無いもの。採用者の除外の一覧(.github/stack-exclusions.json)も同じ扱いにする:
+ * テンプレートは配らず、記名が採用者の名簿の人なので、試験が作る名簿では「名簿にない」として契約検査が失敗する
+ */
 function isOutsideTemplateTop(rel) {
-  return !TEMPLATE_TOP.includes(rel.replace(/\\/g, '/').split('/')[0]);
+  const p = rel.replace(/\\/g, '/');
+  return p === STACK_EXCLUSIONS_FILE || !TEMPLATE_TOP.includes(p.split('/')[0]);
 }
 
 /** 採用者の製品のコードか(複製から外す) */

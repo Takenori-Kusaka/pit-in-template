@@ -37,6 +37,7 @@ put(adopter, 'tests/README.md', '# t\n');
 put(adopter, 'scripts/gate/check-pr.mjs', '// 採用者が書き換えた検査装置\n');
 put(adopter, '.github/workflows/gate-g5.yml', 'name: g5\n');
 put(adopter, 'docs/D-0-governance.md', '# D-0\n');
+put(adopter, '.github/stack-exclusions.json', '{ "exclusions": [] }\n');
 put(adopter, 'node_modules/x/index.js', 'x\n');
 put(adopter, 'evidence/e.json', '{}\n');
 
@@ -50,6 +51,7 @@ check('初期化が足す開発の基盤(.secretlintrc.json・tests/README.md)�
 check('検査の道具・ワークフローは複製に入る(除外式)', has(dest, 'scripts/gate/check-pr.mjs') && has(dest, '.github/workflows/gate-g5.yml'));
 // 採用者の記録(記録の置き場の下で、テンプレートが配るファイルでないもの)は複製に入らない。試験は要る記録を自分で書く。
 // 採用者の記録が混ざると、試験の件数と判定が採用者の状態で変わる(process-compass #496。以前は文書も写していた)
+check('採用者の除外の一覧(.github/stack-exclusions.json)は複製に入らない', !has(dest, '.github/stack-exclusions.json') && skippedRecords.includes('.github/stack-exclusions.json'), skippedRecords.join('\n'));
 check('採用者の記録(docs/D-0-governance.md)は複製に入らず、外した記録の一覧に出る', !has(dest, 'docs/D-0-governance.md') && skippedRecords.includes('docs/D-0-governance.md'), skippedRecords.join('\n'));
 check('採用者が書き換えた検査の道具は、書き換えたまま複製される(複製が書き換えを隠さない)', fs.readFileSync(path.join(dest, 'scripts/gate/check-pr.mjs'), 'utf8').includes('書き換えた'));
 check('置き場の除外(node_modules・evidence)は従来どおり', !has(dest, 'node_modules') && !has(dest, 'evidence'));
