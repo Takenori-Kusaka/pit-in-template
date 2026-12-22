@@ -55,7 +55,7 @@
 
 代わりに、次の2つで扱います。
 
-- **AI の担い手のマージ**: フック(`.claude/hooks/guard-bash.mjs`)が、`gh pr merge` と `gh api` による PR のマージ(REST の `pulls/<番号>/merge` への書き込み、GraphQL の mutation)を、基底と `guard.enabled` に依らず拒否します(IMPL-0255。`scripts/gate/test-guard-bash.mjs`)。`git merge` と `git push` の組(手元で上の層を下の層へ併合して push する経路)と、スクリプトから API を呼ぶ経路は止めません。既定ブランチからの同期と区別できないためです(IMPL-0491。未達)
+- **AI の担い手のマージ**: フック(`.claude/hooks/guard-bash.mjs`)が、`gh pr merge` と `gh api` による PR のマージ(REST の `pulls/<番号>/merge` への書き込み、GraphQL の mutation)を、基底と `guard.enabled` に依らず拒否します(IMPL-0255。`scripts/gate/test-guard-bash.mjs`)。構成が AI の担い手のマージを許した場合(`settings.guard.performerMerge: true`。人の決定。process-compass #495)に限り、`gh pr merge`(`--admin` を除く)を通します。この場合、フックは取り込み先の基底を確かめません(中間の層へのマージは常駐の規則だけが止めます)。`gh api` によるマージは、許した構成でも拒否のままです。`git merge` と `git push` の組(手元で上の層を下の層へ併合して push する経路)と、スクリプトから API を呼ぶ経路は止めません。既定ブランチからの同期と区別できないためです(IMPL-0491。未達)
 - **人のマージ**: マージの後に検出します。`record-copy.yml` は基底に依らずマージした PR の写しを作り、`base.ref` とマージの時点の既定ブランチの名前(`default_branch`)を残します。出荷の集約(`aggregate-evidence.mjs`)が、出荷の範囲の写しの `base.ref` を既定ブランチと比べ、既定ブランチ以外へ取り込んだマージを「検出あり(PR の番号と `base.ref` の一覧)/ 0 件 / 未確認(写しが読めない・`base.ref` が無い)」の3値で、保証の開示の項目1 と `evidence.json` に出します(IMPL-0248)。検出は合否・出荷の失敗に使いません。マージそのものは止まりません
 
 検出が拾わない形があります。0 件のときも、保証の開示に同じ文で出ます。

@@ -2648,8 +2648,10 @@ export function diffConfig(before, after, opts = {}) {
     const ag = after.guard ?? null;
     if (JSON.stringify(bg) !== JSON.stringify(ag)) {
       const line = `強制層の緩和設定(guard): ${bg ? JSON.stringify(bg) : 'なし'} → ${ag ? JSON.stringify(ag) : 'なし'}`;
-      const weaker = (guardOn(before) && !guardOn(after)) || (!guardOn(after) && String(ag?.reviewBy ?? '') > String(bg?.reviewBy ?? ''));
-      const stronger = !guardOn(before) && guardOn(after);
+      // AI の担い手のマージを許す変更は緩める向き、許さない側へ戻す変更は強める向き(process-compass #495)
+      const mergeOn = (c) => c.guard?.performerMerge === true;
+      const weaker = (guardOn(before) && !guardOn(after)) || (!guardOn(after) && String(ag?.reviewBy ?? '') > String(bg?.reviewBy ?? '')) || (!mergeOn(before) && mergeOn(after));
+      const stronger = (!guardOn(before) && guardOn(after)) || (mergeOn(before) && !mergeOn(after));
       push(line, weaker ? 1 : 0, stronger ? 1 : 0, M);
     }
     if (JSON.stringify(before.platform ?? null) !== JSON.stringify(after.platform ?? null)) {
@@ -5741,6 +5743,10 @@ if (isMain) {
       else if (S.guard.enabled === false && !(isDay(S.guard.reviewBy) && S.guard.reason)) {
         bad.push('強制層を緩和する(guard.enabled: false)ときは、期限(reviewBy。YYYY-MM-DD)と理由(reason)を書きます');
       }
+      // AI の担い手のマージ(gh pr merge)を許すかどうか。既定は許さない(process-compass #495)
+      if (isObject(S.guard) && S.guard.performerMerge !== undefined && typeof S.guard.performerMerge !== 'boolean') {
+        bad.push('settings.guard.performerMerge は true(AI の担い手が gh pr merge を実行してよい)か false(既定。実行しない)で書きます');
+      }
     }
     if (S.platform !== undefined && !isObject(S.platform)) bad.push('settings.platform はオブジェクトで書きます');
     if (S.reviewSourcing !== undefined && !isObject(S.reviewSourcing)) bad.push('settings.reviewSourcing は { "<ゲート>": "<調達先>" } で書きます');
@@ -7328,6 +7334,13 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource, { re
   // 外すのは process.config.json の guard の上書き(期限 guard.reviewBy と理由 guard.reason を要し、契約検査が期限を確かめる)だけ
   let guardEnabled = true;
   let isOverridden = false;
+  // AI の担い手のマージ(gh pr merge)。フック(guard-bash.mjs)が .claude/guard.json の performerMerge を読む。
+  // guard.enabled に依らない値で、既定は false(拒否)。許すのは人の決定(緩める向きの変化点。process-compass #495)
+  const performerMergeAllowed = config.guard?.performerMerge === true;
+  guardObj.performerMerge = performerMergeAllowed;
+  if (performerMergeAllowed) {
+    messages.push('[プロセス構成] AI の担い手のマージを許す設定(guard.performerMerge: true)です。gh pr merge の拒否を権限設定から外し、フックは gh pr merge(--admin を除く)を通します。承認・レビュー(gh pr review)と、gh api・curl による PR のマージは拒否のままです。AI の担い手のマージは承認ではありません');
+  }
 
   if (config.guard && typeof config.guard.enabled === 'boolean') {
     guardEnabled = config.guard.enabled;
@@ -7368,7 +7381,9 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource, { re
     settingsObj.permissions.deny = [
       ...standardSecrets,
       ...standardArchive,
-      ...standardReview,
+      // AI の担い手のマージを構成が許したとき(guard.performerMerge: true)は、gh pr merge の拒否だけを外す。
+      // 許可リストへは足さない(実行のたびの確認は、利用者の権限のモードに従う)。gh pr review の拒否は残す(process-compass #495)
+      ...(performerMergeAllowed ? standardReview.filter((r) => !/\(gh pr merge:\*\)$/.test(r)) : standardReview),
       ...standardCategoryAB,
       ...standardCategoryC,
       ...standardBash,

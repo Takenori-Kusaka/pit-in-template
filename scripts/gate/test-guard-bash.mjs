@@ -109,6 +109,20 @@ const mergeDenied = [
 ];
 for (const c of mergeDenied) check(`マージの拒否: ${c}`, Boolean(hostingWriteOf(c)), String(hostingWriteOf(c)));
 
+// 構成が AI の担い手のマージを許した場合(.claude/guard.json の performerMerge: true。process-compass #495)。
+// gh pr merge(--admin を除く)だけを通す。gh api・curl によるマージ、承認・レビューは拒否のまま。既定(opts なし)は上のとおり拒否
+{
+  const on = { performerMerge: true };
+  for (const c of ['gh pr merge 12 --squash', 'gh pr merge --auto 3', 'gh pr merge', 'bash -c "gh pr merge 1 --squash"', 'git status; gh pr merge 3']) {
+    check(`許した構成: 通す: ${c}`, !hostingWriteOf(c, on), String(hostingWriteOf(c, on)));
+  }
+  for (const c of ['gh pr merge 5 --admin --merge', 'gh api -X PUT repos/o/r/pulls/5/merge', 'gh api repos/o/r/pulls/5/merge -f merge_method=squash', 'curl --request=POST https://api.github.com/repos/o/r/pulls/1/merge', 'gh pr review 1 --approve', 'gh auth token']) {
+    check(`許した構成でも拒否: ${c}`, Boolean(hostingWriteOf(c, on)), String(hostingWriteOf(c, on)));
+  }
+  check('許した構成の呼び出しの後、既定の呼び出しは拒否へ戻る', Boolean(hostingWriteOf('gh pr merge 1')));
+  check('performerMerge が true 以外(文字列)は許さない', Boolean(hostingWriteOf('gh pr merge 1', { performerMerge: 'true' })));
+}
+
 // IMPL-0255:ok(違反と適合の対。標準の実装マーク)
 // 読み取り(マージ済みかの確認)と、手動のスタックの正当な操作(基底の付け替え)は通す。
 // 注: `git merge` と `git push` の組は拒否しない。手元で上の層を下の層へ併合して push する経路は中間の層への取り込みと同じ効果を持つが、

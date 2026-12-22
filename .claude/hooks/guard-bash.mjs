@@ -2,7 +2,10 @@
 //
 // PreToolUse(Bash と PowerShell の道具)で起動します。AI の担い手が、ホスティング(GitHub)の上で人の名義の操作になりうる次のものを
 // 実行するのを拒否します(標準 第3章 3.5.3「人と AI の担い手の名義」の要求事項4):
-//   - 変更の承認・レビュー・マージ(gh pr review / gh pr merge)
+//   - 変更の承認・レビュー(gh pr review)
+//   - 変更のマージ(gh pr merge)。構成が AI の担い手のマージを許した場合(.claude/guard.json の performerMerge が true。
+//     /process-change の settings.guard.performerMerge で人が決める)に限り、gh pr merge を通す。その場合も、
+//     保護を迂回する --admin と、gh api・curl による PR のマージは拒否する
 //   - 書き込みの形の gh api(-X・--method が GET 以外、-f・-F・--field・--raw-field・--input による POST、GraphQL の mutation と、
 //     中身を確かめられないファイルから渡す GraphQL の問い合わせ)
 //   - 記録用ブランチ records への git push
@@ -150,8 +153,15 @@ function ghWords(rest) {
  * 命令文が、ホスティングへの書き込みの操作か認証情報の読み出しを含めば理由の文を、含まなければ null を返す。
  * 区画ごとに見る。1つでも当たれば拒否する
  */
-export function hostingWriteOf(command) {
-  return checkCommand(String(command ?? ''), 0);
+// opts.performerMerge が true のとき、gh pr merge(--admin を除く)を通す。既定は false(拒否)
+let performerMerge = false;
+export function hostingWriteOf(command, opts = {}) {
+  performerMerge = opts.performerMerge === true;
+  try {
+    return checkCommand(String(command ?? ''), 0);
+  } finally {
+    performerMerge = false;
+  }
 }
 
 function checkCommand(command, depth) {
@@ -186,7 +196,11 @@ function checkCommand(command, depth) {
     if (head === 'git' && rest[0] === 'push' && rest.slice(1).some((a) => /(^|:)(refs\/heads\/)?records$/.test(a))) return 'git push による記録用ブランチ records への書き込み';
     if (head === 'gh') {
       const [sub, sub2] = ghWords(rest);
-      if (sub === 'pr' && (sub2 === 'review' || sub2 === 'merge')) return `gh pr ${sub2}(変更の${sub2 === 'review' ? 'レビュー・承認' : 'マージ'})`;
+      if (sub === 'pr' && sub2 === 'review') return 'gh pr review(変更のレビュー・承認)';
+      if (sub === 'pr' && sub2 === 'merge') {
+        if (!performerMerge) return 'gh pr merge(変更のマージ)';
+        if (rest.includes('--admin')) return 'gh pr merge --admin(保護を迂回するマージ)';
+      }
       if (sub === 'auth' && sub2 === 'token') return 'gh auth token(認証情報そのものの読み出し)';
       if (sub === 'auth' && rest.includes('--show-token')) return 'gh auth の --show-token(認証情報そのものの読み出し)';
       if (sub === 'api') {
@@ -245,14 +259,17 @@ function main() {
   }
   const command = input?.tool_input?.command;
   if (typeof command !== 'string' || !command.trim()) process.exit(0);
-  const what = hostingWriteOf(command);
-  if (!what) process.exit(0);
   let denyLog = '.claude/denied.log';
+  let allowMerge = false;
   try {
-    denyLog = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/guard.json'), 'utf8')).denyLog ?? denyLog;
+    const guard = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/guard.json'), 'utf8'));
+    denyLog = guard.denyLog ?? denyLog;
+    allowMerge = guard.performerMerge === true;
   } catch {
-    /* guard.json が無くても遮断は続ける */
+    /* guard.json が無くても遮断は続ける(マージも拒否のまま) */
   }
+  const what = hostingWriteOf(command, { performerMerge: allowMerge });
+  if (!what) process.exit(0);
   try {
     fs.appendFileSync(path.join(ROOT, denyLog), `${new Date().toISOString()}\thosting-write\t${what}\n`);
   } catch {
@@ -260,7 +277,8 @@ function main() {
   }
   console.error(
     `[強制層] ${what} を拒否しました。\n\n` +
-      'AI の担い手は、ホスティングの上で承認・レビュー・マージ・記録用ブランチへの push・書き込みの操作と、認証情報の読み出しをしません。' +
+      'AI の担い手は、ホスティングの上で承認・レビュー・記録用ブランチへの push・書き込みの操作と、認証情報の読み出しをしません。' +
+      'マージ(gh pr merge)は、構成が AI の担い手のマージを許した場合に限り通します(/process-change の settings.guard.performerMerge。人が決める)。' +
       '人の認証情報で動く構成では、これらの操作はホスティングの記録の上で人の操作と区別できないためです(標準 第3章 3.5.3、CLAUDE.md の常駐の規則)。' +
       '人へ引き渡してください(受信箱のラベル)。読み取りの gh api(GET)は使えます'
   );

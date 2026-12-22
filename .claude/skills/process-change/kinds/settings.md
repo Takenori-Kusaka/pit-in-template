@@ -18,7 +18,7 @@
 | `task.nonProductPaths` | 規模の算定で別に数える置き場(glob の配列)。既定のテスト・fixture・snapshot に足す | **足すのは緩める向き**。閾値として扱い、製品のコードと同じ PR に入れない |
 | `claudeMd.residentCheck` | 常駐の指示(CLAUDE.md)の照合の範囲。`"floor"`(既定)は節の見出しと、`[機械]` の印の無い下限の規則の核だけ。`"all"` は全規則の核。適用の開始の前に選ぶ | **`all` から戻すのは緩める向き** |
 | `selfTest.run` | テンプレート自身の試験を PR で走らせる範囲。`"scoped"`(既定)は更新の取り込みと、試験が読むファイルへの変更だけ。`"always"` は毎回。適用の開始の前に選ぶ | **`always` から戻すのは緩める向き** |
-| `guard` | 強制層の緩和設定 `{ "enabled", "reviewBy", "reason" }`。消すときは `null` | **無効にする、期限を延ばすのは緩める向き**。期限と理由を要する |
+| `guard` | 強制層の緩和設定 `{ "enabled", "reviewBy", "reason", "performerMerge" }`。消すときは `null`。`performerMerge: true` は、AI の担い手に `gh pr merge` を許す(既定は `false`。権限設定の拒否を外し、フックが通す。`--admin` と `gh api` によるマージ、承認・レビューは拒否のまま) | **無効にする、期限を延ばす、`performerMerge` を `true` にするのは緩める向き**。無効にするときは期限と理由を要する。AI の担い手のマージは承認ではない |
 | `platform.host` / `platform.hostUrl` | 成果物の配布先 | — |
 | `reviewSourcing` | `{ "g6": "<確認者の調達先>" }`。`node scripts/init/set-review-sourcing.mjs` もこの経路で記録する | — |
 | `riskFloor` | 区分の下限の規則 `{ "rules": [{ "id", "paths": ["<glob>"], "floor": "R1" \| "R2", "kinds"?: ["add" \| "modify" \| "delete" \| "rename"], "why" }] }`(標準 第3章 3.8.1)。消すときは `null` | **規則を削る・下限を下げる・対象のパスを外すのは緩める向き**(D-0 表1「体制と運用形態」の決定者の記名)。起案は技術判断者、承認は AI維持管理者(機械は起案と承認の記名を見ない) |
