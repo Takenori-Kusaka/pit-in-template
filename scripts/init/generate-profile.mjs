@@ -2650,8 +2650,10 @@ export function diffConfig(before, after, opts = {}) {
       const line = `強制層の緩和設定(guard): ${bg ? JSON.stringify(bg) : 'なし'} → ${ag ? JSON.stringify(ag) : 'なし'}`;
       // AI の担い手のマージを許す変更は緩める向き、許さない側へ戻す変更は強める向き(process-compass #495)
       const mergeOn = (c) => c.guard?.performerMerge === true;
-      const weaker = (guardOn(before) && !guardOn(after)) || (!guardOn(after) && String(ag?.reviewBy ?? '') > String(bg?.reviewBy ?? '')) || (!mergeOn(before) && mergeOn(after));
-      const stronger = (!guardOn(before) && guardOn(after)) || (mergeOn(before) && !mergeOn(after));
+      // 人の判定を AI の担い手が写すことを許す変更も緩める向き(process-compass #497)
+      const recordOn = (c) => c.guard?.performerRecord === true;
+      const weaker = (guardOn(before) && !guardOn(after)) || (!guardOn(after) && String(ag?.reviewBy ?? '') > String(bg?.reviewBy ?? '')) || (!mergeOn(before) && mergeOn(after)) || (!recordOn(before) && recordOn(after));
+      const stronger = (!guardOn(before) && guardOn(after)) || (mergeOn(before) && !mergeOn(after)) || (recordOn(before) && !recordOn(after));
       push(line, weaker ? 1 : 0, stronger ? 1 : 0, M);
     }
     if (JSON.stringify(before.platform ?? null) !== JSON.stringify(after.platform ?? null)) {
@@ -5747,6 +5749,10 @@ if (isMain) {
       if (isObject(S.guard) && S.guard.performerMerge !== undefined && typeof S.guard.performerMerge !== 'boolean') {
         bad.push('settings.guard.performerMerge は true(AI の担い手が gh pr merge を実行してよい)か false(既定。実行しない)で書きます');
       }
+      // 人が質問への回答で行った判定を、AI の担い手が判定記録(コメントのレビュー・records の様式)へ写すことを許すかどうか。既定は許さない(process-compass #497)
+      if (isObject(S.guard) && S.guard.performerRecord !== undefined && typeof S.guard.performerRecord !== 'boolean') {
+        bad.push('settings.guard.performerRecord は true(AI の担い手が、人の判定をコメントのレビューと records の様式へ写してよい)か false(既定。写さない)で書きます');
+      }
     }
     if (S.platform !== undefined && !isObject(S.platform)) bad.push('settings.platform はオブジェクトで書きます');
     if (S.reviewSourcing !== undefined && !isObject(S.reviewSourcing)) bad.push('settings.reviewSourcing は { "<ゲート>": "<調達先>" } で書きます');
@@ -7342,6 +7348,14 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource, { re
     messages.push('[プロセス構成] AI の担い手のマージを許す設定(guard.performerMerge: true)です。gh pr merge の拒否を権限設定から外し、フックは gh pr merge(--admin を除く)を通します。承認・レビュー(gh pr review)と、gh api・curl による PR のマージは拒否のままです。AI の担い手のマージは承認ではありません');
   }
 
+  // 人の判定の写し(gh pr review --comment と records への push)。フックが .claude/guard.json の performerRecord を読む。
+  // 既定は false(拒否)。許すのは人の決定(緩める向きの変化点。process-compass #497)
+  const performerRecordAllowed = config.guard?.performerRecord === true;
+  guardObj.performerRecord = performerRecordAllowed;
+  if (performerRecordAllowed) {
+    messages.push('[プロセス構成] 人の判定を AI の担い手が写すことを許す設定(guard.performerRecord: true)です。gh pr review の拒否を権限設定から外し、フックはコメントのレビュー(gh pr review --comment)と記録用ブランチ records への push を通します。承認(--approve)と変更要求(--request-changes)は拒否のままです。写すのは、席の責任者が質問への回答で行った判定だけです(質問の文と回答を添える)。');
+  }
+
   if (config.guard && typeof config.guard.enabled === 'boolean') {
     guardEnabled = config.guard.enabled;
     isOverridden = true;
@@ -7383,7 +7397,8 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource, { re
       ...standardArchive,
       // AI の担い手のマージを構成が許したとき(guard.performerMerge: true)は、gh pr merge の拒否だけを外す。
       // 許可リストへは足さない(実行のたびの確認は、利用者の権限のモードに従う)。gh pr review の拒否は残す(process-compass #495)
-      ...(performerMergeAllowed ? standardReview.filter((r) => !/\(gh pr merge:\*\)$/.test(r)) : standardReview),
+      // 人の判定の写しを構成が許したとき(guard.performerRecord: true)は、gh pr review の拒否も外す(承認と変更要求はフックが拒否する)
+      ...standardReview.filter((r) => !(performerMergeAllowed && /\(gh pr merge:\*\)$/.test(r)) && !(performerRecordAllowed && /\(gh pr review:\*\)$/.test(r))),
       ...standardCategoryAB,
       ...standardCategoryC,
       ...standardBash,

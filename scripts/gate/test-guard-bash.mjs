@@ -124,6 +124,23 @@ for (const c of mergeDenied) check(`マージの拒否: ${c}`, Boolean(hostingWr
   check('performerMerge が true 以外(文字列)は許さない', Boolean(hostingWriteOf('gh pr merge 1', { performerMerge: 'true' })));
 }
 
+// 構成が、人の判定を AI の担い手が写すことを許した場合(.claude/guard.json の performerRecord: true。process-compass #497)。
+// コメントのレビュー(gh pr review --comment)と records への push だけを通す。承認・変更要求・マージは拒否のまま。既定(opts なし)は拒否
+{
+  const on = { performerRecord: true };
+  for (const c of ['gh pr review 17 --comment --body-file b.md', 'gh pr review 17 -c -b "G-3: 通過"', 'gh pr review 17 --repo o/r --comment -F b.md', 'git push origin records', 'git push origin HEAD:records', 'bash -c "gh pr review 1 --comment -b x"']) {
+    check(`写しを許した構成: 通す: ${c}`, !hostingWriteOf(c, on), String(hostingWriteOf(c, on)));
+  }
+  for (const c of ['gh pr review 17 --approve', 'gh pr review 17 -a', 'gh pr review 17 --request-changes -b x', 'gh pr review 17 -r -b x', 'gh pr review 17 --comment --approve', 'gh pr review 17 -ca -b x', 'gh pr review 17', 'gh pr review 17 -b x', 'gh pr merge 1 --squash', 'gh api -X POST repos/o/r/pulls/1/reviews', 'gh auth token']) {
+    check(`写しを許した構成でも拒否: ${c}`, Boolean(hostingWriteOf(c, on)), String(hostingWriteOf(c, on)));
+  }
+  for (const c of ['gh pr review 17 --comment -b x', 'git push origin records']) {
+    check(`写しを許した呼び出しの後、既定の呼び出しは拒否へ戻る: ${c}`, Boolean(hostingWriteOf(c)));
+    check(`performerRecord が true 以外(文字列)は許さない: ${c}`, Boolean(hostingWriteOf(c, { performerRecord: 'true' })));
+    check(`マージだけを許した構成では拒否: ${c}`, Boolean(hostingWriteOf(c, { performerMerge: true })));
+  }
+}
+
 // IMPL-0255:ok(違反と適合の対。標準の実装マーク)
 // 読み取り(マージ済みかの確認)と、手動のスタックの正当な操作(基底の付け替え)は通す。
 // 注: `git merge` と `git push` の組は拒否しない。手元で上の層を下の層へ併合して push する経路は中間の層への取り込みと同じ効果を持つが、
