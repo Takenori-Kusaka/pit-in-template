@@ -19,6 +19,8 @@
 //   - 言語のアダプタで集計の記録が無い(coverageSummary が null・記録が出ない)なら未実施として落とす(IMPL-0495)。none・undetermined は通知して通す
 //   - python の全体の割合からテストのファイル(guard.json の testPatterns)を除く(IMPL-0496)
 //   - go の構文木の部分は go がある場合に実際に流す。無ければ「未確認」と出す(失敗に数えない)
+//   - 除外の一覧(.github/stack-exclusions.json)の置き場と直下の NOTICE は、製品のコードに数えない。一覧の外の製品のコードと、
+//     不備のある行の置き場は数える(測定対象が0行なら失敗のまま)
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { diffConfig } from '../init/generate-profile.mjs';
@@ -44,6 +46,8 @@ import {
   goProfilePath,
   goLineHits,
   coverageFormatOf,
+  productFiles,
+  excludedPlaces,
 } from './coverage-check.mjs';
 
 let failures = 0;
@@ -435,6 +439,53 @@ const mkRepo = (prefix) => {
   check('開示の文: 起点が無ければ「記録なし」と出し、限定は外さない', /起点 記録なし/.test(noBase) && /出荷の範囲の全体の被覆ではない/.test(noBase), noBase);
   const whole = coverageScopeText({ scope: 'whole', denominator: 100 });
   check('開示の文: 全体の範囲は従来どおり(薄まる旨。起点の文を足さない)', /薄まる/.test(whole) && !/起点/.test(whole), whole);
+}
+
+// 除外の一覧(.github/stack-exclusions.json)の置き場は、カバレッジの「製品のコード」に数えない。
+// 製品のコードを置く前の基盤だけの状態(測定対象が0行)で、言語のアダプタが測れない調査用のスクリプトがあっても失敗させない。
+// 一覧の外の製品のコード、不備のある行の置き場は数える(失敗のまま)
+{
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-cov-excl-'));
+  const g = (...a) => execFileSync('git', a, { cwd: d, stdio: ['ignore', 'pipe', 'ignore'] });
+  const put = (rel, text) => {
+    fs.mkdirSync(path.dirname(path.join(d, rel)), { recursive: true });
+    fs.writeFileSync(path.join(d, rel), text);
+  };
+  const zero = { total: 0, covered: 0, skipped: 0, pct: 'Unknown' };
+  g('init', '-q');
+  put('.claude/guard.json', GUARD);
+  put('.gitignore', 'coverage/\n');
+  put('NOTICE', 'Product\nCopyright (C) 2026\n');
+  put('docs/spikes/probe.py', 'print(1)\n');
+  put('coverage/coverage-summary.json', JSON.stringify({ total: { lines: zero, statements: zero, functions: zero, branches: zero } }));
+  put('coverage/coverage-final.json', '{}');
+  g('add', '-A');
+  const run = () => evaluateCoverage({ root: d, config: cfg({ coverageScope: 'whole' }), adapter: NODE });
+  let q = run();
+  check(
+    '除外の一覧が無い: 文書の置き場のスクリプトは製品のコードに数え、測定対象が0行なら失敗させる(直下の NOTICE は数えない)',
+    q.code === 1 && JSON.stringify(q.result.product) === '["docs/spikes/probe.py"]',
+    JSON.stringify(q.result)
+  );
+  const excl = (rows) => put('.github/stack-exclusions.json', JSON.stringify({ exclusions: rows }));
+  excl([{ path: 'docs/spikes', category: 'non-product', reason: '調査記録に付けた実測用のスクリプト', decidedBy: 'Hanako Yamada' }]);
+  g('add', '-A');
+  q = run();
+  check('除外の一覧の置き場: 製品のコードに数えず、測定対象が0行は対象なしとして通す', q.code === 0 && q.result.measured === false && productFiles(d, NODE).length === 0, JSON.stringify(q.result));
+  check('除外の一覧の置き場の読み取り', JSON.stringify(excludedPlaces(d)) === '["docs/spikes"]', JSON.stringify(excludedPlaces(d)));
+  put('tools/run.py', 'print(2)\n');
+  g('add', '-A');
+  q = run();
+  check('除外の一覧の外の製品のコード: 数える(測定対象が0行なら失敗のまま)', q.code === 1 && JSON.stringify(q.result.product) === '["tools/run.py"]', JSON.stringify(q.result));
+  fs.rmSync(path.join(d, 'tools'), { recursive: true, force: true });
+  excl([{ path: 'docs/spikes', category: 'non-product', reason: '調査記録に付けた実測用のスクリプト' }]);
+  g('add', '-A');
+  q = run();
+  check('記名の無い行: 除外しない(数える側へ倒す)', q.code === 1 && JSON.stringify(q.result.product) === '["docs/spikes/probe.py"]', JSON.stringify(q.result));
+  put('.github/stack-exclusions.json', '{ 壊れた JSON');
+  q = run();
+  check('読めない一覧: 除外しない', q.code === 1 && excludedPlaces(d).length === 0, JSON.stringify(q.result));
+  fs.rmSync(d, { recursive: true, force: true });
 }
 
 fs.rmSync(dir, { recursive: true, force: true });

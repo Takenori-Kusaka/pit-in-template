@@ -215,6 +215,8 @@ export const NON_PRODUCT = [
   'CODEOWNERS',
   'LICENSE',
   'LICENSE-docs',
+  // 著作権とライセンスの告知(Apache-2.0・AGPL などの慣行の名前)。直下の1件だけ。文書であり、製品のコードではない
+  'NOTICE',
   '.gitignore',
   '.gitattributes',
   // 外部ツール(MCP サーバー)の一覧(標準 第3章 3.11.6)。製品のコードでなく、統制の設定(CONTROL_FILES)として承認を要する

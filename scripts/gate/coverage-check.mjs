@@ -34,6 +34,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, loadAdapter, ROOT, fail, notice, warn, targetState, nestedTargetProblem, adapterProjectDir, matchGlob, isFilledValue, unquoteGitPath } from './config.mjs';
 import { isProductCode, THRESHOLD_FILES } from './check-pr.mjs';
+import { parseStackExclusions, STACK_EXCLUSIONS_FILE, under } from './stack-coverage.mjs';
 import { usageGuard } from './usage.mjs';
 usageGuard(import.meta.url);
 
@@ -395,7 +396,23 @@ function gitIn(root) {
   };
 }
 
-/** リポジトリが追跡しているファイルのうち、製品のコード(check-pr と同じ分類)で、テストでないもの */
+/**
+ * 採用者の除外の一覧(.github/stack-exclusions.json。区分 non-product)の置き場。契約検査(stack-coverage)が
+ * 「製品でない」として外す置き場を、カバレッジの「製品のコード」にも数えない。数えると、言語のアダプタが測れない
+ * 調査用のスクリプトなどがあるだけで、製品のコードを置く前の基盤だけの状態(測定対象が0行)が失敗になる。
+ * 一覧が無い・読めない・不備のある行は、除外しない(数える側へ倒す)。記名の検査は契約検査が行う
+ */
+export function excludedPlaces(root) {
+  let text = null;
+  try {
+    text = fs.readFileSync(path.join(root, STACK_EXCLUSIONS_FILE), 'utf8');
+  } catch {
+    return [];
+  }
+  return parseStackExclusions(text).exclusions.map((x) => x.path);
+}
+
+/** リポジトリが追跡しているファイルのうち、製品のコード(check-pr と同じ分類)で、テストでなく、除外の一覧の置き場の外のもの */
 export function productFiles(root, adapter) {
   const git = gitIn(root);
   const files = (git(['ls-files', '-z']) ?? '').split('\0').filter(Boolean);
@@ -425,7 +442,8 @@ export function productFilter(root, adapter) {
       return null;
     }
   };
-  return (f) => isProductCode(f, thresholdGlobs, head) && !isTest(f);
+  const excluded = excludedPlaces(root);
+  return (f) => isProductCode(f, thresholdGlobs, head) && !isTest(f) && !excluded.some((place) => under(f.replace(/\\/g, '/'), place));
 }
 
 /**
