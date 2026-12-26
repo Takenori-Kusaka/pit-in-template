@@ -95,6 +95,9 @@ check('表: 前回との比較を出さない', !/前回/.test(text.replace(/前
   check('置かない: 900 行でも超過にせず、判定しない印を付ける', m.over === false && m.notJudged === true && m.lines === 900, JSON.stringify(m));
   const part = measureCommitSize({ git, parent: 'p', commit: 'c', config: { task: { maxChangedLines: 'none' } } });
   check('片方だけ置かない: 残る基準(ファイル数)で判定する', part.over === false && part.notJudged === false, JSON.stringify(part));
+  // IMPL-1143:ng(違反と適合の対。標準の実装マーク)
+  check('置かない指定が無ければ、900 行は超過にする', measureCommitSize({ git, parent: 'p', commit: 'c', config: {} }).over === true);
+  // IMPL-1143:ok(違反と適合の対。標準の実装マーク)
   const o = summarizeSizeObservation([{ number: 1, size: m }]);
   check('置かない: 件数は 0 でなく「判定しない」', /size:over の件数: 判定しない/.test(renderSizeObservation(o).join('\n')), renderSizeObservation(o).join('\n'));
   const mixed = summarizeSizeObservation([{ number: 1, size: m }, { number: 2, size: measureCommitSize({ git, parent: 'p', commit: 'c', config: {} }) }]);

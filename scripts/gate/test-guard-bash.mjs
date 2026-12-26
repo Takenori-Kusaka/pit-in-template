@@ -115,9 +115,11 @@ for (const c of mergeDenied) check(`マージの拒否: ${c}`, Boolean(hostingWr
 // 「gh pr merge <番号> [オプション]」を単独で実行する形だけを通す。既定(opts なし)は上のとおり拒否
 {
   const on = { performerMerge: true };
+  // IMPL-1139:ok(違反と適合の対。標準の実装マーク)
   for (const c of ['gh pr merge 12', 'gh pr merge 12 --squash --delete-branch', 'gh pr merge 12 -s --match-head-commit 1a2b3c4', 'gh pr merge 12 --merge -t "件名; a && b" -b "本文"']) {
     check(`許した構成: 通す: ${c}`, !hostingWriteOf(c, on) && mergeTargetOf(c) === '12', String(hostingWriteOf(c, on)));
   }
+  // IMPL-1139:ng(違反と適合の対。標準の実装マーク)
   for (const c of [
     'gh pr merge 5 --admin --merge', 'gh pr merge 5 --admin=true', 'gh pr merge 5 --auto', 'gh pr merge 5 --auto=true', 'gh pr merge', 'gh pr merge feature/x',
     'gh pr merge 5 -R o/r', 'gh pr merge 5 --repo=o/r', 'gh -R o/r pr merge 5', 'gh pr merge https://github.com/o/r/pull/5',
