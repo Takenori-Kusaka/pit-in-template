@@ -56,7 +56,8 @@ gh api repos/{owner}/{repo}/actions/policies --input .github/actions-policy.json
 | `gate-g5-base.yml` | 基底から読む判定が走らない | 必須チェックに置く構成(`team.json`・`team-core.json`・`safety.json`・`regulated.json`・`checks-only-pr.json`)は、マージが止まる。`checks-only.json` は通り、統制の設定の変更への承認の要求も掛からない |
 | `ai-review.yml` | AI レビューが付かない | AI レビューを有効にする構成 |
 | `delegation.yml` | PR の起動で委任の判定が走らず、人の承認のまま(閉じる側) | 委任を使う構成 |
-| `pre-review-responded.yml`・`review-queue-control.yml` | PR の起動の知らせが出ない(定期の起動は動く) | どの構成でも同じ |
+| `pre-review-responded.yml` | 意見の応答の揃いの確認が走らない | 必須にした構成はマージが止まる。必須にしていない構成(既定)は、確認なしで通る |
+| `review-queue-control.yml` | PR の起動の知らせが出ない(定期の起動は動く) | どの構成でも同じ |
 
 - 実行は結論 `startup_failure` になり、PR のチェックに出ないことがあります。適用の後と最初のマージの後に `node scripts/gate/adoption-trial.mjs env-check --by <氏名>` を流し、`record-copy.yml` の直近の実行と「基底から読む判定」を確かめます。置かれなかった写しは手で作ります(後掲「写しを手で作る」)
 - `pull_request_target` のワークフローを足したら、雛形の `include` にも足します

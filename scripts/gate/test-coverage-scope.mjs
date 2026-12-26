@@ -478,6 +478,16 @@ const mkRepo = (prefix) => {
   check('除外: 記名が無い行・AI の名義の行は、何も外さない', [unsigned, byAi].every((p) => p.includes('docs/spikes/a.py') && p.includes('docs/spikes/b.sh')), JSON.stringify([unsigned, byAi]));
   list('docs/spikes');
   check('除外: 構成を渡さなければ何も外さない', productFiles(X, NODE_REAL).includes('docs/spikes/a.py'));
+  const badDecl = productFiles(X, { ...NODE_REAL, stacks: [{ stack: 'python', path: 'docs/spikes' }] }, config);
+  check('除外: アダプタの宣言に不備があれば(node のアダプタに stacks)、何も外さない', badDecl.includes('docs/spikes/a.py') && badDecl.includes('docs/spikes/b.sh'), JSON.stringify(badDecl));
+  list('src');
+  w('src/App.vue', '<template></template>\n');
+  g('add', '-A');
+  const unknownInPlace = productFiles(X, NODE_REAL, config);
+  check('除外: 作業の場所の中でも、スタックを判別できないファイル(.vue)は除外の下なら外れ、node のファイルは外れない', !unknownInPlace.includes('src/App.vue') && unknownInPlace.includes('src/a.js'), JSON.stringify(unknownInPlace));
+  fs.rmSync(path.join(X, 'src/App.vue'));
+  g('add', '-A');
+  list('docs/spikes');
   w('src/NOTICE', 'n\n');
   g('add', '-A');
   const p = productFiles(X, NODE_REAL, config);
