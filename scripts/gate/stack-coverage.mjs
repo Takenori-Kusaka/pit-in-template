@@ -189,6 +189,15 @@ export function parseStackExclusions(text, { config = null, declared = [] } = {}
 }
 
 /**
+ * ファイルを製品でないとして外す除外の行。外さないときは null。宣言(スタック × 作業の場所)を先に見て、除外を後に見る。
+ * stack は stackOfFile のスタック(分からなければ null)。契約検査とカバレッジで同じ順序を使う
+ */
+export function exclusionFor(f, stack, declared, exclusions) {
+  if (stack && declared.some((d) => d.stack === stack && under(f, d.place))) return null;
+  return exclusions.find((x) => under(f, x.path)) ?? null;
+}
+
+/**
  * 突き合わせ(純粋な関数)。files は製品のコードの候補のパス。
  * { detected: { stack: [path] }, uncovered: { stack: [{ path, via }] }, excludedHits: { path: n }, unusedExclusions: [path] }
  */
@@ -201,12 +210,12 @@ export function matchStacks(files, declared, exclusions) {
     const s = stackOfFile(f);
     if (!s) continue;
     (detected[s.stack] ??= []).push(f);
-    if (declared.some((d) => d.stack === s.stack && under(f, d.place))) continue;
-    const ex = exclusions.find((x) => under(f, x.path));
+    const ex = exclusionFor(f, s.stack, declared, exclusions);
     if (ex) {
       excludedHits[ex.path]++;
       continue;
     }
+    if (declared.some((d) => d.stack === s.stack && under(f, d.place))) continue;
     (uncovered[s.stack] ??= []).push({ path: f, via: s.via });
   }
   const unusedExclusions = exclusions.filter((x) => excludedHits[x.path] === 0).map((x) => x.path);

@@ -34,6 +34,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, loadAdapter, ROOT, fail, notice, warn, targetState, nestedTargetProblem, adapterProjectDir, matchGlob, isFilledValue, unquoteGitPath } from './config.mjs';
 import { isProductCode, THRESHOLD_FILES } from './check-pr.mjs';
+import { declaredStacks, parseStackExclusions, exclusionFor, stackOfFile, STACK_EXCLUSIONS_FILE } from './stack-coverage.mjs';
 import { usageGuard } from './usage.mjs';
 usageGuard(import.meta.url);
 
@@ -396,10 +397,10 @@ function gitIn(root) {
 }
 
 /** リポジトリが追跡しているファイルのうち、製品のコード(check-pr と同じ分類)で、テストでないもの */
-export function productFiles(root, adapter) {
+export function productFiles(root, adapter, config = null) {
   const git = gitIn(root);
   const files = (git(['ls-files', '-z']) ?? '').split('\0').filter(Boolean);
-  const isTarget = productFilter(root, adapter);
+  const isTarget = productFilter(root, adapter, config);
   return files.filter(isTarget);
 }
 
@@ -414,8 +415,27 @@ export function testFilter(root) {
   return (f) => testPatterns.some((g) => matchGlob(g, f));
 }
 
-/** 分母へ入れる製品のファイルか(製品のコードで、テストの置き場でない) */
-export function productFilter(root, adapter) {
+/**
+ * 除外の一覧で製品のコードから外すファイルか。契約検査と同じ読み方で、受け付けた行だけを使う。
+ * 構成が無い・一覧が読めない・一覧か宣言に不備が1件でもあるときは、何も外さない(数える側へ倒す)
+ */
+function exclusionFilter(root, adapter, config) {
+  const none = () => false;
+  if (!config) return none;
+  let text;
+  try {
+    text = fs.readFileSync(path.join(root, STACK_EXCLUSIONS_FILE), 'utf8');
+  } catch {
+    return none;
+  }
+  const decl = declaredStacks(adapter);
+  const ex = parseStackExclusions(text, { config, declared: decl.declared });
+  if (decl.problems.length || ex.problems.length) return none;
+  return (f) => exclusionFor(f, stackOfFile(f)?.stack ?? null, decl.declared, ex.exclusions) !== null;
+}
+
+/** 製品のコードで、テストの置き場でないファイルか(除外の一覧は見ない) */
+function candidateFilter(root, adapter) {
   const isTest = testFilter(root);
   const thresholdGlobs = [...THRESHOLD_FILES, ...(Array.isArray(adapter?.thresholdFiles) ? adapter.thresholdFiles : [])];
   const head = (f) => {
@@ -426,6 +446,21 @@ export function productFilter(root, adapter) {
     }
   };
   return (f) => isProductCode(f, thresholdGlobs, head) && !isTest(f);
+}
+
+/** 分母へ入れる製品のファイルか(製品のコードで、テストの置き場でなく、除外の一覧の受け付けた行で外れない) */
+export function productFilter(root, adapter, config = null) {
+  const isCandidate = candidateFilter(root, adapter);
+  const isExcluded = exclusionFilter(root, adapter, config);
+  return (f) => isCandidate(f) && !isExcluded(f);
+}
+
+/** 除外の一覧で製品のコードから外したファイルの数 */
+function excludedProductCount(root, adapter, config) {
+  const files = (gitIn(root)(['ls-files', '-z']) ?? '').split('\0').filter(Boolean);
+  const isCandidate = candidateFilter(root, adapter);
+  const isExcluded = exclusionFilter(root, adapter, config);
+  return files.filter((f) => isExcluded(f) && isCandidate(f)).length;
 }
 
 /**
@@ -455,6 +490,8 @@ export function evaluateCoverage({ root = ROOT, config, adapter, base = null }) 
     );
   }
   const scopeInfo = { scope, scopeLabel: SCOPE_LABEL[scope], scopeDeclared: declared, scopeDefaulted: !declared };
+  const excluded = excludedProductCount(root, adapter, config);
+  if (excluded) say('notice', `${STACK_EXCLUSIONS_FILE} の受け付けた行により、製品のコードから ${excluded} 件を外しました`);
 
   // 手書きの要素(none の stacks)で宣言したスタックは、要素ごとにカバレッジを報告し、要素ごとに同じ基準値と比べる。
   // 報告の無い要素は基準3 の未実施であり、失敗に数える(標準 第4章 G-5「製品のすべてのスタック」)
@@ -495,8 +532,8 @@ export function evaluateCoverage({ root = ROOT, config, adapter, base = null }) 
     say('fail', `${rel} からカバレッジを読み取れません(${rec.problem})。アダプタ ${adapter.id} は ${fmt.readHint}を読みます`);
     return { code: 1, result: { measured: false, reason: '集計ファイルを読み取れない', ...fmtInfo }, messages };
   }
-  const isTarget = productFilter(root, adapter);
-  const product = productFiles(root, adapter);
+  const isTarget = productFilter(root, adapter, config);
+  const product = productFiles(root, adapter, config);
   // 測定の対象のコードが0行(製品のコードを置く前の基盤だけの状態)。istanbul は割合を "Unknown" と出す。
   // 製品のコードが既にあるのに0行なら、測定の対象の設定の不備であり、失敗させる
   if (rec.total === 0) {

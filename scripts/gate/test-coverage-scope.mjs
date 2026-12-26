@@ -44,6 +44,7 @@ import {
   goProfilePath,
   goLineHits,
   coverageFormatOf,
+  productFiles,
 } from './coverage-check.mjs';
 
 let failures = 0;
@@ -435,6 +436,53 @@ const mkRepo = (prefix) => {
   check('開示の文: 起点が無ければ「記録なし」と出し、限定は外さない', /起点 記録なし/.test(noBase) && /出荷の範囲の全体の被覆ではない/.test(noBase), noBase);
   const whole = coverageScopeText({ scope: 'whole', denominator: 100 });
   check('開示の文: 全体の範囲は従来どおり(薄まる旨。起点の文を足さない)', /薄まる/.test(whole) && !/起点/.test(whole), whole);
+}
+
+// 除外の一覧(製品でないパス)は、受け付けた行だけを基準3 の製品のコードから外す
+{
+  const X = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-coverage-ex-'));
+  const g = (...a) => execFileSync('git', a, { cwd: X, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const w = (rel, text) => {
+    fs.mkdirSync(path.dirname(path.join(X, rel)), { recursive: true });
+    fs.writeFileSync(path.join(X, rel), text);
+  };
+  g('init', '-q', '-b', 'main');
+  g('config', 'user.email', 't@example.com');
+  g('config', 'user.name', 'tester');
+  // 宣言したスタックを持つ、実際の node のアダプタ
+  const NODE_REAL = readAdapter('node');
+  const config = { configured: true, people: [{ id: 'p1', name: '鈴木 一郎' }], ci: { coverageThreshold: 80, coverageScope: 'whole' } };
+  const list = (p, decidedBy = '鈴木 一郎') => w('.github/stack-exclusions.json', JSON.stringify({ exclusions: [{ path: p, category: 'non-product', reason: '調査の試作で、出荷しない', decidedBy }] }));
+  w('.gitignore', 'coverage/\n');
+  w('docs/spikes/a.py', 'x = 1\n');
+  w('docs/spikes/b.sh', 'echo\n');
+  w('NOTICE', 'n\n');
+  list('docs/spikes');
+  w('coverage/coverage-summary.json', JSON.stringify({ total: { lines: { total: 0, covered: 0, pct: 'Unknown' } } }));
+  g('add', '-A');
+  g('commit', '-q', '-m', 'base');
+  const run = () => evaluateCoverage({ root: X, config, adapter: NODE_REAL });
+  let q = run();
+  check('除外: 除外した docs/spikes だけがあり 0 行なら対象なしで通し、外した件数を出す(.sh も外れる)', q.code === 0 && q.result.measured === false && q.messages.some((m) => /2 件を外しました/.test(m.text)), JSON.stringify(q));
+  w('src/a.js', 'const a = 1;\n');
+  g('add', '-A');
+  q = run();
+  check('除外: 除外の外に src/a.js があり 0 行なら失敗のまま', q.code === 1 && JSON.stringify(q.result.product) === '["src/a.js"]', JSON.stringify(q.result));
+  list('src');
+  q = run();
+  check('除外: 作業の場所が直下の構成で src を除外しても、宣言したスタックの node のファイルは外れず失敗のまま', q.code === 1 && q.result.product.includes('src/a.js'), JSON.stringify(q.result));
+  list('docs/spikes', '');
+  const unsigned = productFiles(X, NODE_REAL, config);
+  list('docs/spikes', 'Claude');
+  const byAi = productFiles(X, NODE_REAL, config);
+  check('除外: 記名が無い行・AI の名義の行は、何も外さない', [unsigned, byAi].every((p) => p.includes('docs/spikes/a.py') && p.includes('docs/spikes/b.sh')), JSON.stringify([unsigned, byAi]));
+  list('docs/spikes');
+  check('除外: 構成を渡さなければ何も外さない', productFiles(X, NODE_REAL).includes('docs/spikes/a.py'));
+  w('src/NOTICE', 'n\n');
+  g('add', '-A');
+  const p = productFiles(X, NODE_REAL, config);
+  check('NOTICE: 直下は数えず、下の階層(src/NOTICE)は数える', !p.includes('NOTICE') && p.includes('src/NOTICE'), JSON.stringify(p));
+  fs.rmSync(X, { recursive: true, force: true });
 }
 
 fs.rmSync(dir, { recursive: true, force: true });

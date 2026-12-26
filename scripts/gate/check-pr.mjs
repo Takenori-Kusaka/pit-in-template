@@ -215,6 +215,7 @@ export const NON_PRODUCT = [
   'CODEOWNERS',
   'LICENSE',
   'LICENSE-docs',
+  'NOTICE',
   '.gitignore',
   '.gitattributes',
   // 外部ツール(MCP サーバー)の一覧(標準 第3章 3.11.6)。製品のコードでなく、統制の設定(CONTROL_FILES)として承認を要する
