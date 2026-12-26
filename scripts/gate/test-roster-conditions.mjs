@@ -180,7 +180,11 @@ function workspace(config, extraFiles = {}) {
   };
   // KEEP_WORKSPACE=1 のときは作業場所を残して所在を出す(失敗の調べ方)
   const done = () => (process.env.KEEP_WORKSPACE ? console.log(`作業場所: ${dir}`) : fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
-  return { change, aggregate, cfgNow, commitWithG6, done };
+  const next = () => {
+    const r = spawnSync(process.execPath, ['scripts/gate/next.mjs', '--offline'], { cwd: dir, encoding: 'utf8', env });
+    return `${r.stdout ?? ''}${r.stderr ?? ''}`;
+  };
+  return { change, aggregate, cfgNow, commitWithG6, done, next };
 }
 
 // 入口(generate-profile.mjs --change)は、変化点の日付を実行日(localDay)で刻み、
@@ -338,5 +342,21 @@ const NOTICE_DAY = localDay();
   st = appointmentConfirmationState(cfgA(good));
   check('IMPL-0636:ok 本人以外が確認した記録は有効とし、確認の有効期間は4席の外では照らさない', st[0].status === 'recorded' && st[0].ok === true, JSON.stringify(st));
 }
+// ---------------------------------------------------------------- /pit の表示(任命の確認の注意・解消できない注記の束・人の判断待ち)
+{
+  const SOLO = { 'value-owner': 'a', 'tech-lead': 'a', 'dev-verifier': 'a', 'independent-reviewer': 'a', 'qa-gatekeeper': 'a', 'biz-approver': 'a', 'ai-maintainer': 'a', 'ai-ops': 'a' };
+  const solo = workspace(cfg(ANS({ 'q-team-size': 'size-1-2', 'q-external-reviewer': 'reviewer-no' }), [A], SOLO));
+  const s = solo.next();
+  check('/pit: 1名の体制では、4席の外の席の任命の確認の注意を出さない', /# 次の一手/.test(s) && !/判断を担う4席の外の席の任命の確認/.test(s), s.slice(-1500));
+  const bundle = s.match(/すぐには解消できない注記 (\d+) 件[^\n]*\n((?:  - [^\n]*\n)+)/);
+  check('/pit: 後継不在・コア理解・力量の確認の注記は、消さず 1 件の束にする', Boolean(bundle) && Number(bundle[1]) === bundle[2].trim().split('\n').length && /力量の確認/.test(bundle[2]) && !/\n- 組織継続の状態「後継不在の席/.test(s), s.slice(-2500));
+  check('/pit: 人の判断待ちがあれば、質問で聞くことと並行して進められる項目を同じ出力に出す', !/\\[人の判断待ち\\]/.test(s) || /質問のツールで人に聞くか[^\n]*並行して進められる項目: /.test(s), s.slice(0, 2500));
+  solo.done();
+  const many = workspace(cfg(ANS(), [A, B, C], BASE3));
+  const m = many.next();
+  check('/pit: 複数名の体制では、任命の確認の注意を出したまま', /判断を担う4席の外の席の任命の確認/.test(m), m.slice(-1500));
+  many.done();
+}
+
 console.log(`\n外部の確認者と段の反証の試験: ${failures ? `${failures} 件の失敗(${checks} 件中)` : `${checks} 件が期待と一致しました`}`);
 process.exit(failures ? 1 : 0);

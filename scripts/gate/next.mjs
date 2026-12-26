@@ -59,6 +59,7 @@ import { lastParagraph } from './check-pr.mjs';
 import { retiredDetectionTypes, valueOwnerAgreementState, observationWindowAt } from './config.mjs';
 import { mailboxFor, renderRoleCard, renderClauseScopes, renderEscalation, seatPairingNotes, d0LegacyOnlySections, pendingTightenings } from '../init/generate-profile.mjs';
 import { readPolicy, continuityState, coreRemediationState, coreRemediationLines, readSeededRecord, aiIdentityMismatch, humanFinderState, competenceState, appointmentConfirmationState, readEnvCheck, checkAuthority, coreReviewText, qaAffiliationText } from './org-assurance.mjs';
+import { soloMaintainer } from './material-attribution.mjs';
 import { clJudgmentState, clJudgmentText, clStopText, gateRecordsForCl } from './cl-judgment.mjs';
 import { usageGuard } from './usage.mjs';
 usageGuard(import.meta.url, { known: ['--brief', '--json', '--role', '--remaining-periods', '--confirmed', '--scopes', '--offline', '--pickup', '--from', '--today'] });
@@ -148,7 +149,7 @@ function gateWait(config, key, target, extra = {}, records = null) {
     read: READ.gate(key),
     roles: [
       { role: role.id, action: `${gateLabel(config, key)} を判定し、記録する(人が判定する。受け皿は \`/gate ${gateArg(key)}\`)` },
-      { role: 'ai-agent', action: '実行するコマンドはありません。判定を待つか、別の機能を進める' },
+      { role: 'ai-agent', action: 'この項目で実行するコマンドはありません。質問のツールで判定者に聞き、並行して進められる項目を進める' },
     ],
     ...extra,
   };
@@ -996,7 +997,7 @@ export function computeNext({ fetch = true, network = true, today = localDay(), 
         read: READ.change('accountable'),
         roles: [
           { role: decider, action: '名簿と席の責任者を決め、記名する(D-0 表1「体制と運用形態」の決定者)' },
-          { role: 'ai-agent', action: '実行するコマンドはありません。決まった内容を受け取ってから /process-change で反映する' },
+          { role: 'ai-agent', action: 'この項目で実行するコマンドはありません。質問のツールで人に聞き、決まった内容を受け取ってから /process-change で反映する' },
         ],
       });
       projectBlocked = true;
@@ -1524,12 +1525,16 @@ export function coreRemediationNotes(core, ledgerText) {
   return coreRemediationLines(coreRemediationState({ core, ledgerText }));
 }
 
+const STANDING_STATES = new Set(['後継不在の席', 'コア理解の保持者が1名以下']);
+
 /**
  * 変化点の後に現れる失効・後継不在・依存先の欄の空欄・実環境の統制の未確認・席の責任者の力量の未確認を、
  * 担当の席と次に実行するものを添えて出す。出荷の集約(aggregate-evidence)と同じ関数で読む。読めないものは出さない
  */
 function continuityNotes(config) {
   const notes = [];
+  // すぐには解消できない注記(後継不在・コア理解・力量の確認)。消さず、1件の束にまとめて末尾へ出す
+  const standing = [];
   let policy;
   let ct;
   const today = localDay();
@@ -1636,7 +1641,9 @@ function continuityNotes(config) {
   for (const s of spof) {
     const acc = s.acceptance?.status === 'expired' ? `**受容の期限切れ**(${s.acceptance.until}。記載の欠落。出荷の集約が失敗する)` : s.acceptance?.status === 'invalid' ? `受容の記録が無効(${(s.acceptance.why ?? []).join('。')})` : '受容なし';
     const hint = HINT[s.state] ? HINT[s.state](s) : `${authorityOf(/代替の無い依存先/)}が解消するか D-0 節15 で受容する`;
-    notes.push(`組織継続の状態「${s.state}: ${s.subject}」(${s.detail})。${acc}。次の一手: ${hint}`);
+    const line = `組織継続の状態「${s.state}: ${s.subject}」(${s.detail})。${acc}。次の一手: ${hint}`;
+    // 受容の期限切れ・無効は束に入れない(記載の欠落になるため、単独で出す)
+    (STANDING_STATES.has(s.state) && !['expired', 'invalid'].includes(s.acceptance?.status) ? standing : notes).push(line);
   }
 
   // コア機能の是正の行(3.4.3 要求事項6。IMPL-0645)。作業木の技術負債台帳を読む。表示だけで、止める条件にも記載の欠落にも数えない(要求事項7)
@@ -1657,7 +1664,7 @@ function continuityNotes(config) {
     if (bad.length) {
       const label = (c) => (c.status === 'expired' ? '**失効**' : c.status === 'cycle-blank' ? '有効性を判定できない' : '**未確認**');
       const cycleBlank = bad.some((c) => c.status === 'cycle-blank');
-      notes.push(
+      standing.push(
         `席の責任者本人の AI を使わない力量の確認(3.4.3 要求事項1。任命時と層1 の周期): ${bad.map((c) => `${c.seat}(${c.accountable})${label(c)}(${c.why})`).join(' / ')}。` +
           (cycleBlank ? `層1 の「AI を使わない力量の確認の周期」を記名者が埋める(読む: ${READ.artifact('11-quality-assurance-policy')})。` : '') +
           `確認は本人以外の者が行い(AI を使っていない期間の成果物、または判定者の面前の演習。自己申告は認めない)、\`/process-change\`(種別 accountable。seats.<席>.competence に確認日・確認した者・記録の所在。決定者の記名は要らない)で構成へ書く。出荷の集約の項目7 に出続ける(読む: ${READ.change('accountable')})`
@@ -1667,7 +1674,8 @@ function continuityNotes(config) {
 
   // 判断を担う4席の外の席の任命の確認(3.4.1 要求事項1〜3。IMPL-0636)。任意。失敗にせず、記録の欠けと不備を注意として出す。
   // 確認の有効期間(要求事項5)は4席の外では確かめない。確かめる者: 任命する者(D-0 表1)
-  {
+  // 1名の体制では、任命する相手がいないため出さない(任意の注意)
+  if (!soloMaintainer(config)) {
     const appt = appointmentConfirmationState(config);
     const missing = appt.filter((a) => a.status === 'unrecorded');
     const invalid = appt.filter((a) => a.status === 'invalid');
@@ -1732,6 +1740,7 @@ function continuityNotes(config) {
         : '。件数は出荷の集約の項目1 で読む(直近の集約の出力 evidence/evidence.json が手元に無い)';
     notes.push(`10名以上の規則: ${parts.join('。')}。${teams ? '名簿の所属(team)から出荷の集約が項目1 に判定を出す' : '名簿に所属(team)の欄が無く、出荷の集約は「判定できない」と出す。/process-change(種別 accountable)の people に team を書く'}${countText}`);
   }
+  if (standing.length) notes.push(`すぐには解消できない注記 ${standing.length} 件(出荷は止まらない。解消するか受容するまで出る):\n${standing.map((x) => `  - ${x}`).join('\n')}`);
   return notes;
 }
 
@@ -2119,6 +2128,21 @@ export function flowSection({ config, records, today, network, forecastInput = {
   return { text: flowReportText({ throughput, forecast, changes, confirmedOn: forecastInput.confirmedOn ?? null, changesError: forecastInput.confirmedOn ? changesError : null, adjustments: adjustmentRecordCount(records, { today, windowMonths: win }) }), lines, throughput, forecast };
 }
 
+/** 次のコマンドがある項目(人の判断待ちの項目があっても、並行して進められる)の一覧。表示の文字列 */
+export function parallelSteps(r) {
+  return [...(r.project ?? []), ...(r.features ?? []), ...(r.ship ?? [])]
+    .filter((s) => s.kind === 'command')
+    .map((s) => `${s.feature ? `${s.feature} ` : ''}${s.stage}(${s.command})`);
+}
+
+const hasHumanWait = (r) => [...(r.project ?? []), ...(r.features ?? []), ...(r.ship ?? [])].some((s) => s.kind === 'human-wait');
+
+/** 人の判断待ちがあるときの、待つ間の動き方の1行 */
+function waitGuide(r) {
+  const list = parallelSteps(r);
+  return `人の判断待ちは、その項目の終端です。質問のツールで人に聞くか、待つ席へ受信箱のラベルで渡します。並行して進められる項目: ${list.length ? list.join(' / ') : 'この出力には無い'}`;
+}
+
 function renderFull(r, roleFilter = null) {
   const L = ['# 次の一手(scripts/gate/next.mjs。状態から機械が導出)', ''];
   if (r.summary) {
@@ -2145,6 +2169,7 @@ function renderFull(r, roleFilter = null) {
   block('案件', r.project, () => '');
   block('機能', r.features, (s) => (s.feature ? `${s.feature} ` : ''));
   block('出荷', r.ship, () => '');
+  if (hasHumanWait(r)) L.push(waitGuide(r), '');
   if (r.notes?.length) {
     L.push('## 注記(段階を止めない)');
     for (const n of r.notes) L.push(`- ${n}`);
@@ -2217,7 +2242,7 @@ function renderBrief(r) {
   }
   if (all.length > BRIEF_MAX) L.push(`- ほか ${all.length - BRIEF_MAX} 件(node scripts/gate/next.mjs)`);
   if (r.notes?.length) L.push(`- 注記 ${r.notes.length} 件(段階を止めない。node scripts/gate/next.mjs)`);
-  L.push('人の判断待ちは終端です。AI の担い手はコマンドを実行せず、待つ席へ受信箱のラベルで渡します。');
+  if (hasHumanWait(r)) L.push(waitGuide(r));
   return L.join('\n');
 }
 
