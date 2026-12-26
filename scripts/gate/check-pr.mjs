@@ -1814,6 +1814,8 @@ export function effectiveSizeLimits(cfg) {
   const lim = sizeLimitsOf(cfg);
   const notes = [];
   if (lim.ignored.length) notes.push(`基準値 ${lim.ignored.map((k) => `task.${k}`).join('・')} の null(基準なし)は読まない。既定値(${DEFAULT_MAX_CHANGED_LINES} 行・${DEFAULT_MAX_CHANGED_FILES} ファイル)で判定する。基準値を置き換えるときは正の整数で書く`);
+  const none = [lim.lines === null ? '行数' : null, lim.files === null ? 'ファイル数' : null].filter(Boolean);
+  if (none.length) notes.push(`規模の基準値(${none.join('・')})は置かない指定。この基準では超過を判定せず、区分の下限を上げない`);
   if (cfg?.task?.assurance !== undefined) notes.push('構成の task.assurance(水準の宣言)は読まない。基準値は構成の値(正の整数)か既定値で判定する');
   return { maxLines: lim.lines, maxFiles: lim.files, notes };
 }
@@ -1898,6 +1900,8 @@ export function measureCommitSize({ git, parent, commit, config = null, risk = n
   };
   out.testRatio = eff.maxLines ? Math.round((testLines / eff.maxLines) * 100) / 100 : null;
   out.over = out.overReasons.lines || out.overReasons.files || out.overReasons.test;
+  // 行数もファイル数も基準値を置かない構成では、超過なしでなく「判定しない」
+  out.notJudged = eff.maxLines === null && eff.maxFiles === null;
   return out;
 }
 
@@ -3397,7 +3401,7 @@ function renderReport(r, opts = {}) {
   for (const w of r.warnings ?? []) L.push(`- 警告: ${w}`);
   for (const n of r.notices) L.push(`- ${n}`);
   if (r.size) {
-    L.push(`- 変更規模(製品のコード。max(追加, 削除)の合計): ${r.size.lines} 行 / ${r.size.files} ファイル(基準値 ${r.size.maxLines ?? '—'} 行 / ${r.size.maxFiles ?? '—'} ファイル)${r.size.sizeOver ? ' **size:over**' : ''}`);
+    L.push(`- 変更規模(製品のコード。max(追加, 削除)の合計): ${r.size.lines} 行 / ${r.size.files} ファイル(基準値 ${r.size.maxLines === null ? '置かない(判定しない)' : `${r.size.maxLines} 行`} / ${r.size.maxFiles === null ? '置かない(判定しない)' : `${r.size.maxFiles} ファイル`})${r.size.sizeOver ? ' **size:over**' : ''}`);
     if (r.size.test?.files) L.push(`- テスト・fixture・snapshot(別集計): ${r.size.test.lines} 行 / ${r.size.test.files} ファイル`);
     if (r.size.excluded.length) L.push(`- 算定から除いたもの: ${r.size.excluded.slice(0, 10).join(', ')}${r.size.excluded.length > 10 ? ` ほか ${r.size.excluded.length - 10} 件` : ''}`);
   }

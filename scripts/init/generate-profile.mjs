@@ -39,7 +39,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluate, visibleQuestions } from '../vendor/tailoring-engine.mjs';
-import { g3UnmetCondition, g3UnmetEntry, DEFAULT_MAX_CHANGED_LINES, DEFAULT_MAX_CHANGED_FILES } from '../gate/config.mjs';
+import { g3UnmetCondition, g3UnmetEntry, DEFAULT_MAX_CHANGED_LINES, DEFAULT_MAX_CHANGED_FILES, NO_SIZE_LIMIT } from '../gate/config.mjs';
 import { readPolicy, discouragedPairings, discouragedText, discouragedUnrecorded } from '../gate/org-assurance.mjs';
 import { enforcementComplete, CHANGE_TYPE_ENFORCEMENT, REWORK_BASELINE_METHODS } from '../gate/config.mjs';
 import { DETECTION_UNVERIFIED, safetyPartStop, autonomyCap, capRefusal, levelRank, l3ScopeIds, capFromAnswers } from '../gate/autonomy.mjs';
@@ -1039,7 +1039,7 @@ export function buildConfig(answers, opts = {}) {
   const derivedMaxChangedLines = 400;
   // 正の整数でない値(null を含む)は読まず、導出の既定値にする。読まなかったことは表示する
   for (const k of ['maxChangedLines', 'maxChangedFiles']) {
-    if (opts[k] !== undefined && !(Number.isInteger(opts[k]) && opts[k] > 0)) {
+    if (opts[k] !== undefined && opts[k] !== NO_SIZE_LIMIT && !(Number.isInteger(opts[k]) && opts[k] > 0)) {
       console.log(`[較正引き継ぎ] 既存の構成の task.${k}(${JSON.stringify(opts[k])})は正の整数でないため読まず、既定値で判定します。置き換えるときは正の整数で書きます`);
       opts = { ...opts, [k]: undefined };
     }
@@ -2528,8 +2528,9 @@ export function diffConfig(before, after, opts = {}) {
       // 規模の基準値の null(と欄の欠け)は読まず、既定値で効く。既定値として比べる(null → 既定値より大きい値は緩める向き)。
       // 反復の上限の null は、従来どおり基準なし(最も緩い)として扱う
       const dflt = k === 'maxChangedLines' ? DEFAULT_MAX_CHANGED_LINES : k === 'maxChangedFiles' ? DEFAULT_MAX_CHANGED_FILES : undefined;
-      const eff = (raw) => (dflt !== undefined && (raw === null || raw === undefined) ? dflt : raw === null ? Infinity : num(raw));
-      const shown = (raw, v) => (raw === null ? (dflt !== undefined ? `なし(null。既定値 ${dflt} で判定)` : 'なし(null)') : v);
+      // 置かない指定("none")は、最も緩い値として比べる
+      const eff = (raw) => (dflt !== undefined && raw === NO_SIZE_LIMIT ? Infinity : dflt !== undefined && (raw === null || raw === undefined) ? dflt : raw === null ? Infinity : num(raw));
+      const shown = (raw, v) => (dflt !== undefined && raw === NO_SIZE_LIMIT ? '置かない' : raw === null ? (dflt !== undefined ? `なし(null。既定値 ${dflt} で判定)` : 'なし(null)') : v);
       const rawB = before.task?.[k];
       const rawA = after.task?.[k];
       const b = eff(rawB);
@@ -5736,7 +5737,7 @@ if (isMain) {
     if (S.ci?.coverageScope !== undefined && !['changed', 'whole'].includes(S.ci.coverageScope)) bad.push('settings.ci.coverageScope は "changed"(変更で加えた・変えたコード)か "whole"(全体)で書きます');
     if (S.task !== undefined && !isObject(S.task)) bad.push('settings.task はオブジェクトで書きます');
     for (const k of ['maxChangedLines', 'maxChangedFiles']) {
-      if (S.task?.[k] !== undefined && !posInt(S.task[k])) bad.push(`settings.task.${k} は正の整数で書きます(null は読みません。置き換えないときは書かずに、既定値で判定します)`);
+      if (S.task?.[k] !== undefined && S.task[k] !== NO_SIZE_LIMIT && !posInt(S.task[k])) bad.push(`settings.task.${k} は正の整数で書きます。基準値を置かないときは "${NO_SIZE_LIMIT}" と書きます(null は読みません。置き換えないときは書かずに、既定値で判定します)`);
     }
     if (S.task?.selfHealMaxIterations !== undefined && !posInt(S.task.selfHealMaxIterations)) bad.push('settings.task.selfHealMaxIterations は正の整数で書きます');
     if (S.task?.selfHealNoProgressLimit !== undefined && !posInt(S.task.selfHealNoProgressLimit)) bad.push('settings.task.selfHealNoProgressLimit は正の整数で書きます');

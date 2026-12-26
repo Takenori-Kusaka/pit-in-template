@@ -82,6 +82,7 @@ export function summarizeSizeObservation(prs, { notObserved = [] } = {}) {
   const overPrs = [];
   const unreadable = [];
   const undetermined = [];
+  let notJudged = 0;
   let measured = 0;
   const sorted = [...prs].sort((a, b) => a.number - b.number);
   for (const p of sorted) {
@@ -95,6 +96,10 @@ export function summarizeSizeObservation(prs, { notObserved = [] } = {}) {
     if (Number.isFinite(p.size.testRatio)) {
       ratioMeasured++;
       for (const e of TEST_RATIO_EDGES) if (p.size.testRatio > e) ratio[e]++;
+    }
+    if (p.size.notJudged) {
+      notJudged++;
+      continue;
     }
     if (p.size.over === null) {
       undetermined.push(p.number);
@@ -119,6 +124,7 @@ export function summarizeSizeObservation(prs, { notObserved = [] } = {}) {
     measured,
     unreadable,
     undetermined,
+    notJudged,
     lineDist: LINE_LABELS.map((l, i) => ({ range: l, count: lineDist[i] })),
     fileDist: FILE_LABELS.map((l, i) => ({ range: l, count: fileDist[i] })),
     over: overPrs.length,
@@ -161,7 +167,11 @@ export function renderSizeObservation(o) {
   for (let i = 0; i < o.lineDist.length; i++) R.push(`| ${o.lineDist[i].range} | ${o.lineDist[i].count} | ${o.fileDist[i].range} | ${o.fileDist[i].count} |`);
   R.push('');
   const rs = o.overReasons ?? { lines: 0, files: 0, test: 0, filesOnly: 0, unknown: 0 };
-  R.push(`- size:over の件数: ${o.over}`);
+  R.push(
+    o.notJudged && o.notJudged === o.measured
+      ? '- size:over の件数: 判定しない(規模の基準値を置かない構成)'
+      : `- size:over の件数: ${o.over}${o.notJudged ? `(ほかに ${o.notJudged} 件は、規模の基準値を置かない構成のため判定しない)` : ''}`
+  );
   R.push(
     `- 超過の理由の内訳(1 件が複数に当たりうる): 行数 ${rs.lines} / ファイル数 ${rs.files}(うちファイル数だけ ${rs.filesOnly}) / 別集計 ${rs.test}` +
       (rs.unknown ? ` / 内訳を取れなかったもの ${rs.unknown}` : '')

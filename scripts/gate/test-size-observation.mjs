@@ -9,6 +9,8 @@
 //   - 前回の集約との比較は出さない(課さないと決めた)
 
 import { summarizeSizeObservation, renderSizeObservation } from './size-observation.mjs';
+import { measureCommitSize } from './check-pr.mjs';
+import { classifyDelegation, sizeLimitsOf } from './config.mjs';
 
 let failures = 0;
 let n = 0;
@@ -79,6 +81,28 @@ check('表: 前回との比較を出さない', !/前回/.test(text.replace(/前
   check('比: 同じ入力から同じ出力・入力の並びに依らない', JSON.stringify(summarizeSizeObservation([...set].reverse())) === JSON.stringify(s));
   const t2 = renderSizeObservation(s).join('\n');
   check('表: 2つの見出しに「観測」と「合否にも警戒の条件にも使わない」「SLA の判定ではない」を書く', /承認までの時間と規模の比\(観測。.*合否にも警戒の条件にも使わない\)/.test(t2) && /SLA の判定ではない/.test(t2), t2.slice(-900));
+}
+
+// 規模の基準値を置かない指定("none")。null と書き忘れは既定値のまま。集約は 0 件でなく「判定しない」と出す
+{
+  const none = { task: { maxChangedLines: 'none', maxChangedFiles: 'none' } };
+  const lim = sizeLimitsOf(none);
+  check('置かない: 行数・ファイル数の基準値が無い', lim.lines === null && lim.files === null, JSON.stringify(lim));
+  check('null と書き忘れは既定値', sizeLimitsOf({ task: { maxChangedLines: null } }).lines === 400 && sizeLimitsOf({}).files === 15);
+  const numstat = '900\t0\tsrc/a.js\0';
+  const git = (args) => (args[0] === 'diff' ? (args.includes('--name-status') ? 'A\0src/a.js\0' : numstat) : null);
+  const m = measureCommitSize({ git, parent: 'p', commit: 'c', config: none });
+  check('置かない: 900 行でも超過にせず、判定しない印を付ける', m.over === false && m.notJudged === true && m.lines === 900, JSON.stringify(m));
+  const part = measureCommitSize({ git, parent: 'p', commit: 'c', config: { task: { maxChangedLines: 'none' } } });
+  check('片方だけ置かない: 残る基準(ファイル数)で判定する', part.over === false && part.notJudged === false, JSON.stringify(part));
+  const o = summarizeSizeObservation([{ number: 1, size: m }]);
+  check('置かない: 件数は 0 でなく「判定しない」', /size:over の件数: 判定しない/.test(renderSizeObservation(o).join('\n')), renderSizeObservation(o).join('\n'));
+  const mixed = summarizeSizeObservation([{ number: 1, size: m }, { number: 2, size: measureCommitSize({ git, parent: 'p', commit: 'c', config: {} }) }]);
+  check('混在: 超過の件数と、判定しない件数を分けて出す', /size:over の件数: 1\(ほかに 1 件は/.test(renderSizeObservation(mixed).join('\n')), renderSizeObservation(mixed).join('\n'));
+  // 委任の対象の判定は、置かない指定でも既定値(400 行)を超える値を使わない
+  const cfg = { ...none, delegation: { allowed: true, rules: [{ id: 'r', paths: ['src/**'] }] } };
+  const d = classifyDelegation(cfg, ['src/a.js'], null, 900);
+  check('置かない: 委任の対象は既定値の上限のまま', d.rule === null && /400/.test(JSON.stringify(d.reasons)), JSON.stringify(d));
 }
 
 console.log('');

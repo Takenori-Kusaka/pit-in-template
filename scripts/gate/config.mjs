@@ -2614,6 +2614,9 @@ export function touchesCore(config, files, { tracked = null } = {}) {
 // task.maxChangedLines / maxChangedFiles は「超過で区分の下限を R2 へ上げる基準」であり、遮断の上限ではない。
 // 値は正の整数で置き換える(既定値を上げる向きは理由を付けた緩める決定)。正の整数でない値(null を含む)は読まず、
 // 既定値で判定する。読まなかった値は ignored に返し、呼び出し側が通知に出す。
+// 基準値を置かないことも置き換えに含む。置かないときは "none" と明示して書き、その基準では区分の下限を上げない(判定しない)。
+// 委任の対象の判定(classifyDelegation)は、置かない指定でも既定値を超える値を使わない。
+export const NO_SIZE_LIMIT = 'none';
 export const DEFAULT_MAX_CHANGED_LINES = 400;
 export const DEFAULT_MAX_CHANGED_FILES = 15;
 
@@ -2622,6 +2625,7 @@ export function sizeLimitsOf(config) {
   const ignored = [];
   const read = (k, d) => {
     const v = config?.task?.[k];
+    if (v === NO_SIZE_LIMIT) return null;
     if (Number.isInteger(v) && v > 0) return v;
     if (v === null) ignored.push(k);
     return d;

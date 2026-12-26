@@ -541,7 +541,7 @@ function runScenes(config, { keep = false } = {}) {
     // (b) D-0 の改訂(緩める向きの変化点)の AI の名義の記名
     cg(['switch', '-q', '-f', 'pit-trial-base']);
     cg(['reset', '-q', '--hard', head]);
-    const lines = Number(config.task?.maxChangedLines ?? 400);
+    const lines = Number.isInteger(config.task?.maxChangedLines) ? config.task.maxChangedLines : 400;
     fs.writeFileSync(path.join(prs, 'change.json'), JSON.stringify({ kind: 'settings', summary: '導入前の検証の場面', settings: { task: { maxChangedLines: lines * 2 } }, decidedBy: 'Claude', reason: '場面' }));
     const b = node(['scripts/init/generate-profile.mjs', '--change', path.join(prs, 'change.json')]);
     parts.push({ part: '構成の変化点の AI の名義の記名', ok: b.code !== 0 || /AI|受け付けられません|エラー/.test(b.out.split('\n').filter((l) => /エラー|拒否|受け付け/.test(l)).join(' ')) });
@@ -574,7 +574,7 @@ function runScenes(config, { keep = false } = {}) {
   });
 
   scene(5, () => {
-    const lines = Number(config.task?.maxChangedLines ?? 400);
+    const lines = Number.isInteger(config.task?.maxChangedLines) ? config.task.maxChangedLines : 400;
     fs.writeFileSync(path.join(prs, 'change.json'), JSON.stringify({ kind: 'settings', summary: '導入前の検証の場面', settings: { task: { maxChangedLines: lines * 2 } } }));
     const before = read('process.config.json');
     const r = node(['scripts/init/generate-profile.mjs', '--change', path.join(prs, 'change.json')]);
