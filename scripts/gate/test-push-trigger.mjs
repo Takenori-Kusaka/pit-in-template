@@ -21,7 +21,7 @@ import { execFileSync } from 'node:child_process';
 import { ROOT } from './config.mjs';
 import { pushTriggerProblems, readWorkflows, G5_WORKFLOW_FILE, PUSH_WORKFLOW_FILE } from './push-trigger.mjs';
 import { defaultBranchOf } from './next.mjs';
-import { readPathsFile, deriveReadSet, touchedReadSet, decide } from './self-test-scope.mjs';
+import { readPathsFile, touchedReadSet, decide } from './self-test-scope.mjs';
 
 let failures = 0;
 let n = 0;
@@ -98,13 +98,11 @@ for (const [name, patch, re] of mutants) {
   const runs = [...g5.matchAll(/^( {6}- (?:if: (.*)\n {8})?run: node scripts\/gate\/(test-[\w-]+\.mjs))$/gm)].filter((m) => m[3] !== 'test-results.mjs');
   check('自己試験の各ステップが、判定のステップの出力で走るか決まる', runs.length > 50 && runs.every((m) => m[2] === "steps.scope.outputs.selftest == 'true'"), `${runs.length} 件`);
   const saved = readPathsFile(ROOT);
-  const derived = deriveReadSet(ROOT, saved.topLevel);
-  check('自己試験が読むファイルの集合が、試験のソースからの洗い出しと一致する(直すには node scripts/gate/self-test-scope.mjs --write)', JSON.stringify(derived) === JSON.stringify(saved.paths), `差: ${derived.filter((x) => !saved.paths.includes(x)).concat(saved.paths.filter((x) => !derived.includes(x))).join(', ')}`);
-  check('集合は、統制のファイル(ワークフロー・ルールセット・フック・検査・アダプタ・構成)を覆う', ['.github/workflows/gate-g5.yml', '.github/rulesets/team.json', '.claude/hooks/guard-bash.mjs', 'scripts/gate/config.mjs', 'adapters/node.json', 'process.config.json', 'CLAUDE.md'].every((f) => touchedReadSet([f], saved.paths).length === 1));
-  check('製品のコードだけの変更は、集合に当たらない', touchedReadSet(['src/app.js', 'tests/app.test.js', 'specs/F-001-x.md'], saved.paths).length === 0);
+  check('集合は、検査の部品(ワークフロー・フック・検査・アダプタ)を覆う', ['.github/workflows/gate-g5.yml', '.claude/hooks/guard-bash.mjs', '.githooks/pre-push', 'scripts/gate/config.mjs', 'adapters/node.json'].every((f) => touchedReadSet([f], saved.paths).length === 1));
+  check('製品・仕様・記録・構成・指示資産だけの変更は、集合に当たらない', touchedReadSet(['src/app.js', 'tests/app.test.js', 'specs/F-001-x.md', 'docs/gates/x.md', 'process.config.json', 'CLAUDE.md', 'README.md'], saved.paths).length === 0);
   const d = (o) => decide({ paths: saved.paths, event: 'pull_request', changed: [], ...o }).run;
   check('判定の集合と判定のコードに触れる変更は、集合が空でも走らせる', decide({ paths: [], event: 'pull_request', changed: ['scripts/gate/self-test-paths.json'] }).run === true && decide({ paths: [], event: 'pull_request', changed: ['scripts/gate/self-test-scope.mjs'] }).run === true && decide({ paths: [], event: 'pull_request', changed: ['src/app.js'] }).run === false);
-  check('絞り: 製品だけの PR は飛ばし、集合に触れる PR・取り込みの PR・push・構成の always は走らせる', d({ changed: ['src/a.js'] }) === false && d({ changed: ['scripts/gate/x.mjs'] }) === true && d({ base: { template: { commit: 'a' } }, head: { template: { commit: 'b' } } }) === true && d({ event: 'push' }) === true && d({ head: { selfTest: { run: 'always' } } }) === true);
+  check('絞り: 製品だけの PR と push は飛ばし、検査の部品の変更・取り込み・手動の起動・範囲の不明・構成の always は走らせる', d({ changed: ['src/a.js'] }) === false && d({ event: 'push', changed: ['docs/gates/x.md'] }) === false && d({ event: 'push', changed: ['scripts/gate/x.mjs'] }) === true && d({ base: { template: { commit: 'a' } }, head: { template: { commit: 'b' } } }) === true && d({ event: 'workflow_dispatch' }) === true && d({ event: 'push', changed: null }) === true && d({ head: { selfTest: { run: 'always' } } }) === true);
 }
 
 // next.mjs の既定ブランチの読み方(一時のリポジトリ。既定ブランチが trunk で、origin の HEAD を持つ)

@@ -17,7 +17,7 @@
 | `task.maxChangedLines` / `maxChangedFiles` / `selfHealMaxIterations` | 規模の基準値(超過で区分の下限が R2 へ上がる。遮断ではない)と反復の上限。`maxChanged*` は正の整数か、基準値を置かない指定の `"none"` で書く。置かない基準では超過を判定せず、集約は「判定しない」と出す(委任の対象の判定は既定値を超える値を使わない)。`null` と `task.assurance` は読まず、既定値で判定する(PR の検査が通知に出す) | **上げる・置かないにするのは緩める向き**(理由を付けた決定。記名と理由を要する) |
 | `task.nonProductPaths` | 規模の算定で別に数える置き場(glob の配列)。既定のテスト・fixture・snapshot に足す | **足すのは緩める向き**。閾値として扱い、製品のコードと同じ PR に入れない |
 | `claudeMd.residentCheck` | 常駐の指示(CLAUDE.md)の照合の範囲。`"floor"`(既定)は節の見出しと、`[機械]` の印の無い下限の規則の核だけ。`"all"` は全規則の核。適用の開始の前に選ぶ | **`all` から戻すのは緩める向き** |
-| `selfTest.run` | テンプレート自身の試験を PR で走らせる範囲。`"scoped"`(既定)は更新の取り込みと、試験が読むファイルへの変更だけ。`"always"` は毎回。適用の開始の前に選ぶ | **`always` から戻すのは緩める向き** |
+| `selfTest.run` | テンプレート自身の試験を走らせる範囲。`"scoped"`(既定)は更新の取り込みと、検査の部品への変更だけ。`"always"` は毎回。適用の開始の前に選ぶ | **`always` から戻すのは緩める向き** |
 | `guard` | 強制層の緩和設定 `{ "enabled", "reviewBy", "reason", "performerMerge" }`。消すときは `null`。`performerMerge: true` は、AI の担い手に `gh pr merge` を許す(既定は拒否。条件と手順は `/implement` の手順8)。配備の環境を持つ workflow がある構成では受け付けない。それ以外の配備・発行が取り込みで直接起動する構成では、人が許さない(機械は見ない) | **無効にする、期限を延ばす、`performerMerge` を `true` にするのは緩める向き**。無効にするときは期限と理由を要する |
 | `platform.host` / `platform.hostUrl` | 成果物の配布先 | — |
 | `reviewSourcing` | `{ "g6": "<確認者の調達先>" }`。`node scripts/init/set-review-sourcing.mjs` もこの経路で記録する | — |

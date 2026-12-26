@@ -4374,7 +4374,7 @@ export function renderProfileMd(config, result) {
   );
   L.push(`| 失敗させる重大度 | ${config.ci.failOnSeverity.join(' / ')} |`);
   // 常駐の指示の照合の範囲は、全規則を選んだときだけ出す(既定は見出しと、[機械] の印の無い下限の規則の核)
-  if (config.selfTest?.run === 'always') L.push('| 自己試験を走らせる変更 | PR のたびに毎回(既定は、更新の取り込みと、試験が読むファイルへの変更だけ) |');
+  if (config.selfTest?.run === 'always') L.push('| 自己試験を走らせる変更 | 毎回(既定は、更新の取り込みと、検査の部品への変更だけ) |');
   if (config.claudeMd?.residentCheck === 'all') L.push('| 常駐の指示の照合 | 全規則の核の文言(既定より広い) |');
   L.push(`| 許可するライセンス | ${config.ci.allowedLicenses.join(', ')} |`);
   L.push(`| 必須の承認数 | ${config.review.requiredApprovals}${approvalByCorePaths(config) ? '(ブランチ保護の設定。コア機能に触れる PR の承認は gate-g5-base が必須にする)' : approvalByPreRead(config) ? '(ブランチ保護の設定。取り込む前に人が読む範囲の変更の承認は gate-g5-base が必須にする)' : ''} |`);
@@ -5744,7 +5744,7 @@ if (isMain) {
     if (S.task?.nonProductPaths !== undefined && !strList(S.task.nonProductPaths)) bad.push('settings.task.nonProductPaths は文字列(glob)の配列で書きます');
     if (S.task?.assurance !== undefined) bad.push('settings.task.assurance(水準の宣言)は読みません。書かずに、基準値は正の整数(settings.task.maxChangedLines・maxChangedFiles)で置き換えます');
     if (S.selfTest !== undefined && !isObject(S.selfTest)) bad.push('settings.selfTest はオブジェクトで書きます');
-    if (S.selfTest?.run !== undefined && !['scoped', 'always'].includes(S.selfTest.run)) bad.push('settings.selfTest.run は "scoped"(既定。更新の取り込みと、試験が読むファイルへの変更だけ走る)か "always"(PR のたびに走る)で書きます');
+    if (S.selfTest?.run !== undefined && !['scoped', 'always'].includes(S.selfTest.run)) bad.push('settings.selfTest.run は "scoped"(既定。更新の取り込みと、検査の部品への変更だけ走る)か "always"(毎回走る)で書きます');
     if (S.claudeMd !== undefined && !isObject(S.claudeMd)) bad.push('settings.claudeMd はオブジェクトで書きます');
     if (S.claudeMd?.residentCheck !== undefined && !['floor', 'all'].includes(S.claudeMd.residentCheck)) bad.push('settings.claudeMd.residentCheck は "floor"(既定。見出しと、[機械] の印の無い下限の規則の核だけを照らす)か "all"(全規則の核を照らす)で書きます');
     if (S.guard !== undefined && S.guard !== null) {

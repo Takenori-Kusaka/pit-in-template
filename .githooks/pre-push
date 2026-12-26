@@ -1,0 +1,9 @@
+#!/bin/sh
+# pre-push(任意): push の前に G-5 の検査を手元で流し、CI で落ちて直す往復を減らす。必須ではなく、結果は G-5 の判定の証跡にならない。
+# 有効にする: git config core.hooksPath .githooks && git config pit.prePush true
+# 外す: git push --no-verify、または git config --unset pit.prePush
+# 見るのは作業ツリーであり、push するコミットそのものではない。
+[ "$(git config --get --bool pit.prePush)" = "true" ] || exit 0
+# git がフックへ渡すリポジトリの位置の変数を外す(検査が作る一時のリポジトリの操作が、このリポジトリへ向かないようにする)
+unset $(git rev-parse --local-env-vars)
+node scripts/gate/g5-local.mjs --no-install </dev/null

@@ -17,8 +17,12 @@
 name: review-queue-control
 
 on:
+  # 時刻の起動は、既定では日次の 1 回だけ働く(22:17 UTC = 日本時間 7:17)。毎時の起動は、リポジトリの変数
+  # REVIEW_QUEUE_HOURLY を true にしたときだけジョブが動く(false のあいだはジョブが skipped で、実行機を使わない)。
+  # 日次では、期限の超過に気づくのが最大で約 1 日遅れる。待ち行列を持つ体制(3 名以上)は、要るなら true にする
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 22 * * *'
+    - cron: '17 0-21,23 * * *'
   # pull_request_target は、ワークフローの定義を基底ブランチから読む。PR の側の定義では動かない
   pull_request_target:
     types: [opened, synchronize, edited, reopened, ready_for_review]
@@ -41,7 +45,9 @@ jobs:
   # 時刻の契機。開いた PR の滞留を調べる
   queue:
     name: review-queue
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && (github.event.schedule == '17 22 * * *' || vars.REVIEW_QUEUE_HOURLY == 'true'))
     runs-on: ubuntu-latest
     permissions:
       contents: read

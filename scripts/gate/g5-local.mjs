@@ -3,7 +3,8 @@
 //   node scripts/gate/g5-local.mjs [--base <比較の起点。例: origin/main>] [--pr <PR の JSON>] [--no-install]
 //
 // 実行するもの(gate-g5.yml のジョブと同じコマンド):
-//   contract        verify-gate-contract(--base を渡せば基底の構成と比べる)・test-check-delegation・test-check-pr・test-init-g5
+//   contract        verify-gate-contract(--base を渡せば基底の構成と比べる)と、テンプレート自身の試験(test-check-pr・test-init-g5 など。
+//                   検査の部品に触れる変更と更新の取り込みのときだけ。self-test-scope.mjs)
 //   spec-lint       spec-lint(引数なし。CI と同じ範囲 = 機能仕様の置き場)
 //   構成が設定済みの場合だけ:
 //   test            アダプタの install → test → coverage → coverage-check
@@ -16,12 +17,15 @@
 // 手元の結果は CI の結果の代わりにならない。マージを止めるのは CI の必須チェック gate-g5 である。
 // 手元の結果を、G-5 の判定の証跡にしてはならない(標準 第4章 G-5「判定基準を実装する検査と集約」)。結果は証跡の置き場へ書かない。
 //
+// push の前に自動で流すには .githooks/pre-push を有効にする(任意。README の「push の前に手元で確かめる」)。
+//
 // --no-install は依存の取得を省く(取得済みの依存で繰り返し確かめる場合)。
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, emptyPhaseReason, loadAdapter } from './config.mjs';
+import { decideLocal } from './self-test-scope.mjs';
 import { usageGuard } from './usage.mjs';
 usageGuard(import.meta.url, { known: ['--base', '--pr', '--no-install'] });
 
@@ -60,15 +64,17 @@ const configured = config.configured !== false;
 
 // --- contract ---
 run('contract', 'verify-gate-contract', node('verify-gate-contract.mjs', ...(base ? ['--base', base] : [])));
-run('contract', 'test-check-delegation', node('test-check-delegation.mjs'));
-run('contract', 'test-check-pr', node('test-check-pr.mjs'));
-run('contract', 'test-records', node('test-records.mjs'));
-run('contract', 'test-next-records', node('test-next-records.mjs'));
-run('contract', 'test-aggregate-records', node('test-aggregate-records.mjs'));
-run('contract', 'test-records-history', node('test-records-history.mjs'));
-run('contract', 'test-gate-node', node('test-gate-node.mjs'));
-run('contract', 'test-env-findings', node('test-env-findings.mjs'));
-run('contract', 'test-init-g5', node('test-init-g5.mjs'));
+// テンプレート自身の試験は、CI と同じ規則(self-test-scope.mjs)で絞る。検査の部品に触れない変更では走らせない
+let selfTest;
+try {
+  selfTest = decideLocal(base);
+} catch (e) {
+  selfTest = { run: true, reason: `変更の範囲を決められないため走らせます(${e.message.split('\n')[0]})` };
+}
+console.log(`- 自己試験: ${selfTest.run ? '実行' : '省略'}。${selfTest.reason}`);
+for (const t of ['test-check-delegation', 'test-check-pr', 'test-records', 'test-next-records', 'test-aggregate-records', 'test-records-history', 'test-gate-node', 'test-env-findings', 'test-init-g5']) {
+  run('contract', t, node(`${t}.mjs`), { skip: selfTest.run ? null : '検査の部品に触れない変更' });
+}
 
 // --- spec-lint ---
 run('spec-lint', 'spec-lint', node('spec-lint.mjs'));

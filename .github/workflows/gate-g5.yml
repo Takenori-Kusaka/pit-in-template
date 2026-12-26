@@ -94,13 +94,14 @@ jobs:
             git fetch --no-tags --depth=1 origin "$BEFORE" || true
             node scripts/gate/verify-gate-contract.mjs --base "$BEFORE"
           fi
-      # テンプレート自身の試験(以下の test-*.mjs)を走らせる変更を決める。PR では、テンプレートの更新の取り込みと、試験が読むファイル
-      # (scripts/gate/self-test-paths.json)に触れる変更だけで走る。PR でない契機では常に走る。構成の selfTest.run を always にすると毎回走る。
+      # テンプレート自身の試験(以下の test-*.mjs)を走らせる変更を決める。PR と push では、テンプレートの更新の取り込みと、検査の部品
+      # (scripts/gate/self-test-paths.json)に触れる変更だけで走る。手動の起動では常に走る。構成の selfTest.run を always にすると毎回走る。
       # 絞りはこのステップの出力と各ステップの if で行い、paths では絞らない(必須チェックの待ちを残さない)
       - id: scope
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
         run: node scripts/gate/self-test-scope.mjs
       # 委任した変更のマージの経路の判定を、フィクスチャで試験する。
       # ワークフロー(delegation.yml)が PR の先頭を checkout していないこと、承認を付けていないことも確かめる
@@ -619,12 +620,22 @@ jobs:
         with:
           node-version-file: .github/gate-node-version
       - run: git fetch origin "${{ github.base_ref }}" --depth=50 || true
+      # 対象の有無をジョブの中で決める。依存の定義のファイルが変わらなければ、依存の取得と来歴の照会をせず、一覧(0 件)だけを出す。
+      # 決められなければ、変わったものとして進む
+      - id: manifests
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          n=$(node --input-type=module -e "import('./scripts/gate/dependency-collect.mjs').then((m) => console.log(m.changedManifests(process.env.BASE).length))") || n=unknown
+          echo "count=$n" >> "$GITHUB_OUTPUT"
       # 依存の来歴の照会と検証(一覧の欄の値)。ネットワークを使うのはこの段だけ。
       # 合否は判定しない: 依存の取得・照会・検証の失敗は、どれもこのジョブを落とさず、一覧の「未実施・照会せず(理由)」に出る。
       # 依存の取得の失敗そのものは、基準1・2・5 のジョブ(setup-stack)が G-5 を落とす
-      - uses: ./.github/actions/setup-stack
+      - if: steps.manifests.outputs.count != '0'
+        uses: ./.github/actions/setup-stack
         continue-on-error: true
-      - run: node scripts/gate/dependency-provenance.mjs --base "origin/${{ github.base_ref }}" --verify
+      - if: steps.manifests.outputs.count != '0'
+        run: node scripts/gate/dependency-provenance.mjs --base "origin/${{ github.base_ref }}" --verify
         continue-on-error: true
       - run: node scripts/gate/dependency-diff.mjs --base "origin/${{ github.base_ref }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
