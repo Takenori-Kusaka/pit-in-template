@@ -2185,7 +2185,7 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
         .map((file) => ({ file, text: git(['show', `${policyRef}:${file}`]) ?? '' }));
       const introducedOf = (file) => {
         const sha = lastCommitOfFile(git, policyRef, file);
-        return sha && hosting ? hosting.prOfCommit(sha) : null;
+        return sha && prHosting ? prHosting.prOfCommit(sha) : null;
       };
       const b = controlApprovalBacking(policyConfig, { reviews: pr.reviews ?? null, author: { login: pr.author ?? '', id: pr.authorId ?? null }, head: prHead, pr: pr.number ?? null, copies, introducedOf });
       result.controlApproval.backing = b;

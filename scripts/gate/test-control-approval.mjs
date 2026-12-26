@@ -200,7 +200,7 @@ const REMOVED = '## 統制の設定の陰性の確認\n\n結果: 外した\n外�
 const BODY = (extra = '') => `## 変更の概要\n\n説明\n\n## 作成を指示した者\n\n山田 太郎\n\n${RISK}${extra}## トレーラ\n\nSpec: setup\n`;
 let k = 0;
 /** PR のブランチを作り、既定ブランチへ戻ってから(作業ツリーは既定ブランチ)、取得した参照を head として判定する */
-function pr(name, mutate, { body = BODY(NEG), reviews = [], author = 'yamada', copy = null } = {}) {
+function pr(name, mutate, { body = BODY(NEG), reviews = [], author = 'yamada', copy = null, introduced = null } = {}) {
   k++;
   const branch = `pr-${k}`;
   git('switch', '-q', '-C', branch, 'main');
@@ -215,7 +215,7 @@ function pr(name, mutate, { body = BODY(NEG), reviews = [], author = 'yamada', c
     git('add', '-A');
     git('commit', '-q', '-m', `record ${k}`);
   }
-  const prIn = { number: 100 + k, title: 'chore: x', body, author, authorId: UID[author] ?? null, reviews: reviews.map((r) => ({ ...r, commit_id: r.commit_id === HEAD ? head : r.commit_id })), head, hostingLookup: { prOfCommit: () => null } };
+  const prIn = { number: 100 + k, title: 'chore: x', body, author, authorId: UID[author] ?? null, reviews: reviews.map((r) => ({ ...r, commit_id: r.commit_id === HEAD ? head : r.commit_id })), head, hostingLookup: { prOfCommit: () => introduced } };
   return analyzePr({ root: TMP, base: 'main', pr: prIn, head: `refs/heads/${branch}`, requireControlApproval: true });
 }
 const hasErr = (r, re) => r.errors.some((e) => re.test(e));
@@ -245,6 +245,15 @@ const hasErr = (r, re) => r.errors.some((e) => re.test(e));
   check('基底に無いワークフローの追加も統制の設定の変更に数え、承認を求める', hasErr(r6, /統制の設定の変更の承認/), JSON.stringify(r6.errors));
   const r7 = pr('統制の設定に触れない', () => write('src/a.js', 'export const a = 5;\n'), { body: BODY() });
   check('統制の設定に触れない PR には承認を求めない', !hasErr(r7, /統制の設定の変更の承認/) && r7.controlApproval?.changed.length === 0, JSON.stringify(r7.errors));
+}
+{
+  // 確認者を置ける体制: 写しの記録を入れた PR の確認者の承認で通る。確認者の承認が無ければ落ちる
+  const change = (name) => () => write('.github/workflows/gate-g5.yml', `name: gate-g5\non: pull_request\njobs: { ${name}: {} }\n`);
+  const recordPr = (approvers) => ({ number: 9, author: 'suzuki', authorId: UID.suzuki, approvers, commitAuthors: [acct('suzuki')] });
+  const none = pr('確認者を置ける体制・写しだけ', change('k1'), { copy: {}, introduced: recordPr([]) });
+  check('確認者を置ける体制: 帰属の確認の無い写しは承認に数えない', hasErr(none, /統制の設定の変更の承認.*帰属の確認/), JSON.stringify(none.errors));
+  const ok = pr('確認者を置ける体制・写しと確認者', change('k2'), { copy: {}, introduced: recordPr([acct('sato')]) });
+  check('確認者を置ける体制: 写しの記録を入れた PR の確認者の承認で通り、記名者本人の操作を求めない', !hasErr(ok, /統制の設定の変更の承認/) && ok.controlApproval?.backing?.how === 'copy' && !ok.controlApproval.backing.selfAttested, JSON.stringify(ok.errors));
 }
 {
   // 指示資産の変更の承認(標準 第3章 3.11.5)
