@@ -30,7 +30,90 @@
 // 限界: 名義の申告は自己申告であり、申告の無い共有(専用と偽った申告)は検出しない(env-check の照合は実行した環境と時点に限る)。
 // レビューの本文が提出の後に編集されたかは確かめない(EV-0220)
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { accountKey, aiNameBlocked, dedicatedSeatOf, hasWriteAssociation, identifyAccount, numericAccountId, parsePagedJson, resolveSigner, sharingOf, sharingText, SIGNED_DIRECTIONS, RULE_APPROVER_SEAT, isFilledValue } from './config.mjs';
+import { formCell, judgeOfForm, targetOfForm } from './records.mjs';
+
+/** 統制の設定の変更の承認を写しで残す様式の、「ゲート」の欄の語 */
+export const CONTROL_APPROVAL_GATE = '統制の設定の変更の承認';
+
+// 人が書く欄(様式 templates/04)。節の本文と、表の行の欄名。機械が出す欄、本人が選んでよい欄(結果・基準の番号・期限)、起案の材料の節は見ない
+const HUMAN_SECTIONS = /^##\s*(確認した項目|差し戻しの理由|挙動要約)/;
+const HUMAN_ROWS = ['挙動要約', '確認した事項', '確認していない事項', '判断が変わる条件', '受容したリスク', '差し戻し理由', '解除の理由'];
+const PROVENANCE_HEADING = /^##\s*出所\(本人の回答の写し\)/;
+const PROVENANCE_KEYS = ['質問の文', '回答の原文', '対象の版'];
+
+const squash = (s) => String(s ?? '').replace(/\*\*|__|`/g, '').replace(/\s+/g, '');
+const normalizedLines = (text) => String(text ?? '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/).map((l) => l.normalize('NFKC').trim());
+
+let formBoilerplate = null;
+/** 様式に元からある行(写した人が残した案内の文)。人が書いた文として照らさない */
+function boilerplateLines() {
+  if (formBoilerplate) return formBoilerplate;
+  let text = '';
+  try {
+    text = readFileSync(new URL('../../templates/04-gate-record.md', import.meta.url), 'utf8');
+  } catch {
+    text = '';
+  }
+  formBoilerplate = new Set(normalizedLines(text).map(squash).filter(Boolean));
+  return formBoilerplate;
+}
+
+/**
+ * 本人の回答の写し(標準 第4章「強制層の記録から写す欄と人が書く欄」)の形。節「## 出所(本人の回答の写し)」が無ければ null(写しでない)。
+ * 節には、宣言行と同じ書き方で `質問の文:`・`回答の原文:`・`対象の版:` の行を置く(続きの行は直前の項目に含める)。
+ * 確かめるのは、3 項目の存在と、人が書く欄の文が回答の原文に含まれることだけ。本人がそう答えたかは確かめない。
+ * 返り値: { ok, problems: [], version }
+ */
+export function answerCopyOf(text) {
+  const lines = normalizedLines(text);
+  const start = lines.findIndex((l) => PROVENANCE_HEADING.test(l));
+  if (start < 0) return null;
+  const values = Object.fromEntries(PROVENANCE_KEYS.map((k) => [k, []]));
+  let key = null;
+  for (const l of lines.slice(start + 1)) {
+    if (/^#{1,6}\s/.test(l)) break;
+    const m = l.match(/^(?:[-*]\s*)?(質問の文|回答の原文|対象の版)\s*:\s*(.*)$/);
+    if (m) {
+      key = m[1];
+      values[key].push(m[2]);
+    } else if (key && l) values[key].push(l.replace(/^>\s?/, ''));
+  }
+  const filled = (k) => values[k].some((v) => v && !v.startsWith('<'));
+  const problems = PROVENANCE_KEYS.filter((k) => !filled(k)).map((k) => `出所の「${k}」が無い`);
+  const answers = squash(values['回答の原文'].join('\n'));
+  const boiler = boilerplateLines();
+  const written = [];
+  let section = false;
+  for (const l of lines.slice(0, start).concat(sectionsAfter(lines, start))) {
+    if (/^##\s/.test(l)) {
+      section = HUMAN_SECTIONS.test(l);
+      continue;
+    }
+    if (/^#\s/.test(l)) continue;
+    const row = l.match(/^\|\s*\**([^|*]+?)\**\s*\|\s*(.*?)\s*\|$/);
+    if (row) {
+      if (HUMAN_ROWS.some((k) => row[1].startsWith(k))) written.push({ where: row[1], value: row[2] });
+      continue;
+    }
+    if (!section || !l || l.startsWith('|') || boiler.has(squash(l))) continue;
+    written.push({ where: '本文', value: l.replace(/^(?:>|[-*]|\d+\.)\s*/, '') });
+  }
+  for (const w of written) {
+    const v = squash(w.value);
+    if (!v || v.startsWith('<') || answers.includes(v)) continue;
+    problems.push(`人が書く欄の文(${w.where}: ${w.value.slice(0, 30)})が、併記の回答の原文に含まれない`);
+  }
+  const version = values['対象の版'].join(' ').match(/[0-9a-f]{7,40}/i)?.[0]?.toLowerCase() ?? null;
+  return { ok: !problems.length, problems, version };
+}
+
+/** 出所の節の後に続く節(出所の節が末尾でない記録) */
+function sectionsAfter(lines, start) {
+  const next = lines.findIndex((l, i) => i > start && /^##\s/.test(l));
+  return next < 0 ? [] : lines.slice(next);
+}
 
 /**
  * 記名者が AI の担い手と名義を共有するか。共有するなら { seats, confirmable }、しなければ null。
@@ -270,7 +353,30 @@ export function stopReleaseTextOfReview(review, person, prNumber) {
  *   { number, author, approvers: [login] }(PR を経た) / { number: null, verified, authorLogin }(PR を経ないコミット) / null(読めない)
  * 記名者(signer。名簿の人)のアカウントが、PR の承認者か、作成者(かつ記名者以外の人の承認あり)か、署名を検証したコミットの author なら裏づける
  */
-export function introducedBacking(config, signer, info, { what = '記録' } = {}) {
+export function introducedBacking(config, signer, info, { what = '記録', copy = null } = {}) {
+  if (!copy) return operationBacking(config, signer, info, { what });
+  // 本人の回答の写し。形を満たさない写しは、ほかの裏づけがあっても数えない
+  if (!copy.ok) return { backed: false, why: `${what}の本人の回答の写しの形が満たされていない: ${copy.problems.join('。')}` };
+  const b = operationBacking(config, signer, info, { what });
+  if (b.backed || !signer || !info || info.number == null) return b;
+  // 記名者本人の操作は求めない。帰属の確認者を置ける体制では、記録を入れた PR の確認者の承認を要する
+  const sh = signerSharing(config, signer);
+  const roster = Array.isArray(config.people) ? config.people : [];
+  const confirmable = sh ? sh.confirmable : roster.some((p) => p && p.id !== signer.id && p.appointer !== true);
+  if (!confirmable) {
+    return { backed: true, how: 'copy', selfAttested: true, ...(sh ? { sharedAccount: true } : {}), note: `PR #${info.number} で入った本人の回答の写し。帰属の確認者を置けない体制のため、帰属の確認を経ていない(記名が自己申告)` };
+  }
+  const confirmer = (Array.isArray(info.approvers) ? info.approvers : [])
+    .map((x) => refOf(x))
+    .filter((x) => x.login && !/\[bot\]$/i.test(x.login) && !aiNameBlocked(config, x.login) && !dedicatedSeatOf(config, x))
+    .map((x) => ({ ...x, person: identifyAccount(config, x).person }))
+    .find((x) => x.person && x.person.appointer !== true && x.person.id !== signer.id && !sharingOf(config, x.person));
+  if (confirmer) return { backed: true, how: 'copy', ...(sh ? { sharedAccount: true } : {}), note: `PR #${info.number} で入った本人の回答の写し。帰属の確認 @${confirmer.login}` };
+  return { backed: false, why: `${b.why}。本人の回答の写しは、記名者以外で名義を共有していない人の承認(帰属の確認)を要する` };
+}
+
+/** 記名者本人のアカウントの操作で確かめる帰属 */
+function operationBacking(config, signer, info, { what }) {
   if (!signer) return { backed: false, why: '記名者が名簿の人へ対応づかない' };
   if (!info) return { backed: false, why: `${what}を基底ブランチへ入れた変更の記録(作成者・承認者)をホスティングから読めない。帰属を確かめられない` };
   if (!(Array.isArray(signer.accounts) ? signer.accounts : []).some((a) => accountKey(a))) return { backed: false, why: `記名者 ${signer.name} のアカウントが名簿(people[].accounts)に無い。帰属を確かめられない` };
@@ -388,7 +494,59 @@ export function soloMaintainer(config) {
  * (議長の裁定 AR-3)。PR の時点の判定(check-pr.mjs の 3c)と出荷の証跡の集約が同じ関数を使う。
  * 返り値: { backed, how: 'review' | 'author' | 'self-attested', selfAttested?, sharedAccount?, maintainer, review?, note, why: [] }
  */
-export function controlApprovalBacking(config, { reviews = null, author = null, head = null } = {}) {
+export function controlApprovalBacking(config, { reviews = null, author = null, head = null, pr = null, copies = [], introducedOf = () => null } = {}) {
+  const b = reviewedControlApproval(config, { reviews, author, head });
+  if (b.backed) return b;
+  const c = copiedControlApproval(config, { reviews, author, head, pr, copies, introducedOf });
+  if (!c) return b;
+  return c.backed ? c : { ...b, why: [...b.why, ...c.why] };
+}
+
+/**
+ * 統制の設定の変更の承認の、本人の回答の写し。当該の PR を指す様式(ゲート欄「統制の設定の変更の承認」、対象 `PR #<番号>`、
+ * 対象の版が PR の先頭)が無ければ null。帰属の確認者を置けない体制では自己申告として受け、置ける体制では帰属の確認
+ * (PR の先頭への承認、または記録を入れた変更の承認)を要する
+ */
+function copiedControlApproval(config, { reviews, author, head, pr, copies, introducedOf }) {
+  if (!pr) return null;
+  const refers = new RegExp(`PR\\s*#\\s*${pr}(?!\\d)`);
+  const records = (copies ?? []).filter((r) => formCell(r.text, 'ゲート') === CONTROL_APPROVAL_GATE && refers.test(String(targetOfForm(r.text) ?? '')));
+  if (!records.length) return null;
+  const name = (config?.seats ?? []).find((s) => s?.role === RULE_APPROVER_SEAT)?.accountable ?? null;
+  const maintainer = isFilledValue(name) ? resolveSigner(config, name) : null;
+  if (!maintainer) return null;
+  const fail = (why) => ({ backed: false, maintainer: maintainer.name, why });
+  const why = [];
+  const current = [];
+  for (const r of records) {
+    const copy = answerCopyOf(r.text);
+    const judge = judgeOfForm(r.text);
+    if (!copy) why.push(`${r.file}: 節「出所(本人の回答の写し)」が無く、写しとして読まない`);
+    else if (resolveSigner(config, judge)?.id !== maintainer.id) why.push(`${r.file}: 判定者が AI維持管理者 ${maintainer.name} でない`);
+    else if (!copy.ok) why.push(`${r.file}: ${copy.problems.join('。')}`);
+    else if (!head || !copy.version || !String(head).toLowerCase().startsWith(copy.version)) why.push(`${r.file}: 対象の版が PR の先頭${head ? `(${String(head).slice(0, 7)})` : ''}でない`);
+    else current.push({ ...r, copy, result: formCell(r.text, '結果') });
+  }
+  if (!current.length) return fail(why);
+  const rejectedRecord = current.find((r) => r.result !== '通過');
+  if (rejectedRecord) return fail([`${rejectedRecord.file}: 結果が「通過」でない`]);
+  const list = normalizeReviews(reviews) ?? [];
+  const own = list.filter((r) => ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state) && identifyAccount(config, refOf({ login: r.login, id: r.accountId })).person?.id === maintainer.id).at(-1);
+  if (own?.state === 'CHANGES_REQUESTED') return fail([`AI維持管理者 @${own.login} の最後のレビューが変更要求であり、写しより優先する`]);
+  const record = current[0];
+  const sh = signerSharing(config, maintainer);
+  const roster = Array.isArray(config.people) ? config.people : [];
+  const confirmable = sh ? sh.confirmable : roster.some((p) => p && p.id !== maintainer.id && p.appointer !== true);
+  const done = (extra, note) => ({ backed: true, how: 'copy', ...(sh ? { sharedAccount: true } : {}), ...extra, maintainer: maintainer.name, record: record.file, note: `AI維持管理者 ${maintainer.name} の回答の写し ${record.file}。${note}`, why: [] });
+  if (!confirmable) return done({ selfAttested: true }, '帰属の確認者を置けない体制のため、帰属の確認を経ていない(自己申告)');
+  const [onPr] = attributionConfirmers(config, list, { signer: maintainer, author, head });
+  if (onPr) return done({}, `帰属の確認 @${onPr.login}(PR の先頭への承認)`);
+  const introduced = introducedBacking(config, maintainer, introducedOf(record.file), { what: '承認の写し', copy: record.copy });
+  if (introduced.backed && !introduced.selfAttested) return done({}, introduced.note);
+  return fail([`${record.file}: 帰属の確認者を置ける体制では、記名者以外で名義を共有していない人の承認(帰属の確認)を、この PR の先頭か、写しの記録を入れる PR に要する`]);
+}
+
+function reviewedControlApproval(config, { reviews, author, head }) {
   const name = (config?.seats ?? []).find((s) => s?.role === RULE_APPROVER_SEAT)?.accountable ?? null;
   if (!isFilledValue(name)) return { backed: false, maintainer: null, why: ['AI維持管理者の席の責任者が構成(seats)に無い。承認する者を確かめられない'] };
   const maintainer = resolveSigner(config, name);

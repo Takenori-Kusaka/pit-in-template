@@ -194,6 +194,7 @@ import {
   idMigrationRoster,
   lastCommitOfLine,
   controlApprovalBacking,
+  answerCopyOf,
   soloMaintainer,
 } from './material-attribution.mjs';
 import { loadDecisions, checkDecisions, countsLine, fieldProblems, replacesOf, DECISIONS_DIR, ARCHIVE_DIR } from './check-decisions.mjs';
@@ -1093,7 +1094,7 @@ export function formAttribution(gateRecord, { judgeName = null, person = null, a
   if (!person) return { backed: false, how: null, note: `判定者 "${judgeName}" が人の名簿(people[])の人へ対応づかない。${authorNote.note}`, clerical, selfAttested: true };
   const tries = [];
   if (info) {
-    tries.push({ via: info.number ? `PR #${info.number}` : '様式を運んだ変更', r: introducedBacking(roster, person, info, { what: '様式' }) });
+    tries.push({ via: info.number ? `PR #${info.number}` : '様式を運んだ変更', r: introducedBacking(roster, person, info, { what: '様式', copy: answerCopyOf(gateRecord.text) }) });
   }
   if (added) tries.push({ via: '記録用ブランチで様式を足したコミット', r: introducedBacking(roster, person, { ...added, number: null }, { what: '様式' }) });
   const strong = tries.find((t) => t.r.backed && !t.r.selfAttested);
@@ -1146,16 +1147,18 @@ export function controlRuleBoundary(git, rev = 'HEAD') {
  * 規定を取り込む前の変更(beforeRuleOf(p) が true。controlRuleBoundary で、基底ブランチの第1親の連鎖のコミットから決める)は、
  * 照らした結果を beforeRule に返し、欠落に数えない(議長の裁定 J-5。自己申告の日付で決めない)
  */
-export function controlApprovalSummary(prs, config, { beforeRuleOf = () => false } = {}) {
-  const out = { changes: [], review: 0, author: 0, selfAttested: 0, missing: [], beforeRule: [], gaps: [] };
+export function controlApprovalSummary(prs, config, { beforeRuleOf = () => false, copies = [], introducedOf = () => null } = {}) {
+  const out = { changes: [], review: 0, author: 0, copyConfirmed: 0, copy: 0, selfAttested: 0, missing: [], beforeRule: [], gaps: [] };
   for (const p of prs ?? []) {
     if (!p?.control?.files?.length || !p.control.parentConfigured) continue;
-    const b = controlApprovalBacking(config, { reviews: p.material?.reviews ?? null, author: { login: p.material?.author ?? '', id: p.material?.authorId ?? null }, head: p.material?.head ?? null });
+    const b = controlApprovalBacking(config, { reviews: p.material?.reviews ?? null, author: { login: p.material?.author ?? '', id: p.material?.authorId ?? null }, head: p.material?.head ?? null, pr: p.number, copies, introducedOf });
     const before = beforeRuleOf(p) === true;
     const item = { pr: p.number, files: p.control.files.slice(0, 10), backed: b.backed, how: b.how ?? null, selfAttested: Boolean(b.selfAttested), note: b.note ?? null, why: b.why ?? [], mergedAt: p.mergedAt ?? null };
     out.changes.push(item);
     if (b.backed) {
+      if (b.how === 'copy') out.copy++;
       if (b.selfAttested) out.selfAttested++;
+      else if (b.how === 'copy') out.copyConfirmed++;
       else if (b.how === 'author') out.author++;
       else out.review++;
     } else if (before) out.beforeRule.push(item);
@@ -4111,7 +4114,15 @@ if (isMain) {
   // 数えず、件数を項目1 に出す。規定を取り込む前の変更(基底ブランチの第1親の連鎖で gate-g5-base.yml を初めて足したコミットと同じか前に
   // マージした変更。controlRuleBoundary)は、照らした結果を項目1 に出し、欠落に数えない(議長の裁定 J-5)
   const controlBoundary = controlRuleBoundary(gitRaw, 'HEAD');
-  const controlApproval = controlApprovalSummary(prs, config, { beforeRuleOf: (p) => controlBoundary.beforeRule(p.mergeCommitFull ?? p.mergeCommit) });
+  // 本人の回答の写し(docs/gates/ の様式)。帰属の確認者を置けない体制では、自己申告の承認として数える
+  const approvalCopies = (fs.existsSync(path.join(ROOT, 'docs/gates')) ? fs.readdirSync(path.join(ROOT, 'docs/gates')) : [])
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => ({ file: `docs/gates/${f}`, text: fs.readFileSync(path.join(ROOT, 'docs/gates', f), 'utf8') }));
+  const introducedOf = (file) => {
+    const sha = lastCommitOfFile(gitText, 'HEAD', file);
+    return sha ? materialHosting.prOfCommit(sha) : null;
+  };
+  const controlApproval = controlApprovalSummary(prs, config, { beforeRuleOf: (p) => controlBoundary.beforeRule(p.mergeCommitFull ?? p.mergeCommit), copies: approvalCopies, introducedOf });
   gaps.push(...controlApproval.gaps);
   // PR を経ずに強制層の設定へ触れたコミット。承認の無いものは欠落に数え、対象がそのコミットの例外承認で解く
   // (1名の体制では、この欠けに限り条件4 を掛けない。件数は自己申告の件数の内訳として出す)
@@ -4201,6 +4212,11 @@ if (isMain) {
     );
   };
   for (const r of records) attributeBaseForm(r.file);
+  // 本人の回答の写しの形(出所の3項目、人が書く欄の文が回答の原文に含まれること)。満たさない写しは欠落に数える
+  for (const r of records) {
+    const copy = answerCopyOf(fs.readFileSync(path.join(ROOT, r.file), 'utf8'));
+    if (copy && !copy.ok) gaps.push(`${r.file}: 本人の回答の写しの形が満たされていません(${copy.problems.join('。')})`);
+  }
 
   // リリース決裁(G-8)の決断の記録の「出荷判定者の異議」欄。空欄は記載の欠落である(標準 第4章 G-8)。
   // 出荷の範囲では、当該出荷の範囲で追加された G-8 の記録と、「対象」が今回の終点を指す G-8 の記録を対象にする。
@@ -4302,7 +4318,7 @@ if (isMain) {
       // 解除の記録の帰属(IMPL-0414)。記録を入れた PR の作成者・承認者に、解除した者本人のアカウントがあるか
       if (!r.valid) return r;
       const sha = lastCommitOfFile(gitText, 'HEAD', r.file);
-      const b = introducedBacking(config, resolveSigner(config, r.judge), sha ? materialHosting.prOfCommit(sha) : null, { what: '解除の記録' });
+      const b = introducedBacking(config, resolveSigner(config, r.judge), sha ? materialHosting.prOfCommit(sha) : null, { what: '解除の記録', copy: answerCopyOf(fs.readFileSync(path.join(ROOT, r.file), 'utf8')) });
       if (b.selfAttested) attribution.selfAttested.push({ file: r.file, judge: r.judge, how: b.how, note: b.note, pr: null, ...(b.sharedAccount ? { sharedAccount: true } : {}) });
       if (b.backed) noteShared(r.file, r.judge, b);
       return b.backed ? r : { ...r, valid: false, problems: [...r.problems, `帰属を確かめられない(名前の一致だけでは数えない): ${b.why}`] };
@@ -5254,7 +5270,7 @@ if (isMain) {
           .map((g) => parseStopRelease(config, policy, g.file, fs.readFileSync(path.join(ROOT, g.file), 'utf8')))
           .filter((x) => x && x.valid && String(x.target ?? '').includes(to))
           // 解除の記録の帰属(IMPL-0414)
-          .filter((x) => introducedBacking(config, resolveSigner(config, x.judge), materialHosting.prOfCommit(lastCommitOfFile(gitText, 'HEAD', x.file)), { what: '解除の記録' }).backed);
+          .filter((x) => introducedBacking(config, resolveSigner(config, x.judge), materialHosting.prOfCommit(lastCommitOfFile(gitText, 'HEAD', x.file)), { what: '解除の記録', copy: answerCopyOf(fs.readFileSync(path.join(ROOT, x.file), 'utf8')) }).backed);
         if (!released.length) stopHolds.push({ target: `リリース ${to}(Issue #${i.number})`, message: `リリース ${to} を対象とする停止の申し立て(Issue #${i.number})に、成立した解除の記録(対象に ${to} を書いた解除の記録)が無い。PR の段階の解除は、リリースの申し立てを解かない` });
       }
     }
@@ -5615,7 +5631,7 @@ if (isMain) {
         }
         const sha = lastCommitOfFile(gitText, 'HEAD', file);
         const roster = rosterAt(sha);
-        settle('sg', `${label}、判定者 ${judge}`, introducedBacking(roster, resolveSigner(roster, judge), sha ? materialHosting.prOfCommit(sha) : null, { what: 'SG の判定記録' }), file);
+        settle('sg', `${label}、判定者 ${judge}`, introducedBacking(roster, resolveSigner(roster, judge), sha ? materialHosting.prOfCommit(sha) : null, { what: 'SG の判定記録', copy: answerCopyOf(fs.readFileSync(path.join(ROOT, file), 'utf8')) }), file);
       }
     });
   }
@@ -5717,6 +5733,8 @@ if (isMain) {
       review: controlApproval.review,
       author: controlApproval.author,
       selfAttested: controlApproval.selfAttested,
+      copy: controlApproval.copy,
+      copyConfirmed: controlApproval.copyConfirmed,
       missing: controlApproval.missing.map((x) => x.pr),
       beforeRule: controlApproval.beforeRule.map((x) => x.pr),
       // 規定を取り込んだ境(基底ブランチの第1親の連鎖で gate-g5-base.yml を初めて足したコミット。議長の裁定 J-5)
@@ -6819,7 +6837,7 @@ if (isMain) {
       );
       R.push(
         `| 統制の設定を変えた変更の AI維持管理者の承認(本人の承認のレビュー / 作成者が本人で別の者が確認 / 1名の体制の自己申告(本人のアカウントのレビューを照らした) / 承認なし(欠落) / 規定を取り込む前で承認なし(境 ${ap.boundary ?? `なし: ${ap.boundaryReason ?? '—'}`})) | ` +
-          `${ap.changes} 件のうち ${ap.review} 件 / ${ap.author} 件 / ${ap.selfAttested} 件 / ${ap.missing.length ? `**${ap.missing.length} 件**(${ap.missing.map((n) => `#${n}`).join(', ')})` : '0 件'} / ${ap.beforeRule.length} 件${ap.beforeRule.length ? `(${ap.beforeRule.map((n) => `#${n}`).join(', ')})` : ''}。PR を経ない強制層の変更: 欠落 ${(ap.directMissing ?? []).length} 件 / 例外承認で解いた ${(ap.direct ?? []).filter((x) => x.disposition === 'exception').length} 件(うち 1 名の体制の本人の承認 ${ap.selfAttestedDirectException ?? 0} 件) / 規定を取り込む前 ${(ap.directBeforeRule ?? []).length} 件。強制層の外だけの直接のコミット(件数と一覧のみ): ${(ap.direct ?? []).filter((x) => x.layer !== 'enforcement').length} 件${(ap.direct ?? []).some((x) => x.layer !== 'enforcement') ? `(${ap.direct.filter((x) => x.layer !== 'enforcement').slice(0, 5).map((x) => `${x.commit}: ${x.files.slice(0, 3).join(', ')}`).join(' / ')})` : ''} | ` +
+          `${ap.copy ? `本人の回答の写しで受けたもの ${ap.copy} 件(うち帰属の確認あり ${ap.copyConfirmed} 件。無いものは自己申告に数える)。` : ''}${ap.changes} 件のうち ${ap.review} 件 / ${ap.author} 件 / ${ap.selfAttested} 件 / ${ap.missing.length ? `**${ap.missing.length} 件**(${ap.missing.map((n) => `#${n}`).join(', ')})` : '0 件'} / ${ap.beforeRule.length} 件${ap.beforeRule.length ? `(${ap.beforeRule.map((n) => `#${n}`).join(', ')})` : ''}。PR を経ない強制層の変更: 欠落 ${(ap.directMissing ?? []).length} 件 / 例外承認で解いた ${(ap.direct ?? []).filter((x) => x.disposition === 'exception').length} 件(うち 1 名の体制の本人の承認 ${ap.selfAttestedDirectException ?? 0} 件) / 規定を取り込む前 ${(ap.directBeforeRule ?? []).length} 件。強制層の外だけの直接のコミット(件数と一覧のみ): ${(ap.direct ?? []).filter((x) => x.layer !== 'enforcement').length} 件${(ap.direct ?? []).some((x) => x.layer !== 'enforcement') ? `(${ap.direct.filter((x) => x.layer !== 'enforcement').slice(0, 5).map((x) => `${x.commit}: ${x.files.slice(0, 3).join(', ')}`).join(' / ')})` : ''} | ` +
           `${prevCs((c) => (c.approval ? `${c.approval.changes} 件 / 自己申告 ${c.approval.selfAttested} 件 / 欠落 ${(c.approval.missing ?? []).length} 件` : null))} |`
       );
     }

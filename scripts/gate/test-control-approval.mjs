@@ -11,6 +11,8 @@
 //     CONTROL_FILES に足した .github/actions/**・.github/gate-node-version と、新しいワークフローの追加も統制の設定の変更に数える
 //   - 1名の体制の自己申告は、本人のアカウントのレビュー(意見のレビューでよい)を数値の識別子で照らして成立させる。本文の記名だけでは通さない
 //   - PR の時点の判定と出荷の集約が、統制の設定を変えたファイルを同じ範囲で数える(controlTouchedBetween)
+//   - 本人の回答の写し(docs/gates/ の様式): 帰属の確認者を置けない体制では自己申告の承認として受け、置ける体制では帰属の確認を要する。
+//     出所の3項目が無い写し、人が書く欄の文が回答の原文に無い写し、対象の版が違う写しは数えない
 //   - 出荷の証跡の集約(controlApprovalSummary): 承認の無い変更を欠落に数え、自己申告と規定を取り込む前の変更は欠落に数えない。
 //     規定を取り込む前かは、基底ブランチの第1親の連鎖で gate-g5-base.yml を初めて足したコミットで決める(controlRuleBoundary。日付に依らない)
 // GitHub へ問い合わせません。実際の GitHub 上での承認の振る舞い(別のアカウントの承認。実機の確認 E-7・E-13)は確かめていません。
@@ -21,7 +23,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { analyzePr, CONTROL_FILES, controlTouchedOf, controlTouchedBetween, outsideEnforcementLayer } from './check-pr.mjs';
 import { approvalByCorePaths } from './config.mjs';
-import { controlApprovalBacking, soloMaintainer } from './material-attribution.mjs';
+import { answerCopyOf, controlApprovalBacking, introducedBacking, soloMaintainer } from './material-attribution.mjs';
 import { controlApprovalSummary, controlDirectChanges, controlDirectSummary, controlRuleBoundary, CONTROL_RULE_FILE } from './aggregate-evidence.mjs';
 
 let failures = 0;
@@ -57,6 +59,31 @@ const review = (login, { state = 'APPROVED', commit = HEAD, id = UID[login], edi
   edited_by: editedBy,
 });
 const yamadaAuthor = { login: 'yamada', id: UID.yamada };
+
+/** 統制の設定の変更の承認を、本人の回答の写しで残した様式 */
+const copyRecord = (version, { number = 1, result = '通過', confirmed = 'CI の設定の差分を読んで、止まる場面が残ることを確かめた', answer = 'CI の設定の差分を読んで、止まる場面が残ることを確かめた。通してよい', question = '統制の設定の変更を承認しますか' } = {}) =>
+  [
+    '# ゲート判定記録',
+    '',
+    '| 項目 | 値 |',
+    '| --- | --- |',
+    '| ゲート | 統制の設定の変更の承認 |',
+    `| 対象 | PR #${number} / ${version.slice(0, 7)} |`,
+    '| 判定者 | 鈴木 一郎 |',
+    '| 判定日時 | 2026-11-05 10:00 |',
+    `| 結果 | ${result} |`,
+    '',
+    '## 確認した項目',
+    '',
+    `- ${confirmed}`,
+    '',
+    '## 出所(本人の回答の写し)',
+    '',
+    ...(question ? [`質問の文: ${question}`] : []),
+    `回答の原文: ${answer}`,
+    `対象の版: ${version}`,
+    '',
+  ].join('\n');
 
 // ---------------------------------------------------------------- controlApprovalBacking
 {
@@ -98,6 +125,47 @@ const yamadaAuthor = { login: 'yamada', id: UID.yamada };
   check('依存の更新の bot の PR も、AI維持管理者本人の承認で成立する', botAuthor.backed, JSON.stringify(botAuthor));
 }
 
+{
+  // 写しの形
+  // IMPL-1142:ng(出所の3項目を欠く写し、人が書く欄の文が回答の原文に無い写しは満たさない)
+  // IMPL-1142:ok
+  check('写し: 出所の3項目があり、人が書く欄の文が回答の原文に含まれれば満たす', answerCopyOf(copyRecord(HEAD))?.ok === true && answerCopyOf(copyRecord(HEAD)).version === HEAD, JSON.stringify(answerCopyOf(copyRecord(HEAD))));
+  check('写し: 出所の節が無い記録は写しとして読まない', answerCopyOf('## 確認した項目\n\n- 読んだ\n') === null);
+  const added = answerCopyOf(copyRecord(HEAD, { confirmed: '影響が無いことも確かめた' }));
+  check('写し: 人が書く欄に回答の原文に無い文があれば満たさない', added.ok === false && /回答の原文に含まれない/.test(added.problems.join()), JSON.stringify(added));
+  const noQ = answerCopyOf(copyRecord(HEAD, { question: null }));
+  check('写し: 質問の文が無ければ満たさない', noQ.ok === false && /質問の文/.test(noQ.problems.join()), JSON.stringify(noQ));
+
+  // IMPL-1141:ng(帰属の確認者を置ける体制の写しだけ、形を満たさない写しは承認に数えない)
+  // IMPL-1141:ok(置けない体制は自己申告、置ける体制は確認者の承認で受け、本人の操作を求めない)
+  const rec = (text) => [{ file: 'docs/gates/control-pr1.md', text }];
+  const alone = { ...cfg, people: [people[1]] };
+  const back = (config, text, extra = {}) => controlApprovalBacking(config, { reviews: [], author: yamadaAuthor, head: HEAD, pr: 1, copies: rec(text), ...extra });
+  const a = back(alone, copyRecord(HEAD));
+  check('写し: 帰属の確認者を置けない体制では、自己申告の承認として受ける', a.backed && a.selfAttested === true && a.how === 'copy', JSON.stringify(a));
+  const bad = back(alone, copyRecord(HEAD, { confirmed: '影響が無いことも確かめた' }));
+  check('写し: 形を満たさない写しは承認に数えず、理由を出す', !bad.backed && /回答の原文に含まれない/.test(bad.why.join()), JSON.stringify(bad));
+  const old = back(alone, copyRecord('b'.repeat(40)));
+  check('写し: 対象の版が PR の先頭でない写しは数えない', !old.backed && /対象の版/.test(old.why.join()), JSON.stringify(old));
+  check('写し: 別の PR を指す写しは数えない', !back(alone, copyRecord(HEAD, { number: 11 })).backed);
+  check('写し: 結果が差し戻しの写しは承認に数えない', !back(alone, copyRecord(HEAD, { result: '差し戻し' })).backed);
+  check('写し: 本人の変更要求のレビューがあれば、写しより優先する', !back(alone, copyRecord(HEAD), { reviews: [review('suzuki', { state: 'CHANGES_REQUESTED' })] }).backed);
+  const c0 = back(cfg, copyRecord(HEAD));
+  check('写し: 帰属の確認者を置ける体制では、写しだけでは承認に数えない', !c0.backed && /帰属の確認/.test(c0.why.join()), JSON.stringify(c0));
+  const c1 = back(cfg, copyRecord(HEAD), { reviews: [review('sato')] });
+  check('写し: 帰属の確認者を置ける体制では、確認者の承認があれば通り、本人の操作を求めない', c1.backed && !c1.selfAttested && c1.how === 'copy', JSON.stringify(c1));
+  const c2 = back(cfg, copyRecord(HEAD), { introducedOf: () => ({ number: 9, author: 'suzuki', authorId: UID.suzuki, approvers: [acct('sato')], commitAuthors: [acct('suzuki')] }) });
+  check('写し: 写しの記録を入れた PR の確認者の承認でも、帰属の確認になる', c2.backed && !c2.selfAttested, JSON.stringify(c2));
+
+  // 効力を持つ記録(停止の解除・SG の様式)の帰属。担い手の専用の名義が記録の PR を開いた場合
+  const info = { number: 9, author: 'agent', authorId: UID.bot, approvers: [], commitAuthors: [acct('bot')] };
+  const person = people[1];
+  check('写し: 写しでない様式は、記名者の操作の無い PR では裏づけない', introducedBacking(alone, person, info, {}).backed === false);
+  const e = introducedBacking(alone, person, info, { copy: answerCopyOf(copyRecord(HEAD)) });
+  check('写し: 帰属の確認者を置けない体制では、写しの様式を自己申告として受ける', e.backed && e.selfAttested === true, JSON.stringify(e));
+  check('写し: 帰属の確認者を置ける体制では、確認者の承認の無い写しの様式を裏づけない', introducedBacking(cfg, person, info, { copy: answerCopyOf(copyRecord(HEAD)) }).backed === false);
+}
+
 // ---------------------------------------------------------------- CONTROL_FILES
 check('CONTROL_FILES に .github/actions/** と .github/gate-node-version がある', CONTROL_FILES.includes('.github/actions/**') && CONTROL_FILES.includes('.github/gate-node-version'), JSON.stringify(CONTROL_FILES));
 check(
@@ -132,7 +200,7 @@ const REMOVED = '## 統制の設定の陰性の確認\n\n結果: 外した\n外�
 const BODY = (extra = '') => `## 変更の概要\n\n説明\n\n## 作成を指示した者\n\n山田 太郎\n\n${RISK}${extra}## トレーラ\n\nSpec: setup\n`;
 let k = 0;
 /** PR のブランチを作り、既定ブランチへ戻ってから(作業ツリーは既定ブランチ)、取得した参照を head として判定する */
-function pr(name, mutate, { body = BODY(NEG), reviews = [], author = 'yamada' } = {}) {
+function pr(name, mutate, { body = BODY(NEG), reviews = [], author = 'yamada', copy = null } = {}) {
   k++;
   const branch = `pr-${k}`;
   git('switch', '-q', '-C', branch, 'main');
@@ -141,6 +209,12 @@ function pr(name, mutate, { body = BODY(NEG), reviews = [], author = 'yamada' } 
   git('commit', '-q', '--allow-empty', '-m', `change ${k}`);
   const head = git('rev-parse', 'HEAD').trim();
   git('switch', '-q', 'main');
+  if (copy) {
+    // 写しの記録を、記録を入れる PR の代わりに既定ブランチへ直接置く
+    write(`docs/gates/control-pr${100 + k}.md`, copyRecord(head, { number: 100 + k, ...copy }));
+    git('add', '-A');
+    git('commit', '-q', '-m', `record ${k}`);
+  }
   const prIn = { number: 100 + k, title: 'chore: x', body, author, authorId: UID[author] ?? null, reviews: reviews.map((r) => ({ ...r, commit_id: r.commit_id === HEAD ? head : r.commit_id })), head, hostingLookup: { prOfCommit: () => null } };
   return analyzePr({ root: TMP, base: 'main', pr: prIn, head: `refs/heads/${branch}`, requireControlApproval: true });
 }
@@ -247,6 +321,15 @@ const hasErr = (r, re) => r.errors.some((e) => re.test(e));
   check('1名の体制: 本人のアカウントの意見のレビュー(PR の先頭)で、自己申告として通す', !hasErr(r2, /統制の設定の変更の承認/) && r2.controlApproval?.backing?.selfAttested === true, JSON.stringify(r2.errors));
 }
 
+{
+  // 1名の体制: 本人の回答の写し(既定ブランチの様式)を、レビューの操作なしで承認として受ける
+  const change = (name) => () => write('.github/workflows/gate-g5.yml', `name: gate-g5\non: pull_request\njobs: { ${name}: {} }\n`);
+  const ok = pr('1名の体制・本人の回答の写し', change('c1'), { author: 'suzuki', copy: {} });
+  check('1名の体制: 本人の回答の写しを自己申告として受け、レビューを求めない', !hasErr(ok, /統制の設定の変更の承認/) && ok.controlApproval?.backing?.how === 'copy' && ok.controlApproval.backing.selfAttested === true, JSON.stringify(ok.errors));
+  const ng = pr('1名の体制・形を満たさない写し', change('c2'), { author: 'suzuki', copy: { confirmed: '影響が無いことも確かめた' } });
+  check('1名の体制: 形を満たさない写しは承認に数えず、理由を出して落ちる', hasErr(ng, /統制の設定の変更の承認.*回答の原文に含まれない/), JSON.stringify(ng.errors));
+}
+
 // ---------------------------------------------------------------- 出荷の証跡の集約(controlApprovalSummary)
 {
   const p = (number, { files = ['.github/workflows/gate-g5.yml'], reviews = [], author = 'yamada', parentConfigured = true, before = false } = {}) => ({
@@ -266,6 +349,8 @@ const hasErr = (r, re) => r.errors.some((e) => re.test(e));
   const alone = { configured: true, people: [people[1]], seats: [{ role: 'ai-maintainer', accountable: '鈴木 一郎' }] };
   const s2 = controlApprovalSummary([p(7, { author: 'suzuki', reviews: [review('suzuki', { state: 'COMMENTED' })] })], alone);
   check('集約: 1名の体制の自己申告(本人の意見のレビューあり)は欠落に数えず、件数を出す', s2.selfAttested === 1 && !s2.gaps.length, JSON.stringify(s2));
+  const s3 = controlApprovalSummary([p(8, { author: 'suzuki' })], alone, { copies: [{ file: 'docs/gates/control-pr8.md', text: copyRecord(HEAD, { number: 8 }) }] });
+  check('集約: 本人の回答の写しは欠落に数えず、自己申告と写しの件数に出す', s3.selfAttested === 1 && s3.copy === 1 && !s3.gaps.length, JSON.stringify(s3));
   const s2b = controlApprovalSummary([p(9, { author: 'suzuki' })], alone);
   check('集約: 1名の体制でも、本人の操作の無い変更は欠落に数える', s2b.missing.length === 1 && s2b.gaps.length === 1, JSON.stringify(s2b));
 }

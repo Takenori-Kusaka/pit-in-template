@@ -184,6 +184,7 @@ import {
   sgRecordPath,
   idMigrationRoster,
   controlApprovalBacking,
+  answerCopyOf,
 } from './material-attribution.mjs';
 import { judgeOfForm, parseDeclaration, readRecordsBranch, recordFromForm } from './records.mjs';
 import { isClosedState, fastTrackMarkOf } from './exception-expiry.mjs';
@@ -906,7 +907,7 @@ export function stopFindings({ git, base, pr = {}, config = {}, hosting = null }
     .map((r) => {
       if (!r.valid) return r;
       const sha = lastCommitOfFile(git, base, r.file);
-      const b = introducedBacking(config, resolveSigner(config, r.judge), sha && hosting ? hosting.prOfCommit(sha) : null, { what: '解除の記録' });
+      const b = introducedBacking(config, resolveSigner(config, r.judge), sha && hosting ? hosting.prOfCommit(sha) : null, { what: '解除の記録', copy: answerCopyOf(git(['show', `${base}:${r.file}`])) });
       return b.backed ? { ...r, notes: [...r.notes, `帰属: ${b.note}`] } : { ...r, valid: false, problems: [...r.problems, `帰属を確かめられない(名前の一致だけでは数えない): ${b.why}`] };
     });
   const byReview = stopReviewCandidates(config, { reviews: pr.reviews ?? null, author: pr.author ? prAuthorRef(pr) : null, head: pr.head ?? null, labeledAt: lastLabeled });
@@ -1019,7 +1020,7 @@ export function decisionRecordFindings({ git, policyRef, pr = {}, baseConfig = n
       else {
         const sha = inPr ? null : lastCommitOfFile(git, policyRef, file);
         const info = inPr ? current() : sha && hosting ? hosting.prOfCommit(sha) : null;
-        b = introducedBacking(rosterConfig, resolveSigner(rosterConfig, judge), info, { what: 'SG の判定記録' });
+        b = introducedBacking(rosterConfig, resolveSigner(rosterConfig, judge), info, { what: 'SG の判定記録', copy: answerCopyOf(text) });
       }
       record('sg', `${label}、判定者 ${judge ?? '未記入'}`, b, how('判定者'));
     }
@@ -2176,13 +2177,24 @@ export function analyzePr({ root = ROOT, base, policyBase = null, pr = {}, head 
     const touched = controlTouchedBetween(git, mergeBase, HEADREF);
     result.controlApproval = { changed: touched, backing: null };
     if (touched.length && policyConfigured) {
-      const b = controlApprovalBacking(policyConfig, { reviews: pr.reviews ?? null, author: { login: pr.author ?? '', id: pr.authorId ?? null }, head: prHead });
+      // 本人の回答の写しは、既定ブランチの docs/gates/ だけから読む(この PR の中で足した記録は読まない)
+      const copies = (git(['ls-tree', '--name-only', policyRef, 'docs/gates/']) ?? '')
+        .split('\n')
+        .map((f) => f.trim())
+        .filter((f) => f.endsWith('.md'))
+        .map((file) => ({ file, text: git(['show', `${policyRef}:${file}`]) ?? '' }));
+      const introducedOf = (file) => {
+        const sha = lastCommitOfFile(git, policyRef, file);
+        return sha && hosting ? hosting.prOfCommit(sha) : null;
+      };
+      const b = controlApprovalBacking(policyConfig, { reviews: pr.reviews ?? null, author: { login: pr.author ?? '', id: pr.authorId ?? null }, head: prHead, pr: pr.number ?? null, copies, introducedOf });
       result.controlApproval.backing = b;
       const list = `${touched.slice(0, 5).join(', ')}${touched.length > 5 ? ` ほか ${touched.length - 5} 件` : ''}`;
       if (!b.backed) {
         result.errors.push(
           `統制の設定の変更の承認: 統制の設定(${list})を変える PR です。この変更自身が書き換えた検査に合格しただけでは取り込みません。` +
             `${b.why.join('。')}。AI維持管理者の席の責任者本人が、PR の先頭のコミットに承認のレビューを出す(本文の記名は承認に数えない)。` +
+            '本人の回答の写しで承認を残す場合は、記録を入れる PR で docs/gates/ へ様式を入れる(.claude/skills/gate/reference/recording.md「本人の回答の写し」)。' +
             '承認の後に、このワークフロー(gate-g5-base)の最後の実行を再実行する(標準 第4章 G-5「統制の設定の変更の承認」)'
         );
       } else if (b.selfAttested) {
