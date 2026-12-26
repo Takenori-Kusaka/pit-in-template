@@ -162,6 +162,32 @@ try {
   // IMPL-0390:ok(違反と適合の対。標準の実装マーク)
   check('判断記録の要否の規則: 同じ変化点を、D-0 表1 の決定者の記名なら受け付ける', dropOk.ok && JSON.parse(fs.readFileSync(cfgPath, 'utf8')).decisionRules === undefined, dropOk.out);
 
+  // AI の担い手のマージを許す設定(settings.guard.performerMerge)。緩める向きで、取り込みが反映を起動する構成では許せない
+  {
+    const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    const mergeDeny = () => read('.claude/settings.json').permissions.deny.filter((r) => /gh pr merge/.test(r));
+    git('add', '-A');
+    git('commit', '-q', '-m', 'chore: before merge setting');
+    const on = { summary: '担い手のマージを許す', settings: { guard: { enabled: true, performerMerge: true } } };
+    const noName = settings(on);
+    check('担い手のマージの許可: 決定者の記名と理由が無ければ拒否する(緩める向き)', !noName.ok && read('process.config.json').guard?.performerMerge !== true, noName.out);
+    const deployFile = path.join(dir, '.github/workflows/zz-deploy.yml');
+    fs.writeFileSync(deployFile, 'on:\n  push:\n    branches: [main]\njobs:\n  d:\n    environment: production\n    runs-on: ubuntu-latest\n');
+    const deploy = settings({ ...on, decidedBy: A.name, reason: '試験' });
+    check('担い手のマージの許可: 取り込みが反映を起動する構成では拒否する', !deploy.ok && /反映を直接起動する構成/.test(deploy.out), deploy.out);
+    fs.rmSync(deployFile);
+    const ok = settings({ ...on, decidedBy: A.name, reason: '試験' });
+    check(
+      '担い手のマージの許可: 記名があれば受け付け、guard.json に置き、権限設定の gh pr merge の拒否だけを外す',
+      ok.ok && read('.claude/guard.json').performerMerge === true && mergeDeny().length === 0 && read('.claude/settings.json').permissions.deny.some((r) => /gh pr review/.test(r)),
+      ok.out
+    );
+    git('add', '-A');
+    git('commit', '-q', '-m', 'chore: allow merge');
+    const off = settings({ summary: '担い手のマージを許さない', settings: { guard: { enabled: true, performerMerge: false } } });
+    check('担い手のマージの許可: 戻す変更は記名なしで受け付け、拒否が戻る', off.ok && read('.claude/guard.json').performerMerge === undefined && mergeDeny().length === 2, off.out);
+  }
+
   // 記録された作業上の選択を読む対象から外す規則(標準 第5章 5.5.1)。種別 settings の choiceReviewExclusions。
   // 条件はパスと変更種別だけ。規則を置く・対象のパスを足す・変更の種類を広げるのは緩める向きで、D-0 表1 の決定者の記名と理由を要する
   // (判断記録の要否の規則と向きが逆。削る・狭めるのは強める向きで、記名なしで受け付ける)

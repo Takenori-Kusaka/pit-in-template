@@ -2,7 +2,11 @@
 //
 // PreToolUse(Bash と PowerShell の道具)で起動します。AI の担い手が、ホスティング(GitHub)の上で人の名義の操作になりうる次のものを
 // 実行するのを拒否します(標準 第3章 3.5.3「人と AI の担い手の名義」の要求事項4):
-//   - 変更の承認・レビュー・マージ(gh pr review / gh pr merge)
+//   - 変更の承認・レビュー(gh pr review)
+//   - 変更のマージ(gh pr merge)。人が構成で AI の担い手のマージを許した場合(.claude/guard.json の performerMerge が true。
+//     /process-change の settings.guard.performerMerge)に限り、「gh pr merge <番号> [オプション]」を単独の命令で実行する形だけを通す。
+//     その場合も、--admin・--auto・-R/--repo、既定ブランチ以外を取り込み先とする PR、統制の設定を変える PR、
+//     取り込みが本番への反映を直接起動する構成、確かめられない場合は拒否する(人がマージする)
 //   - 書き込みの形の gh api(-X・--method が GET 以外、-f・-F・--field・--raw-field・--input による POST、GraphQL の mutation と、
 //     中身を確かめられないファイルから渡す GraphQL の問い合わせ)
 //   - 記録用ブランチ records への git push
@@ -16,6 +20,7 @@
 // 「遮断が0件だから担い手は人の名義で操作していない」とは記録できません。
 // 拒否した操作は .claude/denied.log へ残します。guard.enabled に依らず有効です(緩める向きの一時緩和の対象にしない)。
 
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -150,8 +155,80 @@ function ghWords(rest) {
  * 命令文が、ホスティングへの書き込みの操作か認証情報の読み出しを含めば理由の文を、含まなければ null を返す。
  * 区画ごとに見る。1つでも当たれば拒否する
  */
-export function hostingWriteOf(command) {
-  return checkCommand(String(command ?? ''), 0);
+export function hostingWriteOf(command, { performerMerge = false } = {}) {
+  const text = String(command ?? '');
+  if (performerMerge === true && mergeTargetOf(text) !== null) return null;
+  const what = checkCommand(text, 0);
+  if (what && performerMerge === true && what.startsWith('gh pr merge')) {
+    return `${what}。許した構成で通すのは「gh pr merge <番号> [オプション]」を単独の命令で実行する形だけ(--admin・--auto・-R・--repo・パイプやリダイレクトの 2>&1・ほかの命令との連結は通さない)`;
+  }
+  return what;
+}
+
+// gh pr merge のオプションのうち、次の語を値に取るもの
+const MERGE_VALUE_FLAGS = /^(--body|--body-file|--subject|--author-email|--match-head-commit|-[a-zA-Z]*[bFtA])$/;
+
+/**
+ * 許した構成で通してよい形のマージなら PR の番号を、そうでなければ null を返す。
+ * 通すのは、命令の全体が「gh pr merge <番号> [オプション]」の1区画だけの形。前置き・環境変数の代入・別のシェル・連結を含む形は通さない
+ * (確かめた作業ディレクトリ・ブランチ・リポジトリと、実際にマージするものがずれないようにするため)
+ */
+export function mergeTargetOf(command) {
+  const text = String(command ?? '').trim();
+  const segs = segmentsOf(text);
+  if (segs.length !== 1 || segs[0] !== text || TOKEN_VARS.test(text)) return null;
+  const w = wordsOf(text);
+  if (!/^gh(\.exe)?$/i.test(w[0] ?? '') || w[1] !== 'pr' || w[2] !== 'merge') return null;
+  const positional = [];
+  for (let k = 3; k < w.length; k++) {
+    const a = w[k];
+    if (/^--(admin|auto|repo)(=|$)/.test(a) || /^-[a-zA-Z]*R/.test(a)) return null;
+    if (MERGE_VALUE_FLAGS.test(a)) k++;
+    else if (!a.startsWith('-')) positional.push(a);
+  }
+  return positional.length === 1 && /^[0-9]+$/.test(positional[0]) ? positional[0] : null;
+}
+
+/**
+ * 通してよい形のマージについて、PR の中身と構成を確かめる。拒否の理由の文を返し、通すなら null を返す。
+ * 確かめられない場合は拒否する(安全側)。見るもの: 取り込み先が既定ブランチか、変更のファイルが統制の設定に当たるか、
+ * 取り込みが本番への反映を直接起動する workflow があるか。判定記録・協働の確定・必須の検査の通過は読まない(手順と常駐の規則による)。
+ * 統制の設定を変える PR は、承認の記録の有無を読まずに拒否する(承認のレビュー・本人の回答の写しのどちらも、このフックは確かめない)
+ */
+export async function mergeBlockOf(number, { root = ROOT, cwd = root, run } = {}) {
+  const deadline = Date.now() + 10_000; // フックの上限(15秒)より前に、拒否して終える
+  const gh =
+    run ??
+    ((args) => execFileSync('gh', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: Math.max(1, deadline - Date.now()), maxBuffer: 16 * 1024 * 1024 }));
+  try {
+    const { THRESHOLD_FILES, controlTouchedOf, splitThresholdGlobs, deployWorkflowsOf } = await import('../../scripts/gate/check-pr.mjs');
+    const pr = JSON.parse(gh(['pr', 'view', number, '--json', 'baseRefName,changedFiles']));
+    const def = JSON.parse(gh(['repo', 'view', '--json', 'defaultBranchRef']))?.defaultBranchRef?.name;
+    if (!def || !pr.baseRefName) return `gh pr merge ${number}(取り込み先か既定ブランチを読めない)`;
+    if (pr.baseRefName !== def) return `gh pr merge ${number}(取り込み先 ${pr.baseRefName} が既定ブランチ ${def} でない)`;
+    const listed = gh(['api', `repos/{owner}/{repo}/pulls/${number}/files`, '--paginate', '--jq', '.[] | "F\\t" + .filename, "P\\t" + (.previous_filename // empty)']);
+    const rows = String(listed).split(/\r?\n/).filter(Boolean).map((l) => l.split('\t'));
+    const count = rows.filter((r) => r[0] === 'F').length;
+    if (!count || count !== pr.changedFiles) return `gh pr merge ${number}(変更のファイルの一覧を全件は読めない)`;
+    let extra = [];
+    const readJson = (f) => (fs.existsSync(path.join(root, f)) ? JSON.parse(fs.readFileSync(path.join(root, f), 'utf8')) : null);
+    const stack = readJson('process.config.json')?.adapters?.stack;
+    if (stack) {
+      const { plain, keyed } = splitThresholdGlobs(readJson(`adapters/${stack}.json`)?.thresholdFiles ?? []);
+      // 依存と設定を兼ねるファイル(ファイル#表)は、表の中身を比べず、ファイルの変更を統制の設定の変更に数える(厳しい側)
+      extra = [...plain, ...keyed.map((k) => k.file)];
+    }
+    const files = rows.map((r) => ({ path: r[1] }));
+    const control = controlTouchedOf(files, [...THRESHOLD_FILES, ...extra, 'process.config.json']);
+    if (control.length) return `gh pr merge ${number}(統制の設定を変える PR: ${control.slice(0, 3).join(', ')}${control.length > 3 ? ` ほか ${control.length - 3} 件` : ''}。人がマージする)`;
+    const dir = path.join(root, '.github/workflows');
+    const workflows = fs.existsSync(dir) ? fs.readdirSync(dir).map((f) => `.github/workflows/${f}`) : [];
+    const deploy = deployWorkflowsOf(workflows, (f) => fs.readFileSync(path.join(root, f), 'utf8'));
+    if (deploy.length) return `gh pr merge ${number}(取り込みが本番への反映を直接起動する構成: ${deploy.join(', ')})`;
+    return null;
+  } catch {
+    return `gh pr merge ${number}(PR の内容を確かめられない)`;
+  }
 }
 
 function checkCommand(command, depth) {
@@ -236,7 +313,7 @@ function readStdin() {
   }
 }
 
-function main() {
+async function main() {
   let input;
   try {
     input = JSON.parse(readStdin() || '{}');
@@ -245,14 +322,21 @@ function main() {
   }
   const command = input?.tool_input?.command;
   if (typeof command !== 'string' || !command.trim()) process.exit(0);
-  const what = hostingWriteOf(command);
-  if (!what) process.exit(0);
   let denyLog = '.claude/denied.log';
+  let performerMerge = false;
   try {
-    denyLog = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/guard.json'), 'utf8')).denyLog ?? denyLog;
+    const guard = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/guard.json'), 'utf8'));
+    denyLog = guard.denyLog ?? denyLog;
+    performerMerge = guard.performerMerge === true;
   } catch {
-    /* guard.json が無くても遮断は続ける */
+    /* guard.json が無くても遮断は続ける(マージも拒否する) */
   }
+  let what = hostingWriteOf(command, { performerMerge });
+  if (!what && performerMerge) {
+    const number = mergeTargetOf(command);
+    if (number !== null) what = await mergeBlockOf(number, { cwd: typeof input.cwd === 'string' ? input.cwd : ROOT });
+  }
+  if (!what) process.exit(0);
   try {
     fs.appendFileSync(path.join(ROOT, denyLog), `${new Date().toISOString()}\thosting-write\t${what}\n`);
   } catch {
@@ -260,7 +344,8 @@ function main() {
   }
   console.error(
     `[強制層] ${what} を拒否しました。\n\n` +
-      'AI の担い手は、ホスティングの上で承認・レビュー・マージ・記録用ブランチへの push・書き込みの操作と、認証情報の読み出しをしません。' +
+      'AI の担い手は、ホスティングの上で承認・レビュー・記録用ブランチへの push・書き込みの操作と、認証情報の読み出しをしません。' +
+      'マージは、人が構成で許した場合(/process-change の settings.guard.performerMerge)に限り、条件を満たすものを行います。' +
       '人の認証情報で動く構成では、これらの操作はホスティングの記録の上で人の操作と区別できないためです(標準 第3章 3.5.3、CLAUDE.md の常駐の規則)。' +
       '人へ引き渡してください(受信箱のラベル)。読み取りの gh api(GET)は使えます'
   );
@@ -269,5 +354,9 @@ function main() {
 
 // フックとして起動されたときだけ標準入力を読む(テストからは import できる)
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main();
+  // 失敗は拒否に倒す(終了コード 2)
+  main().catch((e) => {
+    console.error(`[強制層] 確かめに失敗したため拒否しました: ${e?.message ?? e}`);
+    process.exit(2);
+  });
 }

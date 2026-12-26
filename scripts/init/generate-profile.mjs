@@ -49,6 +49,7 @@ import { provisionalLicenseProblems } from '../gate/license-allowlist.mjs';
 import { preflight, printPreflight, preflightRecord } from '../gate/preflight.mjs';
 import { recordsBranchNotice } from '../gate/records.mjs';
 import { reductionProblems, readF2Q1, readF2Q1Text } from '../gate/cl-judgment.mjs';
+import { deployWorkflowsOf } from '../gate/check-pr.mjs';
 import {
   isFilledValue,
   reviewersRequiredOf,
@@ -212,6 +213,13 @@ export function rosterEditText(x) {
 const NO_NOTICE_TARGET = '通知先なし(出荷判定者の席・前任者・D-0 表1 の決定者・品質保証部門の通知先がいずれも無い)';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+/** 取り込みが本番への反映を直接起動する workflow(check-pr の deployOnPushFindings と同じ構文の判定)。root の作業ツリーを読む */
+function deployWorkflowsIn(root) {
+  const dir = path.join(root, '.github/workflows');
+  const tracked = fs.existsSync(dir) ? fs.readdirSync(dir).map((f) => `.github/workflows/${f}`) : [];
+  return deployWorkflowsOf(tracked, (f) => fs.readFileSync(path.join(root, f), 'utf8'));
+}
 
 /** アダプタが変更の範囲のカバレッジを測れるか(行単位の被覆の置き場 coverageDetail を持つか) */
 function adapterMeasuresChanged(stack) {
@@ -2648,8 +2656,10 @@ export function diffConfig(before, after, opts = {}) {
     const ag = after.guard ?? null;
     if (JSON.stringify(bg) !== JSON.stringify(ag)) {
       const line = `強制層の緩和設定(guard): ${bg ? JSON.stringify(bg) : 'なし'} → ${ag ? JSON.stringify(ag) : 'なし'}`;
-      const weaker = (guardOn(before) && !guardOn(after)) || (!guardOn(after) && String(ag?.reviewBy ?? '') > String(bg?.reviewBy ?? ''));
-      const stronger = !guardOn(before) && guardOn(after);
+      // AI の担い手のマージを許す変更は緩める向き、許さない側へ戻す変更は強める向き
+      const mergeOn = (c) => c.guard?.performerMerge === true;
+      const weaker = (guardOn(before) && !guardOn(after)) || (!guardOn(after) && String(ag?.reviewBy ?? '') > String(bg?.reviewBy ?? '')) || (!mergeOn(before) && mergeOn(after));
+      const stronger = (!guardOn(before) && guardOn(after)) || (mergeOn(before) && !mergeOn(after));
       push(line, weaker ? 1 : 0, stronger ? 1 : 0, M);
     }
     if (JSON.stringify(before.platform ?? null) !== JSON.stringify(after.platform ?? null)) {
@@ -5741,6 +5751,13 @@ if (isMain) {
       else if (S.guard.enabled === false && !(isDay(S.guard.reviewBy) && S.guard.reason)) {
         bad.push('強制層を緩和する(guard.enabled: false)ときは、期限(reviewBy。YYYY-MM-DD)と理由(reason)を書きます');
       }
+      // AI の担い手のマージ(gh pr merge)を許すかどうか。既定は許さない。取り込みが反映を起動する構成では許せない
+      if (isObject(S.guard) && S.guard.performerMerge !== undefined && typeof S.guard.performerMerge !== 'boolean') {
+        bad.push('settings.guard.performerMerge は true(AI の担い手が gh pr merge を実行してよい)か false(既定。実行しない)で書きます');
+      } else if (S.guard?.performerMerge === true) {
+        const deploy = deployWorkflowsIn(ROOT);
+        if (deploy.length) bad.push(`settings.guard.performerMerge: 取り込みが本番への反映を直接起動する構成では、AI の担い手のマージを許せません(${deploy.join(', ')})`);
+      }
     }
     if (S.platform !== undefined && !isObject(S.platform)) bad.push('settings.platform はオブジェクトで書きます');
     if (S.reviewSourcing !== undefined && !isObject(S.reviewSourcing)) bad.push('settings.reviewSourcing は { "<ゲート>": "<調達先>" } で書きます');
@@ -7329,6 +7346,17 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource, { re
   let guardEnabled = true;
   let isOverridden = false;
 
+  // AI の担い手のマージ(gh pr merge)。フック(guard-bash.mjs)が .claude/guard.json の performerMerge を読む。
+  // guard.enabled に依らず、既定は拒否。許すのは人の決定(緩める向きの変化点)。許すときだけ鍵を置く
+  const performerMerge = config.guard?.performerMerge === true;
+  if (performerMerge) {
+    guardObj.performerMerge = true;
+    messages.push('[プロセス構成] AI の担い手のマージを許す設定(guard.performerMerge: true)です。gh pr merge の拒否を権限設定から外し、フックが条件を確かめて通します。承認・レビュー(gh pr review)と、gh api・curl による PR のマージは拒否のままです。AI の担い手のマージは承認ではありません');
+  } else {
+    delete guardObj.performerMerge;
+  }
+  const reviewDeny = performerMerge ? standardReview.filter((r) => !/\(gh pr merge:\*\)$/.test(r)) : standardReview;
+
   if (config.guard && typeof config.guard.enabled === 'boolean') {
     guardEnabled = config.guard.enabled;
     isOverridden = true;
@@ -7343,7 +7371,7 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource, { re
     settingsObj.permissions.deny = [
       ...standardSecrets,
       ...standardArchive,
-      ...standardReview,
+      ...reviewDeny,
       ...customDenyRules
     ];
 
@@ -7368,7 +7396,7 @@ export function tailorGuardAndSettings(config, guardSource, settingsSource, { re
     settingsObj.permissions.deny = [
       ...standardSecrets,
       ...standardArchive,
-      ...standardReview,
+      ...reviewDeny,
       ...standardCategoryAB,
       ...standardCategoryC,
       ...standardBash,
