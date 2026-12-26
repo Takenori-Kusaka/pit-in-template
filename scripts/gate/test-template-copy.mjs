@@ -46,6 +46,7 @@ put(adopter, 'specs/README.md', '# specs\n');
 put(adopter, 'specs/F-001/spec.md', '# F-001\n');
 put(adopter, 'context/decisions/x.md', '# x\n');
 put(adopter, 'NOTICE', 'n\n');
+put(adopter, '.github/stack-exclusions.json', '{ "exclusions": [] }\n');
 put(adopter, 'docs/spikes/a.py', 'x = 1\n');
 put(adopter, 'node_modules/x/index.js', 'x\n');
 put(adopter, 'evidence/e.json', '{}\n');
@@ -59,7 +60,7 @@ check('テンプレートの配置の外の製品のコード(go.mod・cmd の .
 check('配置の中の製品のコード(scripts の直下の .mjs)は複製に入らず、製品のコードの一覧に出る', !has(dest, 'scripts/release.mjs') && skippedProduct.includes('scripts/release.mjs'), JSON.stringify(skippedProduct));
 check('初期化が足す開発の基盤(.secretlintrc.json・tests/README.md)は複製に入らない', !has(dest, '.secretlintrc.json') && !has(dest, 'tests/README.md'));
 check('検査の道具・ワークフロー・配る文書は複製に入る(除外式)', has(dest, 'scripts/gate/check-pr.mjs') && has(dest, '.github/workflows/gate-g5.yml') && has(dest, 'docs/README.md') && has(dest, 'docs/gates/.gitkeep') && has(dest, 'specs/README.md'));
-check('採用者の記録(docs・specs・context の配らないファイル)と配置の外の最上位(NOTICE)は複製に入らず、記録の一覧に出る', ['docs/D-0-governance.md', 'specs/F-001/spec.md', 'context/decisions/x.md', 'NOTICE'].every((f) => !has(dest, f) && skippedRecords.includes(f) && !skippedProduct.includes(f)), JSON.stringify(skippedRecords));
+check('採用者の記録(docs・specs・context の配らないファイル)と配置の外の最上位(NOTICE)・除外の一覧は複製に入らず、記録の一覧に出る', ['docs/D-0-governance.md', 'specs/F-001/spec.md', 'context/decisions/x.md', 'NOTICE', '.github/stack-exclusions.json'].every((f) => !has(dest, f) && skippedRecords.includes(f) && !skippedProduct.includes(f)), JSON.stringify(skippedRecords));
 check('記録の置き場のコード(docs/spikes)は、製品のコードの一覧に出ない', !has(dest, 'docs/spikes/a.py') && !skippedProduct.includes('docs/spikes/a.py') && skippedRecords.includes('docs/spikes/a.py'), JSON.stringify(skippedProduct));
 check('採用者が書き換えた検査の道具は、書き換えたまま複製される(複製が書き換えを隠さない)', fs.readFileSync(path.join(dest, 'scripts/gate/check-pr.mjs'), 'utf8').includes('書き換えた'));
 check('置き場の除外(node_modules・evidence)は従来どおり', !has(dest, 'node_modules') && !has(dest, 'evidence'));

@@ -8,6 +8,7 @@
 // そこで、写すときに次だけを採用者の状態から外す(除外式。それ以外は従来どおり写す):
 //   1. 記録の置き場(docs/・specs/・context/)の下で、テンプレートが配るファイル(DISTRIBUTED_RECORD_FILES)でないもの
 //   2. 最上位の名が、テンプレートの配置の最上位(preflight.mjs の TEMPLATE_TOP)に無いもの
+//      と、除外の一覧(.github/stack-exclusions.json。テンプレートは配らない、人の記名のある採用者の記録。未設定の構成の名簿では受け付けられない)
 //   3. 製品のコード(stack-coverage.mjs の stackOfFile・isProductCandidate が製品のコードと数えるファイル)と、初期化が足す開発の基盤のファイル
 //   4. `process.config.json` は、道具が持つ未設定の既定(fixtures/process.config.default.json)に置き換える
 // 除外式のままにする理由: 足し忘れた置き場の検査が、緑のまま欠ける向き(fail-open)へ倒れない。
@@ -22,7 +23,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { ROOT } from './config.mjs';
 import { scaffoldStack } from '../init/generate-profile.mjs';
-import { isProductCandidate, stackOfFile } from './stack-coverage.mjs';
+import { isProductCandidate, stackOfFile, STACK_EXCLUSIONS_FILE } from './stack-coverage.mjs';
 import { TEMPLATE_TOP } from './preflight.mjs';
 
 /** 記録の置き場(この下は、テンプレートが配るファイルだけを写す) */
@@ -44,7 +45,7 @@ export const DISTRIBUTED_RECORD_FILES = [
 /** 採用者の記録か、テンプレートの配置の外のファイルか(複製から外す) */
 function isAdopterRecordFile(rel) {
   const top = rel.split('/')[0];
-  if (!TEMPLATE_TOP.includes(top)) return true;
+  if (!TEMPLATE_TOP.includes(top) || rel === STACK_EXCLUSIONS_FILE) return true;
   return RECORD_DIRS.includes(top) && rel !== top && !DISTRIBUTED_RECORD_FILES.includes(rel);
 }
 
