@@ -181,6 +181,10 @@ import { baseJudgeLayers } from './base-judge.mjs';
 import {
   exceptionReviewBacking,
   introducedBacking,
+  recordBacking,
+  gateCopiesAt,
+  rowTargetOf,
+  RECORD_COPY_GATES,
   lastCommitOfRow,
   lastCommitOfFile,
   ghHosting,
@@ -2979,11 +2983,14 @@ if (isMain) {
         if (a.selfAttested && !materialSelfAttested.some((x) => x.file === `${debtFile} ${r.id}`)) materialSelfAttested.push({ file: `${debtFile} ${r.id}`, judge: signer?.name ?? r.approver, how: 'self-attested', note: a.note, pr: null, sharedAccount: true });
         return null;
       }
-      // 閾値割れの行は帰属を (A) に限る。(A) を満たさなければ (B) へ落とさず欠落にする
-      if (aOnly) return `帰属を確かめられない(閾値割れの行は、対象の PR の上で承認した者本人の宣言行「例外承認: ${r.id}」のレビューだけで数える。作成者・承認者(B)では数えない): ${a.why ?? '(A) を満たさない'}`;
     }
     const sha = lastCommitOfRow(gitText, 'HEAD', debtFile, r.id);
-    const b = introducedBacking(config, signer, sha ? materialHosting.prOfCommit(sha) : null, { what: '台帳の行' });
+    // 閾値割れの行は帰属を (A) か本人の回答の写しに限る。作成者・承認者(B)だけでは数えず欠落にする
+    const b = recordBacking(config, signer, sha ? materialHosting.prOfCommit(sha) : null, { what: '台帳の行', gate: RECORD_COPY_GATES.exception, target: rowTargetOf(r.id), copies: gateCopiesAt(gitText, 'HEAD', materialHosting), copyOnly: Boolean(material && aOnly) });
+    if (material && aOnly && !b.backed) {
+      const a = exceptionReviewBacking(config, r, signer, { reviews: material.reviews, author: material.author ? { login: material.author, id: material.authorId ?? null } : null, head: material.head, instructorIds });
+      return `帰属を確かめられない(閾値割れの行は、対象の PR の上で承認した者本人の宣言行「例外承認: ${r.id}」のレビューか、本人の回答の写しで数える。作成者・承認者(B)だけでは数えない): ${[a.why ?? '(A) を満たさない', b.why].flat().filter(Boolean).join('。')}`;
+    }
     if (b.backed) noteShared(`${debtFile} ${r.id}`, signer?.name ?? r.approver, b);
     if (b.selfAttested && !materialSelfAttested.some((x) => x.file === `${debtFile} ${r.id}`)) materialSelfAttested.push({ file: `${debtFile} ${r.id}`, judge: signer?.name ?? r.approver, how: b.how, note: b.note, pr: null, ...(b.sharedAccount ? { sharedAccount: true } : {}) });
     return b.backed ? null : `帰属を確かめられない(名前の一致だけでは数えない): ${b.why}。対象の PR の上で承認した者本人が宣言行「例外承認: ${r.id}」のレビューを出すか、承認した者本人が作成者または承認者となる PR で行を入れる`;
@@ -5187,7 +5194,7 @@ if (isMain) {
     day: releaseDay,
     acceptanceBacking: ({ by, line }) => {
       const sha = lastCommitOfLine(gitText, 'HEAD', 'docs/D-0-governance.md', line);
-      const b = introducedBacking(config, resolveSigner(config, by), sha ? materialHosting.prOfCommit(sha) : null, { what: 'D-0 節15 の受容の行' });
+      const b = recordBacking(config, resolveSigner(config, by), sha ? materialHosting.prOfCommit(sha) : null, { what: 'D-0 節15 の受容の行', gate: RECORD_COPY_GATES.decision, target: /節\s*15/, copies: gateCopiesAt(gitText, 'HEAD', materialHosting) });
       if (b.backed) noteShared(`docs/D-0-governance.md 節15(${by})`, by, b);
       if (b.selfAttested) attribution.selfAttested.push({ file: `docs/D-0-governance.md 節15`, judge: by, how: b.how, note: b.note, pr: null, ...(b.sharedAccount ? { sharedAccount: true } : {}) });
       return b;
@@ -5609,13 +5616,13 @@ if (isMain) {
         const sha = j === index ? own : commitOfChangeLogEntry(gitText, 'HEAD', j, { cache: logCache });
         // 名簿の数値の識別子を足すだけの変化点は、変化点が書く {login, id} で決定者を同定してよい(突合 H-2)
         const roster = j === index && sha ? idMigrationRoster(rosterAt(sha), configAt(sha), e) : rosterAt(sha);
-        settle('d0', j !== index ? `${label}(記名は宣言した時点の changeLog[${j}])` : label, introducedBacking(roster, resolveSigner(roster, e.decidedBy), sha ? materialHosting.prOfCommit(sha) : null, { what: j === index ? '決定の記名' : `決定の記名(宣言した時点の changeLog[${j}])` }), `process.config.json changeLog[${index}]`);
+        settle('d0', j !== index ? `${label}(記名は宣言した時点の changeLog[${j}])` : label, recordBacking(roster, resolveSigner(roster, e.decidedBy), sha ? materialHosting.prOfCommit(sha) : null, { what: j === index ? '決定の記名' : `決定の記名(宣言した時点の changeLog[${j}])`, gate: RECORD_COPY_GATES.decision, target: new RegExp(`changeLog\\[${j}\\]`), copies: gateCopiesAt(gitText, 'HEAD', materialHosting) }), `process.config.json changeLog[${index}]`);
       }
       // 委任の規則の承認の記名(ruleApprovedBy)は、記録を入れた PR で確かめる(突合 H-3)
       if (e?.ruleApprovedBy) {
         const sha = commitOfChangeLogEntry(gitText, 'HEAD', index, { cache: logCache });
         const roster = rosterAt(sha);
-        settle('rule', `委任の規則の承認の記名 changeLog[${index}](承認 ${e.ruleApprovedBy})`, introducedBacking(roster, resolveSigner(roster, e.ruleApprovedBy), sha ? materialHosting.prOfCommit(sha) : null, { what: '規則の承認の記名' }), `process.config.json changeLog[${index}]`);
+        settle('rule', `委任の規則の承認の記名 changeLog[${index}](承認 ${e.ruleApprovedBy})`, recordBacking(roster, resolveSigner(roster, e.ruleApprovedBy), sha ? materialHosting.prOfCommit(sha) : null, { what: '規則の承認の記名', gate: RECORD_COPY_GATES.decision, target: new RegExp(`changeLog\\[${index}\\]`), copies: gateCopiesAt(gitText, 'HEAD', materialHosting) }), `process.config.json changeLog[${index}]`);
       }
       if (e?.sgRecord) {
         const file = sgRecordPath(e);

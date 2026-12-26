@@ -21,9 +21,9 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { analyzePr, CONTROL_FILES, controlTouchedOf, controlTouchedBetween, outsideEnforcementLayer } from './check-pr.mjs';
+import { analyzePr, decisionRecordFindings, CONTROL_FILES, controlTouchedOf, controlTouchedBetween, outsideEnforcementLayer } from './check-pr.mjs';
 import { approvalByCorePaths } from './config.mjs';
-import { answerCopyOf, controlApprovalBacking, introducedBacking, soloMaintainer } from './material-attribution.mjs';
+import { answerCopyOf, controlApprovalBacking, introducedBacking, recordBacking, rowTargetOf, RECORD_COPY_GATES, soloMaintainer } from './material-attribution.mjs';
 import { controlApprovalSummary, controlDirectChanges, controlDirectSummary, controlRuleBoundary, CONTROL_RULE_FILE } from './aggregate-evidence.mjs';
 
 let failures = 0;
@@ -576,6 +576,62 @@ const hasErr = (r, re) => r.errors.some((e) => re.test(e));
   const regr = run(reg, UI);
   check('規制業: 全 PR の承認の要求(2 名)は現行どおり', regr.approvers.required === 2 && !hasErr(regr, ERR), JSON.stringify(regr.approvers));
   fs.rmSync(T3, { recursive: true, force: true });
+}
+
+// ---------------------------------------------------------------- 効力を持つ記録(台帳の行・層1・D-0 の決定)の写し
+{
+  const rec = (gate, target, { judge = '鈴木 一郎', result = '通過', answer = 'この例外の理由を読み、期限までに返すと判断した', written = 'この例外の理由を読み、期限までに返すと判断した' } = {}) =>
+    ['| 項目 | 値 |', '| --- | --- |', `| ゲート | ${gate} |`, `| 対象 | ${target} |`, `| 判定者 | ${judge} |`, `| 結果 | ${result} |`, '', '## 確認した項目', '', `- ${written}`, '', '## 出所(本人の回答の写し)', '', '質問の文: 例外を承認しますか', `回答の原文: ${answer}`, `対象の版: ${HEAD}`, ''].join('\n');
+  const copies = (text, number = 7) => ({ list: () => [{ file: 'docs/gates/copy.md', text }], numberOf: () => number });
+  // 記録を入れた PR は、担い手の専用の名義(名簿の外)が開いたもの
+  const info = (approvers = [], extra = {}) => ({ number: 7, author: 'crew', authorId: 3000, approvers, commitAuthors: ['crew'], ...extra });
+  const signer = people[1];
+  const alone = { configured: true, people: [signer], seats: [{ role: 'ai-maintainer', accountable: '鈴木 一郎' }], changeLog: [] };
+  const opts = (c, over = {}) => ({ what: '台帳の行', gate: RECORD_COPY_GATES.exception, target: rowTargetOf('D-003'), copies: c, ...over });
+  const good = rec('例外承認', 'D-003');
+
+  // IMPL-1144:ok(置けない体制は自己申告、置ける体制は確認者の承認で受け、記名者本人の操作を求めない)
+  const a = recordBacking(alone, signer, info(), opts(copies(good)));
+  check('効力を持つ記録の写し: 帰属の確認者を置けない体制では、担い手の名義の PR で入っても自己申告として受ける', a.backed && a.how === 'copy' && a.selfAttested, JSON.stringify(a));
+  const b = recordBacking(cfg, signer, info([acct('sato')]), opts(copies(good)));
+  check('効力を持つ記録の写し: 帰属の確認者を置ける体制では、記録を入れた PR の確認者の承認で受ける', b.backed && b.how === 'copy' && !b.selfAttested, JSON.stringify(b));
+  // IMPL-1144:ng(写しが無い・別の PR・別の行・形を満たさない・確認者の承認が無い・本人の変更要求は数えない)
+  const none = recordBacking(alone, signer, info(), opts(null));
+  check('効力を持つ記録: 写しが無ければ、担い手の名義の PR で入った記録は裏づかない', !none.backed, JSON.stringify(none));
+  const later = recordBacking(alone, signer, info(), opts(copies(good, 6)));
+  check('効力を持つ記録の写し: 記録と別の PR で入った写しは数えない', !later.backed && /同じ PR/.test(later.why), JSON.stringify(later));
+  const otherRow = recordBacking(alone, signer, info(), opts(copies(rec('例外承認', 'D-0031'))));
+  check('効力を持つ記録の写し: 対象が別の行の写しは数えない', !otherRow.backed, JSON.stringify(otherRow));
+  const broken = recordBacking(alone, signer, info(), opts(copies(rec('例外承認', 'D-003', { written: '回答に無い文' }))));
+  check('効力を持つ記録の写し: 形を満たさない写しは数えない', !broken.backed && /回答の原文に含まれない/.test(broken.why), JSON.stringify(broken));
+  const notJudge = recordBacking(cfg, signer, info([acct('sato')]), opts(copies(rec('例外承認', 'D-003', { judge: '佐藤 花子' }))));
+  check('効力を持つ記録の写し: 判定者が記名者でない写しは数えない', !notJudge.backed, JSON.stringify(notJudge));
+  const rejected = recordBacking(alone, signer, info(), opts(copies(rec('例外承認', 'D-003', { result: '差し戻し' }))));
+  check('効力を持つ記録の写し: 結果が差し戻しの写しは数えない', !rejected.backed, JSON.stringify(rejected));
+  const unconfirmed = recordBacking(cfg, signer, info(), opts(copies(good)));
+  check('効力を持つ記録の写し: 帰属の確認者を置ける体制で確認者の承認が無ければ数えない', !unconfirmed.backed && /帰属の確認/.test(unconfirmed.why), JSON.stringify(unconfirmed));
+  const changes = recordBacking(alone, signer, info([], { changeRequested: [acct('suzuki')] }), opts(copies(good)));
+  check('効力を持つ記録の写し: 記名者本人の変更要求は写しより優先する', !changes.backed && /変更要求/.test(changes.why), JSON.stringify(changes));
+  const only = recordBacking(alone, signer, info([], { author: 'suzuki', authorId: UID.suzuki, commitAuthors: ['suzuki'] }), opts(null, { copyOnly: true }));
+  check('閾値割れの行(copyOnly): 作成者だけでは裏づけない', !only.backed, JSON.stringify(only));
+
+  // D-0 の決定の記名: 決定の記録と写しを同じ PR で足す
+  const entry = { kind: 'change-point', direction: 'loosen', decidedBy: '鈴木 一郎' };
+  const run = (files) =>
+    decisionRecordFindings({
+      git: () => null,
+      policyRef: 'main',
+      pr: { number: 7, author: 'crew', authorId: 3000, reviews: [], head: HEAD, commitAuthors: ['crew'] },
+      baseConfig: { ...alone },
+      headConfig: { ...alone, changeLog: [entry] },
+      rosterConfig: alone,
+      changedFiles: Object.keys(files),
+      atHead: (file) => files[file] ?? null,
+    });
+  const withCopy = run({ 'docs/gates/d0.md': rec('D-0 の決定', 'process.config.json changeLog[0]') });
+  check('D-0 の決定の記名: 同じ PR の写しで受ける(自己申告)', withCopy.checked.length === 1 && withCopy.checked[0].backed && withCopy.checked[0].selfAttested, JSON.stringify(withCopy));
+  const without = run({});
+  check('D-0 の決定の記名: 写しが無ければ担い手の名義の PR は裏づかない', without.errors.length === 1, JSON.stringify(without));
 }
 
 fs.rmSync(TMP, { recursive: true, force: true });

@@ -170,6 +170,10 @@ import {
   stopReviewCandidates,
   stopReleaseTextOfReview,
   introducedBacking,
+  recordBacking,
+  gateCopiesAt,
+  rowTargetOf,
+  RECORD_COPY_GATES,
   lastCommitOfRow,
   lastCommitOfFile,
   ghHosting,
@@ -857,7 +861,7 @@ export function exceptionFor(ledgerText, prNumber, config, prAuthor, ctx = {}) {
       else if (r.inHead) why.push(`PR の中で足した行で、承認した者本人のレビューが無い(${a.why.join(' / ')})`);
       else {
         const sha = git && policyRef ? lastCommitOfRow(git, policyRef, 'docs/debt-ledger.md', r.id) : null;
-        const b = introducedBacking(config, signer, sha && hosting ? hosting.prOfCommit(sha) : null, { what: '台帳の行' });
+        const b = recordBacking(config, signer, sha && hosting ? hosting.prOfCommit(sha) : null, { what: '台帳の行', gate: RECORD_COPY_GATES.exception, target: rowTargetOf(r.id), copies: gateCopiesAt(git, policyRef, hosting) });
         if (b.backed) backing[r.id] = b.note;
         else why.push(`帰属を確かめられない(名前の一致だけでは数えない): ${b.why}。対象の PR の上で、承認した者本人が宣言行「例外承認: ${r.id}」のレビューを出す`);
       }
@@ -973,6 +977,12 @@ export function decisionRecordFindings({ git, policyRef, pr = {}, baseConfig = n
     return pull;
   };
   const cache = new Map();
+  // 写しは、決定の記録と同じ PR で入った様式を読む(この PR の記録なら、この PR が足した・変えた docs/gates/)
+  const headCopies = {
+    list: () => changedFiles.filter((f) => /^docs\/gates\/[^/]+\.md$/.test(f)).map((file) => ({ file, text: atHead(file) ?? '' })),
+    numberOf: () => pr.number ?? null,
+  };
+  const decision = (index) => ({ gate: RECORD_COPY_GATES.decision, target: new RegExp(`changeLog\\[${index}\\]`) });
   const rerun = '承認は後から付くため、承認の後に gate-g5 の最後の実行を再実行する';
   const how = (who) =>
     `${who}本人がこの PR の作成者か承認者となる(作成者なら、${who}以外の人が PR の先頭を承認する。${who}が AI の担い手と名義を共有するなら、名義を共有していない人が承認する)`;
@@ -996,12 +1006,13 @@ export function decisionRecordFindings({ git, policyRef, pr = {}, baseConfig = n
       }
       // 名簿の数値の識別子を足すだけの変化点は、変化点が書く {login, id} で決定者を同定してよい(突合 H-2)
       const roster = j === i ? idMigrationRoster(rosterConfig, headConfig, e) : rosterConfig;
-      const b = introducedBacking(roster, resolveSigner(roster, e.decidedBy), info, { what: j === i ? '決定の記名' : `決定の記名(宣言した時点の changeLog[${j}])` });
+      const copies = j >= baseLog.length ? headCopies : gateCopiesAt(git, policyRef, hosting);
+      const b = recordBacking(roster, resolveSigner(roster, e.decidedBy), info, { what: j === i ? '決定の記名' : `決定の記名(宣言した時点の changeLog[${j}])`, ...decision(j), copies });
       record('d0', j !== i ? `${label}(記名は宣言した時点の changeLog[${j}])` : label, b, how('決定者'));
     }
     // 委任の規則の承認の記名(ruleApprovedBy。AI維持管理者)は、規則を働かせる記名であり、記録を入れるこの PR で確かめる(突合 H-3)
     if (e?.ruleApprovedBy) {
-      const b = introducedBacking(rosterConfig, resolveSigner(rosterConfig, e.ruleApprovedBy), current(), { what: '規則の承認の記名' });
+      const b = recordBacking(rosterConfig, resolveSigner(rosterConfig, e.ruleApprovedBy), current(), { what: '規則の承認の記名', ...decision(i), copies: headCopies });
       record('rule', `委任の規則の承認の記名 changeLog[${i}](承認 ${e.ruleApprovedBy})`, b, how('承認した者'));
     }
     if (e?.sgRecord) {

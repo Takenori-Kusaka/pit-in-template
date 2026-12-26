@@ -37,6 +37,9 @@ import { formCell, judgeOfForm, targetOfForm } from './records.mjs';
 /** 統制の設定の変更の承認を写しで残す様式の、「ゲート」の欄の語 */
 export const CONTROL_APPROVAL_GATE = '統制の設定の変更の承認';
 
+/** 効力を持つ記録(台帳の例外の行・層1・D-0 の決定)の写しの様式の、「ゲート」の欄の語 */
+export const RECORD_COPY_GATES = Object.freeze({ exception: '例外承認', policy: '層1', decision: 'D-0 の決定' });
+
 // 人が書く欄(様式 templates/04)。節の本文と、表の行の欄名。機械が出す欄、本人が選んでよい欄(結果・基準の番号・期限)、起案の材料の節は見ない
 const HUMAN_SECTIONS = /^##\s*(確認した項目|差し戻しの理由|挙動要約)/;
 const HUMAN_ROWS = ['挙動要約', '確認した事項', '確認していない事項', '判断が変わる条件', '受容したリスク', '差し戻し理由', '解除の理由'];
@@ -358,6 +361,7 @@ export function introducedBacking(config, signer, info, { what = '記録', copy 
   // 本人の回答の写し。形を満たさない写しは、ほかの裏づけがあっても数えない
   if (!copy.ok) return { backed: false, why: `${what}の本人の回答の写しの形が満たされていない: ${copy.problems.join('。')}` };
   const b = operationBacking(config, signer, info, { what });
+  if (signer && (info?.changeRequested ?? []).some((x) => identifyAccount(config, refOf(x)).person?.id === signer.id)) return { backed: false, why: `記名者 ${signer.name} の最後のレビューが変更要求であり、本人の回答の写しより優先する` };
   if (b.backed || !signer || !info || info.number == null) return b;
   // 記名者本人の操作は求めない。帰属の確認者を置ける体制では、記録を入れた PR の確認者の承認を要する
   const sh = signerSharing(config, signer);
@@ -374,6 +378,52 @@ export function introducedBacking(config, signer, info, { what = '記録', copy 
   if (confirmer) return { backed: true, how: 'copy', ...(sh ? { sharedAccount: true } : {}), note: `PR #${info.number} で入った本人の回答の写し。帰属の確認 @${confirmer.login}` };
   return { backed: false, why: `${b.why}。本人の回答の写しは、記名者以外で名義を共有していない人の承認(帰属の確認)を要する` };
 }
+
+/** rev の docs/gates/ の様式と、それぞれを最後に変えた変更の PR の番号(recordBacking の copies) */
+export function gateCopiesAt(git, rev, hosting) {
+  if (!git || !rev) return null;
+  return {
+    list: () =>
+      String(git(['ls-tree', '--name-only', rev, 'docs/gates/']) ?? '')
+        .split('\n')
+        .map((f) => f.trim())
+        .filter((f) => f.endsWith('.md'))
+        .map((file) => ({ file, text: git(['show', `${rev}:${file}`]) ?? '' })),
+    numberOf: (file) => {
+      const sha = lastCommitOfFile(git, rev, file);
+      return sha && hosting ? (hosting.prOfCommit(sha)?.number ?? null) : null;
+    },
+  };
+}
+
+/**
+ * 効力を持つ記録(台帳の例外の行・層1・D-0 の決定の記名)の帰属。記名者本人の操作(introducedBacking)で裏づかないとき、
+ * その記録を入れた PR(info.number)で入った本人の回答の写し(ゲート欄が gate、対象が target に当たる様式。判定者が記名者、
+ * 結果が「通過」、形を満たすもの)を裏づけとして受ける。別の PR で入った写しは数えない(記録を後から変えた変更へ持ち越さない)。
+ * copyOnly は、作成者・承認者だけでは数えない記録(閾値割れの例外の行)で、写しがあるときだけ裏づける
+ */
+export function recordBacking(config, signer, info, { what = '記録', gate, target, copies = null, copyOnly = false } = {}) {
+  const b = copyOnly ? { backed: false, why: '' } : introducedBacking(config, signer, info, { what });
+  if (b.backed || !signer || info?.number == null || !copies) return b;
+  const why = [];
+  for (const r of copies.list()) {
+    if (formCell(r.text, 'ゲート') !== gate || !target.test(String(targetOfForm(r.text) ?? ''))) continue;
+    const copy = answerCopyOf(r.text);
+    if (copies.numberOf(r.file) !== info.number) why.push(`${r.file}: 記録と同じ PR #${info.number} で入った写しでない`);
+    else if (!copy) why.push(`${r.file}: 節「出所(本人の回答の写し)」が無く、写しとして読まない`);
+    else if (resolveSigner(config, judgeOfForm(r.text))?.id !== signer.id) why.push(`${r.file}: 判定者が記名者 ${signer.name} でない`);
+    else if (formCell(r.text, '結果') !== '通過') why.push(`${r.file}: 結果が「通過」でない`);
+    else {
+      const c = introducedBacking(config, signer, info, { what, copy });
+      if (c.backed) return { ...c, record: r.file, note: `${c.note}(写し ${r.file})` };
+      why.push(`${r.file}: ${c.why}`);
+    }
+  }
+  return why.length ? { ...b, why: [b.why, ...why].filter(Boolean).join('。') } : b;
+}
+
+/** 台帳の行の ID を、写しの対象の欄から読む形 */
+export const rowTargetOf = (id) => new RegExp(`(?<![A-Za-z0-9-])${String(id).replace(/[^A-Za-z0-9-]/g, '')}(?![A-Za-z0-9-])`);
 
 /** 記名者本人のアカウントの操作で確かめる帰属 */
 function operationBacking(config, signer, info, { what }) {
@@ -800,7 +850,10 @@ export function pullInfoOf({ number = null, author = null, reviews = null, head 
     commit_id: r.commitId,
     body: r.body,
   }));
-  return { number, author: a.login || null, authorId: a.id, approvers: approverAccounts(bound), commitAuthors: Array.isArray(commitAuthors) ? commitAuthors : null };
+  const last = new Map();
+  for (const r of bound) if (['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)) last.set(r.author.login, r);
+  const changeRequested = [...last.values()].filter((r) => r.state === 'CHANGES_REQUESTED').map((r) => r.author);
+  return { number, author: a.login || null, authorId: a.id, approvers: approverAccounts(bound), changeRequested, commitAuthors: Array.isArray(commitAuthors) ? commitAuthors : null };
 }
 
 /**
@@ -816,7 +869,8 @@ export function policyAttribution(config, policy, { git = null, rev = null, host
   if (!signer) return { backed: false, why: policy.signerFrom === 'registry' || policy.signer == null ? `層1 の記名者を体制の登録(governance.qaPolicySigner)から読めない、または人の名簿(people[])の人へ対応づかない(${policy.signer ?? '未登録'})。記名者のアカウントを確かめられない` : `層1 の記名者 "${policy.signer}" が人の名簿(people[])の人へ対応づかない。記名者のアカウントを確かめられない`, signer: policy.signer ?? null, commit: null };
   const sha = git && rev ? lastCommitOfFile(git, rev, file) : null;
   const info = pull ?? (sha && hosting ? hosting.prOfCommit(sha) : null);
-  return { ...introducedBacking(config, signer, info, { what: '層1' }), signer: signer.name, commit: sha };
+  const copies = gateCopiesAt(git, rev, hosting);
+  return { ...recordBacking(config, signer, info, { what: '層1', gate: RECORD_COPY_GATES.policy, target: /quality-assurance-policy\.md/, copies }), signer: signer.name, commit: sha };
 }
 
 /** 層1 に帰属の照合の結果を付ける。backed が偽なら、権限者の照合(checkAuthority)は項目4 を使わない */
