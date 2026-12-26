@@ -566,32 +566,53 @@ function copiedControlApproval(config, { reviews, author, head, pr, copies, intr
   const maintainer = isFilledValue(name) ? resolveSigner(config, name) : null;
   if (!maintainer) return null;
   const fail = (why) => ({ backed: false, maintainer: maintainer.name, why });
+  // 答える者は、承認のレビューを出す者の条件による。席の責任者が変更の作成者である場合は、席の責任者以外で名義を共有していない
+  // 名簿の人(1名の体制、そうした人がいない体制は本人。レビューの経路と同じ)
+  const roster = Array.isArray(config.people) ? config.people : [];
+  const maintainerSharing = signerSharing(config, maintainer);
+  const alone = !roster.some((p) => p && p.id !== maintainer.id && p.appointer !== true);
+  const canAskOther = !alone && !(maintainerSharing && !maintainerSharing.confirmable);
+  if (canAskOther && !author?.login) return fail(['PR の作成者を読めず、写しの判定者が作成者でないかを確かめられない']);
+  const authorIsMaintainer =
+    canAskOther &&
+    (identifyAccount(config, refOf(author)).person?.id === maintainer.id || (maintainer.accounts ?? []).some((a) => accountKey(a?.login ?? '') === accountKey(author.login)));
+  const answererOf = (judge) => {
+    const person = resolveSigner(config, judge);
+    if (!authorIsMaintainer) return person?.id === maintainer.id ? person : null;
+    return person && person.id !== maintainer.id && person.appointer !== true && !sharingOf(config, person) ? person : null;
+  };
   const why = [];
   const current = [];
   for (const r of records) {
     const copy = answerCopyOf(r.text);
     const judge = judgeOfForm(r.text);
     if (!copy) why.push(`${r.file}: 節「出所(本人の回答の写し)」が無く、写しとして読まない`);
-    else if (resolveSigner(config, judge)?.id !== maintainer.id) why.push(`${r.file}: 判定者が AI維持管理者 ${maintainer.name} でない`);
+    else if (!answererOf(judge))
+      why.push(
+        authorIsMaintainer
+          ? `${r.file}: PR の作成者が AI維持管理者 ${maintainer.name} 本人のため、判定者は席の責任者以外で名義を共有していない名簿の人であることを要する`
+          : `${r.file}: 判定者が AI維持管理者 ${maintainer.name} でない`
+      );
     else if (!copy.ok) why.push(`${r.file}: ${copy.problems.join('。')}`);
     else if (!head || !copy.version || !String(head).toLowerCase().startsWith(copy.version)) why.push(`${r.file}: 対象の版が PR の先頭${head ? `(${String(head).slice(0, 7)})` : ''}でない`);
-    else current.push({ ...r, copy, result: formCell(r.text, '結果') });
+    else current.push({ ...r, copy, person: answererOf(judge), result: formCell(r.text, '結果') });
   }
   if (!current.length) return fail(why);
   const rejectedRecord = current.find((r) => r.result !== '通過');
   if (rejectedRecord) return fail([`${rejectedRecord.file}: 結果が「通過」でない`]);
-  const list = normalizeReviews(reviews) ?? [];
-  const own = list.filter((r) => ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state) && identifyAccount(config, refOf({ login: r.login, id: r.accountId })).person?.id === maintainer.id).at(-1);
-  if (own?.state === 'CHANGES_REQUESTED') return fail([`AI維持管理者 @${own.login} の最後のレビューが変更要求であり、写しより優先する`]);
   const record = current[0];
-  const sh = signerSharing(config, maintainer);
-  const roster = Array.isArray(config.people) ? config.people : [];
-  const confirmable = sh ? sh.confirmable : roster.some((p) => p && p.id !== maintainer.id && p.appointer !== true);
-  const done = (extra, note) => ({ backed: true, how: 'copy', ...(sh ? { sharedAccount: true } : {}), ...extra, maintainer: maintainer.name, record: record.file, note: `AI維持管理者 ${maintainer.name} の回答の写し ${record.file}。${note}`, why: [] });
+  const signer = record.person;
+  const who = signer.id === maintainer.id ? `AI維持管理者 ${maintainer.name}` : `席の責任者以外の ${signer.name}`;
+  const list = normalizeReviews(reviews) ?? [];
+  const own = list.filter((r) => ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state) && identifyAccount(config, refOf({ login: r.login, id: r.accountId })).person?.id === signer.id).at(-1);
+  if (own?.state === 'CHANGES_REQUESTED') return fail([`${who} @${own.login} の最後のレビューが変更要求であり、写しより優先する`]);
+  const sh = signerSharing(config, signer);
+  const confirmable = sh ? sh.confirmable : roster.some((p) => p && p.id !== signer.id && p.appointer !== true);
+  const done = (extra, note) => ({ backed: true, how: 'copy', ...(sh ? { sharedAccount: true } : {}), ...extra, maintainer: maintainer.name, record: record.file, note: `${who} の回答の写し ${record.file}。${note}`, why: [] });
   if (!confirmable) return done({ selfAttested: true }, '帰属の確認者を置けない体制のため、帰属の確認を経ていない(自己申告)');
-  const [onPr] = attributionConfirmers(config, list, { signer: maintainer, author, head });
+  const [onPr] = attributionConfirmers(config, list, { signer, author, head });
   if (onPr) return done({}, `帰属の確認 @${onPr.login}(PR の先頭への承認)`);
-  const introduced = introducedBacking(config, maintainer, introducedOf(record.file), { what: '承認の写し', copy: record.copy });
+  const introduced = introducedBacking(config, signer, introducedOf(record.file), { what: '承認の写し', copy: record.copy });
   if (introduced.backed && !introduced.selfAttested) return done({}, introduced.note);
   return fail([`${record.file}: 帰属の確認者を置ける体制では、記名者以外で名義を共有していない人の承認(帰属の確認)を、この PR の先頭か、写しの記録を入れる PR に要する`]);
 }

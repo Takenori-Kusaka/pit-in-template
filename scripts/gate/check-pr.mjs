@@ -400,6 +400,8 @@ export const CONTROL_FILES = [
   // 案件の範囲の外部ツール(MCP サーバー)の一覧(標準 第3章 3.11.6 要求事項1・5。IMPL-0228・IMPL-0229)。
   // 一覧に足すサーバーは、エージェントに道具と権限を足す。追加と変更は AI維持管理者の承認を要する
   '.mcp.json',
+  // 本人の回答の写しの形の確かめが、様式に元からある行を読む元。行を足すと、その文は人が書く欄の照合から外れる
+  'templates/04-gate-record.md',
 ];
 
 /**
@@ -414,9 +416,10 @@ export const INSTRUCTION_ASSET_FILES = [
 ];
 /**
  * 承認(3c)の対象に数えるが、陰性の確認(3b)は課さない統制の設定。止める仕組みではなく、書く「通した違反の場面」が定まらないため
- * (.mcp.json はエージェントに道具を足す一覧で、権限を決めるので強制層に数える)。CONTROL_FILES から外すと承認なしで外部ツールが足せるので外さない
+ * (.mcp.json はエージェントに道具を足す一覧で、権限を決めるので強制層に数える。templates/04-gate-record.md は写しの照合が読む元)。
+ * CONTROL_FILES から外すと承認なしで変えられるので外さない
  */
-export const CONTROL_APPROVAL_ONLY_FILES = ['.mcp.json'];
+export const CONTROL_APPROVAL_ONLY_FILES = ['.mcp.json', 'templates/04-gate-record.md'];
 /**
  * 承認の対象に数えるが、標準 1.4 の強制層(閾値・除外設定・必須の検査・ルールセット・フック・権限と検査装置)の外にあるもの
  * (AI レビューの指示)。PR を経ない変更では、強制層の変更として欠落に数えず、件数と一覧に留める。外部ツールの一覧(.mcp.json)は入れない

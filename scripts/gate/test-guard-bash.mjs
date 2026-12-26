@@ -116,7 +116,7 @@ for (const c of mergeDenied) check(`マージの拒否: ${c}`, Boolean(hostingWr
 {
   const on = { performerMerge: true };
   // IMPL-1139:ok(違反と適合の対。標準の実装マーク)
-  for (const c of ['gh pr merge 12', 'gh pr merge 12 --squash --delete-branch', 'gh pr merge 12 -s --match-head-commit 1a2b3c4', 'gh pr merge 12 --merge -t "件名; a && b" -b "本文"']) {
+  for (const c of ['gh pr merge 12', 'gh pr merge 12 --squash --delete-branch', 'gh pr merge 12 -s --match-head-commit 1a2b3c4', 'gh pr merge 12 --merge -t "件名; a && b" -b "本文"', 'gh pr merge 12 -sd --body=本文', 'gh pr merge 12 -dsb"本文 二"', 'gh pr merge -b --admin 12']) {
     check(`許した構成: 通す: ${c}`, !hostingWriteOf(c, on) && mergeTargetOf(c) === '12', String(hostingWriteOf(c, on)));
   }
   // IMPL-1139:ng(違反と適合の対。標準の実装マーク)
@@ -125,6 +125,10 @@ for (const c of mergeDenied) check(`マージの拒否: ${c}`, Boolean(hostingWr
     'gh pr merge 5 -R o/r', 'gh pr merge 5 --repo=o/r', 'gh -R o/r pr merge 5', 'gh pr merge https://github.com/o/r/pull/5',
     'GH_REPO=o/r gh pr merge 5', 'cd ../other && gh pr merge 5', 'git status; gh pr merge 5', 'bash -c "gh pr merge 5"', 'gh pr merge 5 --body "$(gh auth token)"',
     'gh api -X PUT repos/o/r/pulls/5/merge', 'gh api repos/o/r/pulls/5/merge -f merge_method=squash', 'curl --request=POST https://api.github.com/repos/o/r/pulls/1/merge',
+    // 短い指定の束ね・値を続けて書く形・一覧に無い指定・シェルで語が増える値
+    'gh pr merge 5 -tA --admin', 'gh pr merge 5 -bb --admin', 'gh pr merge 5 -tb --auto', 'gh pr merge 5 -bF -R o/r', 'gh pr merge 5 -Ro/r', 'gh pr merge 5 -sR o/r',
+    'gh pr merge 5 -b x --admin', 'gh pr merge 5 --ad"min"', 'gh pr merge 5 "--admin"', 'gh pr merge 5 --disable-auto', 'gh pr merge 5 -x', 'gh pr merge 5 --unknown=1',
+    'gh pr merge 5 -t $EXTRA', 'gh pr merge 5 -b "a\\" --admin', 'gh pr merge 5 -t a,--admin', 'gh pr merge 5 -b @opts', 'gh pr merge 5 -t ”a” --admin',
     'gh pr review 1 --approve', 'gh pr review 1 --approve=true', 'git push origin records', 'gh auth token',
   ]) {
     check(`許した構成でも拒否: ${c}`, Boolean(hostingWriteOf(c, on)), String(hostingWriteOf(c, on)));

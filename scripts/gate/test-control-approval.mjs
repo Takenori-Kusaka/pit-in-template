@@ -61,7 +61,7 @@ const review = (login, { state = 'APPROVED', commit = HEAD, id = UID[login], edi
 const yamadaAuthor = { login: 'yamada', id: UID.yamada };
 
 /** 統制の設定の変更の承認を、本人の回答の写しで残した様式 */
-const copyRecord = (version, { number = 1, result = '通過', confirmed = 'CI の設定の差分を読んで、止まる場面が残ることを確かめた', answer = 'CI の設定の差分を読んで、止まる場面が残ることを確かめた。通してよい', question = '統制の設定の変更を承認しますか' } = {}) =>
+const copyRecord = (version, { judge = '鈴木 一郎', number = 1, result = '通過', confirmed = 'CI の設定の差分を読んで、止まる場面が残ることを確かめた', answer = 'CI の設定の差分を読んで、止まる場面が残ることを確かめた。通してよい', question = '統制の設定の変更を承認しますか' } = {}) =>
   [
     '# ゲート判定記録',
     '',
@@ -69,7 +69,7 @@ const copyRecord = (version, { number = 1, result = '通過', confirmed = 'CI �
     '| --- | --- |',
     '| ゲート | 統制の設定の変更の承認 |',
     `| 対象 | PR #${number} / ${version.slice(0, 7)} |`,
-    '| 判定者 | 鈴木 一郎 |',
+    `| 判定者 | ${judge} |`,
     '| 判定日時 | 2026-11-05 10:00 |',
     `| 結果 | ${result} |`,
     '',
@@ -157,6 +157,20 @@ const copyRecord = (version, { number = 1, result = '通過', confirmed = 'CI �
   const c2 = back(cfg, copyRecord(HEAD), { introducedOf: () => ({ number: 9, author: 'suzuki', authorId: UID.suzuki, approvers: [acct('sato')], commitAuthors: [acct('suzuki')] }) });
   check('写し: 写しの記録を入れた PR の確認者の承認でも、帰属の確認になる', c2.backed && !c2.selfAttested, JSON.stringify(c2));
 
+  // 作成者が AI維持管理者本人の PR: 本人の写しは受けず、席の責任者以外の名簿の人の写しを受ける
+  const own = { author: { login: 'suzuki', id: UID.suzuki } };
+  const byAuthor = { introducedOf: () => ({ number: 9, author: 'suzuki', authorId: UID.suzuki, approvers: [acct('sato')], commitAuthors: [acct('suzuki')] }) };
+  const h1 = back(cfg, copyRecord(HEAD), { ...own, ...byAuthor });
+  check('写し: 作成者が AI維持管理者本人なら、本人の写しは確認者の承認があっても数えない', !h1.backed && /席の責任者以外/.test(h1.why.join()), JSON.stringify(h1));
+  const h2 = back(cfg, copyRecord(HEAD, { judge: '佐藤 花子' }), { ...own, ...byAuthor });
+  check('写し: 作成者が AI維持管理者本人なら、席の責任者以外の名簿の人の写しを受ける', h2.backed && h2.how === 'copy' && !h2.selfAttested, JSON.stringify(h2));
+  const h3 = back(cfg, copyRecord(HEAD, { judge: '佐藤 花子' }), own);
+  check('写し: 席の責任者以外の写しも、帰属の確認が無ければ数えない', !h3.backed && /帰属の確認/.test(h3.why.join()), JSON.stringify(h3));
+  const h4 = back(alone, copyRecord(HEAD), own);
+  check('写し: 1名の体制では、作成者である本人の写しを自己申告として受ける', h4.backed && h4.selfAttested === true, JSON.stringify(h4));
+  const h5 = back(cfg, copyRecord(HEAD, { judge: '佐藤 花子' }), byAuthor);
+  check('写し: 作成者が席の責任者でなければ、判定者は席の責任者に限る', !h5.backed, JSON.stringify(h5));
+
   // 効力を持つ記録(停止の解除・SG の様式)の帰属。担い手の専用の名義が記録の PR を開いた場合
   const info = { number: 9, author: 'agent', authorId: UID.bot, approvers: [], commitAuthors: [acct('bot')] };
   const person = people[1];
@@ -167,6 +181,7 @@ const copyRecord = (version, { number = 1, result = '通過', confirmed = 'CI �
 }
 
 // ---------------------------------------------------------------- CONTROL_FILES
+check('写しの照合が読む様式(templates/04-gate-record.md)の変更は、統制の設定の変更に数える', controlTouchedOf([{ path: 'templates/04-gate-record.md' }]).length === 1);
 check('CONTROL_FILES に .github/actions/** と .github/gate-node-version がある', CONTROL_FILES.includes('.github/actions/**') && CONTROL_FILES.includes('.github/gate-node-version'), JSON.stringify(CONTROL_FILES));
 check(
   'controlTouchedOf: 手元の action・Node の版・新しいワークフロー・名前の変更の元を数え、製品のコードは数えない',

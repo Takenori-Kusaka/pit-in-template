@@ -5,7 +5,7 @@
 //   - 変更の承認・レビュー(gh pr review)
 //   - 変更のマージ(gh pr merge)。人が構成で AI の担い手のマージを許した場合(.claude/guard.json の performerMerge が true。
 //     /process-change の settings.guard.performerMerge)に限り、「gh pr merge <番号> [オプション]」を単独の命令で実行する形だけを通す。
-//     その場合も、--admin・--auto・-R/--repo、既定ブランチ以外を取り込み先とする PR、統制の設定を変える PR、
+//     その場合も、許可した指定の一覧に無いもの(--admin・--auto・-R/--repo など)、既定ブランチ以外を取り込み先とする PR、統制の設定を変える PR、
 //     取り込みが本番への反映を直接起動する構成、確かめられない場合は拒否する(人がマージする)
 //   - 書き込みの形の gh api(-X・--method が GET 以外、-f・-F・--field・--raw-field・--input による POST、GraphQL の mutation と、
 //     中身を確かめられないファイルから渡す GraphQL の問い合わせ)
@@ -160,31 +160,84 @@ export function hostingWriteOf(command, { performerMerge = false } = {}) {
   if (performerMerge === true && mergeTargetOf(text) !== null) return null;
   const what = checkCommand(text, 0);
   if (what && performerMerge === true && what.startsWith('gh pr merge')) {
-    return `${what}。許した構成で通すのは「gh pr merge <番号> [オプション]」を単独の命令で実行する形だけ(--admin・--auto・-R・--repo・パイプやリダイレクトの 2>&1・ほかの命令との連結は通さない)`;
+    return `${what}。許した構成で通すのは「gh pr merge <番号> [オプション]」を単独の命令で実行する形だけ(指定はマージの方式・件名・本文・--delete-branch・--match-head-commit などに限る。--admin・--auto・-R・--repo、$ や \\ を含む値、パイプやリダイレクトの 2>&1、ほかの命令との連結は通さない)`;
   }
   return what;
 }
 
-// gh pr merge のオプションのうち、次の語を値に取るもの
-const MERGE_VALUE_FLAGS = /^(--body|--body-file|--subject|--author-email|--match-head-commit|-[a-zA-Z]*[bFtA])$/;
+// 許した構成で通す gh pr merge の指定(許可リスト。一覧に無い指定は拒否する)。値を取らないものと、値を取るもの
+const MERGE_BOOL_LONG = new Set(['--merge', '--squash', '--rebase', '--delete-branch']);
+const MERGE_VALUE_LONG = new Set(['--body', '--body-file', '--subject', '--author-email', '--match-head-commit']);
+const MERGE_BOOL_SHORT = 'dmrs';
+const MERGE_VALUE_SHORT = 'bFtA';
+
+/**
+ * 単独の命令を、シェルが渡す引数の並びに分ける。シェルごとに読み方が分かれる書き方(引用の外の $・\・展開の記号、
+ * 二重引用符の中の $・\・バッククォート、全角の引用符、閉じていない引用符)を含むものは null
+ */
+function strictWordsOf(text) {
+  if (/[\u2018-\u201F]/.test(text)) return null;
+  const words = [];
+  let cur = null;
+  let q = null;
+  for (const c of text) {
+    if (q) {
+      if (c === q) q = null;
+      else if (q === '"' && '$\\`'.includes(c)) return null;
+      else cur += c;
+      continue;
+    }
+    if (c === ' ' || c === '\t') {
+      if (cur !== null) words.push(cur);
+      cur = null;
+      continue;
+    }
+    if ('$\\`<>*?[]{}(),;&|\r\n'.includes(c) || (cur === null && '#@~'.includes(c))) return null;
+    if (c === '"' || c === "'") {
+      q = c;
+      cur ??= '';
+      continue;
+    }
+    cur = (cur ?? '') + c;
+  }
+  if (q) return null;
+  if (cur !== null) words.push(cur);
+  return words;
+}
 
 /**
  * 許した構成で通してよい形のマージなら PR の番号を、そうでなければ null を返す。
  * 通すのは、命令の全体が「gh pr merge <番号> [オプション]」の1区画だけの形。前置き・環境変数の代入・別のシェル・連結を含む形は通さない
- * (確かめた作業ディレクトリ・ブランチ・リポジトリと、実際にマージするものがずれないようにするため)
+ * (確かめた作業ディレクトリ・ブランチ・リポジトリと、実際にマージするものがずれないようにするため)。
+ * オプションは gh の読み方(--指定=値、短い指定の束ね、値を続けて書く形)で分け、許可リストに無いものがあれば通さない
  */
 export function mergeTargetOf(command) {
   const text = String(command ?? '').trim();
   const segs = segmentsOf(text);
   if (segs.length !== 1 || segs[0] !== text || TOKEN_VARS.test(text)) return null;
-  const w = wordsOf(text);
-  if (!/^gh(\.exe)?$/i.test(w[0] ?? '') || w[1] !== 'pr' || w[2] !== 'merge') return null;
+  const w = strictWordsOf(text);
+  if (!w || !/^gh(\.exe)?$/i.test(w[0] ?? '') || w[1] !== 'pr' || w[2] !== 'merge') return null;
   const positional = [];
   for (let k = 3; k < w.length; k++) {
     const a = w[k];
-    if (/^--(admin|auto|repo)(=|$)/.test(a) || /^-[a-zA-Z]*R/.test(a)) return null;
-    if (MERGE_VALUE_FLAGS.test(a)) k++;
-    else if (!a.startsWith('-')) positional.push(a);
+    if (!a.startsWith('-')) {
+      positional.push(a);
+    } else if (a.startsWith('--')) {
+      const eq = a.indexOf('=');
+      const name = eq < 0 ? a : a.slice(0, eq);
+      if (MERGE_VALUE_LONG.has(name)) {
+        if (eq < 0 && ++k >= w.length) return null;
+      } else if (!MERGE_BOOL_LONG.has(a)) return null;
+    } else {
+      if (a.length < 2) return null;
+      for (let j = 1; j < a.length; j++) {
+        if (MERGE_BOOL_SHORT.includes(a[j])) continue;
+        if (!MERGE_VALUE_SHORT.includes(a[j])) return null;
+        // 値を取る指定の後ろの文字は、その値。無ければ次の語が値
+        if (j === a.length - 1 && ++k >= w.length) return null;
+        break;
+      }
+    }
   }
   return positional.length === 1 && /^[0-9]+$/.test(positional[0]) ? positional[0] : null;
 }
