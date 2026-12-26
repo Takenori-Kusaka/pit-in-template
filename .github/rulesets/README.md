@@ -142,13 +142,15 @@ git commit -S -m "chore: 記録用ブランチを初期化する" && git push or
 
 手で作る(または置き換える)のは、次の2つの場合です(未実証。EV-0252)。
 
-- 写しが無い: `record-copy.yml` の導入より前にマージした PR、またはワークフローが失敗したままの PR。人が写しを作る
+- 写しが無い: `record-copy.yml` の導入より前にマージした PR、またはワークフローが起動しない・失敗したままの PR。次のどちらかで作る
+  - **判定記録を、記録を入れる PR で入れる(AI の担い手が行ってよい)**: 判定者本人のレビューの宣言行と本文を、判断を足さずに様式へ写し、後退経路(`.claude/skills/gate/reference/recording.md`「後退経路」)の PR で `docs/gates/` へ入れる。帰属の裏づけは、ホスティングの上の本人のレビューと記録を入れる PR のまま。`records` ブランチへは担い手は push しない
+  - **写し(JSON)を `records` ブランチへ置く(人が行う)**: 下の手順。承認のレビューの本文の編集の記録(`edited_by`)を集約に読ませるには、こちらが要る
 - 写しはあるが `edited_by` を欠く: 本文の編集者を引く GraphQL が失敗した PR、およびレビューが 100 件を超える PR の 101 件目以降のレビュー(GraphQL は先頭の 100 件だけを引く)。`record-copy.yml` の再実行では直らない(`edited_by` を比べずに「一致」とみなして書き換えない)。既存の写しを `edited_by` つきで置き換える
 
 `record-copy.yml` 自体の修正(GraphQL が失敗したら写しを書かずに失敗させること、全件を `after` でページ送りで取ること)は本件で行っておらず、残る作業です。
 
 1. `record-copy.yml` の「承認レビューの写しを取り出す」と同じ欄で `pr.json` を作る。レビューは `gh api --paginate repos/{owner}/{repo}/pulls/<番号>/reviews` で全件取り、`id・state・commit_id・submitted_at・author_association・user{id,login,type}・body` を選ぶ。本文の編集者は GraphQL の `reviews(first:100){nodes{databaseId editor{login}}}` で引き(100 件を超えるときは `after` でページを送る)、引けたレビューに `edited_by`(編集者なしは null)を足す
-2. 署名を必須にしない構成では、`records` ブランチへ `records/reviews/pr-<番号>.json` を追加するコミットを push する。署名を必須にする構成では署名コミットで追加する。`edited_by` を欠く写しは、`edited_by` つきの写しで置き換える。それ以外の既にある写しは書き換えない。出荷の集約は書き換えを欠落に数えるため、置き換えた写しの扱いは実機で確かめていない
+2. (人が行う)署名を必須にしない構成では、`records` ブランチへ `records/reviews/pr-<番号>.json` を追加するコミットを push する。署名を必須にする構成では署名コミットで追加する。`edited_by` を欠く写しは、`edited_by` つきの写しで置き換える。それ以外の既にある写しは書き換えない。出荷の集約は書き換えを欠落に数えるため、置き換えた写しの扱いは実機で確かめていない
 3. 写しを置く時期はマージの後でよい。ただし、出荷の集約は、マージより前に置かれた写しと、既にある写しの書き換えを欠落に数える
 
 ## 出荷の PR(記録を基底ブランチへ入れる)
