@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { ROOT, fail, notice, isRealDay, localDay } from './config.mjs';
 import { usageGuard } from './usage.mjs';
+import { hostedTrailers } from './check-pr.mjs';
 usageGuard(import.meta.url);
 
 function arg(name) {
@@ -65,7 +66,10 @@ const candidates = [['HEAD', 'HEAD'], ...(beforeStart ? [[beforeStart, `起点�
 for (const [rev, label] of candidates) {
   if (delegationInUse(configAt(rev))) reasons.push(`${label} の構成に、委任の席または承認済みの委任の規則がある`);
 }
-const delegatedCommits = inPeriod.filter((h) => git(['log', '-1', '--format=%(trailers:key=Delegated,valueonly)', h]));
+const delegatedCommits = inPeriod.filter((h) => {
+  const hosted = hostedTrailers(git(['log', '-1', '--format=%B', h]));
+  return hosted ? hosted.values('Delegated').length : git(['log', '-1', '--format=%(trailers:key=Delegated,valueonly)', h]);
+});
 if (delegatedCommits.length) reasons.push(`期間中にトレーラ Delegated を持つコミットが ${delegatedCommits.length} 件ある`);
 
 const needed = reasons.length > 0;

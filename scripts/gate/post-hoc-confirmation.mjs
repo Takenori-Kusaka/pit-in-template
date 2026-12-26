@@ -14,6 +14,7 @@
 import { execFileSync } from 'node:child_process';
 import { personKey, MODE_LABEL } from './config.mjs';
 import { recordFromForm, judgeOfForm } from './records.mjs';
+import { hostedTrailers } from './check-pr.mjs';
 
 /**
  * 月の件数 n に対する確認の定め。構成 delegation.sampling.perMonth を採用者が定めていれば perMonth と n の小さいほう。
@@ -136,11 +137,12 @@ export function readPostHocRecords({ config, root, forms = [], approvedPrs = nul
   try {
     const run = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
     if (run(['rev-parse', '--is-shallow-repository']).trim() === 'true') return { available: false, reason: '浅い取得(shallow)で、履歴の全体を読めない', byType: {}, sampledPrs: [], unattributed: 0 };
-    const out = run(['log', '--first-parent', '--no-renames', '--format=%x1e%H%x09%cs%x09%s%x1f%(trailers:key=Delegated,valueonly,separator=%x2C)', 'HEAD']);
+    const out = run(['log', '--first-parent', '--no-renames', '--format=%x1e%H%x09%cs%x09%s%x1f%(trailers:key=Delegated,valueonly,separator=%x2C)%x1f%B', 'HEAD']);
     const moved = [];
     for (const block of out.split('\x1e').filter((b) => b.trim())) {
-      const [head, trailer = ''] = block.split('\x1f');
-      const rule = trailer.trim().split(',')[0].trim();
+      const [head, trailer = '', body = ''] = block.split('\x1f');
+      const hosted = hostedTrailers(body);
+      const rule = (hosted ? hosted.values('Delegated').join(',') : trailer).trim().split(',')[0].trim();
       if (!rule) continue;
       const [ref, date, subject] = head.split('\t');
       moved.push({ ref, date, pr: subject?.match(/\(#(\d+)\)\s*$/)?.[1] ?? null, rule });

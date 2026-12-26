@@ -40,6 +40,7 @@
     "adapters/**",
     "context/**",
     "docs/D-0-governance.md",
+    "docs/README.md",
     "docs/adoption-inventory.md",
     "docs/adoption-trial/env-check.json",
     "docs/adoption-trial/seeded-errors.json",
@@ -48,6 +49,7 @@
     "docs/debt-ledger.md",
     "docs/defect-ledger.md",
     "docs/exit-rehearsal.json",
+    "docs/gates/.gitkeep",
     "docs/gates/pit-trial-g8.md",
     "docs/gates/pit-trial-stop.md",
     "docs/handover.md",
@@ -57,10 +59,12 @@
     "docs/quality-assurance-policy.md",
     "docs/safety-risk-assessment.md",
     "docs/self-heal-log.tsv",
+    "docs/template-update.md",
     "docs/trial-checklist.md",
     "process.config.json",
     "profiles/**",
     "scripts/**",
+    "specs/README.md",
     "specs/pit-trial-note.md",
     "templates/**"
   ]

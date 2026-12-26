@@ -711,12 +711,48 @@ export function parseNumstatZ(text) {
   return out;
 }
 
-/** 本文の末尾の段落(スカッシュのメッセージでトレーラとして読まれる段落)を返す */
+const paragraphsOf = (body) => String(body ?? '').replace(/\r\n/g, '\n').split(/\n[ \t]*\n/).map((p) => p.trim()).filter(Boolean);
+const linesOf = (paragraph) => paragraph.split('\n').map((l) => l.trim()).filter(Boolean);
+/** GitHub がスカッシュで足す共著者の行(大文字小文字を区別する。人や道具が書く `Co-Authored-By:` は当たらない) */
+const HOSTED_COAUTHOR = /^Co-authored-by: [^<>]+ <[^<>]+>$/;
+/** GitHub がコミットの一覧の後に置く区切り */
+const HOSTED_SEPARATOR = /^-{3,}$/;
+
+/**
+ * GitHub がスカッシュで足した末尾(共著者の行だけの段落と、その直前の区切りの段落)を1回だけ外す。
+ * 残りの末尾の段落の全行がトレーラの形のときだけ外す。外さないときは null
+ */
+function withoutHostedTail(paras) {
+  if (paras.length < 2 || !linesOf(paras[paras.length - 1]).every((l) => HOSTED_COAUTHOR.test(l))) return null;
+  const rest = paras.slice(0, -1);
+  if (linesOf(rest[rest.length - 1]).every((l) => HOSTED_SEPARATOR.test(l))) rest.pop();
+  if (!rest.length || !linesOf(rest[rest.length - 1]).every((l) => TRAILER_LINE.test(l))) return null;
+  return rest;
+}
+
+/** 本文の末尾の段落(スカッシュのメッセージでトレーラとして読まれる段落。GitHub が足した末尾は越える)を返す */
 export function lastParagraph(body) {
-  const text = String(body ?? '').replace(/\r\n/g, '\n').trim();
-  if (!text) return '';
-  const paras = text.split(/\n[ \t]*\n/);
-  return paras[paras.length - 1].trim();
+  const paras = paragraphsOf(body);
+  return (withoutHostedTail(paras) ?? paras).at(-1) ?? '';
+}
+
+/**
+ * git の `%(trailers)` で読む箇所の代わり。GitHub が末尾を足した本文なら、その手前の段落のトレーラを読む関数を返し、
+ * そうでなければ null(呼び出し側は git の読み方のままにする)。
+ *   values(key)  手前の段落の、キー(大文字小文字を区別しない。git と同じ)の値の並び
+ *   coAuthors    手前の段落と足された段落の共著者(重複を除く。足された段落だけに載る共著者を落とさない)
+ */
+export function hostedTrailers(body) {
+  const paras = paragraphsOf(body);
+  const rest = withoutHostedTail(paras);
+  if (!rest) return null;
+  const valuesIn = (paragraph, key) =>
+    linesOf(paragraph)
+      .map((l) => /^([A-Za-z][\w-]*):\s*(.*)$/.exec(l))
+      .filter((m) => m && m[1].toLowerCase() === key.toLowerCase())
+      .map((m) => m[2].trim());
+  const values = (key) => valuesIn(rest.at(-1), key);
+  return { values, coAuthors: [...new Set([...values('Co-Authored-By'), ...valuesIn(paras.at(-1), 'Co-Authored-By')])] };
 }
 
 /** トレーラ Spec の検査。違反の理由の配列と、見つかった Spec の配列を返す */

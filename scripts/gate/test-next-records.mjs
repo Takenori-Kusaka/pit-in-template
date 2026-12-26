@@ -18,6 +18,8 @@ import { collectRecords, recordsFromCopy, gateRecordFromText, featureOfPr, passe
 import { undefinedValueNotes } from './next.mjs';
 import { doneConditionSource, flowSection, doneTasksOf, specOutsideLastParagraph, doneTasks, outsideSpecNote, coreRemediationNotes } from './next.mjs';
 import { specTrailersOf } from './autonomy.mjs';
+import { hostedTrailers } from './check-pr.mjs';
+import { readPostHocRecords } from './post-hoc-confirmation.mjs';
 import { missingShipRecordsNote } from './ship-records.mjs';
 import { DEFAULT_DONE_CONDITION } from './brief-estimates.mjs';
 import { fetchScMItems, completionThroughput, reachForecast, scMChanges, scMVariationRate, flowReportText, adjustmentRecordCount, pickupUndecidedLine, countPickupUndecided, pickupUndecidedNote, pickupIssueNumber, recordPickupUndecided, countUnwrittenPickup } from './next.mjs';
@@ -477,6 +479,34 @@ ${r.out}`);
   const d3 = doneTasksOf([squashBody]);
   check('IMPL-0517:ok スカッシュの箇条に似た本文は、末尾の段落の Task-2 だけを数え、外の件数は 1', same([...d3], ['F-001/Task-2']) && specOutsideLastParagraph([squashBody]) === 1, JSON.stringify([...d3]));
   check('IMPL-0517:ok 3つの本文で doneTasksOf と手戻り率の specTrailersOf が一致する', [midBody, lastBody, squashBody].every((b) => same([...doneTasksOf([b])].sort(), [...new Set(specTrailersOf(b))].sort())));
+  // GitHub がスカッシュで末尾に共著者の段落(と区切り)を足した本文は、手前の段落を読む。足された形でない本文は変えない
+  {
+    const own = 'Spec: F-001 / Task-1\nADR: ADR-0004\nCo-Authored-By: C <c@example.com>';
+    const hosted = 'Co-authored-by: C <c@example.com>';
+    const body = (...p) => ['機能を足す', ...p].join('\n\n');
+    const counted = [body(own, hosted), body(own, '---------', hosted)];
+    const notCounted = [
+      midBody,
+      body('Spec: F-001 / Task-1', '* 文書を直す', '---------', hosted),
+      body('以下は差し戻した変更の記述です。\nSpec: F-001 / Task-3', hosted),
+      body('Spec: F-001 / Task-1', 'まだ残りがある。', hosted),
+      body('Spec: F-001 / Task-1', '---------'),
+      body('Spec: F-001 / Task-1', hosted, hosted),
+    ];
+    check('GitHub が足した共著者の段落(区切りあり・なし)の手前の Spec: は、Task-1 を済みにする', counted.every((b) => same([...doneTasksOf([b])], ['F-001/Task-1']) && same(specTrailersOf(b), ['F-001/Task-1'])), JSON.stringify(counted.map((b) => [...doneTasksOf([b])])));
+    check('足された形でない本文(手で分けた段落・コミット列の途中・文のある段落・区切りだけ・共著者の段落が2つ)は数えない', notCounted.every((b) => doneTasksOf([b]).size === 0), JSON.stringify(notCounted.map((b) => [...doneTasksOf([b])])));
+    // git の %(trailers) で読む箇所: 足された段落だけを読む git に代えて、手前の段落から読む
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pit-in-hosted-'));
+    const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
+    git('init', '-q', '-b', 'main');
+    git('-c', 'user.email=t@example.com', '-c', 'user.name=tester', 'commit', '-q', '--allow-empty', '-m', 'base', '-m', 'x');
+    git('-c', 'user.email=t@example.com', '-c', 'user.name=tester', 'commit', '-q', '--allow-empty', '-m', '依存を上げる (#3)', '-m', 'Delegated: dependency-patch', '-m', '---------', '-m', hosted);
+    const read = readPostHocRecords({ config: { people: [{ id: 'p1', name: '鈴木 一郎' }], seats: [{ role: 'independent-reviewer', accountable: 'p1' }] }, root: dir });
+    const t = hostedTrailers(git('log', '-1', '--format=%B').stdout);
+    check('GitHub が足した形の本文で、Delegated: を読める(事後の確認の記録の読み取り)', read.available === true && JSON.stringify(t?.values('delegated')) === '["dependency-patch"]' && read.unattributed === 1, JSON.stringify(read));
+    check('GitHub が足した段落だけに載る共著者も、共著者に残す', same(hostedTrailers(body('Spec: F-001 / Task-1', 'Co-authored-by: D <d@example.com>')).coAuthors, ['D <d@example.com>']));
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
   // 突合の直し: 段落の外の件数は、末尾の段落にあれば済みに数えた形(F-NNN / Task-N)の行だけを数える
   const setupBody = 'セットアップ\n\nSpec: setup\n\nCo-Authored-By: someone <a@example.com>';
   check('IMPL-0517:ng 中の段落の Spec: setup は、段落の外の件数に数えない', specOutsideLastParagraph([setupBody]) === 0 && doneTasksOf([setupBody]).size === 0);

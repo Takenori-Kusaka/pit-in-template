@@ -176,7 +176,7 @@ import {
 } from './org-assurance.mjs';
 import { readBriefQuality, traceVerification, readDefectLedger, readDefectStages, DEFECT_FILE, stageOf } from './verification-trace.mjs';
 import { briefScopeRowState, BRIEF_SCOPE_GAP_TEXT } from './coverage-check.mjs';
-import { stopFindings, riskConfirmerOf, measureCommitSize, riskFloorOf, decisionRuleHits, resolveInstructorToken, ghUserLookup, controlTouchedBetween, outsideEnforcementLayer, isProseDocument, preReadRangeOf, deployWorkflowsOf, changeListBetween, PRE_READ_ROWS } from './check-pr.mjs';
+import { stopFindings, riskConfirmerOf, measureCommitSize, riskFloorOf, decisionRuleHits, resolveInstructorToken, ghUserLookup, controlTouchedBetween, outsideEnforcementLayer, isProseDocument, preReadRangeOf, deployWorkflowsOf, changeListBetween, PRE_READ_ROWS, hostedTrailers } from './check-pr.mjs';
 import { baseJudgeLayers } from './base-judge.mjs';
 import {
   exceptionReviewBacking,
@@ -1721,6 +1721,8 @@ if (isMain) {
   // 値の形まで厳しくすると、PR の検査を経ないコミットで G-4 の要否が消えて緩む)。末尾の段落の外の `Spec:` 行は数えず、持つコミットの件数を出す(表示だけ。欠落に数えない)
   const specOf = new Map();
   const specOutside = [];
+  // GitHub がスカッシュで共著者の段落を足した本文は、git の `%(trailers)` が足された段落だけを読むため、手前の段落から読み直す
+  const hostedOf = new Map();
   // 本文の全体を読む。既定の maxBuffer(1 MiB)を超える履歴(最初の集約で全履歴を読むとき)で、読み出しの失敗が空の出力(= 仕様 0 件)に見えないよう、
   // 上限を広げ、失敗は null で受けて記載の欠落(gaps)へ入れる(G-7 を止める。記録用ブランチを読めない場合と同じ向き。黙らない)。AGGREGATE_BODY_MAXBUFFER は試験用
   const bodyLog = git(['log', '--format=%x01%H%x00%B', ...logRange], { maxBuffer: Number(process.env.AGGREGATE_BODY_MAXBUFFER) || 64 * 1024 * 1024, strict: true });
@@ -1729,6 +1731,7 @@ if (isMain) {
     const i = rec.indexOf('\x00');
     const hash = rec.slice(0, i).trim();
     const body = rec.slice(i + 1);
+    hostedOf.set(hash, hostedTrailers(body));
     const inLast = specLinesOf(body);
     specOf.set(hash, { specs: [...new Set(inLast.flatMap((l) => l.match(/F-\d+/g) ?? []))] });
     const all = body.split('\n').filter((l) => l.trim().startsWith('Spec:') && /F-\d+/.test(l));
@@ -1739,7 +1742,12 @@ if (isMain) {
       .split('\n')
       .filter(Boolean)
       .map((l) => {
-        const [hash, authorName, authorEmail, delegated, coAuthors, risk, verification, agentRun, agentAssets, commitDay] = l.split('\t');
+        let [hash, authorName, authorEmail, delegated, coAuthors, risk, verification, agentRun, agentAssets, commitDay] = l.split('\t');
+        const hosted = hostedOf.get(hash);
+        if (hosted) {
+          [delegated, risk, verification, agentRun, agentAssets] = ['Delegated', 'Risk', 'Verification', 'Agent-Run', 'Agent-Assets'].map((k) => hosted.values(k).join(','));
+          coAuthors = hosted.coAuthors.join(',');
+        }
         return [
           hash,
           {
@@ -3687,7 +3695,9 @@ if (isMain) {
       }
       const dr = decisionRuleHits(before.decisionRules?.rules, changes);
       if (dr.hits.length) {
-        const ids = [...new Set((git(['log', '-1', '--format=%(trailers:key=ADR,valueonly,separator=%x2C)', d.hash]).match(/ADR-(\d{1,5})/g) ?? []).map((x) => String(Number(x.slice(4))).padStart(4, '0')))];
+        const hosted = hostedTrailers(git(['log', '-1', '--format=%B', d.hash]));
+        const adrValues = hosted ? hosted.values('ADR').join(',') : git(['log', '-1', '--format=%(trailers:key=ADR,valueonly,separator=%x2C)', d.hash]);
+        const ids = [...new Set((adrValues.match(/ADR-(\d{1,5})/g) ?? []).map((x) => String(Number(x.slice(4))).padStart(4, '0')))];
         const present = git(['ls-tree', '--name-only', `${d.hash}:context/decisions`]).split('\n').map((s) => s.trim()).filter(Boolean);
         const found = ids.filter((id) => present.some((f) => f.startsWith(`${id}-`) && f.endsWith('.md')));
         const stage = stageOf(before);
