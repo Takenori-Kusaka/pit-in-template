@@ -1350,6 +1350,7 @@ function recordsFindings({ repo, branch, latestPr }) {
       if (w.value.state !== 'active') f.recordCopy = { status: 'mismatch', detail: `record-copy.yml の状態が ${w.value.state}(active でない)`, evidence };
       else if (!last) f.recordCopy = unconfirmed(runs.why ? `record-copy.yml の実行の一覧を読めない(${runs.why})` : 'record-copy.yml の実行がまだ無い(最初のマージの後に確かめる)');
       else if (last.conclusion === 'success') f.recordCopy = { status: 'confirmed', detail: `record-copy.yml は active。直近の実行 ${last.databaseId} は成功(${last.createdAt ?? '時刻なし'})`, evidence };
+      else if (last.conclusion === 'startup_failure') f.recordCopy = { status: 'mismatch', detail: `record-copy.yml の直近の実行 ${last.databaseId} が startup_failure(${last.url ?? 'URL なし'}。起動していない。${BLOCKED_HINT}写しは置かれないため、置かれなかった写しは手で作る)`, evidence };
       else f.recordCopy = { status: 'mismatch', detail: `record-copy.yml の直近の実行 ${last.databaseId} が ${last.conclusion ?? last.status ?? '不明'}(${last.url ?? 'URL なし'}。署名を必須にするルールセットを、構成の回答が署名を要しない構成で適用している、または records ブランチの初期化が止まった、など)`, evidence };
     }
   }
@@ -1395,6 +1396,9 @@ function recordsFindings({ repo, branch, latestPr }) {
  * 文言は GitHub が変えうるため、HTTP 403 と組で判定し、この1か所の定数に置く。一致しなければ権限不足(permission)のまま
  */
 export const PLAN_LIMIT_MESSAGE = /Upgrade to GitHub Pro[^.]*or make this repository public/i;
+
+/** ワークフローが起動に失敗したとき、原因の候補として示す文 */
+const BLOCKED_HINT = '公開リポジトリなら、GitHub の既定のポリシーが pull_request_target を遮断している可能性がある。.github/rulesets/README.md の「公開リポジトリの pull_request_target」のポリシーを人が適用する。';
 
 function ghJson(args) {
   let raw;
@@ -1786,14 +1790,21 @@ function envCheck() {
       else workflow = { unreadable: w.why ?? 'ワークフローを読めない' };
     }
     const evidence = { rulesetIds: rsRead?.rulesetIds ?? [], workflowBlob: workflow?.blobSha ?? null, fetchedAt };
+    // 定義と必須の設定が揃っていても、直近の実行が起動に失敗していれば「効いている」としない
+    let startupFailed = false;
+    if (workflow?.present) {
+      const runs = ghJson(['run', 'list', '--repo', repo, '--workflow', 'gate-g5-base.yml', '--limit', '1', '--json', 'databaseId,conclusion,status,url,createdAt']);
+      startupFailed = Array.isArray(runs.value) && runs.value[0]?.conclusion === 'startup_failure';
+    }
     if (!repo) baseJudge = { status: 'unconfirmed', detail: '対象のリポジトリを特定できない', evidence };
     else if (required === null || workflow?.unreadable) baseJudge = { status: 'unconfirmed', detail: `${required === null ? '既定ブランチに効いている規則を読めない' : ''}${required === null && workflow?.unreadable ? '。' : ''}${workflow?.unreadable ? `gate-g5-base.yml を読めない(${workflow.unreadable})` : ''}`, evidence };
-    else if (!workflow.present || !workflow.prTarget || workflow.problems.length || !required) {
+    else if (!workflow.present || !workflow.prTarget || workflow.problems.length || !required || startupFailed) {
       const bad = [];
       if (!workflow.present) bad.push(`既定ブランチ ${branch} に .github/workflows/gate-g5-base.yml が無い`);
       else if (!workflow.prTarget) bad.push('gate-g5-base.yml が pull_request_target で起動しない(既定ブランチの定義で動かない)');
       else if (workflow.problems.length) bad.push(`gate-g5-base.yml の定義に不備がある(${workflow.problems.slice(0, 3).join('。')})`);
       if (!required) bad.push(ruleset === null ? '必須チェックに gate-g5-base が無い(1〜2名の既定の checks-only は必須チェックを置かない。置くなら checks-only-pr.json)' : '必須チェックに gate-g5-base が無い(ルールセットの雛形を適用し直す)');
+      if (startupFailed) bad.push(`gate-g5-base.yml の直近の実行が startup_failure(起動していない。${BLOCKED_HINT.replace(/。$/, '')})`);
       baseJudge = { status: 'unsatisfied', detail: `基底から読む判定が効いていない: ${bad.join('。')}。統制の設定を変える変更の承認を、PR の側から外せない形で求めていない(未達)`, evidence };
     } else baseJudge = { status: 'satisfied', detail: `既定ブランチ ${branch} の gate-g5-base.yml(pull_request_target)の結果 gate-g5-base が必須チェックとして効いている。定義の中身は静的な試験と同じ観点で読んだ(実際の振る舞いは確かめていない)。設定の値であり、止まるべきものが止まることは陰性の確認で確かめる`, evidence };
   }

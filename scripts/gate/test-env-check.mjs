@@ -169,6 +169,15 @@ if (process.platform === 'win32') {
     check('基底から読む判定: 定義が PR の先頭を checkout するなら「満たさない」(中身を読む。突合 C-9)', headCo.record?.baseJudge?.status === 'unsatisfied' && /定義に不備/.test(headCo.record?.baseJudge?.detail ?? ''), JSON.stringify(headCo.record?.baseJudge));
     const unread = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { code: 1, stderr: 'gh: Resource not accessible by integration (HTTP 403)' }, [wfKey]: { stdout: wfBody } }));
     check('基底から読む判定: 規則を読めなければ「確かめていない」', unread.record?.baseJudge?.status === 'unconfirmed', JSON.stringify(unread.record?.baseJudge));
+    // 公開リポジトリの既定の遮断では、実行が startup_failure になる
+    const runKey = (wf) => `run list --repo ${R} --workflow ${wf} --limit 1 --json databaseId,conclusion,status,url,createdAt`;
+    const runOf = (conclusion) => ({ stdout: [{ databaseId: 91, conclusion, status: 'completed', url: `https://github.com/${R}/actions/runs/91`, createdAt: '2026-12-03T00:00:00Z' }] });
+    const blocked = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: rulesBase }, [wfKey]: { stdout: wfBody }, [runKey('gate-g5-base.yml')]: runOf('startup_failure') }));
+    check('基底から読む判定: 直近の実行が startup_failure なら「満たさない」とし、遮断を原因の候補として出す', blocked.record?.baseJudge?.status === 'unsatisfied' && /startup_failure/.test(blocked.record?.baseJudge?.detail ?? '') && /pull_request_target を遮断/.test(blocked.record?.baseJudge?.detail ?? ''), JSON.stringify(blocked.record?.baseJudge));
+    const ran = w.run(ghMap({ [`api repos/${R}/rules/branches/main`]: { stdout: rulesBase }, [wfKey]: { stdout: wfBody }, [runKey('gate-g5-base.yml')]: runOf('success') }));
+    check('基底から読む判定: 直近の実行が成功なら「満たす」', ran.record?.baseJudge?.status === 'satisfied', JSON.stringify(ran.record?.baseJudge));
+    const copy = w.run(ghMap({ [`api repos/${R}/actions/workflows/record-copy.yml`]: { stdout: { id: 7, state: 'active' } }, [runKey('record-copy.yml')]: runOf('startup_failure') }));
+    check('record-copy.yml の直近の実行が startup_failure なら不一致で、遮断を原因の候補として出す', copy.record?.findings?.recordCopy?.status === 'mismatch' && /pull_request_target を遮断/.test(copy.record?.findings?.recordCopy?.detail ?? ''), JSON.stringify(copy.record?.findings?.recordCopy));
     const legacy = { ...sat.record };
     delete legacy.baseJudge;
     fs.writeFileSync(path.join(w.dir, ENV_CHECK_FILE), JSON.stringify(legacy, null, 2) + '\n');

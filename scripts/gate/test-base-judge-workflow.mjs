@@ -28,6 +28,7 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { baseJudgeWorkflowProblems, baseJudgeLayers, recordCopyWorkflowProblems, aiReviewWorkflowProblems, aiReviewAllowlistProblems, aiReviewCheckPlan } from './base-judge.mjs';
 import { CONTROL_FILES, CONTROL_CONFIG_KEYS, controlTouchedOf } from './check-pr.mjs';
+import { TEMPLATE_WORKFLOWS } from './preflight.mjs';
 import crypto from 'node:crypto';
 import { collectInputs, inputsSummary, toolInputsCheck, findingsCheck, findingsSummary, NOTE as RECORD_NOTE } from './ai-review-record.mjs';
 
@@ -407,6 +408,32 @@ for (const f of ['checks-only-pr.json', 'team.json', 'team-core.json', 'safety.j
   check(`ルールセットの雛形 ${f}: 必須チェックに gate-g5 と gate-g5-base がある`, names.includes('gate-g5') && names.includes('gate-g5-base'), JSON.stringify(names));
   // AI の確認を合否条件にしない(標準 第5章 5.5.4、附属書H H.4)
   check(`ルールセットの雛形 ${f}: 必須チェックに ai-review・ai-review-notice が無い`, !names.some((x) => /^ai-review/.test(x)), JSON.stringify(names));
+}
+
+// Actions のポリシーの雛形(公開リポジトリで pull_request_target を許す)。テンプレートのワークフローと食い違わない
+{
+  const policy = JSON.parse(read('.github/actions-policy.json'));
+  const include = policy.conditions?.workflow_path?.include ?? [];
+  const allowed = (policy.rules ?? []).filter((r) => r.type === 'restrict_action_events').flatMap((r) => r.parameters?.allowed_events ?? []);
+  /** on: の下の事象の名の並び */
+  const eventsOf = (text) => {
+    const lines = text.split(/\r?\n/);
+    const out = [];
+    for (let i = lines.indexOf('on:') + 1; i > 0 && i < lines.length && !/^[A-Za-z]/.test(lines[i]); i++) {
+      const m = /^ {2}([a-z_]+):/.exec(lines[i]);
+      if (m) out.push(m[1]);
+    }
+    return out;
+  };
+  // 採用者が削除した・足したワークフローは対象にしない(テンプレート自身では、直下のすべてのワークフローと一致を確かめる)
+  const own = JSON.parse(read('process.config.json')).configured === false;
+  const files = fs.readdirSync(path.join(ROOT, '.github/workflows')).filter((x) => /\.ya?ml$/.test(x) && (own || TEMPLATE_WORKFLOWS.includes(x)));
+  const target = files.map((x) => `.github/workflows/${x}`).filter((x) => eventsOf(read(x)).includes('pull_request_target'));
+  // 削除できるワークフロー(ai-review.yml)の行は残ってよい。テンプレートが持たない名前の行は認めない
+  const listed = include.filter((x) => fs.existsSync(path.join(ROOT, x)) || !TEMPLATE_WORKFLOWS.includes(path.basename(x)));
+  check('Actions のポリシーの雛形の workflow_path は、pull_request_target を持つワークフローの集合と一致する', target.length > 0 && JSON.stringify([...listed].sort()) === JSON.stringify([...target].sort()), JSON.stringify({ listed, target }));
+  const missing = [...new Set(target.flatMap((x) => eventsOf(read(x))))].filter((e) => !allowed.includes(e));
+  check('Actions のポリシーの雛形の allowed_events は、それらの on: の事象をすべて含む', missing.length === 0, missing.join(', '));
 }
 
 console.log(`\n${n - failures} / ${n} 件が期待どおり`);

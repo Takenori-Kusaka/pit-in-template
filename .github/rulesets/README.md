@@ -40,6 +40,28 @@
 - 作成者が唯一のコード所有者の1名の体制では、コード所有者のレビューは何も止めず、作成者本人の承認も拒否されます。この体制で AI維持管理者が自分で作成した PR は、承認が自己申告として出荷の証跡の集約に区別して出ます
 - 既存の採用者がこのファイルを適用し直すまで、`gate-g5-base` は必須になりません。適用は人が行います(`gh api -X PUT repos/<owner>/<name>/rulesets/<id> --input .github/rulesets/<ファイル>`)。適用したかは `node scripts/gate/adoption-trial.mjs env-check --by <氏名>` の「基底から読む判定」の3値(満たす・満たさない・確かめていない)に出ます
 
+## 公開リポジトリの pull_request_target(Actions のポリシー)
+
+GitHub は、2026-12-02 から、公開リポジトリの `pull_request_target` を既定で遮断します(私用・内部のリポジトリは対象外)。このテンプレートの 6 つのワークフローが `pull_request_target` で起動するため、公開リポジトリでは、Actions のポリシーでこの 6 つに限って許します。**適用は人が行います**(エージェントは実行しません)。私用から公開へ替えたときにも要ります。雛形は `.github/actions-policy.json` です。
+
+```bash
+gh api repos/{owner}/{repo}/actions/policies --input .github/actions-policy.json
+```
+
+適用しないと、次のとおり働きません。
+
+| ワークフロー | 起動しないとき | 構成ごとの違い |
+| --- | --- | --- |
+| `record-copy.yml` | PR は通る(開く側)。承認レビューの写しが置かれず、出荷の集約が欠落に数える | どの構成でも同じ |
+| `gate-g5-base.yml` | 基底から読む判定が走らない | 必須チェックに置く構成(`team.json`・`team-core.json`・`safety.json`・`regulated.json`・`checks-only-pr.json`)は、マージが止まる。`checks-only.json` は通り、統制の設定の変更への承認の要求も掛からない |
+| `ai-review.yml` | AI レビューが付かない | AI レビューを有効にする構成 |
+| `delegation.yml` | PR の起動で委任の判定が走らず、人の承認のまま(閉じる側) | 委任を使う構成 |
+| `pre-review-responded.yml`・`review-queue-control.yml` | PR の起動の知らせが出ない(定期の起動は動く) | どの構成でも同じ |
+
+- 実行は結論 `startup_failure` になり、PR のチェックに出ないことがあります。適用の後と最初のマージの後に `node scripts/gate/adoption-trial.mjs env-check --by <氏名>` を流し、`record-copy.yml` の直近の実行と「基底から読む判定」を確かめます。置かれなかった写しは手で作ります(後掲「写しを手で作る」)
+- `pull_request_target` のワークフローを足したら、雛形の `include` にも足します
+- 組織・企業の段のポリシーがある場合の扱いと、このコマンドの実機での適用は、確かめていません
+
 ## 手動のスタックの中間の層をマージしない
 
 標準は、取り込み先が既定ブランチになるマージだけを行うことを求めます(第4章「積み重ねた変更とゲート」。既定ブランチ以外へ取り込むマージ、つまり手動のスタックの中間の層のマージをしてはなりません)。中間の層をマージすると、上の層の変更が下の層に合わさり、層ごとの確認の粒度が失われます。

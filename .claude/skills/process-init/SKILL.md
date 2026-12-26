@@ -212,6 +212,7 @@ CL0 で規制業でない案件(`delegation.allowed` を構成に書けるもの
 | `aiReview.enabled === false` | `.github/workflows/ai-review.yml` を削除する。指示の置き場 `.github/ai-review/` は残す(有効へ戻したときに既定ブランチの指示として使う。定義の試験は、ファイルの無い無効の構成を対象外として飛ばす) |
 | `ruleset` が `null` でない | ブランチ保護(`.github/rulesets/<ruleset>.json`)の適用コマンドを提示する(実行はしない) |
 | `ruleset` が `null` | 強制 push と削除の禁止だけのルールセット(`.github/rulesets/checks-only.json`。直接の push を許す)の適用コマンドを提示する(実行はしない)。PR を必須にするなら `checks-only-pr.json`(適用の開始の前に選ぶ)。私有リポジトリでルールセットを使えないプランでは、事後の検出(出荷判定の証跡の集約)だけになることを伝える |
+| リポジトリが公開(私用から公開へ替えるときを含む) | Actions のポリシー(`.github/actions-policy.json`)の適用コマンドを提示する(実行はしない)。適用しないと `pull_request_target` のワークフローが起動しない(承認レビューの写しはどの構成でも置かれない。`gate-g5-base` を必須にする構成はマージが止まり、`checks-only` は承認の要求が掛からない。AI レビュー・委任の判定・知らせも PR で起動しない) |
 | 常に | スカッシュのコミットのメッセージを「PR の題名と本文」にする設定のコマンドを提示する(実行はしない)。PR の様式の末尾の段落が、コミットのトレーラとして残る |
 | 常に | `context/projects/<案件ID>.md` を、`context/projects/README.md` の「書くこと」の見出し(案件の目的・いま作っているもの・暗黙の前提・決まっていないこと・直近の判断)で作る。**企画書ではない**。企画書の様式(`templates/06-project-brief.md`)をここへ写さない。企画書の置き場は `docs/project-brief.md` の1か所だけで、作るのは `next.mjs` が案内したとき(D-0 の承認の後)。「案件の目的」の欄は、企画書ができた後に `docs/project-brief.md` へのリンクと1〜3段落の要約を書く |
 
@@ -222,6 +223,7 @@ gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/team.json         
 gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/team-core.json     # ruleset が team-core の場合(S1。承認はコア機能に触れる PR にだけ gate-g5-base が求める)
 gh api repos/{owner}/{repo}/rulesets --input .github/rulesets/checks-only.json   # ruleset が null の場合(PR を必須にするなら checks-only-pr.json)
 gh api -X PATCH repos/{owner}/{repo} -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
+gh api repos/{owner}/{repo}/actions/policies --input .github/actions-policy.json   # 公開リポジトリだけ(理由は .github/rulesets/README.md)
 ```
 
 初期化の出力の `[ブランチ保護]` の行が、どちらを適用するかを示します。理由と、ルールセットを使えない場合の扱いは README の「ブランチ保護を適用する」にあります。

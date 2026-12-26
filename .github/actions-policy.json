@@ -1,0 +1,25 @@
+{
+  "name": "allow-pull-request-target",
+  "enforcement": "active",
+  "conditions": {
+    "workflow_path": {
+      "include": [
+        ".github/workflows/ai-review.yml",
+        ".github/workflows/delegation.yml",
+        ".github/workflows/gate-g5-base.yml",
+        ".github/workflows/pre-review-responded.yml",
+        ".github/workflows/record-copy.yml",
+        ".github/workflows/review-queue-control.yml"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "restrict_action_events",
+      "parameters": {
+        "allowed_events": ["pull_request_target", "workflow_run", "workflow_dispatch", "schedule"]
+      }
+    }
+  ]
+}
